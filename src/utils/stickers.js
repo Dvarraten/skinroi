@@ -1,0 +1,72 @@
+// Sticker and charm images for item cards. The extension (CSFloat inspect)
+// gives each sticker as { stickerId, name, wear, slot }; Steam import gives
+// { name, image }. Images for ids come from public/stickers/, written by
+// `npm run stickers:update` (scripts/fetch-stickers.js), loaded lazily and
+// only for the shard a sticker lives in.
+import { useEffect, useState } from 'react';
+
+export const STICKER_SHARDS = 32; // keep in sync with scripts/fetch-stickers.js
+const ECON = 'https://community.akamai.steamstatic.com/economy/image/';
+
+const files = new Map(); // file name -> Promise<{ [defIndex]: { n, i } }>
+const loaded = new Map(); // file name -> resolved table, for synchronous reads
+
+function loadFile(file) {
+  if (!files.has(file)) {
+    files.set(file, fetch(`/stickers/${file}.json`)
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}))
+      .then((table) => { loaded.set(file, table); return table; }));
+  }
+  return files.get(file);
+}
+
+const fileFor = (id, charm) => (charm ? 'k' : `s${id % STICKER_SHARDS}`);
+
+// A stored image is either a full URL or a bare Steam economy-CDN hash.
+export function stickerImageUrl(image) {
+  if (!image) return null;
+  if (/^https?:\/\//.test(image)) return image;
+  return `${ECON}${image}/64fx64f`;
+}
+
+function hasId(s) {
+  return s && Number.isFinite(Number(s.stickerId)) && !s.image;
+}
+
+// Turns an item's stickers + keychains into display rows:
+// [{ key, kind: 'sticker' | 'charm', name, src, wear }]. Rows whose image
+// isn't known yet have src null; the hook re-renders once the file loads.
+export function useStickerRows(stickers, keychains) {
+  const list = [
+    ...(Array.isArray(stickers) ? stickers : []).map((s) => ({ s, charm: false })),
+    ...(Array.isArray(keychains) ? keychains : []).map((s) => ({ s, charm: true })),
+  ];
+  const needed = [...new Set(list.filter(({ s }) => hasId(s)).map(({ s, charm }) => fileFor(Number(s.stickerId), charm)))];
+  const neededKey = needed.join(',');
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    if (!neededKey) return undefined;
+    const missing = neededKey.split(',').filter((f) => !loaded.has(f));
+    if (missing.length === 0) return undefined;
+    let alive = true;
+    Promise.all(missing.map(loadFile)).then(() => { if (alive) setTick((t) => t + 1); });
+    return () => { alive = false; };
+  }, [neededKey]);
+
+  return list.map(({ s, charm }, i) => {
+    let entry = null;
+    if (hasId(s)) {
+      const id = Number(s.stickerId);
+      entry = loaded.get(fileFor(id, charm))?.[id] || null;
+    }
+    return {
+      key: `${charm ? 'k' : 's'}${s?.slot ?? i}-${s?.stickerId ?? s?.name ?? i}`,
+      kind: charm ? 'charm' : 'sticker',
+      name: s?.name || entry?.n || (charm ? 'Charm' : 'Sticker'),
+      src: stickerImageUrl(s?.image || entry?.i),
+      wear: typeof s?.wear === 'number' && s.wear > 0 ? s.wear : 0,
+    };
+  });
+}

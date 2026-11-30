@@ -50,10 +50,10 @@ skinroi/
 │           └── steam.js   Session token + GetTradeOffers + normalizer
 ├── src/                  React CRA frontend
 │   ├── App.js            Root component
-│   ├── pages/            Pages: Add (AddItemPage + TransactionPage as tabs),
-│   │                     HandleItems ("Trades" in the UI), Analytics, Snipes,
-│   │                     About, Connections, Landing. Portfolio (start page)
-│   │                     lives in App.js
+│   ├── pages/            Pages: Portfolio (start page), Add (AddItemPage +
+│   │                     TransactionPage as tabs), HandleItems ("Trades" in
+│   │                     the UI; its cards in pages/trades/), Analytics,
+│   │                     Snipes, About, Connections, Landing
 │   ├── components/Sidebar.jsx  Navigation: left sidebar on desktop, top bar +
 │   │                     bottom tab bar (MobileTabBar) on phones; account menu
 │   │                     with pairing, currency converter, Dark/Light toggle
@@ -66,6 +66,8 @@ skinroi/
 │   │   ├── useChartData.js    Derives chart series from sold items
 │   │   └── useSteamSync.js    Reads pending list + extension status (read-only)
 │   ├── utils/            Helpers (itemImages, fees, CSV import/export, etc.)
+│   ├── shared/           Plain JS used by both the site and api/ (liquidity
+│   │                     score, Doppler phase). No imports, no JSX
 │   └── themes/themes.js  Theme tokens (Dark, Light) and semantic colours
 └── scripts/
     └── fetch-items.js    Pulls latest CS2 skin list → public/items.json
@@ -200,8 +202,8 @@ kits/charms, containers (cases, capsules, packages, keys, pins: any name
 without " | " that isn't a ★ item) and items with a Steam daily volume under
 10 (from CSFloat's feed) are dropped, so they never cost a SteamDT batch slot
 or a CSFloat lookup. After pricing, an item must score at least 75 on the
-page's 0–100 liquidity score (`liquidityScore`, mirrored from
-`src/utils/snipes.js`) on a market it can be sold on, or it is dropped and
+page's 0–100 liquidity score (`liquidityScore` in `src/shared/liquidity.js`,
+used by both the page and the server) on a market it can be sold on, or it is dropped and
 never looked up; items with no liquidity data are dropped too. The page's
 "Min liquidity" defaults to 75 as well. CSFloat lookups also skip items with
 under 20 YouPin/Buff163 listings and items that can't sell above their buy
@@ -232,14 +234,39 @@ YouPin session. CSFloat is fetched by the extension (`lib/sellprices.js`):
 poll, POSTed to the same URL. Each CSFloat price is cached 48 h
 (`SELL_PRICES_REFRESH_AFTER_MS`); new items have no price and go first. The
 site hides YouPin prices older than 1 hour and CSFloat prices older than 50 h
-(`maxAgeMs` in `SELL_PRICE_MARKETS`). Prices are keyed per Doppler phase (`api/_lib/doppler-phase.js`,
-mirrored in `src/utils/sellPrices.js`): phase from the item name ("Doppler
+(`maxAgeMs` in `SELL_PRICE_MARKETS`). Prices are keyed per Doppler phase (`src/shared/dopplerPhase.js`, used by
+both `api/_lib/doppler-phase.js` and `src/utils/sellPrices.js`): phase from the item name ("Doppler
 Phase 2") or its paint index; CSFloat filters by `paint_index`. When the
 phase is unknown (or CSFloat has nothing for it), and always for YouPin
 (SteamDT has no per-phase prices), the price is the lowest of any phase,
 flagged `anyPhase` and shown with a `*`; no "best" dot then.
 
+**Stickers and charms on cards**: Trades and Portfolio cards show the
+actual sticker / charm images (`components/StickerRow.jsx`). Stickers from
+the extension (CSFloat inspect) carry `stickerId` = def_index; their images
+come from `public/stickers/s{id % 32}.json` and `k.json` (charms), written by
+`npm run stickers:update` (`scripts/fetch-stickers.js`, ByMykel/CSGO-API) and
+loaded lazily per shard (`utils/stickers.js`). Steam import reads stickers
+from the description HTML (`sticker_info` / `keychain_info`) with their
+image URLs.
+
+**Fees**: `utils/platformFees.js` holds seller fees only (buying is free, so
+the Add page shows no fee); `SELL_PLATFORMS` in `utils/platforms.js` adds the
+fee label for sell pickers. CS.MONEY is 3% above $1000 (pass the sale price).
+
+**Portfolio value history**: Portfolio works out today's market value (best
+fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
+`utils/portfolioValue.js`) and `useValueHistory` posts it to
+`/api/items?history=1` (`api/_lib/value-history.js`) the first time each day,
+then at most every 6 h if it moved. Analytics draws it against holding cost,
+which comes from the items so it reaches back before the first snapshot.
+
 **Item persistence**: Logged-in users → `GET/POST /api/items` backed by Redis.
+Saves carry `baseVersion`; the server bumps `skinroi:items-ver:{steamId}` on
+each save and answers 409 when another tab saved in between, so the stale tab
+reloads instead of overwriting (`useItems`, chip in `SaveStatusChip`). A failed
+save retries 5 s doubling to 60 s and shows "Not saved". The sidebar's data
+status dot (`utils/freshness.js`) sums up extension, sync, sell prices and saving.
 Guest users → `localStorage` key `cs2-trading-items`. Demo mode → nothing is
 saved anywhere (see below).
 
@@ -247,9 +274,18 @@ saved anywhere (see below).
 in `public/landing/`). "Try the demo" sets `sessionStorage['skinroi-demo']`;
 `useItems(steamId, { demo })` then loads `utils/demoPortfolio.js` and never
 writes to localStorage or `/api/items` (production Redis is shared with local
-dev). Logged-out Snipes reads `GET /api/snipes?demo=1`: deals first seen 15+
-min ago, without buy links, CDN-cached 60 s, never rescans
-(`api/_lib/snipes/demo.js`). "Continue without an account" is guest mode
+dev). The demo is all local data and shows instantly (no skeletons):
+`useSteamSync({ demo })` serves example incoming/outgoing trades
+(`utils/demoTrades.js`, outgoing ones match held demo items) and never calls
+the API, Portfolio gets made-up sell prices (`buildDemoSellPrices`), and every
+demo item's image is built in (`utils/demoImages.js`, copied from items.json;
+add a line there when adding a demo item). Logged-out Snipes starts with example
+deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
+`GET /api/snipes?demo=1` once that has any: deals first seen 15+ min ago,
+without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
+Landing screenshots (`public/landing/*.webp`) are taken from the demo with
+`npm run landing:shots` (`scripts/landing-screenshots.js`, Playwright, needs
+`npm start` running and access to Steam's image CDN). "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
 
 **Onboarding + Steam import**: `OnboardingChecklist` on Portfolio (install, pair,
@@ -326,12 +362,14 @@ npm run items:update
 | Key                              | Contents                                          |
 | -------------------------------- | ------------------------------------------------- |
 | `skinroi:items:{steamId}`        | Portfolio item array                              |
+| `skinroi:items-ver:{steamId}`    | Portfolio version, bumped on every save (409 guard) |
 | `skinroi:sync:{steamId}:state`   | Pending list, tombstones, processed-trade dedup   |
 | `skinroi:profile:{steamId}`      | Cached Steam display name + avatar (24h TTL)      |
 | `skinroi:ext-pair:{code}`        | Short-lived pairing code (10 min TTL)             |
 | `skinroi:ext-secret:{secret}`    | Reverse lookup: Bearer secret → steamId           |
 | `skinroi:ext-info:{steamId}`     | Extension version, pairedAt, lastSeen             |
 | `skinroi:sellprices:{steamId}`   | CSFloat sell prices for owned items (from extension) |
+| `skinroi:valuehist:{steamId}`   | Daily portfolio cost + market value snapshots (max 730) |
 | `skinroi:csfloat:trades:{steamId}` | Slim CSFloat trades for price prefill (5 min TTL) |
 | `skinroi:csfloat:trades-fail:{steamId}` | /me/trades failed: don't retry (5 min, 15 after 429) |
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
@@ -423,6 +461,11 @@ step required. To deploy manually:
 ```bash
 vercel --prod
 ```
+
+Error reporting: set `SENTRY_DSN` (API functions, wrapped with `withSentry`
+from `api/_lib/sentry.js`) and `REACT_APP_SENTRY_DSN` (site, loaded in
+`src/index.js`) to turn on Sentry; both are off without them. New route
+files export `withSentry(handler)`.
 
 Environment variables (Redis, session secret) live in the Vercel project
 settings and are never committed. Pull them locally with `vercel env pull`.

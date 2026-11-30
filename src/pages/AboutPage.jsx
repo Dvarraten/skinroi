@@ -1,6 +1,6 @@
 import React from 'react';
 import { LogIn, Puzzle, Inbox, ShieldCheck, KeyRound, HardDrive } from 'lucide-react';
-import { PLATFORMS } from '../utils/platforms';
+import { SELL_PLATFORMS as PLATFORMS } from "../utils/platforms";
 
 const STEPS = [
   {
