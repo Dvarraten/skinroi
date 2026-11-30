@@ -4,6 +4,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Check, Lock, Unlock } from 'lucide-react';
 import { Input } from '../../components/ui';
+import PlatformPicker from '../../components/PlatformPicker';
 import { useLocalPriceSync } from '../../hooks/useLocalPriceSync';
 
 export const SORT_OPTIONS = [
@@ -147,12 +148,78 @@ export function Card({ theme, children }) {
   );
 }
 
-// USD + local currency, side by side, linked through the exchange rate.
-export function PriceInputs({ usd, local, onUsd, onLocal, exchangeRate, currencySymbol, displayCurrency, theme }) {
+// One price field instead of a USD + local pair. It takes USD by default;
+// the currency button switches it to the local currency (YouPin prices are
+// in CNY). The other currency, converted, goes in the hint line under the row.
+function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySymbol, displayCurrency, theme, label }) {
+  const prefix = canSwitch ? (
+    <button
+      type="button"
+      onClick={onSwitch}
+      title={isLocal ? 'Type the price in USD' : `Type the price in ${displayCurrency}`}
+      aria-label={isLocal ? `Price in ${displayCurrency}, switch to USD` : `Price in USD, switch to ${displayCurrency}`}
+      className={`-ml-1 px-1 h-6 rounded-md font-mono text-xs ${theme.textSecondary} ${theme.itemHoverBg} active:!scale-100`}
+    >
+      {isLocal ? currencySymbol : '$'}
+    </button>
+  ) : '$';
   return (
-    <div className="grid grid-cols-2 gap-2">
-      <Input theme={theme} type="number" step="0.01" min="0" prefix="$" placeholder="USD" value={usd} onChange={(e) => onUsd(e.target.value)} />
-      <Input theme={theme} type="number" step="0.01" min="0" prefix={currencySymbol} placeholder={displayCurrency} value={local} onChange={(e) => onLocal(e.target.value)} disabled={!exchangeRate} />
+    <Input
+      theme={theme}
+      type="number"
+      step="0.01"
+      min="0"
+      inputMode="decimal"
+      aria-label={`${label} in ${isLocal ? displayCurrency : 'USD'}`}
+      prefix={prefix}
+      placeholder={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+// Price and market on one row (the two things every trade needs), then one
+// quiet hint line: the converted price, where it came from, and `aside`
+// (e.g. the note link) on the right.
+export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside }) {
+  const [mode, setMode] = useState('usd');
+  const canSwitch = !!exchangeRate && !!displayCurrency && displayCurrency !== 'USD';
+  const isLocal = canSwitch && mode === 'local';
+  const converted = isLocal
+    ? (price.usd ? `≈ $${price.usd}` : '')
+    : (canSwitch && price.local ? `≈ ${currencySymbol}${price.local}` : '');
+  const hint = converted || source;
+  return (
+    <div>
+      <div className="flex gap-2">
+        <div className="flex-1 min-w-0">
+          <PriceField
+            theme={theme}
+            label={label}
+            value={isLocal ? price.local : price.usd}
+            onChange={isLocal ? price.onLocal : price.onUsd}
+            isLocal={isLocal}
+            canSwitch={canSwitch}
+            onSwitch={() => setMode(isLocal ? 'usd' : 'local')}
+            currencySymbol={currencySymbol}
+            displayCurrency={displayCurrency}
+          />
+        </div>
+        <div className="w-[124px] shrink-0">
+          <PlatformPicker value={platform} onChange={onPlatform} theme={theme} platforms={platforms} hideFee ariaLabel="Market" />
+        </div>
+      </div>
+      {(hint || aside) && (
+        <div className={`mt-1.5 min-h-[16px] flex items-center justify-between gap-2 text-[11px] ${theme.subtext}`}>
+          <span className="truncate">
+            {converted && <span className="font-mono">{converted}</span>}
+            {converted && source && ' · '}
+            {source}
+          </span>
+          {aside}
+        </div>
+      )}
     </div>
   );
 }
@@ -194,7 +261,10 @@ export function useCsfloatPrefill(csfloatPrice, exchangeRate, usdValue, setUsd, 
   return csfloatPrice != null && usdValue !== '' && usdValue === autoRef.current;
 }
 
+// The card's one action. Outline until the card has what it needs, then
+// filled (theme.primary), so a glance shows which trades are ready.
 export function ActionButton({ theme, done, doneLabel, disabled, onClick, title, children }) {
+  const ready = !disabled && !done;
   return (
     <button
       type="button"
@@ -202,8 +272,8 @@ export function ActionButton({ theme, done, doneLabel, disabled, onClick, title,
       onClick={onClick}
       title={title}
       className={`w-full h-9 rounded-lg border text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition active:scale-[0.97]
-        ${done ? 'border-transparent bg-profit/15 text-profit' : `${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}
-        disabled:opacity-40 disabled:cursor-not-allowed`}
+        ${done ? 'border-transparent bg-profit/15 text-profit' : ready ? `border-transparent ${theme.primary}` : `${theme.cardBorder} ${theme.subtext}`}
+        disabled:cursor-not-allowed`}
     >
       {done ? <><Check size={14} /> {doneLabel}</> : children}
     </button>

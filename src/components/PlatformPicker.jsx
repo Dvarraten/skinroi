@@ -30,7 +30,9 @@ function PlatformIcon({ platform, size = 14 }) {
   );
 }
 
-export default function PlatformPicker({ value, onChange, theme, platforms, compact = false }) {
+// `hideFee` drops the "fee 2%" text from the trigger (narrow spots); the menu
+// still lists fees. The menu is at least 200px wide and stays on screen.
+export default function PlatformPicker({ value, onChange, theme, platforms, compact = false, hideFee = false, ariaLabel }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0, openUpward: false });
   const triggerRef = useRef(null);
@@ -49,10 +51,11 @@ export default function PlatformPicker({ value, onChange, theme, platforms, comp
     const spaceBelow = window.innerHeight - r.bottom;
     const spaceAbove = r.top;
     const openUpward = spaceBelow < ESTIMATED_MENU_H && spaceAbove > spaceBelow;
+    const width = Math.max(r.width, 200);
     setPos({
       top: openUpward ? r.top - 4 : r.bottom + 4,
-      left: r.left,
-      width: r.width,
+      left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)),
+      width,
       openUpward,
     });
   }, [ESTIMATED_MENU_H]);
@@ -91,13 +94,14 @@ export default function PlatformPicker({ value, onChange, theme, platforms, comp
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-label={ariaLabel}
         className={`field w-full ${compact ? 'h-7 px-2 text-xs' : 'h-9 pl-3 pr-2.5 text-sm'} flex items-center justify-between gap-2 rounded-lg border
           ${theme.input} ${theme.text}`}
       >
         <span className="flex items-center gap-2 min-w-0">
           <PlatformIcon platform={selected} size={compact ? 12 : 14} />
           <span className="truncate">{selected.label}</span>
-          {selected.fee && !compact && (
+          {selected.fee && !compact && !hideFee && (
             <span className={`${theme.subtext} text-xs`}>fee {selected.fee}</span>
           )}
         </span>
