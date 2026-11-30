@@ -183,7 +183,11 @@ hairline border; a check icon for success, a red alert icon for errors.
   menus, toasts and dialogs entering, exits faster than entrances (~140 ms).
 - Menus and popovers `pop-in` from their trigger; toasts `toast-in`
   (rise 8px + fade); dialogs `dialog-in` (scale from 0.96) on a fading backdrop.
-- Animate only `transform`, `opacity`, colours and shadows.
+- Cards that leave a list (Trades) play an exit first (`hooks/useCardExit.js`):
+  added or sold = a check pops in, then the card lifts and fades (~520 ms);
+  dismissed = quick fade and shrink (200 ms). The other cards glide into place
+  (FLIP, 260 ms) instead of jumping.
+- Animate only `transform`, `opacity`, colours, blur and shadows.
 - `prefers-reduced-motion`: movement becomes a short fade; feedback stays.
 
 ## Do's and Don'ts
