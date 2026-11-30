@@ -51,7 +51,7 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
   return (
     <Card theme={theme}>
       <CardMedia theme={theme} entry={rep} count={count} hold={hold} onDismiss={() => onDismissGroup(entries.map((e) => e.assetid))} />
-      <div className="flex-1 flex flex-col gap-3 p-3.5 pt-3">
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-3.5 pb-4">
         <CardTitle entry={rep} theme={theme} />
 
         <div>
