@@ -87,6 +87,25 @@
   .dialog-in { animation: dialog-in 200ms var(--ease-out); }
   .backdrop-in { animation: fade-in 160ms ease-out; }
   .fade-in { animation: fade-in 200ms ease-out; }
+
+  /* Card exits (hooks/useCardExit.js). Done = added or sold: a check pops in,
+     then the card lifts away. Dismiss = removed: a quick fade and shrink. */
+  .card-done { animation: card-done 520ms var(--ease-out) forwards; pointer-events: none; }
+  .card-done-badge { animation: card-done-badge 520ms var(--ease-out) forwards; }
+  .card-exit { animation: card-exit 200ms ease-in forwards; pointer-events: none; }
+}
+
+@keyframes card-done {
+  0%, 40% { opacity: 1; transform: none; filter: none; }
+  100%    { opacity: 0; transform: translateY(-14px) scale(0.97); filter: blur(2px); }
+}
+@keyframes card-done-badge {
+  0%   { opacity: 0; transform: scale(0.6); }
+  25%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes card-exit {
+  to { opacity: 0; transform: scale(0.95); }
 }
 
 @keyframes toast-in {
@@ -109,6 +128,8 @@
 @media (prefers-reduced-motion: reduce) {
   .pop-in, .toast-in, .dialog-in { animation: fade-in 120ms ease; }
   .toast-out { animation: fade-out 100ms ease forwards; }
+  .card-done, .card-exit { animation: fade-out 120ms ease forwards; }
+  .card-done-badge { animation: none; }
   button:not(:disabled):active { scale: none; }
 }
 
