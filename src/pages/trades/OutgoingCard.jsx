@@ -128,7 +128,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
   return (
     <Card theme={theme}>
       <CardMedia theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')} />
-      <div className="flex-1 flex flex-col gap-3 p-3.5 pt-3">
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-3.5 pb-4">
         <CardTitle entry={entry} theme={theme} prefix="Sent " />
 
         <MatchPicker match={match} allActiveItems={allActiveItems} selectedId={selectedId} setSelectedId={setSelectedId} theme={theme} />
@@ -152,7 +152,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
           )}
         </div>
 
-        <div className="mt-auto flex flex-col gap-2.5">
+        <div className="mt-auto flex flex-col gap-3">
           {estProfit !== null && (
             <div className="flex items-baseline justify-between text-[12px]">
               <span className={theme.subtext}>Profit after {Math.round(fee * 1000) / 10}% fee</span>
