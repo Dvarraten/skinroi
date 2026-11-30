@@ -3,6 +3,7 @@
 // "Recent sales" always look current. Demo items only ever live in React
 // state: useItems never saves them to localStorage or /api/items.
 import { getPlatformFee } from './platformFees';
+import { demoImage } from './demoImages';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -31,6 +32,30 @@ const SOLD = [
   ['★ Butterfly Knife | Fade (Factory New)', 2310.0, 'youpin', 15, 0.0098, 2549.0, 'csfloat', 1],
 ];
 
+// Stickers / charms on some demo items, so cards show the sticker row.
+// [def_index, name, wear] for stickers, [def_index, name] for charms; ids are
+// the real game ids, so public/stickers/ has their images.
+const sticker = ([stickerId, name, wear = 0], slot) => ({ stickerId, name, slot, ...(wear ? { wear } : {}) });
+const DEMO_APPLIED = {
+  'AWP | Asiimov (Field-Tested)': {
+    stickers: [[6812, 'ZywOo (Gold) | Paris 2023'], [6620, 'Vitality | Paris 2023'], [6620, 'Vitality | Paris 2023', 0.31]],
+  },
+  'AK-47 | Vulcan (Minimal Wear)': {
+    stickers: [[5293, 'FaZe Clan (Holo) | Antwerp 2022'], [5293, 'FaZe Clan (Holo) | Antwerp 2022'], [5293, 'FaZe Clan (Holo) | Antwerp 2022'], [5131, 's1mple (Gold) | Stockholm 2021']],
+    keychains: [[7, 'Hot Howl']],
+  },
+  'AK-47 | Slate (Field-Tested)': { keychains: [[4, "Lil' Sandy"]] },
+};
+
+export function demoApplied(itemName) {
+  const a = DEMO_APPLIED[itemName];
+  if (!a) return {};
+  return {
+    ...(a.stickers ? { stickers: a.stickers.map(sticker) } : {}),
+    ...(a.keychains ? { keychains: a.keychains.map(([stickerId, name], slot) => ({ stickerId, name, slot })) } : {}),
+  };
+}
+
 const isoDay = (ms) => new Date(ms).toISOString().split('T')[0];
 
 export function buildDemoPortfolio(now = Date.now()) {
@@ -51,8 +76,9 @@ export function buildDemoPortfolio(now = Date.now()) {
       profitPercent: null,
       pending: false,
       expectedDelivery: null,
-      iconUrl: null,
+      iconUrl: demoImage(itemName),
       floatValue,
+      ...demoApplied(itemName),
       demo: true,
     };
   });
@@ -63,7 +89,7 @@ export function buildDemoPortfolio(now = Date.now()) {
   const sold = SOLD.map(([itemName, purchasePrice, platform, boughtAgo, floatValue, salePrice, soldPlatform, soldAgo]) => {
     const acquiredAt = now - boughtAgo * DAY;
     const soldAt = now - soldAgo * DAY;
-    const profit = salePrice * (1 - getPlatformFee(soldPlatform)) - purchasePrice;
+    const profit = salePrice * (1 - getPlatformFee(soldPlatform, undefined, salePrice)) - purchasePrice;
     return {
       id: id++,
       itemName,
@@ -81,11 +107,37 @@ export function buildDemoPortfolio(now = Date.now()) {
       platform,
       pending: false,
       expectedDelivery: null,
-      iconUrl: null,
+      iconUrl: demoImage(itemName),
       floatValue,
       demo: true,
     };
   });
 
   return [...active, ...sold];
+}
+
+// YouPin / CSFloat sell prices for the demo's held items, in the shape
+// GET /api/items?sellPrices=1 returns, so Portfolio shows the price column
+// and the "pays more" dot like it does for signed-in users.
+// [YouPin lowest, CSFloat lowest] in USD, per held item.
+const SELL_PRICES = {
+  '★ Karambit | Doppler (Factory New)': [868.0, 879.5],
+  'AWP | Asiimov (Field-Tested)': [118.4, 121.9],
+  'M4A1-S | Printstream (Minimal Wear)': [176.9, 174.2],
+  'AK-47 | Vulcan (Minimal Wear)': [244.6, 249.0],
+  'Desert Eagle | Blaze (Factory New)': [431.2, 438.0],
+  'USP-S | Kill Confirmed (Minimal Wear)': [59.8, 58.9],
+  '★ Sport Gloves | Vice (Field-Tested)': [1259.0, 1241.0],
+  'AK-47 | Slate (Field-Tested)': [4.48, 4.61],
+};
+
+export function buildDemoSellPrices(now = Date.now()) {
+  const prices = {};
+  for (const [name, [youpin, csfloat]] of Object.entries(SELL_PRICES)) {
+    prices[name] = {
+      youpin: { priceUsd: youpin, at: now - 12 * 60 * 1000 },
+      csfloat: { priceUsd: csfloat, at: now - 5 * 60 * 60 * 1000 },
+    };
+  }
+  return { prices, status: {} };
 }

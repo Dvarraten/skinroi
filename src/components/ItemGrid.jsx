@@ -5,18 +5,13 @@ import React, { useState, useRef, useCallback, useEffect, useMemo } from "react"
 import { createPortal } from "react-dom";
 import { Trash2, CheckCircle, ChevronDown, PackageCheck, ChevronRight, X, Lock, Unlock, ArrowDownUp, MoreHorizontal, Layers } from "lucide-react";
 import { getPlatformFee } from "../utils/platformFees";
+import { SELL_PLATFORMS } from "../utils/platforms";
 import { PlatformBadge } from "./PlatformBadge";
 import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
+import StickerRow from "./StickerRow";
 import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
 import { sellPricesFor, formatAge } from "../utils/sellPrices";
-import buff163Icon  from "../assets/platforms/buff163.webp";
-import csfloatIcon  from "../assets/platforms/csfloat.webp";
-import csmoneyIcon  from "../assets/platforms/csmoney.webp";
-import skinswapIcon from "../assets/platforms/skinswap.webp";
-import youpinIcon   from "../assets/platforms/youpin.webp";
-import dmarketIcon  from "../assets/platforms/dmarket.webp";
-import skinsIcon    from "../assets/platforms/skins.webp";
 
 // --- helpers ---
 
@@ -74,7 +69,8 @@ function HoldChip({ countdown }) {
 }
 
 // Image area shared by ItemCard and StackedCard: wear chip top-left, notes
-// chip top-right, trade-hold chip bottom-left, stack count bottom-right.
+// chip top-right, stickers / charms and trade-hold chip bottom-left, stack
+// count bottom-right.
 // The action menu / close buttons also sit top-right, so the notes chip fades
 // out on hover when there is a menu (keepNotesOnHover=false) and hides with hideNotes.
 function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, theme }) {
@@ -102,9 +98,10 @@ function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNote
           ×{count}
         </span>
       )}
-      {countdown && (
-        <div className="absolute bottom-2 left-2 pointer-events-none">
-          <HoldChip countdown={countdown} />
+      {(countdown || item.stickers || item.keychains) && (
+        <div className="absolute bottom-2 left-2 flex flex-col items-start gap-1">
+          <StickerRow stickers={item.stickers} keychains={item.keychains} size={18} />
+          {countdown && <div className="pointer-events-none"><HoldChip countdown={countdown} /></div>}
         </div>
       )}
     </div>
@@ -230,16 +227,6 @@ function formatDeliveryCountdown(expectedDelivery) {
   return { label: 'Tradeable', overdue: true };
 }
 
-const SELL_PLATFORMS = [
-  { value: "buff163",  label: "Buff163",  icon: buff163Icon,  fee: "1.5%" },
-  { value: "csfloat",  label: "CSFloat",  icon: csfloatIcon,  fee: "2%"   },
-  { value: "csmoney",  label: "CS.MONEY", icon: csmoneyIcon,  fee: "5%"   },
-  { value: "skinswap", label: "SkinSwap", icon: skinswapIcon, fee: "5%"   },
-  { value: "dmarket",  label: "DMarket",  icon: dmarketIcon,  fee: "5%"   },
-  { value: "youpin",   label: "Youpin",   icon: youpinIcon,   fee: "0.5%" },
-  { value: "skins",   label: "Skins.com", icon: skinsIcon,   fee: "1%"   },
-  { value: "other",    label: "Other",    icon: null,         fee: "0%", emoji: "🔧" },
-];
 
 function lerpColor(a, b, t) {
   const ah = a.replace('#','');
@@ -532,7 +519,7 @@ function ItemCard({
     : barColor;
 
   const fee = !item.sold && sellData[item.id] && parseFloat(sellData[item.id]) > 0
-    ? getPlatformFee(sellPlatform[item.id] || 'csfloat', customFee || undefined) : null;
+    ? getPlatformFee(sellPlatform[item.id] || 'csfloat', customFee || undefined, parseFloat(sellData[item.id])) : null;
   const estProfit = fee !== null ? parseFloat(sellData[item.id]) * (1 - fee) - item.purchasePrice : null;
   const estProfitPct = estProfit !== null ? (estProfit / item.purchasePrice) * 100 : null;
 
@@ -869,7 +856,7 @@ function ListRow({
   const { baseName, wear } = parseItemName(item.itemName);
 
   const fee = !item.sold && sellData[item.id] && parseFloat(sellData[item.id]) > 0
-    ? getPlatformFee(sellPlatform[item.id] || 'csfloat', customFee || undefined) : null;
+    ? getPlatformFee(sellPlatform[item.id] || 'csfloat', customFee || undefined, parseFloat(sellData[item.id])) : null;
   const estProfit = fee !== null ? parseFloat(sellData[item.id]) * (1 - fee) - item.purchasePrice : null;
   const estProfitPct = estProfit !== null ? (estProfit / item.purchasePrice) * 100 : null;
 
