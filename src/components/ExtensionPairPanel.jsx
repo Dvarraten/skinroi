@@ -10,6 +10,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, RefreshCw, X, Puzzle } from 'lucide-react';
+import { Spinner, useFeedback } from './feedback';
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || '';
 
@@ -27,6 +28,7 @@ function timeAgo(ts) {
 
 export default function ExtensionPairPanel({ theme = {}, extension = null, onChange }) {
   const [phase, setPhase] = useState('idle');   // idle | requesting | waiting | disconnecting | error
+  const { confirm } = useFeedback();
   const [code, setCode] = useState(null);
   const [expiresAt, setExpiresAt] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
@@ -94,7 +96,13 @@ export default function ExtensionPairPanel({ theme = {}, extension = null, onCha
   }, []);
 
   const disconnect = useCallback(async () => {
-    if (!window.confirm('Disconnect the extension? Trade sync will stop until you pair again.')) return;
+    const ok = await confirm({
+      title: 'Disconnect the extension?',
+      text: 'Trade sync stops until you pair it again. Trades you already handled stay in your portfolio.',
+      confirmLabel: 'Disconnect',
+      danger: true,
+    });
+    if (!ok) return;
     setPhase('disconnecting');
     try {
       await fetch(`${BASE}/api/extension/pair`, { method: 'DELETE' });
@@ -104,7 +112,7 @@ export default function ExtensionPairPanel({ theme = {}, extension = null, onCha
     } finally {
       setPhase('idle');
     }
-  }, [onChange]);
+  }, [onChange, confirm]);
 
   const card = theme.card || 'bg-slate-800/60';
   const border = theme.cardBorder || 'border-slate-700/50';
@@ -129,9 +137,10 @@ export default function ExtensionPairPanel({ theme = {}, extension = null, onCha
           type="button"
           onClick={disconnect}
           disabled={phase === 'disconnecting'}
-          className={`text-xs ${sub} hover:text-red-400 transition-colors shrink-0 disabled:opacity-40`}
+          className={`inline-flex items-center gap-1.5 text-xs ${sub} hover:text-red-400 transition-colors shrink-0 disabled:opacity-60`}
         >
-          Disconnect
+          {phase === 'disconnecting' && <Spinner size={12} />}
+          {phase === 'disconnecting' ? 'Disconnecting…' : 'Disconnect'}
         </button>
       </div>
     );
@@ -190,8 +199,9 @@ export default function ExtensionPairPanel({ theme = {}, extension = null, onCha
         type="button"
         onClick={generate}
         disabled={phase === 'requesting'}
-        className={`${accent} text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-40`}
+        className={`${accent} inline-flex items-center gap-1.5 text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors disabled:opacity-60`}
       >
+        {phase === 'requesting' && <Spinner size={12} />}
         {phase === 'requesting' ? 'Generating…' : 'Generate pairing code'}
       </button>
       {phase === 'error' && errorMsg && (
