@@ -15,6 +15,7 @@ import { portfolioSnapshot } from './utils/portfolioValue';
 import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
 import { portfolioStats } from './utils/portfolioStats';
+import { buildDemoSellPrices } from './utils/demoPortfolio';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
 import SaveStatusChip from './components/SaveStatusChip';
@@ -75,7 +76,7 @@ export default function CS2TradingTracker() {
     reader.readAsText(file);
   };
 
-  const steamSync = useSteamSync();
+  const steamSync = useSteamSync({ demo });
   useCsfloatAutoSync({
     enabled: portfolioReady,
     pending: steamSync.pending,
@@ -103,7 +104,10 @@ export default function CS2TradingTracker() {
   const [theme, setTheme] = useState(() => (localStorage.getItem('cs2-theme') === 'light' ? 'light' : 'dark'));
 
   const isHome             = !activePage;
-  const sellPrices = useSellPrices(!!user && isHome);
+  const liveSellPrices = useSellPrices(!!user && isHome);
+  // The demo shows made-up sell prices for its example items.
+  const demoSellPrices = useMemo(() => (demo ? buildDemoSellPrices() : null), [demo]);
+  const sellPrices = demo ? demoSellPrices : liveSellPrices;
   // Last sell prices seen this session, so the sidebar's data status still
   // knows them on other pages (they are only fetched on Portfolio).
   const [lastSellPrices, setLastSellPrices] = useState(null);
@@ -117,7 +121,8 @@ export default function CS2TradingTracker() {
   );
   const valueHistory = useValueHistory(user?.steamId, valueSnapshot);
   // Auth or portfolio still on its way: Home shows skeletons, not empty states.
-  const homeLoading = authLoading || itemsLoading;
+  // The demo is all local data, so it never waits.
+  const homeLoading = !demo && (authLoading || itemsLoading);
   const isAnalyticsPage    = activePage === 'analytics';
   const isAddPage          = activePage === 'add';
   const isHandleItemsPage  = activePage === 'handleItems';
