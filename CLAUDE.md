@@ -252,7 +252,19 @@ image URLs.
 the Add page shows no fee); `SELL_PLATFORMS` in `utils/platforms.js` adds the
 fee label for sell pickers. CS.MONEY is 3% above $1000 (pass the sale price).
 
+**Portfolio value history**: Portfolio works out today's market value (best
+fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
+`utils/portfolioValue.js`) and `useValueHistory` posts it to
+`/api/items?history=1` (`api/_lib/value-history.js`) the first time each day,
+then at most every 6 h if it moved. Analytics draws it against holding cost,
+which comes from the items so it reaches back before the first snapshot.
+
 **Item persistence**: Logged-in users → `GET/POST /api/items` backed by Redis.
+Saves carry `baseVersion`; the server bumps `skinroi:items-ver:{steamId}` on
+each save and answers 409 when another tab saved in between, so the stale tab
+reloads instead of overwriting (`useItems`, chip in `SaveStatusChip`). A failed
+save retries 5 s doubling to 60 s and shows "Not saved". The sidebar's data
+status dot (`utils/freshness.js`) sums up extension, sync, sell prices and saving.
 Guest users → `localStorage` key `cs2-trading-items`. Demo mode → nothing is
 saved anywhere (see below).
 
@@ -336,12 +348,14 @@ npm run items:update
 | Key                              | Contents                                          |
 | -------------------------------- | ------------------------------------------------- |
 | `skinroi:items:{steamId}`        | Portfolio item array                              |
+| `skinroi:items-ver:{steamId}`    | Portfolio version, bumped on every save (409 guard) |
 | `skinroi:sync:{steamId}:state`   | Pending list, tombstones, processed-trade dedup   |
 | `skinroi:profile:{steamId}`      | Cached Steam display name + avatar (24h TTL)      |
 | `skinroi:ext-pair:{code}`        | Short-lived pairing code (10 min TTL)             |
 | `skinroi:ext-secret:{secret}`    | Reverse lookup: Bearer secret → steamId           |
 | `skinroi:ext-info:{steamId}`     | Extension version, pairedAt, lastSeen             |
 | `skinroi:sellprices:{steamId}`   | CSFloat sell prices for owned items (from extension) |
+| `skinroi:valuehist:{steamId}`   | Daily portfolio cost + market value snapshots (max 730) |
 | `skinroi:csfloat:trades:{steamId}` | Slim CSFloat trades for price prefill (5 min TTL) |
 | `skinroi:csfloat:trades-fail:{steamId}` | /me/trades failed: don't retry (5 min, 15 after 429) |
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
@@ -433,6 +447,11 @@ step required. To deploy manually:
 ```bash
 vercel --prod
 ```
+
+Error reporting: set `SENTRY_DSN` (API functions, wrapped with `withSentry`
+from `api/_lib/sentry.js`) and `REACT_APP_SENTRY_DSN` (site, loaded in
+`src/index.js`) to turn on Sentry; both are off without them. New route
+files export `withSentry(handler)`.
 
 Environment variables (Redis, session secret) live in the Vercel project
 settings and are never committed. Pull them locally with `vercel env pull`.
