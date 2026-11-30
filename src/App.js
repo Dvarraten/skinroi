@@ -11,6 +11,8 @@ import { useCsfloatAutoSync } from './hooks/useCsfloatAutoSync';
 import { usePortfolioView } from './hooks/usePortfolioView';
 import { useSellPrices } from './hooks/useSellPrices';
 import { freshnessRows } from './utils/freshness';
+import { useValueHistory } from './hooks/useValueHistory';
+import { portfolioSnapshot } from './utils/portfolioValue';
 import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
 import { buildDemoSellPrices } from './utils/demoPortfolio';
@@ -122,6 +124,13 @@ export default function CS2TradingTracker() {
   const [lastSellPrices, setLastSellPrices] = useState(null);
   useEffect(() => { if (sellPrices) setLastSellPrices(sellPrices); }, [sellPrices]);
   useEffect(() => { setLastSellPrices(null); }, [user?.steamId]);
+  // Today's holding cost vs. market value, from the sell prices Portfolio
+  // shows; stored once a day for the Analytics value chart.
+  const valueSnapshot = useMemo(
+    () => (portfolioReady && sellPrices ? portfolioSnapshot(items, sellPrices.prices) : null),
+    [portfolioReady, sellPrices, items]
+  );
+  const valueHistory = useValueHistory(user?.steamId, valueSnapshot);
   // Auth or portfolio still on its way: Home shows skeletons, not empty states.
   // The demo is all local data, so it never waits.
   const homeLoading = !demo && (authLoading || itemsLoading);
@@ -249,6 +258,7 @@ export default function CS2TradingTracker() {
           profitChartData={allTimeProfitChartData}
           theme={themeStyles}
           loading={homeLoading}
+          marketValue={valueSnapshot}
         />
 
         <div className={`mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-b ${themeStyles.cardBorder}`}>
@@ -335,6 +345,7 @@ export default function CS2TradingTracker() {
           stats={stats}
           theme={themeStyles}
           items={items}
+          valueHistory={valueHistory}
         />
       )}
 
