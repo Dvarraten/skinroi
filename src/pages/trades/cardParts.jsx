@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, Check, Lock, Unlock } from 'lucide-react';
 import { Input } from '../../components/ui';
 import { useLocalPriceSync } from '../../hooks/useLocalPriceSync';
+import StickerRow from '../../components/StickerRow';
 
 export const SORT_OPTIONS = [
   { value: 'date-new', label: 'Newest first' },
@@ -65,9 +66,6 @@ export function Chip({ theme, warn = false, title, children }) {
 // as chips on it and the dismiss button in the corner.
 export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
   const { wear } = splitName(entry.marketHashName);
-  const stickers = Array.isArray(entry.stickers) ? entry.stickers : [];
-  const keychains = Array.isArray(entry.keychains) ? entry.keychains : [];
-  const extras = stickers.map((s) => s.name || `#${s.stickerId}`).concat(keychains.map((k) => `Charm #${k.stickerId}`));
   return (
     <div className="relative h-44 flex items-center justify-center px-6 bg-gradient-to-b from-zinc-500/[0.10] via-zinc-500/[0.04] to-transparent">
       {entry.iconUrl ? (
@@ -106,13 +104,7 @@ export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
             <Chip theme={theme} title="Trade protection is over"><Unlock size={10} /> Tradeable</Chip>
           )
         ) : <span />}
-        {extras.length > 0 && (
-          <Chip theme={theme} title={extras.join(', ')}>
-            {stickers.length > 0 && `${stickers.length} sticker${stickers.length > 1 ? 's' : ''}`}
-            {stickers.length > 0 && keychains.length > 0 && ' · '}
-            {keychains.length > 0 && `${keychains.length} charm${keychains.length > 1 ? 's' : ''}`}
-          </Chip>
-        )}
+        <StickerRow stickers={entry.stickers} keychains={entry.keychains} size={22} />
       </div>
     </div>
   );

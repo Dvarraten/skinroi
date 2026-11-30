@@ -3,7 +3,7 @@ import { X, Check, Search } from 'lucide-react';
 import PlatformPicker from '../../components/PlatformPicker';
 import { PlatformBadge } from '../../components/PlatformBadge';
 import { Input, Select } from '../../components/ui';
-import { PLATFORMS } from '../../utils/platforms';
+import { SELL_PLATFORMS } from '../../utils/platforms';
 import { getPlatformFee } from '../../utils/platformFees';
 import { matchOutgoing } from '../../utils/tradeMatch';
 import { splitName, fmtUsd, fmtDate, CardMedia, CardTitle, Card, PriceInputs, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
@@ -103,7 +103,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
 
   const selected = match.exact || items.find((it) => String(it.id) === selectedId) || null;
   const saleAmt = parseFloat(price.usd);
-  const fee = getPlatformFee(platform, customFee || undefined);
+  const fee = getPlatformFee(platform, customFee || undefined, saleAmt);
   const estProfit = selected && saleAmt > 0
     ? Math.round((saleAmt * (1 - fee) - selected.purchasePrice) * 100) / 100
     : null;
@@ -134,7 +134,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
               value={platform}
               onChange={(val) => { setPlatform(val); setCustomFee(val === 'other' ? '0' : ''); }}
               theme={theme}
-              platforms={PLATFORMS}
+              platforms={SELL_PLATFORMS}
             />
           </div>
           {platform === 'other' && (
