@@ -38,7 +38,6 @@ export const useItems = (steamId, { demo = false } = {}) => {
     purchasePrice: '',
     notes: '',
     platform: 'csfloat',
-    customFee: '',
     quantity: 1,
     pending: false,
     expectedDelivery: '',
@@ -145,7 +144,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
     setItems([...newItems, ...items]);
     setFormData({
       itemName: '', purchasePrice: '', notes: '', platform: 'csfloat',
-      quantity: 1, pending: false, expectedDelivery: '', iconUrl: null, customFee: '',
+      quantity: 1, pending: false, expectedDelivery: '', iconUrl: null,
     });
   };
 
@@ -153,7 +152,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
     const salePrice = parseFloat(sellData[id]);
     if (!salePrice || salePrice <= 0) return;
 
-    const fee = getPlatformFee(platform, customFee);
+    const fee = getPlatformFee(platform, customFee, salePrice);
     const now = Date.now();
 
     setItems(items.map(item => {
@@ -307,7 +306,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
   const sellItemDirect = (id, salePrice, platform = 'csfloat', customFee) => {
     const price = parseFloat(salePrice);
     if (!price || price <= 0) return false;
-    const fee = getPlatformFee(platform, customFee);
+    const fee = getPlatformFee(platform, customFee, price);
     const now = Date.now();
     setItems(prev => prev.map(item => {
       if (item.id !== id) return item;

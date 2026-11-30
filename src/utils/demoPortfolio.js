@@ -32,6 +32,30 @@ const SOLD = [
   ['★ Butterfly Knife | Fade (Factory New)', 2310.0, 'youpin', 15, 0.0098, 2549.0, 'csfloat', 1],
 ];
 
+// Stickers / charms on some demo items, so cards show the sticker row.
+// [def_index, name, wear] for stickers, [def_index, name] for charms; ids are
+// the real game ids, so public/stickers/ has their images.
+const sticker = ([stickerId, name, wear = 0], slot) => ({ stickerId, name, slot, ...(wear ? { wear } : {}) });
+const DEMO_APPLIED = {
+  'AWP | Asiimov (Field-Tested)': {
+    stickers: [[6812, 'ZywOo (Gold) | Paris 2023'], [6620, 'Vitality | Paris 2023'], [6620, 'Vitality | Paris 2023', 0.31]],
+  },
+  'AK-47 | Vulcan (Minimal Wear)': {
+    stickers: [[5293, 'FaZe Clan (Holo) | Antwerp 2022'], [5293, 'FaZe Clan (Holo) | Antwerp 2022'], [5293, 'FaZe Clan (Holo) | Antwerp 2022'], [5131, 's1mple (Gold) | Stockholm 2021']],
+    keychains: [[7, 'Hot Howl']],
+  },
+  'AK-47 | Slate (Field-Tested)': { keychains: [[4, "Lil' Sandy"]] },
+};
+
+export function demoApplied(itemName) {
+  const a = DEMO_APPLIED[itemName];
+  if (!a) return {};
+  return {
+    ...(a.stickers ? { stickers: a.stickers.map(sticker) } : {}),
+    ...(a.keychains ? { keychains: a.keychains.map(([stickerId, name], slot) => ({ stickerId, name, slot })) } : {}),
+  };
+}
+
 const isoDay = (ms) => new Date(ms).toISOString().split('T')[0];
 
 export function buildDemoPortfolio(now = Date.now()) {
@@ -54,6 +78,7 @@ export function buildDemoPortfolio(now = Date.now()) {
       expectedDelivery: null,
       iconUrl: demoImage(itemName),
       floatValue,
+      ...demoApplied(itemName),
       demo: true,
     };
   });
@@ -64,7 +89,7 @@ export function buildDemoPortfolio(now = Date.now()) {
   const sold = SOLD.map(([itemName, purchasePrice, platform, boughtAgo, floatValue, salePrice, soldPlatform, soldAgo]) => {
     const acquiredAt = now - boughtAgo * DAY;
     const soldAt = now - soldAgo * DAY;
-    const profit = salePrice * (1 - getPlatformFee(soldPlatform)) - purchasePrice;
+    const profit = salePrice * (1 - getPlatformFee(soldPlatform, undefined, salePrice)) - purchasePrice;
     return {
       id: id++,
       itemName,
