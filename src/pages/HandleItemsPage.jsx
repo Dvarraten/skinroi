@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Check, Search, Lock, Unlock, StickyNote, Inbox, ArrowDownLeft, ArrowUpRight, Puzzle } from 'lucide-react';
+import { X, Check, Search, Lock, Unlock, StickyNote, ArrowDownLeft, ArrowUpRight, Puzzle } from 'lucide-react';
 import PlatformPicker from '../components/PlatformPicker';
 import { PlatformBadge } from '../components/PlatformBadge';
 import { TabButton } from '../components/TabsAndSearchbar';
 import PageHeader, { Page } from '../components/PageHeader';
 import { Input, Select } from '../components/ui';
 import ExtensionPairPanel from '../components/ExtensionPairPanel';
+import { EmptyState, useFeedback } from '../components/feedback';
 import { PLATFORMS } from '../utils/platforms';
 import { getPlatformFee } from '../utils/platformFees';
 import { useLocalPriceSync } from '../hooks/useLocalPriceSync';
@@ -468,18 +469,6 @@ function OutgoingCard({ entry, items, allActiveItems, onMatch, onDismiss, theme,
   );
 }
 
-function EmptyState({ theme, icon: Icon = Inbox, title, text }) {
-  return (
-    <div className="flex flex-col items-center justify-center text-center py-20 gap-2">
-      <span className={`h-11 w-11 rounded-full inline-flex items-center justify-center bg-zinc-500/10 ${theme.subtext}`}>
-        <Icon size={18} />
-      </span>
-      <p className={`text-sm font-medium ${theme.text}`}>{title}</p>
-      {text && <p className={`text-[13px] max-w-xs ${theme.subtext}`}>{text}</p>}
-    </div>
-  );
-}
-
 // Signed in but no extension paired: nothing will ever show up here, so say
 // how to fix that instead of "You're all caught up".
 function NotPairedState({ theme, extension, onChange }) {
@@ -515,6 +504,7 @@ export default function HandleItemsPage({
   refreshState,
 }) {
   const [tab, setTab] = useState('incoming');
+  const { toast } = useFeedback();
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState(() => {
     try {
@@ -652,8 +642,14 @@ export default function HandleItemsPage({
               currencySymbol={currencySymbol}
               displayCurrency={displayCurrency}
               onAddAll={(payloads) => {
-                for (const p of payloads) addItemDirect(p);
+                let added = 0;
+                for (const p of payloads) if (addItemDirect(p) != null) added++;
                 onDismiss(group.map((e) => e.assetid), 'incoming');
+                if (added > 0) {
+                  toast({
+                    message: added === 1 ? 'Added to your portfolio' : `Added ${added} items to your portfolio`,
+                  });
+                }
               }}
               onDismissGroup={(ids) => onDismiss(ids, 'incoming')}
             />
@@ -673,7 +669,10 @@ export default function HandleItemsPage({
               displayCurrency={displayCurrency}
               onMatch={({ trackedId, salePrice, platform, customFee, assetid }) => {
                 const ok = sellItemDirect(trackedId, salePrice, platform, customFee);
-                if (ok) onDismiss(assetid, 'outgoing');
+                if (ok) {
+                  onDismiss(assetid, 'outgoing');
+                  toast('Marked as sold');
+                }
               }}
               onDismiss={onDismiss}
             />

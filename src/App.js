@@ -33,6 +33,7 @@ import LandingPage from './pages/LandingPage';
 import DemoBanner from './components/DemoBanner';
 import OnboardingChecklist from './components/OnboardingChecklist';
 import SteamImportModal from './components/SteamImportModal';
+import { FeedbackContext, useFeedbackRoot } from './components/feedback';
 
 // Demo mode lasts for the browser tab, so a reload keeps the visitor in it.
 const DEMO_KEY = 'skinroi-demo';
@@ -61,6 +62,8 @@ export default function CS2TradingTracker() {
     setDemo(false);
   };
   const [importOpen, setImportOpen] = useState(false);
+  const feedback = useFeedbackRoot();
+  const { toast } = feedback.api;
 
   const {
     items, setItems, portfolioReady, itemsLoading, formData, setFormData, sellData, setSellData,
@@ -74,10 +77,61 @@ export default function CS2TradingTracker() {
     const reader = new FileReader();
     reader.onload = (e) => {
       const imported = importFromCSV(e.target.result);
-      if (imported.length === 0) return;
+      if (imported.length === 0) {
+        toast({ tone: 'error', message: 'No items found in that file. Check that it is a SkinROI CSV export.' });
+        return;
+      }
       setItems(prev => [...imported, ...prev]);
+      toast(`Imported ${imported.length} item${imported.length === 1 ? '' : 's'}`);
     };
     reader.readAsText(file);
+  };
+
+  // Portfolio actions answer with a toast. Removing or selling happens at
+  // once and offers Undo instead of asking first (DESIGN.md, Feedback).
+  const shortName = (item) => (item?.itemName || 'Item').replace(/\s*\(.*\)\s*$/, '');
+  const restoreItem = (snapshot) => setItems(prev => (
+    prev.some(i => i.id === snapshot.id)
+      ? prev.map(i => (i.id === snapshot.id ? snapshot : i))
+      : [snapshot, ...prev]
+  ));
+  const deleteItem = (id) => {
+    const snapshot = items.find(i => i.id === id);
+    handleDeleteItem(id);
+    if (!snapshot) return;
+    toast({
+      message: snapshot.pending ? `Cancelled ${shortName(snapshot)}` : `Deleted ${shortName(snapshot)}`,
+      action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
+    });
+  };
+  const sellItem = (id, platform, customFee) => {
+    const snapshot = items.find(i => i.id === id);
+    const price = parseFloat(sellData[id]);
+    handleSellItem(id, platform, customFee);
+    if (!snapshot || !(price > 0)) return;
+    toast({
+      message: `Sold ${shortName(snapshot)}`,
+      action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
+    });
+  };
+  const markReceived = (id) => {
+    const snapshot = items.find(i => i.id === id);
+    promotePendingItem(id);
+    if (snapshot) toast(`${shortName(snapshot)} is now in your holdings`);
+  };
+  const addItem = () => {
+    if (!formData.itemName || !formData.purchasePrice) return;
+    const qty = Math.max(1, parseInt(formData.quantity, 10) || 1);
+    const name = shortName(formData);
+    handleAddItem();
+    toast({
+      message: qty > 1 ? `Added ${qty}× ${name}` : `Added ${name}`,
+      action: { label: 'View', onClick: () => setActivePage(null) },
+    });
+  };
+  const addTransaction = (tx) => {
+    handleAddTransaction(tx);
+    toast(tx.type === 'deposit' ? 'Deposit added' : 'Withdrawal added');
   };
 
   const steamSync = useSteamSync({ demo });
@@ -171,6 +225,7 @@ export default function CS2TradingTracker() {
   };
 
   return (
+    <FeedbackContext.Provider value={feedback.api}>
     <div className={`flex flex-col md:flex-row h-[100dvh] overflow-hidden ${themeStyles.bg} ${themeStyles.text}`}>
       {showLanding && (
         <LandingPage
@@ -289,8 +344,8 @@ export default function CS2TradingTracker() {
               menuActions={portfolioTab === 'active'}
               sellPlatform={sellPlatform} setSellData={setSellData}
               sellData={sellData} setSellPlatform={setSellPlatform}
-              handleSellItem={handleSellItem} handleDeleteItem={handleDeleteItem}
-              promotePendingItem={promotePendingItem}
+              handleSellItem={sellItem} handleDeleteItem={deleteItem}
+              promotePendingItem={markReceived}
               exchangeRate={exchangeRate}
               currencySymbol={currencySymbol}
               displayCurrency={displayCurrency}
@@ -308,14 +363,14 @@ export default function CS2TradingTracker() {
       {isAddPage && (
         <AddPage
           formData={formData} setFormData={setFormData}
-          handleAddItem={handleAddItem} theme={themeStyles}
+          handleAddItem={addItem} theme={themeStyles}
           exchangeRate={exchangeRate} currencySymbol={currencySymbol} displayCurrency={displayCurrency}
           items={items}
           canImport={!!user}
           onImportSteam={() => setImportOpen(true)}
           onLogin={signIn}
           demo={demo}
-          onAddTransaction={handleAddTransaction}
+          onAddTransaction={addTransaction}
         />
       )}
 
@@ -376,6 +431,8 @@ export default function CS2TradingTracker() {
           onClose={() => setImportOpen(false)}
         />
       )}
+      {feedback.layer(themeStyles)}
     </div>
+    </FeedbackContext.Provider>
   );
 }

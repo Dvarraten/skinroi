@@ -3,7 +3,8 @@
 // Trash icon revealed on card hover. Wear chip top-left, notes chip top-right on the image.
 import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { Trash2, CheckCircle, ChevronDown, PackageCheck, ChevronRight, X, Lock, Unlock, ArrowDownUp, MoreHorizontal, Layers } from "lucide-react";
+import { Trash2, CheckCircle, ChevronDown, PackageCheck, ChevronRight, X, Lock, Unlock, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt } from "lucide-react";
+import { EmptyState } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { PlatformBadge } from "./PlatformBadge";
 import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
@@ -546,9 +547,8 @@ function ItemCard({
       label: item.pending ? 'Cancel purchase' : 'Delete',
       icon: <Trash2 size={12} />,
       danger: true,
-      onClick: () => {
-        if (window.confirm(item.pending ? 'Cancel this pending purchase? It will be removed entirely.' : 'Delete this item? This cannot be undone.')) onDelete();
-      },
+      // No confirm: App removes it at once and the toast offers Undo.
+      onClick: () => onDelete(),
     },
   ];
 
@@ -648,9 +648,7 @@ function ItemCard({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  if (window.confirm('Cancel this pending purchase? It will be removed entirely.')) handleDeleteItem(item.id);
-                }}
+                onClick={() => handleDeleteItem(item.id)}
                 title="Cancel pending purchase"
                 className={`px-2.5 h-8 rounded-lg text-xs whitespace-nowrap ${theme.card} border ${theme.cardBorder} text-slate-500 hover:text-red-400 hover:border-red-500/30 transition-colors`}
               >
@@ -1027,9 +1025,7 @@ function ListRow({
                       label: item.pending ? 'Cancel purchase' : 'Delete',
                       icon: <Trash2 size={12} />,
                       danger: true,
-                      onClick: () => {
-                        if (window.confirm(item.pending ? 'Cancel this pending purchase?' : 'Delete this item? This cannot be undone.')) handleDeleteItem(item.id);
-                      },
+                      onClick: () => handleDeleteItem(item.id),
                     },
                   ]}
                 />
@@ -1055,7 +1051,7 @@ function ListRow({
                 </button>
                 <button
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); if (window.confirm('Cancel this pending purchase?')) handleDeleteItem(item.id); }}
+                  onClick={(e) => { e.stopPropagation(); handleDeleteItem(item.id); }}
                   className={`px-2 h-7 rounded-lg text-[11px] ${theme.card} border ${theme.cardBorder} text-slate-600 hover:text-slate-300 transition-colors`}
                 >
                   Cancel
@@ -1233,10 +1229,11 @@ export default function ItemGrid({
   const hasMore = visibleCount < flatRows.length;
 
   const emptyText =
-    searchTerm ? 'No items match your search.'
-    : activeTab === 'active' ? 'No active items. Add your first purchase!'
-    : activeTab === 'pending' ? 'No pending purchases.'
-    : 'No sold items yet.';
+    searchTerm ? { title: `Nothing matches "${searchTerm}"`, text: 'Try another name, or clear the search.' }
+    : activeTab === 'active' ? { title: 'No items yet', text: 'Add a purchase from the Add page, or import your Steam inventory.' }
+    : activeTab === 'pending' ? { title: 'No pending purchases', text: 'Items on trade hold show up here until they arrive.' }
+    : { title: 'Nothing sold yet', text: 'Items you sell move here with their profit.' };
+  const emptyIcon = searchTerm ? Search : activeTab === 'sold' ? Receipt : Package;
 
   const commonProps = {
     theme, sellData, setSellData, sellPlatform, setSellPlatform,
@@ -1290,8 +1287,8 @@ export default function ItemGrid({
             ))}
             {flatRows.length === 0 && (
               <tr>
-                <td colSpan={sellPrices ? 7 : 6} className="text-center py-12 text-slate-400">
-                  <p className="text-base">{emptyText}</p>
+                <td colSpan={sellPrices ? 7 : 6}>
+                  <EmptyState theme={theme} icon={emptyIcon} title={emptyText.title} text={emptyText.text} className="py-14" />
                 </td>
               </tr>
             )}
@@ -1335,8 +1332,8 @@ export default function ItemGrid({
         ))}
 
         {flatRows.length === 0 && (
-          <div className="col-span-full text-center py-12 text-slate-400">
-            <p className="text-lg">{emptyText}</p>
+          <div className="col-span-full">
+            <EmptyState theme={theme} icon={emptyIcon} title={emptyText.title} text={emptyText.text} className="py-14" />
           </div>
         )}
       </div>
