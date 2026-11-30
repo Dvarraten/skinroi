@@ -1,9 +1,8 @@
 // Reference prices (what an item realistically sells for on YouPin / Buff163).
 //
-// Provider 1 — CSPriceAPI (needs CSPRICEAPI_KEY): YouPin + Buff163 lowest ask,
-//   7d average, listing count and a liquidity score, refreshed ~every 5 min.
-//   We POST only the names we just saw (max 100 per call) and cache each name
-//   in Redis for REF_TTL_S so repeated scans don't burn quota.
+// Provider 1 — CSPriceAPI (needs CSPRICEAPI_KEY, paid or a 2-day test key):
+//   YouPin, Buff163 and CSFloat lowest ask, 7d average and listing count from
+//   the whole-catalogue call in cspriceapi.js, refreshed ~every 5 min.
 // Provider 2 — SteamDT open platform (needs STEAMDT_API_KEY, free for any
 //   SteamDT user): YouPin + Buff163 lowest ask, buy order and listing count.
 //   The batch endpoint takes 100 names and allows one call a minute, so each
@@ -14,10 +13,10 @@
 //   lowest ask + highest buy order per item. No listing counts, so liquidity
 //   is approximated by the buy-order/ask ratio. Prices are USD.
 
-import { fetchJson, normalizePhase, needsPhase, toNumber, toMillis } from './normalize.js';
+import { fetchJson, needsPhase, toNumber } from './normalize.js';
 import { getCnyPerUsd } from './fx.js';
+import { catalogRefs, hasCsPriceKey } from './cspriceapi.js';
 
-const CSPRICEAPI_URL = 'https://api.cspriceapi.com/v1/prices/latest?markets=youpin,buff163';
 const CSGOTRADER_BUFF_URL = 'https://prices.csgotrader.app/latest/buff163.json';
 const STEAMDT_BATCH_URL = 'https://open.steamdt.com/open/cs2/v1/price/batch';
 const STEAMDT_TTL_S = 30 * 60;
@@ -32,96 +31,33 @@ const STEAMDT_GAP_S = 75;
 const STEAMDT_PAUSE_MIN_S = 5 * 60;
 const STEAMDT_PAUSE_MAX_S = 60 * 60;
 const STEAMDT_PLATFORMS = { YOUPIN: 'youpin', BUFF: 'buff163' };
-const REF_TTL_S = 5 * 60;
 const CSGOTRADER_TTL_MS = 30 * 60 * 1000;
 const BATCH = 100;
 
-const refCacheKey = (name) => `skinroi:snipes:ref:${name}`;
 const steamDtCacheKey = (name) => `skinroi:snipes:sdt:${name}`;
 
 export function referenceProvider() {
-  if (process.env.CSPRICEAPI_KEY) return 'cspriceapi';
+  if (hasCsPriceKey()) return 'cspriceapi';
   if (process.env.STEAMDT_API_KEY) return 'steamdt';
   return 'csgotrader';
 }
 
-// items: [{ name, phase }] → Map(itemKey → { youpin, buff163 }). A provider
+// items: [{ name, phase }] → Map(itemKey → { youpin, buff163 }, plus csfloat
+// with CSPriceAPI). A provider
 // that partly failed but still has prices sets `warning` on the map.
 export async function getReferencePrices(redis, items) {
   const provider = referenceProvider();
-  if (provider === 'cspriceapi') return fromCsPriceApi(redis, items);
+  if (provider === 'cspriceapi') return fromCsPriceApi(items);
   if (provider === 'steamdt') return fromSteamDt(redis, items);
   return fromCsgoTrader(items);
 }
 
 // ── CSPriceAPI ─────────────────────────────────────────────────────────────
 
-async function fromCsPriceApi(redis, items) {
-  const names = [...new Set(items.map((i) => i.name))];
-  const raw = new Map();
-
-  const cached = names.length ? await redis.mget(...names.map(refCacheKey)) : [];
-  const missing = [];
-  names.forEach((name, i) => {
-    if (cached[i]) raw.set(name, cached[i]);
-    else missing.push(name);
-  });
-
-  for (let i = 0; i < missing.length; i += BATCH) {
-    const chunk = missing.slice(i, i + BATCH);
-    let data = { items: {} };
-    try {
-      data = await fetchJson(CSPRICEAPI_URL, {
-        method: 'POST',
-        headers: { 'x-api-key': process.env.CSPRICEAPI_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: chunk }),
-      });
-    } catch (e) {
-      // 404 = none of the names matched; anything else is a real failure.
-      if (e.status !== 404) throw e;
-    }
-    const pipe = redis.pipeline();
-    for (const name of chunk) {
-      const entry = data?.items?.[name] || {};
-      // A market can come back as one row or one row per Doppler phase.
-      const stored = {
-        youpin: [].concat(entry.youpin || []),
-        buff163: [].concat(entry.buff163 || []),
-      };
-      raw.set(name, stored);
-      pipe.set(refCacheKey(name), stored, { ex: REF_TTL_S });
-    }
-    if (chunk.length) await pipe.exec();
-  }
-
-  const cnyPerUsd = await getCnyPerUsd();
-  const out = new Map();
-  for (const { name, phase, key } of items) {
-    const entry = raw.get(name) || {};
-    out.set(key, {
-      youpin: pickCsPriceRow(entry.youpin, name, phase, 'price_rmb', cnyPerUsd),
-      buff163: pickCsPriceRow(entry.buff163, name, phase, 'price', cnyPerUsd),
-    });
-  }
-  return out;
-}
-
-function pickCsPriceRow(rows = [], name, phase, priceField, cnyPerUsd) {
-  const wantPhase = needsPhase(name) ? phase : null;
-  if (needsPhase(name) && !wantPhase) return null;
-  const row = rows.find((r) => (normalizePhase(r.phase) || null) === wantPhase);
-  if (!row) return null;
-  const ask = toNumber(row[priceField]);
-  if (!ask) return null;
-  const avg7d = toNumber(row.avg_7d);
-  return buildRef({
-    askUsd: ask / cnyPerUsd,
-    avg7dUsd: avg7d ? avg7d / cnyPerUsd : null,
-    count: toNumber(row.count),
-    liquidity: toNumber(row.liquidity),
-    change7d: toNumber(row.change_7d),
-    updatedAt: toMillis(row.updated_at),
-  });
+// YouPin, Buff163 and CSFloat lowest asks from the catalogue the scan already
+// holds in memory (cspriceapi.js): no extra call and nothing stored in Redis.
+async function fromCsPriceApi(items) {
+  return catalogRefs(items);
 }
 
 // ── SteamDT ────────────────────────────────────────────────────────────────

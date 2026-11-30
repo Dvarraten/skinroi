@@ -8,6 +8,8 @@
 //   which rescans when the last scan is older than SCAN_INTERVAL_MS.
 // - Pushed sources (CSFloat): the browser extension fetches listings from
 //   the user's own IP and POSTs them to POST /api/snipes → ingestListings().
+// - With CSPRICEAPI_KEY, each scan also reads CSPriceAPI's whole catalogue
+//   (cspriceapi.js) and adds item deals on every market it covers.
 // Both paths share one Redis lock so they never overwrite each other's deals.
 
 import { getRedis } from '../redis.js';
@@ -15,6 +17,7 @@ import { fetchDmarketListings } from './dmarket.js';
 import { getReferencePrices, referenceProvider } from './reference.js';
 import { itemKey, needsPhase } from './normalize.js';
 import { filterLiquid, isLiquidEnough, isThinMarket } from './liquidity.js';
+import { catalogDeals, hasCsPriceKey } from './cspriceapi.js';
 import {
   csfloatRef, loadLowest, mergeFeedListings, queueLookups, storeLookups, takeLookups,
 } from './csfloat-lowest.js';
@@ -150,6 +153,8 @@ async function scan(redis) {
     else due.push(name);
   }
 
+  // Runs alongside the listing sources (the catalogue is the slowest call).
+  const catalogPromise = scanCatalog(prevSources.cspriceapi, now);
   const results = await Promise.allSettled(
     due.map((n) => SOURCES[n]({ minPriceCents: minPriceCents() })),
   );
@@ -167,14 +172,41 @@ async function scan(redis) {
     }
   });
 
-  await priceAndStore(redis, listings, now, sources, { lastScan: now }, { fromFeed: true });
+  const catalog = await catalogPromise;
+  if (catalog.status) sources.cspriceapi = catalog.status;
+
+  await priceAndStore(redis, listings, now, sources, { lastScan: now }, {
+    fromFeed: true,
+    extraDeals: catalog.deals,
+    extraCheckedIds: catalog.checkedIds,
+  });
+}
+
+// CSPriceAPI's catalogue → item deals on every market it covers. Nothing
+// without a key; paused like the other sources after a 429.
+async function scanCatalog(prev = {}, now) {
+  if (!hasCsPriceKey()) return { deals: [], checkedIds: [], status: null };
+  if (prev.pausedUntil && now < prev.pausedUntil) return { deals: [], checkedIds: [], status: prev };
+  try {
+    const { deals, checkedIds, count } = await catalogDeals({
+      now, minDiscount: MIN_DISCOUNT, minPriceUsd: minPriceCents() / 100,
+    });
+    return { deals, checkedIds, status: { ok: true, count, lastRun: now } };
+  } catch (e) {
+    console.warn('[snipes] cspriceapi failed:', e.message);
+    const pausedUntil = e.status === 429 ? now + RATE_LIMIT_PAUSE_MS : null;
+    return { deals: [], checkedIds: [], status: { ok: false, error: e.message, lastRun: now, pausedUntil } };
+  }
 }
 
 // Prices listings, merges the ones under reference into the deal list and
 // updates meta. sourcePatch replaces those sources' status; others are kept.
 // fromFeed: the listings are fresh from a market feed (not re-priced ones
 // waiting on a CSFloat lookup), so CSFloat ones can lower the known cheapest.
-async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, { fromFeed = false } = {}) {
+// extraDeals / extraCheckedIds: catalogue deals from CSPriceAPI, already priced.
+async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, {
+  fromFeed = false, extraDeals = [], extraCheckedIds = [],
+} = {}) {
   // Dopplers without a known phase can't be priced safely — drop them. Items
   // that rarely sell are dropped too, before they cost a SteamDT batch slot
   // or a CSFloat lookup (see liquidity.js).
@@ -225,10 +257,14 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
       continue;
     }
     if (!items.has(key)) {
-      items.set(key, { name: l.name, refs: { ...base, csfloat: csfloatRef(lowest.get(key)) }, image: l.image });
+      items.set(key, { name: l.name, refs: { ...base, csfloat: csfloatRef(lowest.get(key)) || base.csfloat || null }, image: l.image });
     }
-    if (!lowest.has(key) && !needsPhase(l.name) && !isThinMarket(base)) addLookup(lookups, key, l, base);
-    const ref = { ...base, csfloat: csfloatRef(lowest.get(key), l.market === 'csfloat' ? l.listingId : null) };
+    // CSPriceAPI already knows CSFloat's lowest ask: no extension lookup needed.
+    if (!lowest.has(key) && !base.csfloat && !needsPhase(l.name) && !isThinMarket(base)) addLookup(lookups, key, l, base);
+    // CSPriceAPI's CSFloat price may be this very listing, so a CSFloat
+    // listing is only priced against CSFloat with a looked-up cheapest.
+    const looked = csfloatRef(lowest.get(key), l.market === 'csfloat' ? l.listingId : null);
+    const ref = { ...base, csfloat: looked || (l.market === 'csfloat' ? null : base.csfloat || null) };
     // A deal needs a market that is both liquid and has a price to sell at.
     // One waiting on its CSFloat lookup is priced again when that answers.
     if (!isLiquidEnough(ref)) continue;
@@ -237,7 +273,8 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     fresh.push({ ...l, refs: ref, seenAt: now });
   }
   const { deals: found, checkedIds } = itemDeals(items, now);
-  fresh.push(...found);
+  fresh.push(...found, ...extraDeals);
+  checkedIds.push(...extraCheckedIds);
   // Only items that could sell above what they cost are worth a lookup.
   const candidates = [...lookups.values()].map(lookupCandidate).filter((c) => c.priority > 1 + MIN_DISCOUNT);
   const want = await queueLookups(redis, candidates, now);
@@ -245,6 +282,9 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   // Kept deals get the current CSFloat price for their item, or none once
   // the last lookup has expired.
   for (const [id, d] of byId) {
+    // Catalogue deals carry CSPriceAPI's CSFloat price; they are rechecked
+    // every scan anyway.
+    if (d.source === 'cspriceapi') continue;
     const csfloat = csfloatRef(lowest.get(itemKey(d.name, d.phase)), d.market === 'csfloat' ? d.listingId : null);
     byId.set(id, { ...d, refs: { ...d.refs, csfloat } });
   }
@@ -358,6 +398,6 @@ function itemDeals(items, now) {
 // old CSFloat rate-limit entry from before the extension took over).
 function keptSources(sources = {}) {
   return Object.fromEntries(
-    Object.entries(sources).filter(([name, v]) => name in SOURCES || v?.via === 'extension'),
+    Object.entries(sources).filter(([name, v]) => name in SOURCES || v?.via === 'extension' || (name === 'cspriceapi' && hasCsPriceKey())),
   );
 }
