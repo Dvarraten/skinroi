@@ -10,12 +10,15 @@ import { useSteamSync } from './hooks/useSteamSync';
 import { useCsfloatAutoSync } from './hooks/useCsfloatAutoSync';
 import { usePortfolioView } from './hooks/usePortfolioView';
 import { useSellPrices } from './hooks/useSellPrices';
+import { freshnessRows } from './utils/freshness';
 import { useValueHistory } from './hooks/useValueHistory';
 import { portfolioSnapshot } from './utils/portfolioValue';
 import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
+import { buildDemoSellPrices } from './utils/demoPortfolio';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
+import SaveStatusChip from './components/SaveStatusChip';
 import { Page } from './components/PageHeader';
 import ItemGrid from './components/ItemGrid';
 import TabsAndSearchbar, { TabButton } from './components/TabsAndSearchbar';
@@ -65,6 +68,7 @@ export default function CS2TradingTracker() {
     items, setItems, portfolioReady, itemsLoading, formData, setFormData, sellData, setSellData,
     sellPlatform, setSellPlatform, handleAddItem, handleSellItem, handleDeleteItem,
     addItemDirect, sellItemDirect, promotePendingItem, handleAddTransaction,
+    saveStatus, retrySave, dismissConflict,
   } = useItems(user?.steamId, { demo });
 
   const handleImportCSV = (file) => {
@@ -78,7 +82,7 @@ export default function CS2TradingTracker() {
     reader.readAsText(file);
   };
 
-  const steamSync = useSteamSync();
+  const steamSync = useSteamSync({ demo });
   useCsfloatAutoSync({
     enabled: portfolioReady,
     pending: steamSync.pending,
@@ -111,7 +115,15 @@ export default function CS2TradingTracker() {
   });
 
   const isHome             = !activePage;
-  const sellPrices = useSellPrices(!!user && isHome);
+  const liveSellPrices = useSellPrices(!!user && isHome);
+  // The demo shows made-up sell prices for its example items.
+  const demoSellPrices = useMemo(() => (demo ? buildDemoSellPrices() : null), [demo]);
+  const sellPrices = demo ? demoSellPrices : liveSellPrices;
+  // Last sell prices seen this session, so the sidebar's data status still
+  // knows them on other pages (they are only fetched on Portfolio).
+  const [lastSellPrices, setLastSellPrices] = useState(null);
+  useEffect(() => { if (sellPrices) setLastSellPrices(sellPrices); }, [sellPrices]);
+  useEffect(() => { setLastSellPrices(null); }, [user?.steamId]);
   // Today's holding cost vs. market value, from the sell prices Portfolio
   // shows; stored once a day for the Analytics value chart.
   const valueSnapshot = useMemo(
@@ -120,7 +132,8 @@ export default function CS2TradingTracker() {
   );
   const valueHistory = useValueHistory(user?.steamId, valueSnapshot);
   // Auth or portfolio still on its way: Home shows skeletons, not empty states.
-  const homeLoading = authLoading || itemsLoading;
+  // The demo is all local data, so it never waits.
+  const homeLoading = !demo && (authLoading || itemsLoading);
   const isAnalyticsPage    = activePage === 'analytics';
   const isAddPage          = activePage === 'add';
   const isHandleItemsPage  = activePage === 'handleItems';
@@ -199,6 +212,14 @@ export default function CS2TradingTracker() {
         isDark={theme === 'dark'}
         onToggleTheme={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))}
         lastUpdated={lastUpdated}
+        freshness={user ? freshnessRows({
+          extension: steamSync.extension,
+          sellPrices: lastSellPrices,
+          saveStatus,
+          reachable: steamSync.reachable,
+          lastSyncOk: steamSync.lastSyncOk,
+          lastError: steamSync.lastError,
+        }) : null}
         converter={{
           usdAmount, rmbAmount, sidebarRate, handleUsdChange, handleRmbChange,
           currency1, setCurrency1, currency1Symbol,
@@ -355,6 +376,7 @@ export default function CS2TradingTracker() {
         onNavigate={openPage}
         pendingCount={steamSync.pendingCount}
       />
+      <SaveStatusChip theme={themeStyles} status={saveStatus} onRetry={retrySave} onDismiss={dismissConflict} />
       </>)}
 
       {importOpen && user && (
