@@ -24,6 +24,16 @@ export const PLATFORM_CONFIG = {
   youpin:   { label: "Youpin",    icon: youpinIcon  },
   skins:    { label: "Skins.com", icon: skinsIcon   },
   tradeit:  { label: "Tradeit",   icon: null        },
+  // Markets Snipes can show with a CSPriceAPI key (no icons yet).
+  skinport:    { label: "Skinport",     icon: null },
+  waxpeer:     { label: "Waxpeer",      icon: null },
+  lisskins:    { label: "LIS-SKINS",    icon: null },
+  marketcsgo:  { label: "Market.CSGO",  icon: null },
+  shadowpay:   { label: "ShadowPay",    icon: null },
+  whitemarket: { label: "White.market", icon: null },
+  skinbaron:   { label: "SkinBaron",    icon: null },
+  c5game:      { label: "C5Game",       icon: null },
+  ecosteam:    { label: "EcoSteam",     icon: null },
   facebook: { label: "Facebook", icon: null         },
   other:    { label: "Other",    icon: null         },
 };
