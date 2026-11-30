@@ -247,6 +247,11 @@ then at most every 6 h if it moved. Analytics draws it against holding cost,
 which comes from the items so it reaches back before the first snapshot.
 
 **Item persistence**: Logged-in users → `GET/POST /api/items` backed by Redis.
+Saves carry `baseVersion`; the server bumps `skinroi:items-ver:{steamId}` on
+each save and answers 409 when another tab saved in between, so the stale tab
+reloads instead of overwriting (`useItems`, chip in `SaveStatusChip`). A failed
+save retries 5 s doubling to 60 s and shows "Not saved". The sidebar's data
+status dot (`utils/freshness.js`) sums up extension, sync, sell prices and saving.
 Guest users → `localStorage` key `cs2-trading-items`. Demo mode → nothing is
 saved anywhere (see below).
 
@@ -254,9 +259,18 @@ saved anywhere (see below).
 in `public/landing/`). "Try the demo" sets `sessionStorage['skinroi-demo']`;
 `useItems(steamId, { demo })` then loads `utils/demoPortfolio.js` and never
 writes to localStorage or `/api/items` (production Redis is shared with local
-dev). Logged-out Snipes reads `GET /api/snipes?demo=1`: deals first seen 15+
-min ago, without buy links, CDN-cached 60 s, never rescans
-(`api/_lib/snipes/demo.js`). "Continue without an account" is guest mode
+dev). The demo is all local data and shows instantly (no skeletons):
+`useSteamSync({ demo })` serves example incoming/outgoing trades
+(`utils/demoTrades.js`, outgoing ones match held demo items) and never calls
+the API, Portfolio gets made-up sell prices (`buildDemoSellPrices`), and every
+demo item's image is built in (`utils/demoImages.js`, copied from items.json;
+add a line there when adding a demo item). Logged-out Snipes starts with example
+deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
+`GET /api/snipes?demo=1` once that has any: deals first seen 15+ min ago,
+without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
+Landing screenshots (`public/landing/*.webp`) are taken from the demo with
+`npm run landing:shots` (`scripts/landing-screenshots.js`, Playwright, needs
+`npm start` running and access to Steam's image CDN). "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
 
 **Onboarding + Steam import**: `OnboardingChecklist` on Portfolio (install, pair,
@@ -321,6 +335,7 @@ npm run items:update
 | Key                              | Contents                                          |
 | -------------------------------- | ------------------------------------------------- |
 | `skinroi:items:{steamId}`        | Portfolio item array                              |
+| `skinroi:items-ver:{steamId}`    | Portfolio version, bumped on every save (409 guard) |
 | `skinroi:sync:{steamId}:state`   | Pending list, tombstones, processed-trade dedup   |
 | `skinroi:profile:{steamId}`      | Cached Steam display name + avatar (24h TTL)      |
 | `skinroi:ext-pair:{code}`        | Short-lived pairing code (10 min TTL)             |
