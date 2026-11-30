@@ -239,6 +239,19 @@ phase is unknown (or CSFloat has nothing for it), and always for YouPin
 (SteamDT has no per-phase prices), the price is the lowest of any phase,
 flagged `anyPhase` and shown with a `*`; no "best" dot then.
 
+**Stickers and charms on cards**: Trades and Portfolio cards show the
+actual sticker / charm images (`components/StickerRow.jsx`). Stickers from
+the extension (CSFloat inspect) carry `stickerId` = def_index; their images
+come from `public/stickers/s{id % 32}.json` and `k.json` (charms), written by
+`npm run stickers:update` (`scripts/fetch-stickers.js`, ByMykel/CSGO-API) and
+loaded lazily per shard (`utils/stickers.js`). Steam import reads stickers
+from the description HTML (`sticker_info` / `keychain_info`) with their
+image URLs.
+
+**Fees**: `utils/platformFees.js` holds seller fees only (buying is free, so
+the Add page shows no fee); `SELL_PLATFORMS` in `utils/platforms.js` adds the
+fee label for sell pickers. CS.MONEY is 3% above $1000 (pass the sale price).
+
 **Item persistence**: Logged-in users → `GET/POST /api/items` backed by Redis.
 Guest users → `localStorage` key `cs2-trading-items`. Demo mode → nothing is
 saved anywhere (see below).

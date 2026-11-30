@@ -5,7 +5,8 @@ import { PlatformBadge } from '../components/PlatformBadge';
 import { TabButton } from '../components/TabsAndSearchbar';
 import PageHeader, { Page } from '../components/PageHeader';
 import { Input, Select } from '../components/ui';
-import { PLATFORMS } from '../utils/platforms';
+import { PLATFORMS, SELL_PLATFORMS } from '../utils/platforms';
+import StickerRow from '../components/StickerRow';
 import { getPlatformFee } from '../utils/platformFees';
 import { useLocalPriceSync } from '../hooks/useLocalPriceSync';
 import { tradeHoldStatus, tradeHoldEndsAt } from '../utils/tradeHold';
@@ -74,9 +75,6 @@ function Chip({ theme, warn = false, title, children }) {
 // as chips on it and the dismiss button in the corner.
 function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
   const { wear } = splitName(entry.marketHashName);
-  const stickers = Array.isArray(entry.stickers) ? entry.stickers : [];
-  const keychains = Array.isArray(entry.keychains) ? entry.keychains : [];
-  const extras = stickers.map((s) => s.name || `#${s.stickerId}`).concat(keychains.map((k) => `Charm #${k.stickerId}`));
   return (
     <div className="relative h-44 flex items-center justify-center px-6 bg-gradient-to-b from-zinc-500/[0.10] via-zinc-500/[0.04] to-transparent">
       {entry.iconUrl ? (
@@ -115,13 +113,7 @@ function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
             <Chip theme={theme} title="Trade protection is over"><Unlock size={10} /> Tradeable</Chip>
           )
         ) : <span />}
-        {extras.length > 0 && (
-          <Chip theme={theme} title={extras.join(', ')}>
-            {stickers.length > 0 && `${stickers.length} sticker${stickers.length > 1 ? 's' : ''}`}
-            {stickers.length > 0 && keychains.length > 0 && ' · '}
-            {keychains.length > 0 && `${keychains.length} charm${keychains.length > 1 ? 's' : ''}`}
-          </Chip>
-        )}
+        <StickerRow stickers={entry.stickers} keychains={entry.keychains} size={22} />
       </div>
     </div>
   );
@@ -403,7 +395,7 @@ function OutgoingCard({ entry, items, allActiveItems, onMatch, onDismiss, theme,
 
   const selected = match.exact || items.find((it) => String(it.id) === selectedId) || null;
   const saleAmt = parseFloat(price.usd);
-  const fee = getPlatformFee(platform, customFee || undefined);
+  const fee = getPlatformFee(platform, customFee || undefined, saleAmt);
   const estProfit = selected && saleAmt > 0
     ? Math.round((saleAmt * (1 - fee) - selected.purchasePrice) * 100) / 100
     : null;
@@ -434,7 +426,7 @@ function OutgoingCard({ entry, items, allActiveItems, onMatch, onDismiss, theme,
               value={platform}
               onChange={(val) => { setPlatform(val); setCustomFee(val === 'other' ? '0' : ''); }}
               theme={theme}
-              platforms={PLATFORMS}
+              platforms={SELL_PLATFORMS}
             />
           </div>
           {platform === 'other' && (
