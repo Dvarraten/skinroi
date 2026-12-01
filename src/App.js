@@ -16,6 +16,7 @@ import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
 import { portfolioStats } from './utils/portfolioStats';
 import { buildDemoSellPrices } from './utils/demoPortfolio';
+import { sellPriceKey } from './utils/sellPrices';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
 import SaveStatusChip from './components/SaveStatusChip';
@@ -158,7 +159,15 @@ export default function CS2TradingTracker() {
   const [theme, setTheme] = useState(() => (localStorage.getItem('cs2-theme') === 'light' ? 'light' : 'dark'));
 
   const isHome             = !activePage;
-  const liveSellPrices = useSellPrices(!!user && isHome);
+  // Changes when an item is bought, sold or deleted, so prices are asked for
+  // again then (otherwise hourly; they refresh once a day anyway).
+  const ownedPriceKey = useMemo(
+    () => (portfolioReady
+      ? [...new Set(items.filter((i) => !i.sold && !i.isTransaction).map(sellPriceKey))].sort().join('\n')
+      : null),
+    [portfolioReady, items]
+  );
+  const liveSellPrices = useSellPrices(!!user && isHome, ownedPriceKey);
   // The demo shows made-up sell prices for its example items.
   const demoSellPrices = useMemo(() => (demo ? buildDemoSellPrices() : null), [demo]);
   const sellPrices = demo ? demoSellPrices : liveSellPrices;

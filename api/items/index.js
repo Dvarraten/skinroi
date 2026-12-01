@@ -14,19 +14,12 @@
 // /api/items?backup=1 — daily cron: copy portfolios to the backup database
 //                       (see _lib/backup.js)
 import { getSessionSteamId } from '../_lib/auth.js';
-import { handleSellPrices } from '../_lib/sell-prices.js';
+import { handleSellPrices, targetsHashKey, targetsWrites } from '../_lib/sell-prices.js';
 import { handleConnections } from '../_lib/connections.js';
 import { handleValueHistory } from '../_lib/value-history.js';
 import { handleBackup } from '../_lib/backup.js';
-import { Redis } from '@upstash/redis';
+import { getRedis } from '../_lib/redis.js';
 import { withSentry } from '../_lib/sentry.js';
-
-function getClient() {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) throw new Error('Upstash Redis env vars missing');
-  return new Redis({ url, token });
-}
 
 function itemsKey(steamId) {
   return `skinroi:items:${steamId}`;
@@ -53,12 +46,12 @@ async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'GET' && req.query?.v) {
-    const version = Number(await getClient().get(versionKey(steamId))) || 0;
+    const version = Number(await getRedis().get(versionKey(steamId))) || 0;
     return res.json({ version });
   }
 
   if (req.method === 'GET') {
-    const client = getClient();
+    const client = getRedis();
     const [raw, ver] = await client.mget(itemsKey(steamId), versionKey(steamId));
     const version = Number(ver) || 0;
 
@@ -82,16 +75,19 @@ async function handler(req, res) {
   if (req.method === 'POST') {
     const { items } = req.body || {};
     if (!Array.isArray(items)) return res.status(400).json({ error: 'items must be an array' });
-    const client = getClient();
+    const client = getRedis();
     const baseVersion = req.body?.baseVersion;
+    const [ver, oldTargetsHash] = await client.mget(versionKey(steamId), targetsHashKey(steamId));
     if (Number.isInteger(baseVersion)) {
-      const current = Number(await client.get(versionKey(steamId))) || 0;
+      const current = Number(ver) || 0;
       if (current !== baseVersion) return res.status(409).json({ error: 'conflict', version: current });
     }
-    const [, version] = await client.pipeline()
+    const pipe = client.pipeline()
       .set(itemsKey(steamId), items)
-      .incr(versionKey(steamId))
-      .exec();
+      .incr(versionKey(steamId));
+    // The short list of owned items the sell prices use, only when it changed.
+    for (const [key, value, opts] of targetsWrites(steamId, items, oldTargetsHash)) pipe.set(key, value, opts);
+    const [, version] = await pipe.exec();
     return res.json({ ok: true, count: items.length, version: Number(version) || 0 });
   }
 
