@@ -11,10 +11,13 @@
 // stale tab can't overwrite newer edits. A POST without baseVersion (an
 // older open tab) is still accepted.
 // /api/items?history=1 — daily portfolio value snapshots (see _lib/value-history.js)
+// /api/items?backup=1 — daily cron: copy portfolios to the backup database
+//                       (see _lib/backup.js)
 import { getSessionSteamId } from '../_lib/auth.js';
 import { handleSellPrices } from '../_lib/sell-prices.js';
 import { handleConnections } from '../_lib/connections.js';
 import { handleValueHistory } from '../_lib/value-history.js';
+import { handleBackup } from '../_lib/backup.js';
 import { Redis } from '@upstash/redis';
 import { withSentry } from '../_lib/sentry.js';
 
@@ -42,6 +45,7 @@ async function handler(req, res) {
   if (req.query?.sellPrices) return handleSellPrices(req, res);
   if (req.query?.connections) return handleConnections(req, res);
   if (req.query?.history) return handleValueHistory(req, res);
+  if (req.query?.backup) return handleBackup(req, res);
 
   const steamId = getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });

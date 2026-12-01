@@ -4,14 +4,16 @@
 // /api/inventory/state. Demo trades only live in React state (useSteamSync
 // never sends a demo dismiss to the server).
 import { demoIconPath } from './demoImages';
+import { demoApplied } from './demoPortfolio';
 
 const MIN = 60 * 1000;
 
-// [type, name, minutes ago, float, paint seed, CSFloat price (USD) or null, stickers]
+// [type, name, minutes ago, float, paint seed, CSFloat price (USD) or null,
+//  stickers as [def_index, name, wear?] (real ids, so their images load)]
 const TRADES = [
   ['incoming', '★ M9 Bayonet | Lore (Field-Tested)', 18, 0.2214, 412, 498.6, []],
   ['incoming', 'M4A4 | The Emperor (Field-Tested)', 42, 0.1873, 77, null,
-    ['Natus Vincere | Katowice 2019', 'Crown (Foil)']],
+    [[3512, 'Natus Vincere | Katowice 2019'], [3512, 'Natus Vincere | Katowice 2019'], [37, 'Crown (Foil)', 0.18], [75, 'Titan | Katowice 2014']]],
   ['incoming', 'AWP | Atheris (Field-Tested)', 95, null, null, null, []],
   ['incoming', 'AWP | Atheris (Field-Tested)', 95, null, null, null, []],
   ['incoming', 'AK-47 | Neon Rider (Minimal Wear)', 260, 0.0912, 655, 62.4, []],
@@ -32,7 +34,9 @@ export function buildDemoTrades(now = Date.now()) {
     ...(floatValue != null ? { floatValue } : {}),
     ...(paintSeed != null ? { paintSeed } : {}),
     ...(csfloatPrice != null ? { csfloatPrice } : {}),
-    ...(stickers.length ? { stickers: stickers.map((name, j) => ({ stickerId: 9000 + j, name })) } : {}),
+    ...(stickers.length ? { stickers: stickers.map(([stickerId, name, wear], slot) => ({ stickerId, name, slot, ...(wear ? { wear } : {}) })) } : {}),
+    // Outgoing ones carry the same stickers as the held demo item they match.
+    ...(type === 'outgoing' ? demoApplied(marketHashName) : {}),
     demo: true,
   }));
 }

@@ -59,7 +59,7 @@ export function migrateFilters(saved) {
 export { liquidityScore };
 
 function sellOption(market, ref, cost) {
-  const netSell = ref.priceUsd * (1 - getPlatformFee(market));
+  const netSell = ref.priceUsd * (1 - getPlatformFee(market, undefined, ref.priceUsd));
   const bidAsk = ref.bidUsd && ref.askUsd ? ref.bidUsd / ref.askUsd : null;
   return {
     refMarket: market,
