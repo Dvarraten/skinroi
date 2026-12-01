@@ -90,8 +90,15 @@ export async function fetchSessionAccessToken() {
     html.match(/data-loyalty_webapi_token\s*=\s*&quot;([^&]+)&quot;/i) ||
     html.match(/data-loyalty_webapi_token\s*=\s*"([^"]+)"/i);
   if (!m) {
+    // The steamLoginSecure cookie can outlive the Steam session: Steam then
+    // sends /my/home/ to the login page and the token is missing. Say so,
+    // so the user knows to sign in again rather than wait.
+    const signedOut =
+      /\/login\b/.test(home.url || '') || /g_steamID\s*=\s*false/.test(html);
     throw new Error(
-      'Could not read Steam WebAPI token — sign in to Steam in this browser and try again.'
+      signedOut
+        ? 'Steam session expired — open steamcommunity.com in this browser and sign in again.'
+        : 'Could not read Steam WebAPI token — sign in to Steam in this browser and try again.'
     );
   }
   return m[1].replace(/&quot;/g, '').trim();
