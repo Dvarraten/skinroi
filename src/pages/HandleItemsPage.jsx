@@ -1,11 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Inbox, ArrowDownLeft, ArrowUpRight, Puzzle } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, ArrowDownLeft, ArrowUpRight, Puzzle, Check } from 'lucide-react';
 import { TabButton } from '../components/TabsAndSearchbar';
 import PageHeader, { Page } from '../components/PageHeader';
 import { Input, Select } from '../components/ui';
 import ExtensionPairPanel from '../components/ExtensionPairPanel';
+import { EmptyState, useFeedback } from '../components/feedback';
 import { SORT_OPTIONS, detectedMs, fmtUsd } from './trades/cardParts';
 import IncomingCard from './trades/IncomingCard';
+import { useCardExit, useFlip } from '../hooks/useCardExit';
 import OutgoingCard from './trades/OutgoingCard';
 
 // Trades: Steam trades the extension found, as image-first cards. Incoming
@@ -13,14 +15,23 @@ import OutgoingCard from './trades/OutgoingCard';
 // cards mark the matching portfolio item sold.
 // The cards live in ./trades/.
 
-function EmptyState({ theme, icon: Icon = Inbox, title, text }) {
+// Grid cell around a trade card: plays the card's exit (index.css,
+// .card-done / .card-exit) and carries the key the grid's FLIP reads.
+function ExitWrap({ flipKey, kind, theme, children }) {
   return (
-    <div className="flex flex-col items-center justify-center text-center py-20 gap-2">
-      <span className={`h-11 w-11 rounded-full inline-flex items-center justify-center bg-zinc-500/10 ${theme.subtext}`}>
-        <Icon size={18} />
-      </span>
-      <p className={`text-sm font-medium ${theme.text}`}>{title}</p>
-      {text && <p className={`text-[13px] max-w-xs ${theme.subtext}`}>{text}</p>}
+    <div
+      data-flip-key={flipKey}
+      className={`relative ${kind === 'done' ? 'card-done' : kind === 'dismiss' ? 'card-exit' : ''}`}
+      aria-hidden={kind ? true : undefined}
+    >
+      {children}
+      {kind === 'done' && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <span className={`card-done-badge h-12 w-12 rounded-full inline-flex items-center justify-center shadow-lg ${theme.primary}`}>
+            <Check size={22} strokeWidth={2.5} />
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -60,6 +71,9 @@ export default function HandleItemsPage({
   refreshState,
 }) {
   const [tab, setTab] = useState('incoming');
+  const { toast } = useFeedback();
+  const { leaving, exit } = useCardExit();
+  const gridRef = useRef(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState(() => {
     try {
@@ -141,6 +155,9 @@ export default function HandleItemsPage({
   const shown = tab === 'incoming' ? visibleIncomingGroups : visibleOutgoing;
   const gridCls = 'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]';
 
+  // Cards glide into place when one leaves (or the list is filtered).
+  useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing]);
+
   return (
     <Page>
       <PageHeader
@@ -187,28 +204,38 @@ export default function HandleItemsPage({
       ) : shown.length === 0 ? (
         <EmptyState theme={theme} icon={Search} title={`Nothing matches "${searchTerm}"`} />
       ) : tab === 'incoming' ? (
-        <div className={gridCls}>
-          {visibleIncomingGroups.map((group) => (
+        <div ref={gridRef} className={gridCls}>
+          {visibleIncomingGroups.map((group) => {
+            const key = `in-${group[0].assetid}`;
+            return (
+            <ExitWrap key={key} flipKey={key} kind={leaving[key]} theme={theme}>
             <IncomingCard
-              key={`in-${group[0].assetid}`}
               entries={group}
               theme={theme}
               exchangeRate={exchangeRate}
               currencySymbol={currencySymbol}
               displayCurrency={displayCurrency}
-              onAddAll={(payloads) => {
-                for (const p of payloads) addItemDirect(p);
+              onAddAll={(payloads) => exit(key, 'done', () => {
+                let added = 0;
+                for (const p of payloads) if (addItemDirect(p) != null) added++;
                 onDismiss(group.map((e) => e.assetid), 'incoming');
-              }}
-              onDismissGroup={(ids) => onDismiss(ids, 'incoming')}
+                if (added > 0) {
+                  toast(added === 1 ? 'Added to your portfolio' : `Added ${added} items to your portfolio`);
+                }
+              })}
+              onDismissGroup={(ids) => exit(key, 'dismiss', () => onDismiss(ids, 'incoming'))}
             />
-          ))}
+            </ExitWrap>
+            );
+          })}
         </div>
       ) : (
-        <div className={gridCls}>
-          {visibleOutgoing.map((entry) => (
+        <div ref={gridRef} className={gridCls}>
+          {visibleOutgoing.map((entry) => {
+            const key = `out-${entry.assetid}`;
+            return (
+            <ExitWrap key={key} flipKey={key} kind={leaving[key]} theme={theme}>
             <OutgoingCard
-              key={`out-${entry.assetid}`}
               entry={entry}
               items={items}
               allActiveItems={activeItems}
@@ -217,12 +244,20 @@ export default function HandleItemsPage({
               currencySymbol={currencySymbol}
               displayCurrency={displayCurrency}
               onMatch={({ trackedId, salePrice, platform, customFee, assetid }) => {
-                const ok = sellItemDirect(trackedId, salePrice, platform, customFee);
-                if (ok) onDismiss(assetid, 'outgoing');
+                if (!(parseFloat(salePrice) > 0)) return;
+                exit(key, 'done', () => {
+                  const ok = sellItemDirect(trackedId, salePrice, platform, customFee);
+                  if (ok) {
+                    onDismiss(assetid, 'outgoing');
+                    toast('Marked as sold');
+                  }
+                });
               }}
-              onDismiss={onDismiss}
+              onDismiss={(id, type) => exit(key, 'dismiss', () => onDismiss(id, type))}
             />
-          ))}
+            </ExitWrap>
+            );
+          })}
         </div>
       )}
     </Page>

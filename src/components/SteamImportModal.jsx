@@ -104,7 +104,7 @@ export default function SteamImportModal({ theme, items, addItemDirect, onClose 
   const input = `px-2 py-1.5 rounded-lg text-sm border ${theme.input} ${theme.text} focus:outline-none`;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 backdrop-in" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-label="Import from Steam"

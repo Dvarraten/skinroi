@@ -5,6 +5,7 @@ import React, { useState } from "react";
 import { ShieldCheck, ChevronDown, ExternalLink, Check, AlertTriangle, LogIn } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import useConnections from "../hooks/useConnections";
+import { Spinner, useFeedback } from "../components/feedback";
 import { CONNECTION_PROVIDERS } from "../utils/connections";
 import { PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 
@@ -57,6 +58,7 @@ function ConnectForm({ theme, provider, onConnect, submitLabel = "Connect" }) {
   const [values, setValues] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const { toast } = useFeedback();
 
   const submit = async (e) => {
     e.preventDefault();
@@ -65,6 +67,7 @@ function ConnectForm({ theme, provider, onConnect, submitLabel = "Connect" }) {
     try {
       await onConnect(provider.id, values);
       setValues({});
+      toast(`${provider.name} connected`);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -97,8 +100,9 @@ function ConnectForm({ theme, provider, onConnect, submitLabel = "Connect" }) {
       <button
         type="submit"
         disabled={!ready || busy}
-        className={`h-9 px-4 rounded-lg text-[13px] font-medium transition-colors disabled:opacity-40 ${theme.primary}`}
+        className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[13px] font-medium transition-colors ${busy ? "disabled:opacity-70" : "disabled:opacity-40"} ${theme.primary}`}
       >
+        {busy && <Spinner />}
         {busy ? "Checking key…" : submitLabel}
       </button>
     </form>
@@ -140,12 +144,14 @@ function ConnectedDetails({ theme, provider, status, onConnect, onDisconnect }) 
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const { toast } = useFeedback();
 
   const remove = async () => {
     setBusy(true);
     setError(null);
     try {
       await onDisconnect(provider.id);
+      toast(`${provider.name} key removed`);
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -202,8 +208,9 @@ function ConnectedDetails({ theme, provider, status, onConnect, onDisconnect }) 
                 type="button"
                 onClick={remove}
                 disabled={busy}
-                className="h-8 px-3 rounded-lg text-[12px] font-medium text-loss border border-loss/40 hover:bg-loss/10 transition-colors disabled:opacity-40"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[12px] font-medium text-loss border border-loss/40 hover:bg-loss/10 transition-colors disabled:opacity-60"
               >
+                {busy && <Spinner size={12} />}
                 {busy ? "Removing…" : "Remove"}
               </button>
               <button type="button" onClick={() => setConfirming(false)} className={`h-8 px-2 text-[12px] ${theme.subtext} ${theme.textHover}`}>

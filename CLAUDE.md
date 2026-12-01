@@ -87,6 +87,16 @@ Form controls come from `components/ui.jsx` (`Field`, `Input`, `Select`,
 Use them instead of native `<select>` and checkboxes; platform dropdowns use
 `PlatformPicker`.
 
+Visual feedback follows `DESIGN.md` (the design vocabulary; `PRODUCT.md` has
+the product context). `components/feedback.jsx` gives `useFeedback()` →
+`{ toast, confirm }`, `Spinner` and `EmptyState`. Actions that change the
+portfolio answer with a toast; deleting or selling happens at once with
+**Undo** in the toast (wrappers in `App.js`), never `window.confirm`. Only
+steps Undo can't reverse (disconnect extension, remove an API key) use
+`confirm()`. The Impeccable design skill is committed in
+`.claude/skills/impeccable` (Apache 2.0): run `/impeccable polish <page>`,
+`audit`, `animate` or `harden` for design work. Its hooks are not installed.
+
 The look is monochrome: neutral greys, white (Dark) or near-black (Light) for
 selection and the one primary button (`theme.primary`), and colour only for
 data (profit, loss, warnings) and the skins. `tailwind.config.js` maps every

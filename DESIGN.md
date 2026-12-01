@@ -1,0 +1,207 @@
+---
+name: SkinROI
+description: Monochrome trading tool for CS2 skins; numbers first, quiet chrome.
+colors:
+  bg-base: "#09090b"
+  bg-panel: "#0d0d0f"
+  bg-card: "#111113"
+  bg-input: "#151518"
+  bg-hover: "#1b1b1f"
+  border: "#1f1f23"
+  border-strong: "#26262b"
+  text: "#ffffff"
+  text-secondary: "#d4d4d8"
+  text-muted: "#a1a1aa"
+  selection: "#fafafa"
+  light-bg: "#fafafa"
+  light-selection: "#18181b"
+  profit: "#22c55e"
+  loss: "#ef4444"
+  warn: "#f59e0b"
+typography:
+  body:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 400
+    lineHeight: 1.45
+  label:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "12px"
+    fontWeight: 500
+  page-title:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    letterSpacing: "-0.02em"
+  numbers:
+    fontFamily: "JetBrains Mono, monospace"
+    fontSize: "13px"
+    fontWeight: 500
+rounded:
+  sm: "6px"
+  md: "8px"
+  lg: "12px"
+  xl: "16px"
+  full: "9999px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
+  xl: "32px"
+components:
+  button-primary:
+    backgroundColor: "{colors.selection}"
+    textColor: "{colors.bg-base}"
+    rounded: "{rounded.md}"
+    height: "36px"
+    padding: "0 16px"
+  button-secondary:
+    backgroundColor: "transparent"
+    textColor: "{colors.text-secondary}"
+    rounded: "{rounded.md}"
+    height: "36px"
+  input:
+    backgroundColor: "{colors.bg-input}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
+    height: "36px"
+  toast:
+    backgroundColor: "{colors.bg-panel}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.lg}"
+    height: "44px"
+  dialog:
+    backgroundColor: "{colors.bg-panel}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.xl}"
+    width: "384px"
+---
+
+# SkinROI design system
+
+The source of truth for tokens in code is `src/themes/themes.js` (theme
+classes and hex constants), `tailwind.config.js` (colours, easing, 160 ms
+default duration) and `src/index.css` (focus, selection, motion keyframes).
+This file is the vocabulary: what to reach for and why. Use the Impeccable
+skill in `.claude/skills/impeccable` (`/impeccable polish`, `audit`,
+`animate`, `harden`) against it.
+
+## Overview
+
+A working tool in **Operate** mode: the user completes tasks (check holdings,
+log a trade, act on a snipe). Monochrome by choice: neutral zinc greys, white
+(Dark) or near-black (Light) for selection and the one primary button, and
+colour only for data and the skins. Precision and restraint carry the brand;
+the skin images are the only decoration.
+
+## Colors
+
+### Neutral
+All chrome is zinc. `tailwind.config.js` maps every `slate-*` class to zinc.
+Dark surfaces step up from `bg-base` to `bg-panel`, `bg-card`, `bg-input`,
+`bg-hover`. Borders are one hairline (`border`); `border-strong` for inputs
+and card hover.
+
+### Data colours (the only colour)
+`profit`, `loss`, `warn`, imported in components as `PROFIT_COLOR`,
+`LOSS_COLOR`, `WARN_COLOR`. Never use them for decoration, selection or
+buttons (a destructive confirm button is the one exception).
+
+### Named rules
+- **No accent.** Selection uses `theme.navActive`; the primary button uses
+  `theme.primary`. Never introduce a brand hue.
+- **No hex in components.** Use the theme constants (CLAUDE.md, hard rules).
+
+## Typography
+
+Inter for UI, JetBrains Mono with tabular numerals only for prices, floats,
+counts and other measured values. Sentence case everywhere; no uppercase
+kickers or eyebrows above headings. Body 13px, labels 12px medium, hints 11px.
+
+## Layout
+
+Pages use `Page` and `PageHeader` (`components/PageHeader.jsx`). Left sidebar
+on desktop, top bar + bottom tab bar on phones (16px gutters). Cards in
+responsive grids; image first on item cards.
+
+## Elevation & Depth
+
+Flat surfaces separated by hairline borders. Shadows only on things that float
+above the page: menus, toasts, dialogs (soft, offset downward, never a glow).
+
+## Shapes
+
+Controls 8px radius, cards and toasts 12px, dialogs 16px, chips and status
+dots full. All controls are 36px high (32px compact in headers).
+
+## Components
+
+Form controls come from `components/ui.jsx`: `Field`, `Input`, `Select`,
+`Segmented`, `Switch`, `Chip`. Feedback comes from
+`components/feedback.jsx`: `useFeedback()` returns `{ toast, confirm }`, plus
+`Spinner` and `EmptyState`.
+
+### Buttons
+- One filled primary button per view (`theme.primary`); everything else is
+  outline (`theme.cardBorder`) or text.
+- Hover changes colour or background only, never position.
+- Press: `scale: 0.97` for 160 ms (global in `index.css`, skipped with reduced
+  motion).
+- Loading: keep the label and width, put a `Spinner` before it, change the
+  text to the ongoing verb ("Checking key…", "Disconnecting…"), disable.
+
+### Feedback (states every action needs)
+- **Success:** a toast says what happened in the product's words ("Sold
+  AK-47 | Redline", "CSFloat connected"). One line, no exclamation marks.
+- **Undo over confirm:** removing or changing portfolio data happens at once
+  and the toast offers **Undo** (6 s, paused on hover). Do not use
+  `window.confirm` anywhere.
+- **Confirm dialog** only for steps Undo can't reverse (disconnecting the
+  extension, removing an API key): `await confirm({ title, text,
+  confirmLabel, danger })`. Title is a question, text says the consequence.
+- **Error:** inline next to the control that failed (red text with an icon),
+  or a toast with `tone: 'error'` when there is no control to attach it to.
+  Name the problem and the way out.
+- **Loading:** skeletons (`components/Skeleton.jsx`) for content on its way,
+  `Spinner` in buttons. Never show 0 or an empty state while loading.
+- **Empty:** `EmptyState` with an icon, a short title and one line on how to
+  fill it.
+
+### Toasts
+Bottom centre, above the phone tab bar, max 3 stacked. Neutral panel with a
+hairline border; a check icon for success, a red alert icon for errors.
+
+### Cards
+`theme.panel` + `theme.cardBorder`, hover strengthens the border
+(`theme.cardHover`) and nothing moves.
+
+## Motion
+
+- Easing: `cubic-bezier(0.23, 1, 0.32, 1)` (`ease-out` in Tailwind,
+  `--ease-out` in CSS). Durations: 120–160 ms for feedback, 180–220 ms for
+  menus, toasts and dialogs entering, exits faster than entrances (~140 ms).
+- Menus and popovers `pop-in` from their trigger; toasts `toast-in`
+  (rise 8px + fade); dialogs `dialog-in` (scale from 0.96) on a fading backdrop.
+- Cards that leave a list (Trades) play an exit first (`hooks/useCardExit.js`):
+  added or sold = a check pops in, then the card lifts and fades (~520 ms);
+  dismissed = quick fade and shrink (200 ms). The other cards glide into place
+  (FLIP, 260 ms) instead of jumping.
+- Animate only `transform`, `opacity`, colours, blur and shadows.
+- `prefers-reduced-motion`: movement becomes a short fade; feedback stays.
+
+## Do's and Don'ts
+
+### Do
+- Answer every click that changes data with a visible result.
+- Reuse `ui.jsx` and `feedback.jsx` before writing a new control.
+- Keep numbers in mono with tabular figures.
+- Theme browser surfaces (focus ring, selection, caret, scrollbars) from
+  `--accent`.
+
+### Don't
+- Add an accent colour, gradient text, glows or decorative glass.
+- Move elements on hover or use bounce/elastic easing.
+- Use native `<select>`, checkboxes or `window.confirm`.
+- Put a kicker/eyebrow label above a heading.
+- Use a modal for something that doesn't need interruption.
