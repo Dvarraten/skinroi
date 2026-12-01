@@ -340,12 +340,13 @@ const SORT_OPTIONS = [
 ];
 
 // Keys the "More" section holds, so it opens by itself when one is changed.
-const MORE_KEYS = ["buyFee", "maxAgeMin", "maxRefAgeMin"];
+const MORE_KEYS = ["buyFee", "maxAgeMin", "maxRefAgeMin", "hideStatTrak", "hideSouvenir", "hideTradeLocked", "hideStickered"];
 
 function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, onClose, count }) {
   const changed = (keys) => keys.some((k) => JSON.stringify(f[k]) !== JSON.stringify(defaults[k]));
   const dirty = changed(Object.keys(defaults).filter((k) => k !== "version"));
   const [moreOpen, setMoreOpen] = useState(() => changed(MORE_KEYS));
+  const moreChanged = changed(MORE_KEYS);
 
   const number = (key, props = {}) => (
     <Input
@@ -455,16 +456,6 @@ function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, 
         )}
       </div>
 
-      <div className={`pt-5 border-t ${theme.panelBorder} space-y-2`}>
-        <SectionTitle theme={theme}>Hide</SectionTitle>
-        <div>
-          <Switch theme={theme} label="StatTrak™" checked={f.hideStatTrak} onChange={set("hideStatTrak")} />
-          <Switch theme={theme} label="Souvenir" checked={f.hideSouvenir} onChange={set("hideSouvenir")} />
-          <Switch theme={theme} label="Trade locked" checked={f.hideTradeLocked} onChange={set("hideTradeLocked")} />
-          <Switch theme={theme} label="Items with stickers" checked={f.hideStickered} onChange={set("hideStickered")} />
-        </div>
-      </div>
-
       <div className={`pt-3 border-t ${theme.panelBorder}`}>
         <button
           type="button"
@@ -472,7 +463,10 @@ function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, 
           onClick={() => setMoreOpen((o) => !o)}
           className={`w-full flex items-center justify-between h-8 text-[13px] font-medium ${theme.subtext} ${theme.textHover}`}
         >
-          More
+          <span className="flex items-center gap-1.5">
+            More
+            {moreChanged && !moreOpen && <span title="Some of these are changed" className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.accentColor }} />}
+          </span>
           <ChevronDown size={14} className={`transition-transform ${moreOpen ? "rotate-180" : ""}`} />
         </button>
         {moreOpen && (
@@ -484,6 +478,12 @@ function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, 
               <Field theme={theme} label="Listing seen within">{number("maxAgeMin", { suffix: "min" })}</Field>
               <Field theme={theme} label="Sell price within">{number("maxRefAgeMin", { suffix: "min" })}</Field>
             </div>
+            <Field theme={theme} label="Hide">
+              <Switch theme={theme} label="StatTrak™" checked={f.hideStatTrak} onChange={set("hideStatTrak")} />
+              <Switch theme={theme} label="Souvenir" checked={f.hideSouvenir} onChange={set("hideSouvenir")} />
+              <Switch theme={theme} label="Trade locked" checked={f.hideTradeLocked} onChange={set("hideTradeLocked")} />
+              <Switch theme={theme} label="Items with stickers" checked={f.hideStickered} onChange={set("hideStickered")} />
+            </Field>
           </div>
         )}
       </div>
