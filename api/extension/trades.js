@@ -63,6 +63,7 @@ import {
   touchLastSeen,
 } from '../_lib/extension-store.js';
 import { withSentry } from '../_lib/sentry.js';
+import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
 
 // 60-second grace window before pairedAt so trades completed right before
 // pairing are still surfaced (covers the common case of pairing immediately
@@ -132,6 +133,10 @@ function normaliseItem(raw) {
   }
   if (typeof raw.paintIndex === 'number' && Number.isFinite(raw.paintIndex)) {
     item.paintIndex = raw.paintIndex;
+  } else {
+    // No inspect data yet: a Doppler's phase still shows in its icon.
+    const fromIcon = paintIndexFromIcon(marketHashName, item.iconUrl);
+    if (fromIcon != null) item.paintIndex = fromIcon;
   }
   if (typeof raw.defIndex === 'number' && Number.isFinite(raw.defIndex)) {
     item.defIndex = raw.defIndex;
