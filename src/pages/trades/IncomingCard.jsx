@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { StickyNote } from 'lucide-react';
-import PlatformPicker from '../../components/PlatformPicker';
+import { Plus } from 'lucide-react';
 import { Input } from '../../components/ui';
 import { PLATFORMS } from '../../utils/platforms';
 import { tradeHoldStatus, tradeHoldEndsAt } from '../../utils/tradeHold';
-import { STEAM_IMG_BASE, detectedMs, fmtDate, CardMedia, CardTitle, Card, PriceInputs, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
+import { STEAM_IMG_BASE, detectedMs, fmtDate, CardMedia, CardTitle, Card, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Incoming ───────────────────────────────────────────────────────────────
 export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme, exchangeRate, currencySymbol, displayCurrency }) {
@@ -56,27 +55,33 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
         <CardTitle entry={rep} theme={theme} />
 
         <div>
-          <PriceInputs theme={theme} {...price} exchangeRate={exchangeRate} currencySymbol={currencySymbol} displayCurrency={displayCurrency} />
-          {fromCsfloat && <p className={`mt-1 text-[11px] ${theme.subtext}`}>Price from your CSFloat trade</p>}
+          <PriceRow
+            theme={theme}
+            price={price}
+            platform={platform}
+            onPlatform={setPlatform}
+            platforms={PLATFORMS}
+            exchangeRate={exchangeRate}
+            currencySymbol={currencySymbol}
+            displayCurrency={displayCurrency}
+            source={fromCsfloat ? 'from CSFloat trade' : null}
+            // The note, which most trades never need, is a text link.
+            aside={!notesOpen && (
+              <button
+                type="button"
+                onClick={() => setNotesOpen(true)}
+                className={`shrink-0 inline-flex items-center gap-0.5 font-sans ${theme.textHover}`}
+              >
+                <Plus size={11} /> Note
+              </button>
+            )}
+          />
+          {notesOpen && (
+            <div className="mt-1.5">
+              <Input theme={theme} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Note" autoFocus />
+            </div>
+          )}
         </div>
-
-        <div className="flex items-center gap-2">
-          <div className="flex-1 min-w-0">
-            <PlatformPicker value={platform} onChange={setPlatform} theme={theme} platforms={PLATFORMS} />
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotesOpen((o) => !o)}
-            title={notesOpen ? 'Hide note' : 'Add a note'}
-            aria-pressed={notesOpen}
-            className={`h-9 w-9 shrink-0 rounded-lg border inline-flex items-center justify-center transition ${theme.cardBorder} ${notesOpen || notes ? theme.text : `${theme.subtext} ${theme.textHover}`}`}
-          >
-            <StickyNote size={14} />
-          </button>
-        </div>
-        {notesOpen && (
-          <Input theme={theme} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Note" autoFocus />
-        )}
 
         <div className="mt-auto">
           <ActionButton
