@@ -17,6 +17,15 @@ import { loadExtensionInfo } from '../_lib/extension-store.js';
 import { loadCsfloatTrades, attachCsfloatPrices } from '../_lib/csfloat-trades.js';
 import { loadSteamInventory } from '../_lib/steam-inventory.js';
 import { withSentry } from '../_lib/sentry.js';
+import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
+
+// Entries stored before Doppler phases were read from the icon get one here
+// (response only, nothing is written).
+function withPhase(entry) {
+  if (!entry || entry.paintIndex != null) return entry;
+  const paintIndex = paintIndexFromIcon(entry.marketHashName, entry.iconUrl);
+  return paintIndex == null ? entry : { ...entry, paintIndex };
+}
 
 async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') {
@@ -54,7 +63,7 @@ async function handler(req, res) {
       : { connected: false, extVersion: null, pairedAt: null, lastSeen: null };
 
     res.setHeader('Cache-Control', 'no-store');
-    const pending = attachCsfloatPrices(state.pending, csfloatTrades);
+    const pending = attachCsfloatPrices((state.pending || []).map(withPhase), csfloatTrades);
 
     res.status(200).json(publicState({ ...state, pending }, { extension }));
   } catch (err) {

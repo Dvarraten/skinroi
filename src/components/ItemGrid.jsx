@@ -11,6 +11,7 @@ import { PlatformBadge, PLATFORM_CONFIG } from "./PlatformBadge";
 import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
 import StickerRow from "./StickerRow";
+import { displayPhase } from "../shared/dopplerPhase";
 import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
 import { PriceRow } from "./PriceRow";
 import { Input } from "./ui";
@@ -111,11 +112,17 @@ function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNote
   );
 }
 
-// Name (up to two lines) and float. Wear and notes are badges on the image, so
-// the wear is only repeated here when that badge is hidden (select mode).
-function CardTitle({ item, baseName, wear, showWear, theme }) {
-  const sub = [showWear ? wear : null, typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null]
-    .filter(Boolean).join(' · ');
+// Name (up to two lines), then Doppler phase, float and paint seed. Wear and
+// notes are badges on the image, so the wear is only repeated here when that
+// badge is hidden (select mode). A stack shows one copy's name, so it leaves
+// out the per-copy facts.
+function CardTitle({ item, baseName, wear, showWear, perCopy = true, theme }) {
+  const sub = [
+    showWear ? wear : null,
+    perCopy ? displayPhase(item) : null,
+    perCopy && typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null,
+    perCopy && typeof item.paintSeed === 'number' ? `Seed ${item.paintSeed}` : null,
+  ].filter(Boolean).join(' · ');
   return (
     <div className="min-w-0">
       <h3 title={item.itemName} className={`text-[14px] font-semibold tracking-[-0.01em] ${theme.text} leading-tight line-clamp-2`}>
@@ -799,7 +806,7 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
       {/* Spacer matching ItemCard's accent bar so rows line up */}
       <div className="h-[3px]" />
       <div className="flex-1 p-3 flex flex-col gap-3">
-        <CardTitle item={rep} baseName={baseName} theme={theme} />
+        <CardTitle item={rep} baseName={baseName} perCopy={false} theme={theme} />
         <div className={`flex flex-col gap-3 ${menuActions ? 'mt-auto' : ''}`}>
         <div className="flex items-end justify-between gap-2">
           <div className="min-w-0">
@@ -1179,13 +1186,14 @@ export default function ItemGrid({
   const listKey = `${activeTab}|${searchTerm}|${sortedItems.length}|${sortedItems[0]?.id ?? ''}`;
   useEffect(() => { setVisibleCount(INITIAL_VISIBLE); setExpandedGroups(new Set()); }, [listKey]);
 
-  // Group active non-pending items with identical name+price into stacks.
+  // Group active items with identical name+price (and Doppler phase, which
+  // shares a name across phases) into stacks.
   const displayRows = useMemo(() => {
     if (activeTab !== 'active') return sortedItems.map(item => ({ type: 'item', key: String(item.id), items: [item] }));
     const map = new Map();
     const order = [];
     for (const item of sortedItems) {
-      const k = `${item.pending ? 'p:' : ''}${item.itemName}||${item.purchasePrice.toFixed(2)}`;
+      const k = `${item.pending ? 'p:' : ''}${item.itemName}||${displayPhase(item) || ''}||${item.purchasePrice.toFixed(2)}`;
       if (!map.has(k)) { map.set(k, []); order.push({ type: 'group', key: k, items: map.get(k) }); }
       map.get(k).push(item);
     }
