@@ -118,10 +118,10 @@ function CardTitle({ item, baseName, wear, showWear, theme }) {
     .filter(Boolean).join(' · ');
   return (
     <div className="min-w-0">
-      <h3 title={item.itemName} className={`text-[13px] font-semibold ${theme.text} leading-snug line-clamp-2`}>
+      <h3 title={item.itemName} className={`text-[14px] font-semibold tracking-[-0.01em] ${theme.text} leading-tight line-clamp-2`}>
         {baseName}
       </h3>
-      <p className={`text-[11px] ${theme.subtext} truncate leading-tight mt-0.5`}>{sub || '\u00a0'}</p>
+      <p className={`text-[11px] ${theme.subtext} truncate leading-tight mt-1`}>{sub || '\u00a0'}</p>
     </div>
   );
 }
@@ -617,7 +617,7 @@ function ItemCard({
         style={{ backgroundColor: currentBarColor, transition: 'background-color 0.1s' }}
       />
 
-      <div className="flex-1 p-3 min-w-0 flex flex-col gap-3">
+      <div className="flex-1 px-3.5 pt-3 pb-3.5 min-w-0 flex flex-col gap-3.5">
         <CardTitle item={item} baseName={baseName} wear={wear} showWear={selectMode} theme={theme} />
 
         {/* Cost row — active/pending only, hidden when sell is open. Directly under
@@ -1293,7 +1293,7 @@ export default function ItemGrid({
   // --- Grid view (default) ---
   return (
     <>
-      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(172px, 1fr))' }}>
+      <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(176px, 1fr))' }}>
         <style>{`
           @keyframes fadeSlideIn {
             from { opacity: 0; transform: translateY(8px); }
