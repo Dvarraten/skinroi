@@ -171,7 +171,10 @@ trade's `detectedAt` (`utils/tradeHold.js`), shown as a chip, and is added as
 passes). Outgoing entries match a portfolio item by `assetid` first
 (`utils/tradeMatch.js`, Steam import and Trades both store it); only without
 an id match does the user pick from same-name items (no-assetid ones first),
-then near names, or search.
+then near names, or search. A "Recently added" column (`pages/trades/RecentPanel.jsx`,
+last 8 adds/sales on this page, localStorage, sessionStorage in the demo) sits
+beside the cards; added or sold cards fly their picture into it
+(`hooks/useFlyTo.js`).
 
 **Snipes**: `GET /api/snipes` (logged-in only) rescans server-fetched sources
 (DMarket) when the last scan is older than 90s, guarded by a Redis lock. The page polls with
