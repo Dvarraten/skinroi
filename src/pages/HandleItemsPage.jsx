@@ -21,7 +21,7 @@ function ExitWrap({ flipKey, kind, theme, children }) {
   return (
     <div
       data-flip-key={flipKey}
-      className={`relative ${kind === 'done' ? 'card-done' : kind === 'dismiss' ? 'card-exit' : ''}`}
+      className={`relative h-full ${kind === 'done' ? 'card-done' : kind === 'dismiss' ? 'card-exit' : ''}`}
       aria-hidden={kind ? true : undefined}
     >
       {children}
@@ -153,7 +153,7 @@ export default function HandleItemsPage({
 
   const list = tab === 'incoming' ? incoming : outgoing;
   const shown = tab === 'incoming' ? visibleIncomingGroups : visibleOutgoing;
-  const gridCls = 'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(250px,1fr))]';
+  const gridCls = 'grid gap-x-4 gap-y-5 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]';
 
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing]);
