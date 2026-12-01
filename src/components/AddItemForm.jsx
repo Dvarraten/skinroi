@@ -110,23 +110,13 @@ export default function AddItemForm({
         <Field theme={theme} label="Bought on" className="flex-1 min-w-0">
           <PlatformPicker
             value={formData.platform}
-            onChange={(val) => setFormData({ ...formData, platform: val, customFee: val === 'other' ? '0' : '' })}
+            onChange={(val) => setFormData({ ...formData, platform: val })}
             theme={theme}
             platforms={PLATFORMS}
           />
         </Field>
       </div>
 
-      {formData.platform === 'other' && (
-        <Field theme={theme} label="Sell fee on that platform">
-          <Input
-            theme={theme} type="number" min="0" max="100" step="0.1" suffix="%"
-            value={formData.customFee || ''}
-            onChange={(e) => setFormData({ ...formData, customFee: e.target.value })}
-            placeholder="0"
-          />
-        </Field>
-      )}
 
       <Field theme={theme} label="Notes">
         <Input
