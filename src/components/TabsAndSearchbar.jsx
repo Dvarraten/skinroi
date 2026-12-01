@@ -4,6 +4,7 @@
 // passes its own right-hand `actions` instead.
 import React from "react";
 import { Search, MousePointer2, LayoutGrid, List } from "lucide-react";
+import { SlideThumb, useSlideThumb } from "./ui";
 
 const SORTS = {
   active: [
@@ -54,6 +55,8 @@ export default function TabsAndSearchbar({
   const sorts = SORTS[activeTab] ?? SORTS.active;
 
   const isSortActive = (sort) => sortBy === sort.desc || sortBy === sort.asc;
+  const [sortRef, sortThumb] = useSlideThumb(`${activeTab}:${sortBy}`);
+  const [viewRef, viewThumb] = useSlideThumb(viewMode);
 
   const handleSortClick = (sort) => {
     if (sortBy === sort.desc) setSortBy(sort.asc);
@@ -111,22 +114,21 @@ export default function TabsAndSearchbar({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search items…"
-            className={`w-full pl-8 pr-3 py-[6px] ${theme.card} border ${theme.cardBorder} rounded-lg text-xs ${theme.textSecondary} placeholder-slate-500 focus:outline-none transition-colors`}
+            className={`w-full h-8 pl-8 pr-3 ${theme.card} border ${theme.cardBorder} rounded-lg text-xs ${theme.textSecondary} placeholder-slate-500 focus:outline-none transition-colors`}
           />
         </div>
 
         {/* Segmented sort control */}
-        <div className={`flex items-center rounded-lg border ${theme.cardBorder} overflow-hidden`}>
-          {sorts.map((sort, i) => (
+        <div ref={sortRef} className={`relative flex items-center rounded-lg border p-0.5 ${theme.cardBorder}`}>
+          <SlideThumb theme={theme} style={sortThumb} />
+          {sorts.map((sort) => (
             <button
               key={sort.label}
               onClick={() => handleSortClick(sort)}
-              className={`px-3 py-[7px] text-xs font-medium transition-colors whitespace-nowrap ${
-                i > 0 ? `border-l ${theme.cardBorder}` : ''
-              } ${
-                isSortActive(sort)
-                  ? `${theme.card} ${theme.textSecondary}`
-                  : `text-slate-600 hover:text-slate-300 ${theme.itemHoverBg}`
+              data-on={isSortActive(sort)}
+              aria-pressed={isSortActive(sort)}
+              className={`relative px-2.5 h-[26px] rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                isSortActive(sort) ? theme.text : `${theme.subtext} ${theme.textHover}`
               }`}
             >
               {sort.label}{sortArrow(sort)}
@@ -136,14 +138,15 @@ export default function TabsAndSearchbar({
 
         {/* View toggle */}
         {setViewMode && (
-          <div className={`flex items-center rounded-lg border ${theme.cardBorder} overflow-hidden`}>
+          <div ref={viewRef} className={`relative flex items-center rounded-lg border p-0.5 ${theme.cardBorder}`}>
+            <SlideThumb theme={theme} style={viewThumb} />
             <button
               onClick={() => setViewMode('grid')}
               title="Grid view"
-              className={`px-2 py-[7px] transition-colors ${
-                viewMode === 'grid'
-                  ? `${theme.card} ${theme.textSecondary}`
-                  : `text-slate-600 hover:text-slate-300 ${theme.itemHoverBg}`
+              aria-pressed={viewMode === 'grid'}
+              data-on={viewMode === 'grid'}
+              className={`relative px-2 h-[26px] rounded-md transition-colors ${
+                viewMode === 'grid' ? theme.text : `${theme.subtext} ${theme.textHover}`
               }`}
             >
               <LayoutGrid size={14} />
@@ -151,10 +154,10 @@ export default function TabsAndSearchbar({
             <button
               onClick={() => setViewMode('list')}
               title="List view"
-              className={`px-2 py-[7px] border-l ${theme.cardBorder} transition-colors ${
-                viewMode === 'list'
-                  ? `${theme.card} ${theme.textSecondary}`
-                  : `text-slate-600 hover:text-slate-300 ${theme.itemHoverBg}`
+              aria-pressed={viewMode === 'list'}
+              data-on={viewMode === 'list'}
+              className={`relative px-2 h-[26px] rounded-md transition-colors ${
+                viewMode === 'list' ? theme.text : `${theme.subtext} ${theme.textHover}`
               }`}
             >
               <List size={14} />
@@ -167,7 +170,7 @@ export default function TabsAndSearchbar({
         {!allowSelect ? actions : !selectMode ? (
           <button
             onClick={onEnterSelectMode}
-            className={`flex items-center gap-1.5 text-xs px-3 py-[7px] rounded-lg border ${theme.cardBorder} ${theme.subtext} ${theme.textHover} transition-colors`}
+            className={`flex items-center gap-1.5 text-xs px-3 h-8 rounded-lg border ${theme.cardBorder} ${theme.subtext} ${theme.textHover} transition-colors`}
           >
             <MousePointer2 size={12} />
             Select
@@ -178,13 +181,13 @@ export default function TabsAndSearchbar({
             <button
               onClick={onConfirmBulkDelete}
               disabled={!selectedIds || selectedIds.size === 0}
-              className="text-xs px-3 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-white font-medium disabled:opacity-40 transition-colors"
+              className="text-xs px-3 h-8 rounded-lg bg-red-600 hover:bg-red-500 text-white font-medium disabled:opacity-40 transition-colors"
             >
               Delete
             </button>
             <button
               onClick={onCancelSelectMode}
-              className={`text-xs px-3 py-2 rounded-lg border ${theme.cardBorder} ${theme.subtext} ${theme.textHover} transition-colors`}
+              className={`text-xs px-3 h-8 rounded-lg border ${theme.cardBorder} ${theme.subtext} ${theme.textHover} transition-colors`}
             >
               Cancel
             </button>

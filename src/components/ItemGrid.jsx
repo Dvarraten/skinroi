@@ -701,7 +701,7 @@ function ItemCard({
                       </div>
                       <button
                         onClick={onSell}
-                        className={`px-2 h-8 rounded-lg text-xs font-medium transition active:scale-[0.97] flex items-center gap-1
+                        className={`px-2 h-8 rounded-lg text-xs font-medium transition flex items-center gap-1
                           ${soldFeedback ? 'bg-profit text-white scale-95' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}`}
                       >
                         {soldFeedback ? <><CheckCircle size={12} /> Sold!</> : 'Sell'}
@@ -1132,7 +1132,7 @@ function ListRow({
                 </div>
                 <button
                   onClick={onSell}
-                  className={`px-2 h-8 rounded-lg text-xs font-medium transition active:scale-[0.97] flex items-center gap-1
+                  className={`px-2 h-8 rounded-lg text-xs font-medium transition flex items-center gap-1
                     ${soldFeedback ? 'bg-profit text-white scale-95' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}`}
                 >
                   {soldFeedback ? <><CheckCircle size={12} /> Sold!</> : 'Sell'}

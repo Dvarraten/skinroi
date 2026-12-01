@@ -39,7 +39,7 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
   const close = () => { write(doneKey); setHidden(true); };
   const doneCount = Object.values(steps).filter(Boolean).length;
 
-  const btn = `px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5 active:scale-[0.97]`;
+  const btn = `px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5`;
 
   const Step = ({ n, done, icon: Icon, title, text, children }) => (
     <li className={`flex-1 min-w-[200px] flex items-start gap-3 rounded-xl border px-3 py-2.5 ${theme.cardBorder} ${done ? "opacity-60" : ""}`}>
@@ -72,7 +72,7 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
       <ol className="flex flex-wrap gap-2">
         <Step n={1} done={steps.install} icon={Puzzle} title="Install the extension" text="SkinROI Sync for Chrome or Edge picks up your Steam trades by itself.">
           {EXTENSION_URL ? (
-            <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className={`${btn} inline-flex items-center gap-1`}>
+            <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className={`press ${btn} inline-flex items-center gap-1`}>
               <Download size={12} /> Get it for Chrome
             </a>
           ) : (

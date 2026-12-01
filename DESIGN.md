@@ -165,8 +165,16 @@ Form controls come from `components/ui.jsx`: `Field`, `Input`, `Select`,
 - One filled primary button per view (`theme.primary`); everything else is
   outline (`theme.cardBorder`) or text.
 - Hover changes colour or background only, never position.
-- Press: `scale: 0.97` for 160 ms (global in `index.css`, skipped with reduced
-  motion).
+- Press: `scale: 0.97` for 160 ms (global in `index.css` for every
+  `<button>`, skipped with reduced motion). Links styled as buttons add the
+  `press` class. Don't add `active:scale-*` on top; it doubles the shrink.
+- Segmented switches (`Segmented`, the Analytics period, the Portfolio sort and
+  view toggles) slide their selection with `useSlideThumb` + `SlideThumb` from
+  `ui.jsx` (200 ms) instead of jumping.
+- Selected chips brighten on hover; switch rows darken the track on hover and
+  squeeze the knob while pressed; select triggers strengthen their border.
+- A button that starts background work shows it: the Snipes refresh icon turns
+  while the refresh runs (at least one turn).
 - Loading: keep the label and width, put a `Spinner` before it, change the
   text to the ongoing verb ("Checking key…", "Disconnecting…"), disable.
 
