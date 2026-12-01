@@ -9,6 +9,7 @@ import {
 import { valueSeries, localDay } from "../utils/portfolioValue";
 import PageHeader, { Page } from "../components/PageHeader";
 import RecentSales from "../components/RecentSales";
+import { SlideThumb, useSlideThumb } from "../components/ui";
 
 const PERIODS = [
   { key: "7d", label: "7 days" },
@@ -129,6 +130,8 @@ export default function AnalyticsPage({
   }, [items, valueHistory, chartPeriod]);
   const hasMarket = valueRows.some((r) => r.market != null);
 
+  const [periodRef, periodThumb] = useSlideThumb(chartPeriod);
+
   const tooltipStyle = {
     background: theme.chartTooltipBg,
     border: `1px solid ${theme.chartTooltipBorder}`,
@@ -139,14 +142,16 @@ export default function AnalyticsPage({
   return (
     <Page>
       <PageHeader theme={theme} title="Analytics" hint="What your trading has returned, after fees.">
-        <div className={`flex rounded-lg border p-0.5 ${theme.cardBorder}`}>
+        <div ref={periodRef} className={`relative flex rounded-lg border p-0.5 ${theme.cardBorder}`}>
+          <SlideThumb theme={theme} style={periodThumb} />
           {PERIODS.map((p) => (
             <button
               key={p.key}
               onClick={() => setChartPeriod(p.key)}
               aria-pressed={chartPeriod === p.key}
-              className={`px-3 h-8 rounded-md text-[13px] font-medium transition-colors ${
-                chartPeriod === p.key ? theme.navActive : `${theme.subtext} ${theme.textHover}`
+              data-on={chartPeriod === p.key}
+              className={`relative px-3 h-8 rounded-md text-[13px] font-medium transition-colors ${
+                chartPeriod === p.key ? theme.text : `${theme.subtext} ${theme.textHover}`
               }`}
             >
               {p.label}
