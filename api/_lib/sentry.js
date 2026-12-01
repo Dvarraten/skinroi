@@ -33,14 +33,33 @@ export async function reportError(err, context = {}) {
   await Sentry.flush(2000).catch(() => {});
 }
 
-// Wraps a Vercel handler: errors are reported, then re-thrown as before.
+// Wraps a Vercel handler: errors are reported, then answered as JSON
+// { error } with a 500. Re-throwing would make Vercel answer with its plain
+// text page ("A server error has occurred"), which the extension and site
+// can't parse, so the real cause (often Redis: quota reached or database
+// suspended) never showed up anywhere.
 export function withSentry(handler) {
   return async function sentryHandler(req, res) {
     try {
       return await handler(req, res);
     } catch (err) {
-      await reportError(err, { route: String(req?.url || '').split('?')[0], method: req?.method });
-      throw err;
+      const route = String(req?.url || '').split('?')[0];
+      console.error(`[api] ${req?.method} ${route} failed:`, err);
+      await reportError(err, { route, method: req?.method });
+      if (res && !res.headersSent) {
+        return res.status(500).json({ error: serverErrorText(err) });
+      }
+      return undefined;
     }
   };
+}
+
+// A short, safe description of what failed. Redis errors get a plain hint,
+// since that is what broke when the free Upstash plan ran out.
+export function serverErrorText(err) {
+  const msg = String(err?.message || err || 'unknown error');
+  if (/max (daily |monthly )?(request|bandwidth)|limit exceeded|plan limit|ERR max|upstash|redis/i.test(msg)) {
+    return `SkinROI database unavailable: ${msg.slice(0, 160)}`;
+  }
+  return `SkinROI server error: ${msg.slice(0, 160)}`;
 }
