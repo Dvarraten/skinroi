@@ -28,6 +28,19 @@ typography:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 500
+  hint:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "11px"
+    fontWeight: 400
+  chip:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "10px"
+    fontWeight: 600
+  card-title:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+    letterSpacing: "-0.01em"
   page-title:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "1.5rem"
@@ -124,6 +137,12 @@ kickers or eyebrows above headings. Body 13px, labels 12px medium, hints 11px.
 Pages use `Page` and `PageHeader` (`components/PageHeader.jsx`). Left sidebar
 on desktop, top bar + bottom tab bar on phones (16px gutters). Cards in
 responsive grids; image first on item cards.
+
+Card grids (Trades): every card fills its grid cell (`h-full`) so a row has
+one height and the action buttons line up at the bottom (`mt-auto`). Inside a
+card: tight within a group (4–6px: name and its facts, field and its hint
+line), generous between groups (16px: title, form, action). Optional hint
+lines keep their height even when empty so rows don't jitter.
 
 ## Elevation & Depth
 
