@@ -11,6 +11,7 @@
 import {
   STEAM_HOME,
   STEAM_POINTS_CONFIG,
+  STEAM_STORE_POINTS_CONFIG,
   STEAM_GET_TRADE_OFFERS,
   STEAM_GET_TRADE_HISTORY,
   STEAM_GET_ASSET_CLASS_INFO,
@@ -56,45 +57,93 @@ async function fetchWithRetry(url, init, attempts = 3, baseDelayMs = 400) {
   throw lastErr || new Error('fetch failed');
 }
 
-// Fetch a session-derived WebAPI access token that grants access to
-// IEconService/GetTradeOffers for the logged-in user.
-//
-// Primary source: /pointssummary/ajaxgetasyncconfig returns
-//   { "success": true, "data": { "webapi_token": "..." } }
-// Fallback: parse `data-loyalty_webapi_token` from /my/home/ HTML.
+// Fetch a WebAPI access token that grants access to IEconService (trade
+// offers, trade history) for the logged-in user. Steam has moved this token
+// around before, so several sources are tried in order:
+//   1. steamcommunity.com/pointssummary/ajaxgetasyncconfig → data.webapi_token
+//   2. the same endpoint on store.steampowered.com
+//   3. data-loyalty_webapi_token in the /my/home/ HTML
+//   4. the access token inside the steamLoginSecure cookie ("{id}||{jwt}"),
+//      used while its exp is in the future
+// When all fail, the error lists what each source answered, so the popup's
+// problem list says why instead of a bare "sign in to Steam".
 export async function fetchSessionAccessToken() {
-  try {
-    const res = await fetchWithRetry(STEAM_POINTS_CONFIG, {
-      credentials: 'include',
-      redirect: 'follow',
-    });
-    if (res.ok) {
-      const json = await res.json();
+  const notes = [];
+
+  for (const [label, url] of [
+    ['community', STEAM_POINTS_CONFIG],
+    ['store', STEAM_STORE_POINTS_CONFIG],
+  ]) {
+    try {
+      const res = await fetchWithRetry(url, { credentials: 'include', redirect: 'follow' });
+      if (!res.ok) {
+        notes.push(`${label} HTTP ${res.status}`);
+        continue;
+      }
+      const text = await res.text();
+      let json = null;
+      try { json = JSON.parse(text); } catch { /* login page or HTML */ }
       const token =
         (json?.data && (json.data.webapi_token || json.data.access_token)) ||
         json?.webapi_token ||
         null;
       if (token && typeof token === 'string') return token.trim();
+      notes.push(json ? `${label} success=${json.success ?? '?'}` : `${label} not JSON`);
+    } catch (err) {
+      notes.push(`${label} ${err?.message || err}`);
     }
-  } catch {
-    // fall through to HTML parse
   }
 
-  const home = await fetchWithRetry(STEAM_HOME, {
-    credentials: 'include',
-    redirect: 'follow',
-  });
-  if (!home.ok) throw new Error(`Steam session fetch failed: HTTP ${home.status}`);
-  const html = await home.text();
-  const m =
-    html.match(/data-loyalty_webapi_token\s*=\s*&quot;([^&]+)&quot;/i) ||
-    html.match(/data-loyalty_webapi_token\s*=\s*"([^"]+)"/i);
-  if (!m) {
-    throw new Error(
-      'Could not read Steam WebAPI token — sign in to Steam in this browser and try again.'
-    );
+  let signedOut = false;
+  try {
+    const home = await fetchWithRetry(STEAM_HOME, { credentials: 'include', redirect: 'follow' });
+    if (home.ok) {
+      const html = await home.text();
+      const m =
+        html.match(/data-loyalty_webapi_token\s*=\s*&quot;([^&]+)&quot;/i) ||
+        html.match(/data-loyalty_webapi_token\s*=\s*"([^"]+)"/i) ||
+        html.match(/&quot;webapi_token&quot;\s*:\s*&quot;([^&]+)&quot;/i) ||
+        html.match(/"webapi_token"\s*:\s*"([^"]+)"/i);
+      if (m) return m[1].replace(/&quot;/g, '').trim();
+      // The steamLoginSecure cookie can outlive the Steam session: Steam then
+      // sends /my/home/ to the login page.
+      signedOut = /\/login\b/.test(home.url || '') || /g_steamID\s*=\s*false/.test(html);
+      notes.push(signedOut ? 'home: signed out' : 'home: no token');
+    } else {
+      notes.push(`home HTTP ${home.status}`);
+    }
+  } catch (err) {
+    notes.push(`home ${err?.message || err}`);
   }
-  return m[1].replace(/&quot;/g, '').trim();
+
+  const cookieToken = await getCookieAccessToken();
+  if (cookieToken.token) return cookieToken.token;
+  notes.push(`cookie: ${cookieToken.why}`);
+
+  throw new Error(
+    `${signedOut ? 'Steam session expired — sign in to Steam again' : 'Could not read Steam WebAPI token'} (${notes.join('; ')})`
+  );
+}
+
+// The JWT after "||" in steamLoginSecure is a Steam access token. Returns
+// { token } while it hasn't expired, else { why }.
+async function getCookieAccessToken() {
+  const cookie = await new Promise((resolve) => {
+    chrome.cookies.get({ url: 'https://steamcommunity.com', name: 'steamLoginSecure' }, resolve);
+  });
+  if (!cookie?.value) return { why: 'missing' };
+  const jwt = decodeURIComponent(cookie.value).split('||')[1] || '';
+  const part = jwt.split('.')[1];
+  if (!part) return { why: 'no token' };
+  try {
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
+    const exp = Number(payload?.exp) || 0;
+    if (exp && exp * 1000 < Date.now() + 60 * 1000) return { why: 'expired' };
+    return { token: jwt };
+  } catch {
+    return { why: 'unreadable' };
+  }
 }
 
 // Fetch trade offers, deduped across three filter modes. Each mode returns
