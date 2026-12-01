@@ -8,6 +8,7 @@
 // pages (6000 items) are read per import.
 
 import { getRedis } from './redis.js';
+import { paintIndexFromIcon } from './doppler-phase.js';
 
 const CACHE_TTL_S = 10 * 60;
 const PAGE_SIZE = 2000;
@@ -90,6 +91,9 @@ export function normalizeInventory(pages) {
       };
       if (Number.isFinite(p.floatValue)) row.floatValue = p.floatValue;
       if (Number.isFinite(p.paintSeed)) row.paintSeed = p.paintSeed;
+      // Doppler phase: Steam names all phases alike, but each has its own icon.
+      const paintIndex = paintIndexFromIcon(d.market_hash_name, d.icon_url);
+      if (paintIndex != null) row.paintIndex = paintIndex;
       const stickers = parseAppliedInfo(d.descriptions, 'sticker_info', 'Sticker');
       if (stickers) row.stickers = stickers;
       const keychains = parseAppliedInfo(d.descriptions, 'keychain_info', 'Charm');

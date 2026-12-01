@@ -4,6 +4,7 @@
 import React, { useEffect, useRef } from 'react';
 import { X, Check, Lock, Unlock } from 'lucide-react';
 import StickerRow from '../../components/StickerRow';
+import { displayPhase } from '../../shared/dopplerPhase';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
 
 export const SORT_OPTIONS = [
@@ -110,10 +111,11 @@ export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
   );
 }
 
-// Name, float / seed and when the trade happened.
+// Name, Doppler phase, float / seed and when the trade happened.
 export function CardTitle({ entry, theme, prefix }) {
   const { base } = splitName(entry.marketHashName);
   const facts = [
+    displayPhase(entry, entry.marketHashName),
     typeof entry.floatValue === 'number' ? `Float ${entry.floatValue.toFixed(4)}` : null,
     typeof entry.paintSeed === 'number' ? `Seed ${entry.paintSeed}` : null,
   ].filter(Boolean).join(' · ');

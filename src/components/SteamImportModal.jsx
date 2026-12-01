@@ -92,6 +92,7 @@ export default function SteamImportModal({ theme, items, addItemDirect, onClose 
           assetid: c.assetid,
           floatValue: c.floatValue ?? null,
           paintSeed: c.paintSeed ?? null,
+          paintIndex: c.paintIndex ?? null,
           stickers: c.stickers ?? null,
           keychains: c.keychains ?? null,
         });
