@@ -24,6 +24,8 @@ const shortDay = (d) => {
   const [y, m, day] = String(d).split("-").map(Number);
   return new Date(y, m - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
+// Axis label: −$75 rather than $-75.
+const axisMoney = (v) => `${v < 0 ? "−" : ""}$${Math.abs(v)}`;
 const toRgba = (hex, a) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${r},${g},${b},${a})`;
@@ -197,7 +199,7 @@ export default function AnalyticsPage({
                 tick={{ fill: theme.chartAxis, fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(v) => `$${v}`}
+                tickFormatter={axisMoney}
                 width={52}
               />
               <Tooltip
@@ -221,8 +223,8 @@ export default function AnalyticsPage({
       </div>
 
       {/* All-time figures */}
-      <div className={`mt-6 grid grid-cols-2 sm:grid-cols-5 border-y ${theme.cardBorder}`}>
-        <Figure theme={theme} label="Invested" value={`$${money(totalInvested)}`} />
+      {/* Invested is on Portfolio; Analytics keeps what the trading returned. */}
+      <div className={`mt-6 grid grid-cols-2 sm:grid-cols-4 border-y ${theme.cardBorder}`}>
         <Figure theme={theme} label="Total profit" value={signed(totalProfit)} tone={totalProfit >= 0 ? "text-profit" : "text-loss"} />
         <Figure theme={theme} label="Return" value={`${roi >= 0 ? "+" : "−"}${Math.abs(roi).toFixed(1)}%`} tone={roi >= 0 ? "text-profit" : "text-loss"} />
         <Figure theme={theme} label="Profitable sales" value={winRate} />
@@ -250,7 +252,7 @@ export default function AnalyticsPage({
               <LineChart data={valueRows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
                 <CartesianGrid stroke={theme.chartGrid} vertical={false} />
                 <XAxis dataKey="d" tickFormatter={shortDay} tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={40} />
-                <YAxis tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}`} width={56} />
+                <YAxis tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={axisMoney} width={56} />
                 <Tooltip
                   contentStyle={tooltipStyle}
                   labelStyle={{ color: theme.chartAxis, fontSize: 12 }}
