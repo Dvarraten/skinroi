@@ -251,6 +251,19 @@ phase is unknown (or CSFloat has nothing for it), and always for YouPin
 (SteamDT has no per-phase prices), the price is the lowest of any phase,
 flagged `anyPhase` and shown with a `*`; no "best" dot then.
 
+**Stickers and charms on cards**: Trades and Portfolio cards show the
+actual sticker / charm images (`components/StickerRow.jsx`). Stickers from
+the extension (CSFloat inspect) carry `stickerId` = def_index; their images
+come from `public/stickers/s{id % 32}.json` and `k.json` (charms), written by
+`npm run stickers:update` (`scripts/fetch-stickers.js`, ByMykel/CSGO-API) and
+loaded lazily per shard (`utils/stickers.js`). Steam import reads stickers
+from the description HTML (`sticker_info` / `keychain_info`) with their
+image URLs.
+
+**Fees**: `utils/platformFees.js` holds seller fees only (buying is free, so
+the Add page shows no fee); `SELL_PLATFORMS` in `utils/platforms.js` adds the
+fee label for sell pickers. CS.MONEY is 3% above $1000 (pass the sale price).
+
 **Portfolio value history**: Portfolio works out today's market value (best
 fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
 `utils/portfolioValue.js`) and `useValueHistory` posts it to
@@ -328,6 +341,18 @@ development.
 
 ```
 POST /api/inventory/reset?confirm=yes
+```
+
+**Daily backup**: a Vercel cron (`vercel.json`, 03:17 UTC) calls
+`/api/items?backup=1` (`api/_lib/backup.js`), which copies every
+`skinroi:items:*` (and `skinroi:valuehist:*`) to a second Upstash database:
+`backup:{day}:…` kept 30 days and `backup:latest:…` (an empty list never
+replaces a non-empty one). Needs `CRON_SECRET`, `BACKUP_REDIS_REST_URL`,
+`BACKUP_REDIS_REST_TOKEN`; without them it does nothing. Restore locally:
+
+```
+npm run backup -- list [steamId]
+npm run backup -- restore <steamId> <day|latest> --yes
 ```
 
 **Revoke the extension** (frontend does this via the Disconnect button):

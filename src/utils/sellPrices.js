@@ -52,7 +52,7 @@ export function describePrice(entry, market, now) {
     return { state: "stale", note: `Last price is ${formatAge(age)}, older than ${formatLimit(maxAge)}` };
   }
   if (entry.priceUsd == null) return { state: "none", note: `Nothing listed · checked ${formatAge(age)}` };
-  const net = entry.priceUsd * (1 - getPlatformFee(market));
+  const net = entry.priceUsd * (1 - getPlatformFee(market, undefined, entry.priceUsd));
   return { state: "ok", priceUsd: entry.priceUsd, net, age, anyPhase: !!entry.anyPhase };
 }
 

@@ -40,6 +40,31 @@ function propertiesByAsset(list) {
   return map;
 }
 
+// Stickers and charms on an item live in its description HTML:
+//   <div id="sticker_info" ...><center><img src="…/stickers/x.png"><img …>
+//   <br>Sticker: Name A, Name B</center></div>
+// (keychain_info / "Charm: " for charms). Returns [{ name, image }] or null.
+export function parseAppliedInfo(descriptions, id, label) {
+  for (const d of Array.isArray(descriptions) ? descriptions : []) {
+    const html = typeof d?.value === 'string' ? d.value : '';
+    if (!html.includes(id)) continue;
+    const images = [...html.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
+    const text = html.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
+    const m = text.match(new RegExp(`${label}s?:\\s*([^\\n]+)`));
+    const names = m ? m[1].split(', ').map((n) => n.trim()).filter(Boolean) : [];
+    const count = Math.max(images.length, names.length);
+    if (count === 0) return null;
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      // Names line up with images only when the counts match.
+      const name = names.length === images.length ? names[i] : (images.length ? null : names[i]);
+      out.push({ name: name || label, image: images[i] || null });
+    }
+    return out;
+  }
+  return null;
+}
+
 // Turns one or more raw inventory pages into slim, importable rows. Only
 // marketable items are kept: medals, graffiti in use, service coins and the
 // like can't be priced or sold, so they don't belong in a portfolio.
@@ -65,6 +90,10 @@ export function normalizeInventory(pages) {
       };
       if (Number.isFinite(p.floatValue)) row.floatValue = p.floatValue;
       if (Number.isFinite(p.paintSeed)) row.paintSeed = p.paintSeed;
+      const stickers = parseAppliedInfo(d.descriptions, 'sticker_info', 'Sticker');
+      if (stickers) row.stickers = stickers;
+      const keychains = parseAppliedInfo(d.descriptions, 'keychain_info', 'Charm');
+      if (keychains) row.keychains = keychains;
       out.push(row);
     }
   }
