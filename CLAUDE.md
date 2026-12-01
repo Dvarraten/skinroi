@@ -309,6 +309,20 @@ Chrome Web Store link once published. "Import from Steam" (Add page and
 checklist) reads `GET /api/inventory/state?steamInventory=1`: Steam's public
 inventory endpoint (inventory must be public), marketable items only, cached
 10 min per user (`api/_lib/steam-inventory.js`).
+`useInventoryDetails` (App.js) uses the same request to fill in float, paint
+seed, Doppler phase and stickers on unsold items that lack them (by assetid,
+or by name only when exactly one item and one free copy share it; never
+overwrites), at most every 6 h per account (`utils/inventoryDetails.js`).
+
+**Doppler phase**: Steam names every phase alike, but each has its own icon.
+`api/_lib/doppler-icons.js` (written by `npm run items:update` from
+ByMykel's `skins_not_grouped.json`) maps icon → paint index;
+`paintIndexFromIcon` sets `paintIndex` on Steam inventory rows and on trades
+the extension pushes (and on older pending entries in the state response).
+Cards show the phase next to float and seed (`displayPhase` in
+`src/shared/dopplerPhase.js`). Manually added items carry the items.json
+picture, which is one arbitrary phase, so the phase is never read from a
+stored item's `iconUrl` on the site.
 
 ## Development
 
