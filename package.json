@@ -22,8 +22,10 @@
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "items:update": "node scripts/fetch-items.js",
+    "stickers:update": "node scripts/fetch-stickers.js",
     "landing:shots": "node scripts/landing-screenshots.js",
-    "prepare": "husky"
+    "prepare": "husky",
+    "backup": "node scripts/restore-backup.js"
   },
   "eslintConfig": {
     "extends": [

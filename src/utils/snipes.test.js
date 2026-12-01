@@ -21,9 +21,9 @@ const passes = (d, filters = f()) => passesFilters(evaluateDeal(d, filters), fil
 test("prefers YouPin and nets out the sell fee", () => {
   const e = evaluateDeal(deal(), f());
   expect(e.refMarket).toBe("youpin");
-  // 100 * (1 - 0.5%) - 80 = 19.5
-  expect(e.profitUsd).toBeCloseTo(19.5);
-  expect(e.roi).toBeCloseTo(19.5 / 80);
+  // 100 * (1 - 1%) - 80 = 19
+  expect(e.profitUsd).toBeCloseTo(19);
+  expect(e.roi).toBeCloseTo(19 / 80);
 });
 
 test("falls back to Buff163 when YouPin has no price", () => {
@@ -34,7 +34,7 @@ test("falls back to Buff163 when YouPin has no price", () => {
 
 test("buy fee is added to cost", () => {
   const e = evaluateDeal(deal(), f({ buyFee: 10 }));
-  expect(e.profitUsd).toBeCloseTo(99.5 - 88);
+  expect(e.profitUsd).toBeCloseTo(99 - 88);
 });
 
 test("hides illiquid items", () => {
