@@ -1,12 +1,13 @@
-// "Recently added" beside the Trades cards: what was added to or sold from
-// the portfolio on this page lately. Cards fly their image into the top row
+// Beside the Trades cards: "Recently added" on the Incoming tab and
+// "Recently sold" on the Outgoing tab, what was added to or sold from the
+// portfolio on this page lately (8 of each). Cards fly their image into the top row
 // (hooks/useFlyTo.js). The list is a per-browser convenience (localStorage,
 // sessionStorage in the demo), not portfolio data.
 import React, { useCallback, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { fmtUsd, timeAgo } from './cardParts';
 
-const MAX = 8;
+const MAX = 8; // per kind
 const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 
 function store() {
@@ -16,11 +17,17 @@ function store() {
 }
 const KEY = 'skinroi-trades-recent';
 
+// Newest first, at most MAX of each kind.
+function keepPerKind(rows) {
+  const n = { added: 0, sold: 0 };
+  return rows.filter((r) => (n[r.kind] = (n[r.kind] || 0) + 1) <= MAX);
+}
+
 function load() {
   try {
     const rows = JSON.parse(store()?.getItem(KEY) || '[]');
     const cutoff = Date.now() - KEEP_MS;
-    return Array.isArray(rows) ? rows.filter((r) => r && r.at > cutoff).slice(0, MAX) : [];
+    return Array.isArray(rows) ? keepPerKind(rows.filter((r) => r && r.at > cutoff)) : [];
   } catch { return []; }
 }
 
@@ -32,7 +39,7 @@ export function useRecentLog() {
 
   const push = useCallback((row, { arriving = false } = {}) => {
     setRows((prev) => {
-      const next = [{ ...row, at: Date.now() }, ...prev.filter((r) => r.key !== row.key)].slice(0, MAX);
+      const next = keepPerKind([{ ...row, at: Date.now() }, ...prev.filter((r) => r.key !== row.key)]);
       try { store()?.setItem(KEY, JSON.stringify(next)); } catch { /* ignore */ }
       return next;
     });
@@ -65,17 +72,22 @@ function Thumb({ row, hidden, landed }) {
   );
 }
 
-export default function RecentPanel({ theme, rows, landing, justLanded }) {
+// kind: 'added' (Incoming tab) or 'sold' (Outgoing tab).
+export default function RecentPanel({ theme, kind = 'added', rows: allRows, landing, justLanded }) {
   const now = Date.now();
+  const rows = allRows.filter((r) => r.kind === kind);
+  const title = kind === 'sold' ? 'Recently sold' : 'Recently added';
   return (
-    <section aria-label="Recently added" className="min-w-0">
+    <section aria-label={title} className="min-w-0">
       <div className={`flex items-baseline justify-between h-[41px] pt-2.5 border-b ${theme.cardBorder}`}>
-        <h2 className={`text-[13px] font-medium ${theme.text}`}>Recently added</h2>
+        <h2 key={title} className={`fade-in text-[13px] font-medium ${theme.text}`}>{title}</h2>
         {rows.length > 0 && <span className={`text-[11px] ${theme.subtext}`}>last {rows.length}</span>}
       </div>
       {rows.length === 0 ? (
         <p className={`py-6 text-[12px] leading-relaxed ${theme.subtext}`}>
-          Items you add or sell here land in this list, so you can see where they went.
+          {kind === 'sold'
+            ? 'Items you mark as sold here land in this list, so you can see where they went.'
+            : 'Items you add to your portfolio here land in this list, so you can see where they went.'}
         </p>
       ) : (
         <ul className="pt-1">

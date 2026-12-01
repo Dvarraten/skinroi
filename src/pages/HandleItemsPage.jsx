@@ -204,7 +204,7 @@ export default function HandleItemsPage({
         )}
       </PageHeader>
 
-      {/* Cards left, Recently added right (under the cards on smaller screens). */}
+      {/* Cards left, Recently added / sold right (under the cards on smaller screens). */}
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_248px] lg:gap-10">
         <div className="min-w-0">
         {/* Tabs left, search + sort right, on one line above the cards. */}
@@ -309,7 +309,7 @@ export default function HandleItemsPage({
         )}
         </div>
         <div className="mt-10 lg:mt-0">
-          <RecentPanel theme={theme} rows={recent.rows} landing={recent.landing} justLanded={justLanded} />
+          <RecentPanel theme={theme} kind={tab === 'outgoing' ? 'sold' : 'added'} rows={recent.rows} landing={recent.landing} justLanded={justLanded} />
         </div>
       </div>
     </Page>
