@@ -230,6 +230,11 @@ hairline border; a check icon for success, a red alert icon for errors.
   added or sold = a check pops in, then the card lifts and fades (~520 ms);
   dismissed = quick fade and shrink (200 ms). The other cards glide into place
   (FLIP, 260 ms) instead of jumping.
+- On Trades, an added or sold item's picture flies into the top row of
+  Recently added (`hooks/useFlyTo.js`: a fixed copy on a slight arc, 480 ms,
+  then a small landing pop) while the card fades. When the list isn't on
+  screen (phones, scrolled away) or motion is reduced, the card plays the
+  check-and-lift exit instead.
 - Animate only `transform`, `opacity`, colours, blur and shadows.
 - `prefers-reduced-motion`: movement becomes a short fade; feedback stays.
 

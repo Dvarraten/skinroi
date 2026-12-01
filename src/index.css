@@ -93,6 +93,9 @@
   .dialog-in { animation: dialog-in 200ms var(--ease-out); }
   .backdrop-in { animation: fade-in 160ms ease-out; }
   .fade-in { animation: fade-in 200ms ease-out; }
+  /* Recently added (Trades): a new row opens, then the flown picture lands. */
+  .row-open { animation: row-open 220ms var(--ease-out); }
+  .land-in { animation: land-in 260ms var(--ease-out); }
 
   /* Card exits (hooks/useCardExit.js). Done = added or sold: a check pops in,
      then the card lifts away. Dismiss = removed: a quick fade and shrink. */
@@ -136,8 +139,12 @@
   .toast-out { animation: fade-out 100ms ease forwards; }
   .card-done, .card-exit { animation: fade-out 120ms ease forwards; }
   .card-done-badge { animation: none; }
+  .row-open { animation: fade-in 120ms ease; }
+  .land-in { animation: none; }
   button:not(:disabled):active, a.press:active { scale: none; }
 }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes row-open { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes land-in { 0% { transform: scale(0.86); } 60% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @keyframes fade-out { to { opacity: 0; } }

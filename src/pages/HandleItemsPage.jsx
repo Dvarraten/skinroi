@@ -8,7 +8,10 @@ import { EmptyState, useFeedback } from '../components/feedback';
 import { SORT_OPTIONS, detectedMs, fmtUsd } from './trades/cardParts';
 import IncomingCard from './trades/IncomingCard';
 import { useCardExit, useFlip } from '../hooks/useCardExit';
+import { canFly, flyTo } from '../hooks/useFlyTo';
 import OutgoingCard from './trades/OutgoingCard';
+import RecentPanel, { useRecentLog } from './trades/RecentPanel';
+import { STEAM_IMG_BASE } from './trades/cardParts';
 
 // Trades: Steam trades the extension found, as image-first cards. Incoming
 // cards become portfolio items once the user enters what they paid; outgoing
@@ -21,7 +24,7 @@ function ExitWrap({ flipKey, kind, theme, children }) {
   return (
     <div
       data-flip-key={flipKey}
-      className={`relative h-full ${kind === 'done' ? 'card-done' : kind === 'dismiss' ? 'card-exit' : ''}`}
+      className={`relative h-full ${kind === 'done' ? 'card-done' : kind === 'dismiss' || kind === 'fly' ? 'card-exit' : ''}`}
       aria-hidden={kind ? true : undefined}
     >
       {children}
@@ -74,6 +77,8 @@ export default function HandleItemsPage({
   const { toast } = useFeedback();
   const { leaving, exit } = useCardExit();
   const gridRef = useRef(null);
+  const recent = useRecentLog();
+  const [justLanded, setJustLanded] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortBy, setSortBy] = useState(() => {
     try {
@@ -158,6 +163,31 @@ export default function HandleItemsPage({
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing]);
 
+  // Add or sell from a card: the row goes on top of Recently added, the card's
+  // picture flies into it and the card fades; `commit` saves once the card is
+  // gone. When the list isn't on screen (phones, scrolled) or motion is
+  // reduced, the card plays its usual check-and-lift exit instead.
+  const handOff = (key, row, commit) => {
+    const src = gridRef.current
+      ?.querySelector(`[data-flip-key="${key}"]`)
+      ?.querySelector('[data-fly-source]');
+    recent.push(row, { arriving: true });
+    requestAnimationFrame(() => {
+      const target = document.querySelector(`[data-fly-target="${row.key}"]`);
+      if (!canFly(src, target)) {
+        recent.land(row.key);
+        exit(key, 'done', commit);
+        return;
+      }
+      exit(key, 'fly', commit);
+      src.style.visibility = 'hidden';
+      flyTo(src, target).then(() => {
+        recent.land(row.key);
+        setJustLanded(row.key);
+      });
+    });
+  };
+
   return (
     <Page>
       <PageHeader
@@ -174,92 +204,114 @@ export default function HandleItemsPage({
         )}
       </PageHeader>
 
-      {/* Tabs left, search + sort right, on one line above the cards. */}
-      <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
-        <div className={`flex items-center gap-6 w-full sm:w-auto border-b sm:border-b-0 ${theme.cardBorder}`}>
-          <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => switchTab('incoming')} theme={theme} accentColor={theme.accentColor} badgeClass={theme.subtext} />
-          <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => switchTab('outgoing')} theme={theme} accentColor={theme.accentColor} badgeClass={theme.subtext} />
+      {/* Cards left, Recently added right (under the cards on smaller screens). */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_248px] lg:gap-10">
+        <div className="min-w-0">
+        {/* Tabs left, search + sort right, on one line above the cards. */}
+        <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
+          <div className={`flex items-center gap-6 w-full sm:w-auto border-b sm:border-b-0 ${theme.cardBorder}`}>
+            <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => switchTab('incoming')} theme={theme} accentColor={theme.accentColor} badgeClass={theme.subtext} />
+            <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => switchTab('outgoing')} theme={theme} accentColor={theme.accentColor} badgeClass={theme.subtext} />
+          </div>
+          {list.length > 0 && (
+            <div className="flex items-center gap-2 sm:pb-2.5 w-full sm:w-auto">
+              <Input
+                theme={theme}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search"
+                prefix={<Search size={13} />}
+                className="flex-1 sm:flex-none sm:w-56 !h-8"
+              />
+              <Select theme={theme} compact value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} ariaLabel="Sort" align="right" className="w-36 shrink-0" />
+            </div>
+          )}
         </div>
-        {list.length > 0 && (
-          <div className="flex items-center gap-2 sm:pb-2.5 w-full sm:w-auto">
-            <Input
-              theme={theme}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search"
-              prefix={<Search size={13} />}
-              className="flex-1 sm:flex-none sm:w-56 !h-8"
-            />
-            <Select theme={theme} compact value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} ariaLabel="Sort" align="right" className="w-36 shrink-0" />
+
+        {list.length === 0 && extension && !extension.connected ? (
+          <NotPairedState theme={theme} extension={extension} onChange={refreshState} />
+        ) : list.length === 0 ? (
+          tab === 'incoming'
+            ? <EmptyState theme={theme} icon={ArrowDownLeft} title="No new items" text="Items you receive in Steam trades show up here. You're all caught up." />
+            : <EmptyState theme={theme} icon={ArrowUpRight} title="Nothing sent" text="Items that leave your inventory in a trade show up here." />
+        ) : shown.length === 0 ? (
+          <EmptyState theme={theme} icon={Search} title={`Nothing matches "${searchTerm}"`} />
+        ) : tab === 'incoming' ? (
+          <div ref={gridRef} className={gridCls}>
+            {visibleIncomingGroups.map((group) => {
+              const key = `in-${group[0].assetid}`;
+              return (
+              <ExitWrap key={key} flipKey={key} kind={leaving[key]} theme={theme}>
+              <IncomingCard
+                entries={group}
+                theme={theme}
+                exchangeRate={exchangeRate}
+                currencySymbol={currencySymbol}
+                displayCurrency={displayCurrency}
+                onAddAll={(payloads) => handOff(key, {
+                  key: `${key}-${Date.now()}`,
+                  kind: 'added',
+                  name: group[0].marketHashName,
+                  iconUrl: group[0].iconUrl ? `${STEAM_IMG_BASE}${group[0].iconUrl}/96fx96f` : null,
+                  price: payloads.reduce((sum, p) => sum + (parseFloat(p.purchasePrice) || 0), 0),
+                  count: payloads.length,
+                }, () => {
+                  let added = 0;
+                  for (const p of payloads) if (addItemDirect(p) != null) added++;
+                  onDismiss(group.map((e) => e.assetid), 'incoming');
+                  if (added > 0) {
+                    toast(added === 1 ? 'Added to your portfolio' : `Added ${added} items to your portfolio`);
+                  }
+                })}
+                onDismissGroup={(ids) => exit(key, 'dismiss', () => onDismiss(ids, 'incoming'))}
+              />
+              </ExitWrap>
+              );
+            })}
+          </div>
+        ) : (
+          <div ref={gridRef} className={gridCls}>
+            {visibleOutgoing.map((entry) => {
+              const key = `out-${entry.assetid}`;
+              return (
+              <ExitWrap key={key} flipKey={key} kind={leaving[key]} theme={theme}>
+              <OutgoingCard
+                entry={entry}
+                items={items}
+                allActiveItems={activeItems}
+                theme={theme}
+                exchangeRate={exchangeRate}
+                currencySymbol={currencySymbol}
+                displayCurrency={displayCurrency}
+                onMatch={({ trackedId, salePrice, platform, customFee, assetid }) => {
+                  if (!(parseFloat(salePrice) > 0)) return;
+                  handOff(key, {
+                    key: `${key}-${Date.now()}`,
+                    kind: 'sold',
+                    name: entry.marketHashName,
+                    iconUrl: entry.iconUrl ? `${STEAM_IMG_BASE}${entry.iconUrl}/96fx96f` : null,
+                    price: parseFloat(salePrice),
+                    count: 1,
+                  }, () => {
+                    const ok = sellItemDirect(trackedId, salePrice, platform, customFee);
+                    if (ok) {
+                      onDismiss(assetid, 'outgoing');
+                      toast('Marked as sold');
+                    }
+                  });
+                }}
+                onDismiss={(id, type) => exit(key, 'dismiss', () => onDismiss(id, type))}
+              />
+              </ExitWrap>
+              );
+            })}
           </div>
         )}
+        </div>
+        <div className="mt-10 lg:mt-0">
+          <RecentPanel theme={theme} rows={recent.rows} landing={recent.landing} justLanded={justLanded} />
+        </div>
       </div>
-
-      {list.length === 0 && extension && !extension.connected ? (
-        <NotPairedState theme={theme} extension={extension} onChange={refreshState} />
-      ) : list.length === 0 ? (
-        tab === 'incoming'
-          ? <EmptyState theme={theme} icon={ArrowDownLeft} title="No new items" text="Items you receive in Steam trades show up here. You're all caught up." />
-          : <EmptyState theme={theme} icon={ArrowUpRight} title="Nothing sent" text="Items that leave your inventory in a trade show up here." />
-      ) : shown.length === 0 ? (
-        <EmptyState theme={theme} icon={Search} title={`Nothing matches "${searchTerm}"`} />
-      ) : tab === 'incoming' ? (
-        <div ref={gridRef} className={gridCls}>
-          {visibleIncomingGroups.map((group) => {
-            const key = `in-${group[0].assetid}`;
-            return (
-            <ExitWrap key={key} flipKey={key} kind={leaving[key]} theme={theme}>
-            <IncomingCard
-              entries={group}
-              theme={theme}
-              exchangeRate={exchangeRate}
-              currencySymbol={currencySymbol}
-              displayCurrency={displayCurrency}
-              onAddAll={(payloads) => exit(key, 'done', () => {
-                let added = 0;
-                for (const p of payloads) if (addItemDirect(p) != null) added++;
-                onDismiss(group.map((e) => e.assetid), 'incoming');
-                if (added > 0) {
-                  toast(added === 1 ? 'Added to your portfolio' : `Added ${added} items to your portfolio`);
-                }
-              })}
-              onDismissGroup={(ids) => exit(key, 'dismiss', () => onDismiss(ids, 'incoming'))}
-            />
-            </ExitWrap>
-            );
-          })}
-        </div>
-      ) : (
-        <div ref={gridRef} className={gridCls}>
-          {visibleOutgoing.map((entry) => {
-            const key = `out-${entry.assetid}`;
-            return (
-            <ExitWrap key={key} flipKey={key} kind={leaving[key]} theme={theme}>
-            <OutgoingCard
-              entry={entry}
-              items={items}
-              allActiveItems={activeItems}
-              theme={theme}
-              exchangeRate={exchangeRate}
-              currencySymbol={currencySymbol}
-              displayCurrency={displayCurrency}
-              onMatch={({ trackedId, salePrice, platform, customFee, assetid }) => {
-                if (!(parseFloat(salePrice) > 0)) return;
-                exit(key, 'done', () => {
-                  const ok = sellItemDirect(trackedId, salePrice, platform, customFee);
-                  if (ok) {
-                    onDismiss(assetid, 'outgoing');
-                    toast('Marked as sold');
-                  }
-                });
-              }}
-              onDismiss={(id, type) => exit(key, 'dismiss', () => onDismiss(id, type))}
-            />
-            </ExitWrap>
-            );
-          })}
-        </div>
-      )}
     </Page>
   );
 }
