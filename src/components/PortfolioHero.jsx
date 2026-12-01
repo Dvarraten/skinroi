@@ -10,14 +10,14 @@ const signed = (n) => `${n >= 0 ? "+" : "−"}$${money(Math.abs(n))}`;
 
 function Stat({ theme, label, value, sub, tone = "", loading }) {
   return (
-    <div className={`py-3 pr-4 sm:pl-5 sm:first:pl-0 sm:border-l sm:first:border-l-0 ${theme.cardBorder}`}>
+    <div className={`py-3 pr-3 pl-3 first:pl-0 sm:pr-4 sm:pl-5 border-l first:border-l-0 ${theme.cardBorder}`}>
       <p className={`text-xs ${theme.subtext}`}>{label}</p>
       {loading ? (
         <span className="motion-safe:animate-pulse block mt-1.5 mb-0.5"><Bone theme={theme} className="h-5 w-20" /></span>
       ) : (
         <p className={`mt-1 text-lg font-mono font-medium leading-tight ${tone || theme.text}`}>{value}</p>
       )}
-      <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>{sub}</p>
+      {sub && <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>{sub}</p>}
     </div>
   );
 }
@@ -115,13 +115,13 @@ export default function PortfolioHero({ stats, profitChartData, theme, loading =
         </div>
       </div>
 
-      <div className={`mt-6 grid grid-cols-2 sm:grid-cols-4 border-y ${theme.cardBorder}`}>
-        <Stat theme={theme} loading={loading} label="Invested" value={`$${money(stats.totalInvested)}`} sub="all time" />
-        <Stat theme={theme} loading={loading} label="Sold for" value={`$${money(stats.totalSold)}`} sub={loading ? "sales" : `${stats.totalSoldCount} sales`} />
-        <Stat theme={theme} loading={loading} label="Holding" value={stats.totalActiveCount} sub="items" />
+      {/* The item count is on the Holding tab below, so it isn't repeated here. */}
+      <div className={`mt-6 grid grid-cols-3 border-y ${theme.cardBorder}`}>
+        <Stat theme={theme} loading={loading} label="Invested" value={`$${money(stats.totalInvested)}`} />
+        <Stat theme={theme} loading={loading} label="Sold for" value={`$${money(stats.totalSold)}`} sub={loading ? "" : `${stats.totalSoldCount} sales`} />
         <Stat
           theme={theme} loading={loading} label="On trade hold" value={stats.totalPending}
-          tone={stats.totalPending > 0 ? "text-warn" : ""} sub="incoming"
+          tone={stats.totalPending > 0 ? "text-warn" : ""}
         />
       </div>
     </section>
