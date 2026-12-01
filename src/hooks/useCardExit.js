@@ -5,8 +5,9 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 // 'done' = added or sold (a check, then the card lifts away);
-// 'dismiss' = removed without saving (fades and shrinks).
-const EXIT_MS = { done: 520, dismiss: 200 };
+// 'dismiss' = removed without saving (fades and shrinks);
+// 'fly' = the picture flies to Recently added (useFlyTo) while the card fades.
+const EXIT_MS = { done: 520, dismiss: 200, fly: 260 };
 const MOVE_MS = 260;
 
 const reducedMotion = () =>

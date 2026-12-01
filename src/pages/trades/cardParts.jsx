@@ -69,13 +69,14 @@ export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
     <div className="relative h-40 flex items-center justify-center px-6 bg-gradient-to-b from-zinc-500/[0.10] via-zinc-500/[0.04] to-transparent">
       {entry.iconUrl ? (
         <img
+          data-fly-source
           src={`${STEAM_IMG_BASE}${entry.iconUrl}/256fx256f`}
           alt={entry.marketHashName || ''}
           loading="lazy"
           className="max-h-32 w-auto max-w-full object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-[1.04]"
         />
       ) : (
-        <div className="w-20 h-20 rounded-xl bg-zinc-500/10" />
+        <div data-fly-source className="w-20 h-20 rounded-xl bg-zinc-500/10" />
       )}
 
       <div className="absolute top-2.5 left-2.5 flex items-center gap-1">
