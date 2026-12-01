@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Check, Search } from 'lucide-react';
-import PlatformPicker from '../../components/PlatformPicker';
 import { PlatformBadge } from '../../components/PlatformBadge';
 import { Input, Select } from '../../components/ui';
 import { SELL_PLATFORMS } from '../../utils/platforms';
 import { getPlatformFee } from '../../utils/platformFees';
 import { matchOutgoing } from '../../utils/tradeMatch';
-import { splitName, fmtUsd, fmtDate, CardMedia, CardTitle, Card, PriceInputs, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
+import { splitName, fmtUsd, fmtDate, CardMedia, CardTitle, Card, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Outgoing ───────────────────────────────────────────────────────────────
 function candidateLabel(c) {
@@ -22,6 +21,10 @@ function candidateLabel(c) {
 function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }) {
   const { exact, candidates } = match;
   const [searching, setSearching] = useState(!exact && candidates.length === 0);
+  // A single same-name item is almost always the one: show it as a fact and
+  // keep the picker behind "Change".
+  const single = !exact && candidates.length === 1 && candidates[0].matchType === 'name' ? candidates[0] : null;
+  const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
 
   const options = useMemo(() => {
@@ -37,20 +40,27 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
     if (!options.some((c) => String(c.id) === selectedId)) setSelectedId(String(options[0].id));
   }, [exact, options, selectedId, setSelectedId]);
 
-  if (exact) {
+  const known = exact || (single && !picking ? single : null);
+  if (known) {
     return (
       <div
-        title="Same Steam item id as an item in your portfolio"
+        title={exact ? 'Same Steam item id as an item in your portfolio' : 'The only item with this name in your portfolio'}
         className={`flex items-center gap-2 text-[12px] ${theme.textSecondary}`}
       >
-        <span className="h-5 w-5 shrink-0 rounded-full inline-flex items-center justify-center bg-profit/15 text-profit">
+        <span className={`h-5 w-5 shrink-0 rounded-full inline-flex items-center justify-center ${exact ? 'bg-profit/15 text-profit' : `bg-zinc-500/15 ${theme.subtext}`}`}>
           <Check size={12} />
         </span>
         <span className="min-w-0 truncate">
-          Paid <span className={`font-mono font-medium ${theme.text}`}>${exact.purchasePrice.toFixed(2)}</span>
-          {exact.datePurchased && <span className={theme.subtext}> · {fmtDate(exact.datePurchased)}</span>}
+          Paid <span className={`font-mono font-medium ${theme.text}`}>${known.purchasePrice.toFixed(2)}</span>
+          {known.datePurchased && <span className={theme.subtext}> · {fmtDate(known.datePurchased)}</span>}
         </span>
-        {exact.platform && <span className="ml-auto shrink-0"><PlatformBadge platform={exact.platform} size="xs" /></span>}
+        {exact ? (
+          exact.platform && <span className="ml-auto shrink-0"><PlatformBadge platform={exact.platform} size="xs" /></span>
+        ) : (
+          <button type="button" onClick={() => setPicking(true)} className={`ml-auto shrink-0 text-[11px] ${theme.subtext} ${theme.textHover}`}>
+            Change
+          </button>
+        )}
       </div>
     );
   }
@@ -124,28 +134,28 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
         <MatchPicker match={match} allActiveItems={allActiveItems} selectedId={selectedId} setSelectedId={setSelectedId} theme={theme} />
 
         <div>
-          <PriceInputs theme={theme} {...price} exchangeRate={exchangeRate} currencySymbol={currencySymbol} displayCurrency={displayCurrency} />
-          {fromCsfloat && <p className={`mt-1 text-[11px] ${theme.subtext}`}>Price from your CSFloat trade</p>}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <div className="flex-1 min-w-0">
-            <PlatformPicker
-              value={platform}
-              onChange={(val) => { setPlatform(val); setCustomFee(val === 'other' ? '0' : ''); }}
-              theme={theme}
-              platforms={SELL_PLATFORMS}
-            />
-          </div>
+          <PriceRow
+            theme={theme}
+            price={price}
+            platform={platform}
+            onPlatform={(val) => { setPlatform(val); setCustomFee(val === 'other' ? '0' : ''); }}
+            platforms={SELL_PLATFORMS}
+            exchangeRate={exchangeRate}
+            currencySymbol={currencySymbol}
+            displayCurrency={displayCurrency}
+            source={fromCsfloat ? 'from CSFloat trade' : null}
+          />
           {platform === 'other' && (
-            <Input theme={theme} type="number" min="0" max="100" step="0.1" suffix="%" placeholder="Fee" value={customFee} onChange={(e) => setCustomFee(e.target.value)} className="w-24 shrink-0" />
+            <div className="mt-2">
+              <Input theme={theme} type="number" min="0" max="100" step="0.1" prefix="Fee" suffix="%" value={customFee} onChange={(e) => setCustomFee(e.target.value)} />
+            </div>
           )}
         </div>
 
         <div className="mt-auto flex flex-col gap-2.5">
           {estProfit !== null && (
             <div className="flex items-baseline justify-between text-[12px]">
-              <span className={theme.subtext}>Profit after fees</span>
+              <span className={theme.subtext}>Profit after {Math.round(fee * 1000) / 10}% fee</span>
               <span className={`font-mono font-semibold ${estProfit >= 0 ? 'text-profit' : 'text-loss'}`}>
                 {estProfit >= 0 ? '+' : '−'}{fmtUsd(estProfit)}
                 {estPct !== null && <span className="opacity-70 font-normal"> · {estPct >= 0 ? '+' : ''}{estPct.toFixed(0)}%</span>}
