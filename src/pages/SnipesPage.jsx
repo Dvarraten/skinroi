@@ -50,6 +50,14 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
   const [now, setNow] = useState(Date.now());
   // Phones show the filters behind a toggle so the deals come first.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // The refresh icon turns while a manual refresh runs, at least one turn.
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    const minTurn = new Promise((r) => setTimeout(r, 600));
+    try { await refresh(); } finally { await minTurn; setRefreshing(false); }
+  };
 
   useEffect(() => {
     if (demo) return;
@@ -122,12 +130,13 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             options={CURRENCY_OPTIONS}
           />
           <button
-            onClick={refresh}
+            onClick={onRefresh}
             title="Refresh"
-            aria-label="Refresh"
+            aria-label={refreshing ? "Refreshing" : "Refresh"}
+            aria-busy={refreshing}
             className={`h-8 w-8 flex items-center justify-center rounded-lg ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
           >
-            <RefreshCw size={15} />
+            <RefreshCw size={15} className={refreshing ? "motion-safe:animate-[spin_600ms_linear_infinite]" : ""} />
           </button>
         </div>
 
@@ -140,7 +149,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             </span>
             <button
               onClick={onLogin}
-              className={`ml-auto shrink-0 px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5 active:scale-[0.97]`}
+              className={`ml-auto shrink-0 px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5`}
             >
               Sign in for real time
             </button>
@@ -314,7 +323,7 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
           href={d.url}
           target="_blank"
           rel="noreferrer"
-          className={`shrink-0 w-[68px] flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${theme.primary}`}
+          className={`press shrink-0 w-[68px] flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium ${theme.primary}`}
         >
           Buy <ExternalLink size={12} />
         </a>

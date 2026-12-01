@@ -40,8 +40,14 @@
     transition-duration: 160ms;
     transition-timing-function: var(--ease-out);
   }
-  /* `scale` composes with any translate a button already has. */
-  button:not(:disabled):active { scale: 0.97; }
+  /* `scale` composes with any translate a button already has. Links styled
+     as buttons opt in with `.press`. */
+  button:not(:disabled):active, a.press:active { scale: 0.97; }
+  a.press {
+    transition-property: color, background-color, border-color, opacity, box-shadow, scale;
+    transition-duration: 160ms;
+    transition-timing-function: var(--ease-out);
+  }
 
   /* Digits that stack in every price column. */
   .font-mono, input[type='number'] { font-variant-numeric: tabular-nums; }
@@ -130,7 +136,7 @@
   .toast-out { animation: fade-out 100ms ease forwards; }
   .card-done, .card-exit { animation: fade-out 120ms ease forwards; }
   .card-done-badge { animation: none; }
-  button:not(:disabled):active { scale: none; }
+  button:not(:disabled):active, a.press:active { scale: none; }
 }
 
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
