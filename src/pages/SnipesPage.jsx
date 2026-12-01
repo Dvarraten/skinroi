@@ -169,7 +169,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             <span className="w-16 shrink-0" />
             <span className="flex-1">Listing</span>
             <span className="w-32 shrink-0 text-right">Buy at</span>
-            <span className="w-36 shrink-0 text-right">Sell at</span>
+            <span className="w-40 shrink-0 text-right">Sell at</span>
             <span className="w-28 shrink-0 text-right">Profit after fees</span>
             <span className="w-[68px] shrink-0" />
           </div>
@@ -259,7 +259,7 @@ function SnipeImage({ image, name }) {
 // the visitor to sign in instead.
 function SnipeRow({ deal: d, theme, money, now, onLogin }) {
   const liq = d.liquidity;
-  const liquidityText = liq.score != null ? `Liquidity ${liq.score}` : "Liquidity unknown";
+  const liquidityText = liq.score != null ? `Liq ${liq.score}` : "Liq ?";
   const liquidityDetail = [
     liq.bidCount != null && `${liq.bidCount} buy orders`,
     liq.bidAsk != null && `best buy order ${Math.round(liq.bidAsk * 100)}% of lowest ask`,
@@ -293,20 +293,22 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
         </div>
       </div>
 
-      <div className="md:w-32 shrink-0 md:text-right">
-        <PlatformBadge platform={d.market} size="xs" />
-        <p className={`text-sm font-mono ${theme.text}`}>{money(d.priceUsd)}</p>
+      <div className="w-24 md:w-32 shrink-0 md:text-right">
+        <p className={`text-sm font-mono leading-5 ${theme.text}`}>{money(d.priceUsd)}</p>
+        <div className="h-5 flex items-center md:justify-end"><PlatformBadge platform={d.market} size="xs" /></div>
       </div>
 
-      <div className="md:w-36 shrink-0 md:text-right">
-        <PlatformBadge platform={d.refMarket} size="xs" />
-        <p className={`text-sm font-mono ${theme.textSecondary}`}>{money(d.ref.priceUsd)}</p>
-        <p className={`text-[11px] ${theme.subtext}`} title={liquidityDetail || undefined}>{liquidityText}</p>
+      <div className="md:w-40 shrink-0 md:text-right">
+        <p className={`text-sm font-mono leading-5 ${theme.textSecondary}`}>{money(d.ref.priceUsd)}</p>
+        <div className={`h-5 flex items-center md:justify-end gap-1.5 text-[11px] ${theme.subtext}`}>
+          <PlatformBadge platform={d.refMarket} size="xs" />
+          <span title={liquidityDetail || undefined}>{liquidityText}</span>
+        </div>
       </div>
 
       <div className="ml-auto md:ml-0 md:w-28 shrink-0 text-right">
-        <p className="text-sm font-mono font-semibold text-profit">+{money(d.profitUsd)}</p>
-        <p className={`text-xs font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}%</p>
+        <p className="text-sm font-mono font-semibold leading-5 text-profit">+{money(d.profitUsd)}</p>
+        <p className={`h-5 flex items-center justify-end text-[11px] font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}% ROI</p>
       </div>
 
       {onLogin || !d.url ? (

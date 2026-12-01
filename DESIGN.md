@@ -41,6 +41,11 @@ typography:
     fontSize: "15px"
     fontWeight: 600
     letterSpacing: "-0.01em"
+  card-title-compact:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 600
+    letterSpacing: "-0.01em"
   page-title:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "1.5rem"
@@ -143,6 +148,17 @@ one height and the action buttons line up at the bottom (`mt-auto`). Inside a
 card: tight within a group (4–6px: name and its facts, field and its hint
 line), generous between groups (16px: title, form, action). Optional hint
 lines keep their height even when empty so rows don't jitter.
+
+Portfolio's denser grid (cards from 176px) uses the compact card title (14px)
+with 12px between columns and 16px between rows.
+
+Tables of numbers (Snipes): every number column is two lines, the number on
+the first and its context (market, liquidity, ROI) on the second, so the
+numbers in a row share one baseline. Columns have fixed widths so they line up
+from row to row, on phones too.
+
+Small multiples (the Analytics daily grid) fill their row with even cells
+(`grid-cols-[repeat(n,minmax(0,1fr))]` + `aspect-square`) instead of wrapping.
 
 ## Elevation & Depth
 
