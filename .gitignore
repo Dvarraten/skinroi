@@ -25,6 +25,9 @@ yarn-error.log*
 
 .env*.local
 
-# Claude Code local settings (may contain command history with secrets)
-.claude/
+# Claude Code local settings (may contain command history with secrets).
+# Shared skills and agents (Impeccable) are committed.
+.claude/*
+!.claude/skills/
+!.claude/agents/
 .env*

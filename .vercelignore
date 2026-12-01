@@ -9,3 +9,6 @@ coverage/
 
 # Local-only scripts (e.g. items.json updater) — Vercel doesn't run them
 scripts/
+.claude/
+PRODUCT.md
+DESIGN.md
