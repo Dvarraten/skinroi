@@ -1,9 +1,14 @@
 // Sell prices for the items a user currently owns: lowest YouPin and CSFloat
 // listing per item, shown on Home so the user can compare where to sell.
 //
-// - YouPin comes from SteamDT's open API (STEAMDT_API_KEY, same source and
-//   30 min cache as the Snipes reference prices). It is read on every GET, so
-//   it needs no extension and never touches the user's YouPin account.
+// - YouPin comes from SteamDT's open API (STEAMDT_API_KEY, same source as
+//   the Snipes reference prices). Each item's YouPin price is kept 24 h per
+//   user (skinroi:sellprices-yp:{steamId}) and only items with no price or a
+//   price older than that are asked for again. Needs no extension and never
+//   touches the user's YouPin account.
+// - Which items to price comes from skinroi:selltargets:{steamId}, a short
+//   list written when the portfolio is saved, so a price request never reads
+//   the whole portfolio (that read was the biggest Redis cost here).
 // - CSFloat rate-limits Vercel's many IPs, so the SkinROI extension fetches
 //   those from the user's own browser and pushes them here.
 //
@@ -20,6 +25,7 @@
 //   POST — Bearer secret only. Body: { results: [{ name, market, priceUsd?,
 //          priceCny?, count?, error? }], status?: { [market]: errorText|null } }
 
+import { createHash } from 'crypto';
 import { getRedis } from './redis.js';
 import { getSessionSteamId } from './auth.js';
 import { extractBearer, resolveSecret } from './extension-store.js';
@@ -34,6 +40,18 @@ const MAX_RESULTS = 1000;
 const key = (steamId) => `skinroi:sellprices:${steamId}`;
 const SELL_PRICES_TTL_S = 30 * 24 * 60 * 60;
 const itemsKey = (steamId) => `skinroi:items:${steamId}`;
+const youpinKey = (steamId) => `skinroi:sellprices-yp:${steamId}`;
+export const targetsKey = (steamId) => `skinroi:selltargets:${steamId}`;
+export const targetsHashKey = (steamId) => `skinroi:selltargets-h:${steamId}`;
+const TARGETS_TTL_S = 30 * 24 * 60 * 60;
+
+// A YouPin price is asked for again once it is this old (the site shows it up
+// to 25 h, see src/utils/sellPrices.js).
+export const YOUPIN_REFRESH_MS = 24 * 60 * 60 * 1000;
+// Items SteamDT couldn't answer for yet (shared one-call-a-minute gate busy,
+// more than one batch) are tried again after this.
+const YOUPIN_RETRY_MS = 10 * 60 * 1000;
+const YOUPIN_TTL_S = 7 * 24 * 60 * 60;
 
 // One price target per distinct item+phase the user still owns (unsold, not
 // cash transactions), sorted by key.
@@ -47,6 +65,67 @@ export function ownedTargets(items) {
     if (!prev || (prev.paintIndex == null && t.paintIndex != null)) byKey.set(t.key, t);
   }
   return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
+}
+
+// Short hash of the owned targets, so a portfolio save only rewrites the
+// targets key when the set of owned items actually changed.
+export function targetsHash(targets) {
+  return createHash('sha1').update(JSON.stringify(targets)).digest('base64').slice(0, 16);
+}
+
+// Called from POST /api/items with the hash read alongside the version:
+// returns pipeline steps that store the owned targets, or none when unchanged.
+export function targetsWrites(steamId, items, oldHash) {
+  const targets = ownedTargets(items);
+  const hash = targetsHash(targets);
+  if (oldHash != null && hash === String(oldHash)) return [];
+  return [
+    [targetsKey(steamId), targets, { ex: TARGETS_TTL_S }],
+    [targetsHashKey(steamId), hash, { ex: TARGETS_TTL_S }],
+  ];
+}
+
+// The stored targets, or (first time, or after the key expired) worked out
+// from the portfolio once and stored.
+async function loadTargets(redis, steamId, stored) {
+  if (Array.isArray(stored)) return stored;
+  const items = await redis.get(itemsKey(steamId));
+  const targets = ownedTargets(items);
+  await redis.pipeline()
+    .set(targetsKey(steamId), targets, { ex: TARGETS_TTL_S })
+    .set(targetsHashKey(steamId), targetsHash(targets), { ex: TARGETS_TTL_S })
+    .exec();
+  return targets;
+}
+
+// Targets whose YouPin price is missing or older than YOUPIN_REFRESH_MS.
+export function dueYoupin(targets, prices, now) {
+  return targets.filter((t) => {
+    const p = prices?.[t.key];
+    return !p || !p.at || now - p.at >= YOUPIN_REFRESH_MS;
+  });
+}
+
+// YouPin prices for the owned targets from the per-user 24 h cache; only due
+// items go to SteamDT, and the cache is written only when something was asked.
+export async function cachedYoupinPrices(redis, steamId, targets, cached, now = Date.now()) {
+  const prev = cached && typeof cached === 'object' ? cached : {};
+  const owned = new Set(targets.map((t) => t.key));
+  const prices = {};
+  for (const [name, entry] of Object.entries(prev.prices || {})) {
+    if (owned.has(name)) prices[name] = entry;
+  }
+  let status = prev.status || { ok: true, at: now };
+  const due = dueYoupin(targets, prices, now);
+  const waiting = prev.triedAt && now - prev.triedAt < YOUPIN_RETRY_MS;
+  if (due.length && !waiting) {
+    const fresh = await youpinPrices(redis, due);
+    Object.assign(prices, fresh.prices);
+    status = fresh.status;
+    const stillDue = dueYoupin(due, prices, now).length > 0;
+    await redis.set(youpinKey(steamId), { prices, status, triedAt: stillDue ? now : null }, { ex: YOUPIN_TTL_S });
+  }
+  return { prices, status };
 }
 
 // Merges pushed results into the stored price map. Pure, so it can be tested.
@@ -121,16 +200,19 @@ export async function handleSellPrices(req, res) {
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });
 
   const redis = getRedis();
-  const [items, stored] = await redis.mget(itemsKey(steamId), key(steamId));
-  const targets = ownedTargets(items);
+  // The extension only needs names + its own markets; skip YouPin for it.
+  const withYoupin = req.method === 'GET' && !bearer;
+  const [storedTargets, stored, storedYoupin] = await redis.mget(
+    targetsKey(steamId), key(steamId), ...(withYoupin ? [youpinKey(steamId)] : []),
+  );
+  const targets = await loadTargets(redis, steamId, storedTargets);
   const names = targets.map((t) => t.key);
 
   if (req.method === 'GET') {
     const prices = { ...(stored?.prices || {}) };
     const status = { ...(stored?.status || {}) };
-    // The extension only needs names + its own markets; skip SteamDT for it.
-    if (!bearer) {
-      const youpin = await youpinPrices(redis, targets);
+    if (withYoupin) {
+      const youpin = await cachedYoupinPrices(redis, steamId, targets, storedYoupin);
       for (const [name, entry] of Object.entries(youpin.prices)) {
         prices[name] = { ...(prices[name] || {}), youpin: entry };
       }

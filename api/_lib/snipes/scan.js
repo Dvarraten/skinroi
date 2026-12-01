@@ -10,6 +10,7 @@
 //   the user's own IP and POSTs them to POST /api/snipes → ingestListings().
 // Both paths share one Redis lock so they never overwrite each other's deals.
 
+import { gzipSync, gunzipSync } from 'zlib';
 import { getRedis } from '../redis.js';
 import { fetchDmarketListings } from './dmarket.js';
 import { getReferencePrices, referenceProvider } from './reference.js';
@@ -56,6 +57,28 @@ export function minPriceCents() {
   return parseInt(process.env.SNIPES_MIN_PRICE_CENTS || '200', 10);
 }
 
+// The deal list is stored gzipped as a "gz:<base64>" string: JSON deals
+// compress several times over, and every read and write of this key costs its
+// full size in Upstash bandwidth. A plain array (written before this) still
+// reads.
+const PACK_PREFIX = 'gz:';
+
+export function packDeals(deals) {
+  return PACK_PREFIX + gzipSync(JSON.stringify(deals)).toString('base64');
+}
+
+export function unpackDeals(raw) {
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw !== 'string' || !raw.startsWith(PACK_PREFIX)) return [];
+  try {
+    const deals = JSON.parse(gunzipSync(Buffer.from(raw.slice(PACK_PREFIX.length), 'base64')).toString('utf8'));
+    return Array.isArray(deals) ? deals : [];
+  } catch (e) {
+    console.warn('[snipes] could not unpack the deal list:', e.message);
+    return [];
+  }
+}
+
 // The last deal list this warm instance read or wrote, tagged with the
 // meta.updatedAt it belongs to. Reading the small meta key first and reusing
 // this when it matches saves re-downloading the whole list on most pushes.
@@ -66,8 +89,7 @@ async function readDeals(redis) {
   if (meta?.updatedAt && dealsCache.updatedAt === meta.updatedAt) {
     return { deals: dealsCache.deals, meta };
   }
-  const raw = await redis.get(DEALS_KEY);
-  const deals = Array.isArray(raw) ? raw : [];
+  const deals = unpackDeals(await redis.get(DEALS_KEY));
   if (meta?.updatedAt) dealsCache = { updatedAt: meta.updatedAt, deals };
   return { deals, meta };
 }
@@ -262,6 +284,10 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     .slice(0, MAX_DEALS)
     .map(slimDeal);
 
+  // Nothing changed (same deals, same prices): only the small meta key is
+  // written, and updatedAt stays so open pages keep answering "unchanged"
+  // instead of downloading the whole list again.
+  const unchanged = prevMeta?.updatedAt && JSON.stringify(deals) === JSON.stringify(previous);
   const meta = {
     ...(prevMeta || {}),
     ...metaPatch,
@@ -269,13 +295,17 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     refProvider: referenceProvider(),
     refError,
     // Lets GET /api/snipes?since= skip re-reading an unchanged deal list.
-    updatedAt: now,
+    updatedAt: unchanged ? prevMeta.updatedAt : now,
     // Listings dropped as illiquid in the latest feed batch, per reason
     // (souvenir, wear, non-skin, container, volume, liquidity).
     ...(fromFeed ? { skipped } : {}),
   };
-  await redis.mset({ [DEALS_KEY]: deals, [META_KEY]: meta });
-  dealsCache = { updatedAt: now, deals };
+  if (unchanged) {
+    await redis.set(META_KEY, meta);
+  } else {
+    await redis.mset({ [DEALS_KEY]: packDeals(deals), [META_KEY]: meta });
+    dealsCache = { updatedAt: now, deals };
+  }
   return { checked: listings.length, priced: priceable.length, matched: fresh.length, want };
 }
 
