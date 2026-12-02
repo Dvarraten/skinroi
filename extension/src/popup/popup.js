@@ -110,6 +110,14 @@ function statusFrom({ steamId, cookieSteamId, lastPoll, lastError }) {
         detail: `${String(lastError || 'The last sync was not accepted').replace(/[.\s]+$/, '')}. Tried ${ago(lastPoll.at)}.`,
       };
     }
+    if (lastPoll.reason === 'no_token') {
+      return {
+        tone: 'warn',
+        title: 'Sign in to Steam again',
+        detail: `Steam didn't give this browser access to your trades, which usually means the Steam session ran out. Open Steam, sign in, then press Check for trades now. Tried ${ago(lastPoll.at)}.`,
+        action: { label: 'Open Steam', url: STEAM_LOGIN_URL },
+      };
+    }
     return {
       tone: 'warn',
       title: "Steam didn't answer",
@@ -292,6 +300,7 @@ function pollResultText(response) {
   if (r.skipped === 'not_logged_in_to_steam') return 'Sign in to Steam first.';
   if (r.skipped === 'steam_id_mismatch') return 'This browser is on another Steam account.';
   if (r.skipped === 'push_failed') return "Couldn't send the trades to SkinROI.";
+  if (r.skipped === 'no_token') return 'Steam wants you to sign in again. Open Steam, sign in, then try again.';
   if (r.skipped) return "Steam didn't answer. Try again in a moment.";
   const n = r.accepted || 0;
   return n > 0 ? `${n} new trade${n === 1 ? '' : 's'} sent to SkinROI.` : 'No new trades.';

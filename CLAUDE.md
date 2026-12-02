@@ -171,7 +171,11 @@ trade's `detectedAt` (`utils/tradeHold.js`), shown as a chip, and is added as
 passes). Outgoing entries match a portfolio item by `assetid` first
 (`utils/tradeMatch.js`, Steam import and Trades both store it); only without
 an id match does the user pick from same-name items (no-assetid ones first),
-then near names, or search.
+then near names, or search. A "Recently added" column (Incoming tab) / "Recently sold"
+(Outgoing tab) (`pages/trades/RecentPanel.jsx`, last 8 of each from this page,
+localStorage, sessionStorage in the demo) sits beside the cards; added or sold
+cards fly their picture into it
+(`hooks/useFlyTo.js`).
 
 **Snipes**: `GET /api/snipes` (logged-in only) rescans server-fetched sources
 (DMarket) when the last scan is older than 90s, guarded by a Redis lock. The page polls with
@@ -277,6 +281,28 @@ fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
 then at most every 6 h if it moved. Analytics draws it against holding cost,
 which comes from the items so it reaches back before the first snapshot.
 
+**Site statistics and privacy**: an owner-only page (account menu → "Site
+statistics", `src/pages/AdminPage.jsx`, shown when `/api/auth/me` returns
+`isAdmin`, i.e. the Steam ID is in `ADMIN_STEAM_IDS`, comma list) reads
+`GET /api/auth/me?stats=1` (404 for everyone else). Counting is cookieless and
+stores nothing in the browser: `src/utils/siteStats.js` POSTs
+`/api/auth/me?track=1` once per page load (plus `demo` / `guest` events,
+never on localhost, never for the admin), and `api/_lib/stats.js` keeps only
+daily aggregates: a HyperLogLog of sha256(daily salt + IP + UA) for unique
+visitors, a hash of counters (views, landing, demo, guest, logins, signups,
+source, country from `x-vercel-ip-country`, device) and a HyperLogLog of
+signed-in Steam IDs (from `GET /api/auth/me`). Logins and sign-ups are counted
+in `auth/callback.js` (`skinroi:stats:users`, seeded once from existing
+`skinroi:items:*` / `ext-info:*` keys). Writes only when
+`VERCEL_ENV=production` (or `STATS_ENABLED=1`), a repeat view costs 2
+commands, a new visitor of the day ~6; the summary is cached 10 min.
+`/privacy` (and `/cookies`, rewrites in `vercel.json`) renders
+`src/pages/PrivacyPage.jsx` on its own, outside the app; name and contact come
+from `REACT_APP_LEGAL_NAME` / `REACT_APP_CONTACT_EMAIL` (`src/utils/legal.js`).
+Fonts are bundled with `@fontsource` (no Google Fonts request). If you add a
+cookie, a tracker or a service that sees user data, update the policy too:
+the "no cookie banner" promise depends on it.
+
 **Item persistence**: Logged-in users → `GET/POST /api/items` backed by Redis.
 Saves carry `baseVersion`; the server bumps `skinroi:items-ver:{steamId}` on
 each save and answers 409 when another tab saved in between, so the stale tab
@@ -311,6 +337,20 @@ Chrome Web Store link once published. "Import from Steam" (Add page and
 checklist) reads `GET /api/inventory/state?steamInventory=1`: Steam's public
 inventory endpoint (inventory must be public), marketable items only, cached
 10 min per user (`api/_lib/steam-inventory.js`).
+`useInventoryDetails` (App.js) uses the same request to fill in float, paint
+seed, Doppler phase and stickers on unsold items that lack them (by assetid,
+or by name only when exactly one item and one free copy share it; never
+overwrites), at most every 6 h per account (`utils/inventoryDetails.js`).
+
+**Doppler phase**: Steam names every phase alike, but each has its own icon.
+`api/_lib/doppler-icons.js` (written by `npm run items:update` from
+ByMykel's `skins_not_grouped.json`) maps icon → paint index;
+`paintIndexFromIcon` sets `paintIndex` on Steam inventory rows and on trades
+the extension pushes (and on older pending entries in the state response).
+Cards show the phase next to float and seed (`displayPhase` in
+`src/shared/dopplerPhase.js`). Manually added items carry the items.json
+picture, which is one arbitrary phase, so the phase is never read from a
+stored item's `iconUrl` on the site.
 
 ## Development
 
@@ -393,6 +433,10 @@ npm run items:update
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
 | `skinroi:conn:csfloat-env-owner` | Steam ID behind the server's CSFLOAT_API_KEY (24h TTL) |
 | `skinroi:steaminv:{steamId}`     | Public Steam inventory for import (10 min TTL)   |
+| `skinroi:stats:d:{day}`         | Daily site counters (hash, 400 d TTL)            |
+| `skinroi:stats:uv:{day}` / `au:{day}` | Unique visitors / active users, HyperLogLog (100 d TTL) |
+| `skinroi:stats:users`            | Every Steam ID that has signed in (sign-up count) |
+| `skinroi:stats:cache`            | Admin stats summary (10 min TTL)                 |
 | `skinroi:snipes:deals`           | Current snipe candidates, gzipped `gz:<base64>` (30 min window, max 250) |
 | `skinroi:snipes:meta`            | Last scan time + per-source status                |
 | `skinroi:snipes:lock`            | Scan lock (25s TTL)                               |

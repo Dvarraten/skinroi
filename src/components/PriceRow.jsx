@@ -1,0 +1,101 @@
+// One price field with a $ / local-currency switch, the market beside it
+// (or above it when `stacked`, for narrow cards) and a hint line under it.
+// Used by the Trades cards and the sell form on Portfolio cards.
+import React, { useState } from 'react';
+import { Input } from './ui';
+import PlatformPicker from './PlatformPicker';
+import { useLocalPriceSync } from '../hooks/useLocalPriceSync';
+
+// One price field instead of a USD + local pair. It takes USD by default;
+// the currency button switches it to the local currency (YouPin prices are
+// in CNY). The other currency, converted, goes in the hint line under the row.
+function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySymbol, displayCurrency, theme, label, autoFocus }) {
+  const prefix = canSwitch ? (
+    <button
+      type="button"
+      onClick={onSwitch}
+      title={isLocal ? 'Type the price in USD' : `Type the price in ${displayCurrency}`}
+      aria-label={isLocal ? `Price in ${displayCurrency}, switch to USD` : `Price in USD, switch to ${displayCurrency}`}
+      className={`-ml-1 px-1 h-6 rounded-md font-mono text-xs ${theme.textSecondary} ${theme.itemHoverBg} active:!scale-100`}
+    >
+      {isLocal ? currencySymbol : '$'}
+    </button>
+  ) : '$';
+  return (
+    <Input
+      theme={theme}
+      type="number"
+      step="0.01"
+      min="0"
+      inputMode="decimal"
+      aria-label={`${label} in ${isLocal ? displayCurrency : 'USD'}`}
+      prefix={prefix}
+      placeholder={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      autoFocus={autoFocus}
+    />
+  );
+}
+
+// Price and market on one row (the two things every trade needs), then one
+// quiet hint line: the converted price, where it came from, and `aside`
+// (e.g. the note link) on the right.
+export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside, stacked = false, autoFocus = false }) {
+  const [mode, setMode] = useState('usd');
+  const canSwitch = !!exchangeRate && !!displayCurrency && displayCurrency !== 'USD';
+  const isLocal = canSwitch && mode === 'local';
+  const converted = isLocal
+    ? (price.usd ? `≈ $${price.usd}` : '')
+    : (canSwitch && price.local ? `≈ ${currencySymbol}${price.local}` : '');
+  return (
+    <div>
+      <div className={stacked ? 'flex flex-col-reverse gap-2' : 'flex gap-2'}>
+        <div className="flex-1 min-w-0">
+          <PriceField
+            theme={theme}
+            label={label}
+            value={isLocal ? price.local : price.usd}
+            onChange={isLocal ? price.onLocal : price.onUsd}
+            isLocal={isLocal}
+            canSwitch={canSwitch}
+            onSwitch={() => setMode(isLocal ? 'usd' : 'local')}
+            currencySymbol={currencySymbol}
+            displayCurrency={displayCurrency}
+            autoFocus={autoFocus}
+          />
+        </div>
+        <div className={stacked ? '' : 'w-[124px] shrink-0'}>
+          <PlatformPicker value={platform} onChange={onPlatform} theme={theme} platforms={platforms} hideFee ariaLabel="Market" />
+        </div>
+      </div>
+      {/* Always rendered (even empty) so cards in a row keep the same rhythm. */}
+      <div className={`mt-1.5 h-4 flex items-center justify-between gap-2 text-[11px] ${theme.subtext}`}>
+        <span className="truncate">
+          {converted && <span className="font-mono">{converted}</span>}
+          {converted && source && ' · '}
+          {source}
+        </span>
+        {aside}
+      </div>
+    </div>
+  );
+}
+
+// Linked USD / local price state. Typing a local price picks YouPin, like the
+// rest of the site.
+export function usePricePair(exchangeRate, setPlatform) {
+  const [usd, setUsd] = useState('');
+  const [local, setLocal] = useState('');
+  useLocalPriceSync(usd, exchangeRate, setLocal);
+  const onUsd = (val) => {
+    setUsd(val);
+    setLocal(exchangeRate && val && !isNaN(val) ? (parseFloat(val) * exchangeRate).toFixed(2) : '');
+  };
+  const onLocal = (val) => {
+    setLocal(val);
+    setUsd(exchangeRate && val && !isNaN(val) ? (parseFloat(val) / exchangeRate).toFixed(2) : '');
+    if (val) setPlatform('youpin');
+  };
+  return { usd, local, setUsd, setLocal, onUsd, onLocal };
+}

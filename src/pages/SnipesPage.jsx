@@ -50,6 +50,14 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
   const [now, setNow] = useState(Date.now());
   // Phones show the filters behind a toggle so the deals come first.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // The refresh icon turns while a manual refresh runs, at least one turn.
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    const minTurn = new Promise((r) => setTimeout(r, 600));
+    try { await refresh(); } finally { await minTurn; setRefreshing(false); }
+  };
 
   useEffect(() => {
     if (demo) return;
@@ -122,12 +130,13 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             options={CURRENCY_OPTIONS}
           />
           <button
-            onClick={refresh}
+            onClick={onRefresh}
             title="Refresh"
-            aria-label="Refresh"
+            aria-label={refreshing ? "Refreshing" : "Refresh"}
+            aria-busy={refreshing}
             className={`h-8 w-8 flex items-center justify-center rounded-lg ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
           >
-            <RefreshCw size={15} />
+            <RefreshCw size={15} className={refreshing ? "motion-safe:animate-[spin_600ms_linear_infinite]" : ""} />
           </button>
         </div>
 
@@ -140,7 +149,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             </span>
             <button
               onClick={onLogin}
-              className={`ml-auto shrink-0 px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5 active:scale-[0.97]`}
+              className={`ml-auto shrink-0 px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5`}
             >
               Sign in for real time
             </button>
@@ -160,7 +169,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             <span className="w-16 shrink-0" />
             <span className="flex-1">Listing</span>
             <span className="w-32 shrink-0 text-right">Buy at</span>
-            <span className="w-36 shrink-0 text-right">Sell at</span>
+            <span className="w-40 shrink-0 text-right">Sell at</span>
             <span className="w-28 shrink-0 text-right">Profit after fees</span>
             <span className="w-[68px] shrink-0" />
           </div>
@@ -250,7 +259,7 @@ function SnipeImage({ image, name }) {
 // the visitor to sign in instead.
 function SnipeRow({ deal: d, theme, money, now, onLogin }) {
   const liq = d.liquidity;
-  const liquidityText = liq.score != null ? `Liquidity ${liq.score}` : "Liquidity unknown";
+  const liquidityText = liq.score != null ? `Liq ${liq.score}` : "Liq ?";
   const liquidityDetail = [
     liq.bidCount != null && `${liq.bidCount} buy orders`,
     liq.bidAsk != null && `best buy order ${Math.round(liq.bidAsk * 100)}% of lowest ask`,
@@ -284,20 +293,22 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
         </div>
       </div>
 
-      <div className="md:w-32 shrink-0 md:text-right">
-        <PlatformBadge platform={d.market} size="xs" />
-        <p className={`text-sm font-mono ${theme.text}`}>{money(d.priceUsd)}</p>
+      <div className="w-24 md:w-32 shrink-0 md:text-right">
+        <p className={`text-sm font-mono leading-5 ${theme.text}`}>{money(d.priceUsd)}</p>
+        <div className="h-5 flex items-center md:justify-end"><PlatformBadge platform={d.market} size="xs" /></div>
       </div>
 
-      <div className="md:w-36 shrink-0 md:text-right">
-        <PlatformBadge platform={d.refMarket} size="xs" />
-        <p className={`text-sm font-mono ${theme.textSecondary}`}>{money(d.ref.priceUsd)}</p>
-        <p className={`text-[11px] ${theme.subtext}`} title={liquidityDetail || undefined}>{liquidityText}</p>
+      <div className="md:w-40 shrink-0 md:text-right">
+        <p className={`text-sm font-mono leading-5 ${theme.textSecondary}`}>{money(d.ref.priceUsd)}</p>
+        <div className={`h-5 flex items-center md:justify-end gap-1.5 text-[11px] ${theme.subtext}`}>
+          <PlatformBadge platform={d.refMarket} size="xs" />
+          <span title={liquidityDetail || undefined}>{liquidityText}</span>
+        </div>
       </div>
 
       <div className="ml-auto md:ml-0 md:w-28 shrink-0 text-right">
-        <p className="text-sm font-mono font-semibold text-profit">+{money(d.profitUsd)}</p>
-        <p className={`text-xs font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}%</p>
+        <p className="text-sm font-mono font-semibold leading-5 text-profit">+{money(d.profitUsd)}</p>
+        <p className={`h-5 flex items-center justify-end text-[11px] font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}% ROI</p>
       </div>
 
       {onLogin || !d.url ? (
@@ -314,7 +325,7 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
           href={d.url}
           target="_blank"
           rel="noreferrer"
-          className={`shrink-0 w-[68px] flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium transition-colors ${theme.primary}`}
+          className={`press shrink-0 w-[68px] flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium ${theme.primary}`}
         >
           Buy <ExternalLink size={12} />
         </a>
@@ -331,12 +342,13 @@ const SORT_OPTIONS = [
 ];
 
 // Keys the "More" section holds, so it opens by itself when one is changed.
-const MORE_KEYS = ["buyFee", "maxAgeMin", "maxRefAgeMin"];
+const MORE_KEYS = ["buyFee", "maxAgeMin", "maxRefAgeMin", "hideStatTrak", "hideSouvenir", "hideTradeLocked", "hideStickered"];
 
 function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, onClose, count }) {
   const changed = (keys) => keys.some((k) => JSON.stringify(f[k]) !== JSON.stringify(defaults[k]));
   const dirty = changed(Object.keys(defaults).filter((k) => k !== "version"));
   const [moreOpen, setMoreOpen] = useState(() => changed(MORE_KEYS));
+  const moreChanged = changed(MORE_KEYS);
 
   const number = (key, props = {}) => (
     <Input
@@ -446,16 +458,6 @@ function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, 
         )}
       </div>
 
-      <div className={`pt-5 border-t ${theme.panelBorder} space-y-2`}>
-        <SectionTitle theme={theme}>Hide</SectionTitle>
-        <div>
-          <Switch theme={theme} label="StatTrak™" checked={f.hideStatTrak} onChange={set("hideStatTrak")} />
-          <Switch theme={theme} label="Souvenir" checked={f.hideSouvenir} onChange={set("hideSouvenir")} />
-          <Switch theme={theme} label="Trade locked" checked={f.hideTradeLocked} onChange={set("hideTradeLocked")} />
-          <Switch theme={theme} label="Items with stickers" checked={f.hideStickered} onChange={set("hideStickered")} />
-        </div>
-      </div>
-
       <div className={`pt-3 border-t ${theme.panelBorder}`}>
         <button
           type="button"
@@ -463,7 +465,10 @@ function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, 
           onClick={() => setMoreOpen((o) => !o)}
           className={`w-full flex items-center justify-between h-8 text-[13px] font-medium ${theme.subtext} ${theme.textHover}`}
         >
-          More
+          <span className="flex items-center gap-1.5">
+            More
+            {moreChanged && !moreOpen && <span title="Some of these are changed" className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.accentColor }} />}
+          </span>
           <ChevronDown size={14} className={`transition-transform ${moreOpen ? "rotate-180" : ""}`} />
         </button>
         {moreOpen && (
@@ -475,6 +480,12 @@ function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, 
               <Field theme={theme} label="Listing seen within">{number("maxAgeMin", { suffix: "min" })}</Field>
               <Field theme={theme} label="Sell price within">{number("maxRefAgeMin", { suffix: "min" })}</Field>
             </div>
+            <Field theme={theme} label="Hide">
+              <Switch theme={theme} label="StatTrak™" checked={f.hideStatTrak} onChange={set("hideStatTrak")} />
+              <Switch theme={theme} label="Souvenir" checked={f.hideSouvenir} onChange={set("hideSouvenir")} />
+              <Switch theme={theme} label="Trade locked" checked={f.hideTradeLocked} onChange={set("hideTradeLocked")} />
+              <Switch theme={theme} label="Items with stickers" checked={f.hideStickered} onChange={set("hideStickered")} />
+            </Field>
           </div>
         )}
       </div>

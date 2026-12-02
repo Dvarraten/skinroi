@@ -18,7 +18,17 @@ async function request(path, { method = 'GET', body = null, auth = false } = {})
   });
 
   const text = await res.text();
-  const data = text ? JSON.parse(text) : {};
+  let data = {};
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      // Vercel answers a crashed function with a plain text page ("A server
+      // error has occurred ..."). Say that instead of a JSON parse error.
+      const snippet = text.replace(/\s+/g, ' ').trim().slice(0, 80);
+      throw new Error(`SkinROI server error (HTTP ${res.status}): ${snippet}`);
+    }
+  }
   if (!res.ok) {
     // Historically we wiped local pairing on any 401 to force re-pair.
     // That was too aggressive — a single transient 401 (routing hiccup,

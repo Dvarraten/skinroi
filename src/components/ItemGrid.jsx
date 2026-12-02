@@ -7,11 +7,14 @@ import { Trash2, CheckCircle, ChevronDown, PackageCheck, ChevronRight, X, Lock, 
 import { EmptyState } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
-import { PlatformBadge } from "./PlatformBadge";
+import { PlatformBadge, PLATFORM_CONFIG } from "./PlatformBadge";
 import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
 import StickerRow from "./StickerRow";
+import { displayPhase } from "../shared/dopplerPhase";
 import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
+import { PriceRow } from "./PriceRow";
+import { Input } from "./ui";
 import { sellPricesFor, formatAge } from "../utils/sellPrices";
 
 // --- helpers ---
@@ -109,17 +112,23 @@ function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNote
   );
 }
 
-// Name (up to two lines) and float. Wear and notes are badges on the image, so
-// the wear is only repeated here when that badge is hidden (select mode).
-function CardTitle({ item, baseName, wear, showWear, theme }) {
-  const sub = [showWear ? wear : null, typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null]
-    .filter(Boolean).join(' · ');
+// Name (up to two lines), then Doppler phase, float and paint seed. Wear and
+// notes are badges on the image, so the wear is only repeated here when that
+// badge is hidden (select mode). A stack shows one copy's name, so it leaves
+// out the per-copy facts.
+function CardTitle({ item, baseName, wear, showWear, perCopy = true, theme }) {
+  const sub = [
+    showWear ? wear : null,
+    perCopy ? displayPhase(item) : null,
+    perCopy && typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null,
+    perCopy && typeof item.paintSeed === 'number' ? `Seed ${item.paintSeed}` : null,
+  ].filter(Boolean).join(' · ');
   return (
     <div className="min-w-0">
-      <h3 title={item.itemName} className={`text-[13px] font-semibold ${theme.text} leading-snug line-clamp-2`}>
+      <h3 title={item.itemName} className={`text-[14px] font-semibold tracking-[-0.01em] ${theme.text} leading-tight line-clamp-2`}>
         {baseName}
       </h3>
-      <p className={`text-[11px] ${theme.subtext} truncate leading-tight mt-0.5`}>{sub || '\u00a0'}</p>
+      <p className={`text-[11px] ${theme.subtext} truncate leading-tight mt-1`}>{sub || '\u00a0'}</p>
     </div>
   );
 }
@@ -198,6 +207,15 @@ function SellPriceCell({ item, sellPrices, theme }) {
       ))}
     </div>
   );
+}
+
+// "Sold Nov 30 · held 14 days" for the sold card.
+function heldText(item) {
+  const sold = formatShortDate(item.dateSold);
+  const a = Date.parse(item.datePurchased); const b = Date.parse(item.dateSold);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return `Sold ${sold}`;
+  const days = Math.max(0, Math.round((b - a) / 86400000));
+  return `Sold ${sold} · held ${days} ${days === 1 ? 'day' : 'days'}`;
 }
 
 function ListThumb({ item }) {
@@ -606,7 +624,7 @@ function ItemCard({
         style={{ backgroundColor: currentBarColor, transition: 'background-color 0.1s' }}
       />
 
-      <div className="flex-1 p-3 min-w-0 flex flex-col gap-3">
+      <div className="flex-1 px-3.5 pt-3 pb-3.5 min-w-0 flex flex-col gap-3.5">
         <CardTitle item={item} baseName={baseName} wear={wear} showWear={selectMode} theme={theme} />
 
         {/* Cost row — active/pending only, hidden when sell is open. Directly under
@@ -656,63 +674,51 @@ function ItemCard({
                 </button>
               )}
 
-              {/* Sell form — flows below name */}
+              {/* Sell form: market, one price field with a $ / local switch,
+                  the expected profit as a line, and the primary Sell button. */}
               {sellOpen && (
-                <div className="space-y-1.5">
-                    <SellPlatformPicker
-                      value={sellPlatform[item.id] || 'csfloat'}
-                      onChange={(val) => { setSellPlatform(prev => ({ ...prev, [item.id]: val })); setCustomFee(val === 'other' ? '0' : ''); }}
+                <div className="flex flex-col gap-3">
+                  <div>
+                    <PriceRow
                       theme={theme}
+                      stacked
+                      autoFocus
+                      label="Sell price"
+                      price={{ usd: sellData[item.id] || '', local: localSellAmount, onUsd: handleSellUsd, onLocal: handleSellLocal }}
+                      platform={sellPlatform[item.id] || 'csfloat'}
+                      onPlatform={(val) => { setSellPlatform(prev => ({ ...prev, [item.id]: val })); setCustomFee(val === 'other' ? '0' : ''); }}
+                      platforms={SELL_PLATFORMS}
+                      exchangeRate={exchangeRate}
+                      currencySymbol={currencySymbol}
+                      displayCurrency={displayCurrency}
                     />
                     {(sellPlatform[item.id] || 'csfloat') === 'other' && (
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="number" min="0" max="100" step="0.1"
-                          value={customFee}
-                          onChange={(e) => setCustomFee(e.target.value)}
-                          placeholder="Fee"
-                          className={`flex-1 h-7 ${theme.inputSell} rounded-lg px-2 ${theme.text} text-xs font-mono focus:outline-none border [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
-                        />
-                        <span className={`text-xs ${theme.subtext} shrink-0`}>%</span>
-                      </div>
+                      <Input className="mt-1" theme={theme} type="number" min="0" max="100" step="0.1" prefix="Fee" suffix="%" value={customFee} onChange={(e) => setCustomFee(e.target.value)} />
                     )}
-                    <div className="grid gap-1.5" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) auto' }}>
-                      <div className="relative">
-                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-[10px] font-mono pointer-events-none">$</span>
-                        <input
-                          type="number" step="0.01"
-                          value={sellData[item.id] || ''}
-                          onChange={(e) => handleSellUsd(e.target.value)}
-                          className={`w-full h-8 ${theme.inputSell} rounded-lg pl-5 pr-2 ${theme.text} text-xs font-mono focus:outline-none transition-colors border [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none`}
-                          placeholder="USD"
-                          autoFocus
-                        />
-                      </div>
-                      <div className="relative">
-                        <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-[10px] font-mono pointer-events-none">{currencySymbol}</span>
-                        <input
-                          type="number" step="0.01"
-                          value={localSellAmount}
-                          onChange={(e) => handleSellLocal(e.target.value)}
-                          disabled={!exchangeRate}
-                          className={`w-full h-8 ${theme.inputSell} rounded-lg ${currencySymbol.length > 1 ? 'pl-8' : 'pl-5'} pr-2 ${theme.text} text-xs font-mono focus:outline-none transition-colors border [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${!exchangeRate ? 'opacity-50' : ''}`}
-                          placeholder={displayCurrency || currencySymbol}
-                        />
-                      </div>
-                      <button
-                        onClick={onSell}
-                        className={`px-2 h-8 rounded-lg text-xs font-medium transition active:scale-[0.97] flex items-center gap-1
-                          ${soldFeedback ? 'bg-profit text-white scale-95' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}`}
-                      >
-                        {soldFeedback ? <><CheckCircle size={12} /> Sold!</> : 'Sell'}
-                      </button>
-                    </div>
-                    {estProfit !== null && (
-                      <div className={`rounded-md py-1 px-2 text-xs font-mono font-semibold text-center ${estProfit >= 0 ? 'bg-profit/10 text-profit' : 'bg-loss/10 text-loss'}`}>
-                        {estProfit >= 0 ? '+' : ''}${estProfit.toFixed(2)}
-                        <span className="opacity-60 ml-1">({estProfitPct >= 0 ? '+' : ''}{estProfitPct.toFixed(0)}%)</span>
-                      </div>
-                    )}
+                  </div>
+                  <div
+                    className="flex items-baseline justify-between gap-2 text-[12px] h-4 whitespace-nowrap"
+                    title={estProfit !== null ? `${estProfitPct >= 0 ? '+' : ''}${estProfitPct.toFixed(1)}% on cost` : undefined}
+                  >
+                    {estProfit !== null && (<>
+                      <span className={theme.subtext}>After {Math.round(fee * 1000) / 10}% fee</span>
+                      <span className={`font-mono font-semibold ${estProfit >= 0 ? 'text-profit' : 'text-loss'}`}>
+                        {estProfit >= 0 ? '+' : '−'}${Math.abs(estProfit).toFixed(2)}
+                      </span>
+                    </>)}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onSell}
+                    disabled={!(parseFloat(sellData[item.id]) > 0)}
+                    className={`w-full h-9 rounded-lg text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition ${
+                      soldFeedback ? 'bg-profit/15 text-profit'
+                        : parseFloat(sellData[item.id]) > 0 ? theme.primary
+                        : `border ${theme.cardBorder} ${theme.subtext} cursor-not-allowed`
+                    }`}
+                  >
+                    {soldFeedback ? <><CheckCircle size={14} /> Sold</> : 'Sell'}
+                  </button>
                 </div>
               )}
             </>
@@ -741,25 +747,30 @@ function ItemCard({
               </div>
             </div>
           ) : (
-            <div className="space-y-2">
-              <div className={`grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] ${theme.textSecondary}`}>
-                <p className={`text-[11px] font-medium ${theme.subtext}`}>Bought</p>
-                <p className={`text-[11px] font-medium ${theme.subtext}`} title="Sale price after platform fee">Sold · net</p>
-                <p className="font-mono text-slate-400">${item.purchasePrice.toFixed(2)}</p>
-                <p className={`font-mono font-semibold ${theme.text}`}>${(item.purchasePrice + item.profit).toFixed(2)}</p>
-                <div className="-ml-1.5 min-w-0">{item.platform ? <PlatformBadge platform={item.platform} size="xs" /> : <span className="pl-1.5 text-slate-600">—</span>}</div>
-                <div className="-ml-1.5 min-w-0">{item.soldPlatform ? <PlatformBadge platform={item.soldPlatform} size="xs" /> : <span className="pl-1.5 text-slate-600">—</span>}</div>
-                <p className={theme.subtext}>{formatShortDate(item.datePurchased)}</p>
-                <p className={theme.subtext}>{formatShortDate(item.dateSold)}</p>
+            // Bought and sold on one line each (market + price), the dates on
+            // one line, and the profit as coloured text: no boxes inside the card.
+            <div className="flex flex-col gap-1.5 text-[12px]">
+              <div className="flex items-center justify-between gap-2" title={`Paid on ${item.platform || 'unknown market'}, ${formatShortDate(item.datePurchased)}`}>
+                <span className={`flex items-center gap-1.5 min-w-0 ${theme.subtext}`}>
+                  Paid {item.platform && <PlatformIcon platform={PLATFORM_CONFIG[item.platform] || { label: item.platform }} size={12} />}
+                </span>
+                <span className={`font-mono ${theme.textSecondary}`}>${item.purchasePrice.toFixed(2)}</span>
               </div>
-              <div className={`rounded-md py-1.5 px-2 flex items-center justify-between ${item.profit >= 0 ? 'bg-profit/10' : 'bg-loss/10'}`}>
-                <span className={`text-sm font-mono font-semibold ${item.profit >= 0 ? 'text-profit' : 'text-loss'}`}>
+              <div className="flex items-center justify-between gap-2" title={`Sold on ${item.soldPlatform || 'unknown market'}, ${formatShortDate(item.dateSold)}; after the platform fee`}>
+                <span className={`flex items-center gap-1.5 min-w-0 ${theme.subtext}`}>
+                  Net {item.soldPlatform && <PlatformIcon platform={PLATFORM_CONFIG[item.soldPlatform] || { label: item.soldPlatform }} size={12} />}
+                </span>
+                <span className={`font-mono font-semibold ${theme.text}`}>${(item.purchasePrice + item.profit).toFixed(2)}</span>
+              </div>
+              <div className={`mt-1 pt-2 border-t ${theme.cardBorder} flex items-baseline justify-between gap-2 whitespace-nowrap`}>
+                <span className={`font-mono font-semibold text-[13px] ${item.profit >= 0 ? 'text-profit' : 'text-loss'}`}>
                   {item.profit >= 0 ? '+' : '−'}${Math.abs(item.profit).toFixed(2)}
                 </span>
-                <span className={`text-xs font-mono ${item.profit >= 0 ? 'text-profit/70' : 'text-loss/70'}`}>
+                <span className={`font-mono text-[11px] ${item.profit >= 0 ? 'text-profit' : 'text-loss'} opacity-70`}>
                   {item.profit >= 0 ? '+' : ''}{item.profitPercent.toFixed(1)}%
                 </span>
               </div>
+              <p className={`text-[11px] ${theme.subtext}`}>{heldText(item)}</p>
             </div>
           )}
         </div>
@@ -795,7 +806,7 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
       {/* Spacer matching ItemCard's accent bar so rows line up */}
       <div className="h-[3px]" />
       <div className="flex-1 p-3 flex flex-col gap-3">
-        <CardTitle item={rep} baseName={baseName} theme={theme} />
+        <CardTitle item={rep} baseName={baseName} perCopy={false} theme={theme} />
         <div className={`flex flex-col gap-3 ${menuActions ? 'mt-auto' : ''}`}>
         <div className="flex items-end justify-between gap-2">
           <div className="min-w-0">
@@ -1132,8 +1143,8 @@ function ListRow({
                 </div>
                 <button
                   onClick={onSell}
-                  className={`px-2 h-8 rounded-lg text-xs font-medium transition active:scale-[0.97] flex items-center gap-1
-                    ${soldFeedback ? 'bg-profit text-white scale-95' : 'bg-emerald-600 hover:bg-emerald-500 text-white'}`}
+                  className={`px-2 h-8 rounded-lg text-xs font-medium transition flex items-center gap-1
+                    ${soldFeedback ? 'bg-profit/15 text-profit' : theme.primary}`}
                 >
                   {soldFeedback ? <><CheckCircle size={12} /> Sold!</> : 'Sell'}
                 </button>
@@ -1175,13 +1186,14 @@ export default function ItemGrid({
   const listKey = `${activeTab}|${searchTerm}|${sortedItems.length}|${sortedItems[0]?.id ?? ''}`;
   useEffect(() => { setVisibleCount(INITIAL_VISIBLE); setExpandedGroups(new Set()); }, [listKey]);
 
-  // Group active non-pending items with identical name+price into stacks.
+  // Group active items with identical name+price (and Doppler phase, which
+  // shares a name across phases) into stacks.
   const displayRows = useMemo(() => {
     if (activeTab !== 'active') return sortedItems.map(item => ({ type: 'item', key: String(item.id), items: [item] }));
     const map = new Map();
     const order = [];
     for (const item of sortedItems) {
-      const k = `${item.pending ? 'p:' : ''}${item.itemName}||${item.purchasePrice.toFixed(2)}`;
+      const k = `${item.pending ? 'p:' : ''}${item.itemName}||${displayPhase(item) || ''}||${item.purchasePrice.toFixed(2)}`;
       if (!map.has(k)) { map.set(k, []); order.push({ type: 'group', key: k, items: map.get(k) }); }
       map.get(k).push(item);
     }
@@ -1289,7 +1301,7 @@ export default function ItemGrid({
   // --- Grid view (default) ---
   return (
     <>
-      <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(172px, 1fr))' }}>
+      <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(176px, 1fr))' }}>
         <style>{`
           @keyframes fadeSlideIn {
             from { opacity: 0; transform: translateY(8px); }

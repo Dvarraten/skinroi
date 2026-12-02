@@ -41,6 +41,11 @@ typography:
     fontSize: "15px"
     fontWeight: 600
     letterSpacing: "-0.01em"
+  card-title-compact:
+    fontFamily: "Inter, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 600
+    letterSpacing: "-0.01em"
   page-title:
     fontFamily: "Inter, system-ui, sans-serif"
     fontSize: "1.5rem"
@@ -144,6 +149,17 @@ card: tight within a group (4–6px: name and its facts, field and its hint
 line), generous between groups (16px: title, form, action). Optional hint
 lines keep their height even when empty so rows don't jitter.
 
+Portfolio's denser grid (cards from 176px) uses the compact card title (14px)
+with 12px between columns and 16px between rows.
+
+Tables of numbers (Snipes): every number column is two lines, the number on
+the first and its context (market, liquidity, ROI) on the second, so the
+numbers in a row share one baseline. Columns have fixed widths so they line up
+from row to row, on phones too.
+
+Small multiples (the Analytics daily grid) fill their row with even cells
+(`grid-cols-[repeat(n,minmax(0,1fr))]` + `aspect-square`) instead of wrapping.
+
 ## Elevation & Depth
 
 Flat surfaces separated by hairline borders. Shadows only on things that float
@@ -165,8 +181,16 @@ Form controls come from `components/ui.jsx`: `Field`, `Input`, `Select`,
 - One filled primary button per view (`theme.primary`); everything else is
   outline (`theme.cardBorder`) or text.
 - Hover changes colour or background only, never position.
-- Press: `scale: 0.97` for 160 ms (global in `index.css`, skipped with reduced
-  motion).
+- Press: `scale: 0.97` for 160 ms (global in `index.css` for every
+  `<button>`, skipped with reduced motion). Links styled as buttons add the
+  `press` class. Don't add `active:scale-*` on top; it doubles the shrink.
+- Segmented switches (`Segmented`, the Analytics period, the Portfolio sort and
+  view toggles) slide their selection with `useSlideThumb` + `SlideThumb` from
+  `ui.jsx` (200 ms) instead of jumping.
+- Selected chips brighten on hover; switch rows darken the track on hover and
+  squeeze the knob while pressed; select triggers strengthen their border.
+- A button that starts background work shows it: the Snipes refresh icon turns
+  while the refresh runs (at least one turn).
 - Loading: keep the label and width, put a `Spinner` before it, change the
   text to the ongoing verb ("Checking key…", "Disconnecting…"), disable.
 
@@ -206,6 +230,11 @@ hairline border; a check icon for success, a red alert icon for errors.
   added or sold = a check pops in, then the card lifts and fades (~520 ms);
   dismissed = quick fade and shrink (200 ms). The other cards glide into place
   (FLIP, 260 ms) instead of jumping.
+- On Trades, an added or sold item's picture flies into the top row of
+  Recently added (Incoming) or Recently sold (Outgoing) (`hooks/useFlyTo.js`: a fixed copy on a slight arc, 480 ms,
+  then a small landing pop) while the card fades. When the list isn't on
+  screen (phones, scrolled away) or motion is reduced, the card plays the
+  check-and-lift exit instead.
 - Animate only `transform`, `opacity`, colours, blur and shadows.
 - `prefers-reduced-motion`: movement becomes a short fade; feedback stays.
 
