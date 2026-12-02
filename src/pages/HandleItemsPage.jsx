@@ -12,6 +12,17 @@ import { canFly, flyTo } from '../hooks/useFlyTo';
 import OutgoingCard from './trades/OutgoingCard';
 import RecentPanel, { useRecentLog } from './trades/RecentPanel';
 import { STEAM_IMG_BASE } from './trades/cardParts';
+import { getPlatformFee } from '../utils/platformFees';
+
+// Cost and profit (after the sell fee) for a Recently sold row, worked out
+// the same way as sellItemDirect. cost null = no buy price entered.
+function soldSnapshot(item, salePrice, platform, customFee) {
+  const price = parseFloat(salePrice);
+  const cost = Number(item?.purchasePrice);
+  if (!(cost > 0)) return { cost: null, profit: null };
+  const profit = price * (1 - getPlatformFee(platform, customFee, price)) - cost;
+  return { cost, profit, profitPercent: (profit / cost) * 100 };
+}
 
 // Trades: Steam trades the extension found, as image-first cards. Incoming
 // cards become portfolio items once the user enters what they paid; outgoing
@@ -285,6 +296,7 @@ export default function HandleItemsPage({
                 displayCurrency={displayCurrency}
                 onMatch={({ trackedId, salePrice, platform, customFee, assetid }) => {
                   if (!(parseFloat(salePrice) > 0)) return;
+                  const sold = soldSnapshot(items.find((i) => i.id === trackedId), salePrice, platform, customFee);
                   handOff(key, {
                     key: `${key}-${Date.now()}`,
                     kind: 'sold',
@@ -292,6 +304,8 @@ export default function HandleItemsPage({
                     iconUrl: entry.iconUrl ? `${STEAM_IMG_BASE}${entry.iconUrl}/96fx96f` : null,
                     price: parseFloat(salePrice),
                     count: 1,
+                    itemId: trackedId,
+                    ...sold,
                   }, () => {
                     const ok = sellItemDirect(trackedId, salePrice, platform, customFee);
                     if (ok) {
@@ -309,7 +323,7 @@ export default function HandleItemsPage({
         )}
         </div>
         <div className="mt-10 lg:mt-0">
-          <RecentPanel theme={theme} kind={tab === 'outgoing' ? 'sold' : 'added'} rows={recent.rows} landing={recent.landing} justLanded={justLanded} />
+          <RecentPanel theme={theme} kind={tab === 'outgoing' ? 'sold' : 'added'} rows={recent.rows} landing={recent.landing} justLanded={justLanded} items={items} />
         </div>
       </div>
     </Page>
