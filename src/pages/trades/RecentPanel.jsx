@@ -3,8 +3,8 @@
 // portfolio on this page lately (8 of each). Cards fly their image into the top row
 // (hooks/useFlyTo.js). The list is a per-browser convenience (localStorage,
 // sessionStorage in the demo), not portfolio data.
-import React, { useCallback, useState } from 'react';
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ArrowDownLeft } from 'lucide-react';
 import { fmtUsd, timeAgo } from './cardParts';
 
 const MAX = 8; // per kind
@@ -32,6 +32,8 @@ function load() {
 }
 
 // rows: [{ key, kind: 'added' | 'sold', name, iconUrl, price, count, at }]
+// Sold rows also carry itemId and a snapshot of profit / profitPercent (null
+// when the item's cost is unknown).
 // A new row starts `landing` (its picture hidden) until land(key) is called.
 export function useRecentLog() {
   const [rows, setRows] = useState(load);
@@ -72,10 +74,53 @@ function Thumb({ row, hidden, landed }) {
   );
 }
 
+// Profit of a sold row. The portfolio item wins when it is still sold, so a
+// later edit to its cost or sale price shows here too; otherwise the snapshot
+// taken when it was sold. { unknown: true } when the cost was never entered.
+export function rowProfit(row, itemsById) {
+  if (row.kind !== 'sold') return null;
+  const item = row.itemId != null ? itemsById.get(row.itemId) : null;
+  const src = item?.sold ? item : row;
+  const cost = Number(src.purchasePrice ?? src.cost);
+  if (!(cost > 0)) return row.itemId != null || 'cost' in row ? { unknown: true } : null;
+  const profit = Number(src.profit);
+  if (!Number.isFinite(profit)) return null;
+  return { profit, pct: (profit / cost) * 100 };
+}
+
+const fmtPct = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v) < 10 ? Math.abs(v).toFixed(1) : Math.round(Math.abs(v))}%`;
+
+// Right-hand figures on a sold row: net profit after the sell fee, with ROI
+// under it. Colour is data (profit / loss); an unknown cost stays grey.
+function ProfitCell({ theme, p }) {
+  if (!p) return null;
+  if (p.unknown) {
+    return (
+      <span className={`shrink-0 text-[11px] ${theme.subtext}`} title="No buy price on this item, so profit can't be worked out">
+        No cost
+      </span>
+    );
+  }
+  const even = Math.abs(p.profit) < 0.005;
+  const tone = even ? theme.subtext : p.profit > 0 ? 'text-profit' : 'text-loss';
+  return (
+    <span
+      className="shrink-0 flex flex-col items-end leading-tight font-mono tabular-nums"
+      title="Profit after the marketplace's sell fee"
+    >
+      <span className={`text-[12px] font-medium ${tone}`}>
+        {even ? '' : p.profit > 0 ? '+' : '−'}{fmtUsd(p.profit)}
+      </span>
+      {!even && <span className={`text-[10px] ${theme.subtext}`}>{fmtPct(p.pct)}</span>}
+    </span>
+  );
+}
+
 // kind: 'added' (Incoming tab) or 'sold' (Outgoing tab).
-export default function RecentPanel({ theme, kind = 'added', rows: allRows, landing, justLanded }) {
+export default function RecentPanel({ theme, kind = 'added', rows: allRows, landing, justLanded, items = [] }) {
   const now = Date.now();
   const rows = allRows.filter((r) => r.kind === kind);
+  const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const title = kind === 'sold' ? 'Recently sold' : 'Recently added';
   return (
     <section aria-label={title} className="min-w-0">
@@ -92,7 +137,7 @@ export default function RecentPanel({ theme, kind = 'added', rows: allRows, land
       ) : (
         <ul className="pt-1">
           {rows.map((r) => {
-            const Icon = r.kind === 'sold' ? ArrowUpRight : ArrowDownLeft;
+            const Icon = ArrowDownLeft;
             return (
               <li
                 key={r.key}
@@ -104,13 +149,22 @@ export default function RecentPanel({ theme, kind = 'added', rows: allRows, land
                     {r.count > 1 && <span className={theme.subtext}>{r.count}× </span>}
                     {r.name}
                   </p>
-                  <p className={`flex items-center gap-1 text-[11px] ${theme.subtext}`}>
-                    <Icon size={11} className={r.kind === 'sold' ? 'text-profit' : ''} />
-                    {r.kind === 'sold' ? 'Sold' : 'Added'}
-                    {r.price != null && <span className="font-mono"> · {fmtUsd(r.price)}</span>}
-                    <span className="ml-auto">{timeAgo(r.at, now)}</span>
-                  </p>
+                  {r.kind === 'sold' ? (
+                    // The heading already says Sold: sale price and when, on one line.
+                    <p className={`text-[11px] truncate ${theme.subtext}`}>
+                      {r.price != null && <span className="font-mono tabular-nums">{fmtUsd(r.price)} · </span>}
+                      {timeAgo(r.at, now)}
+                    </p>
+                  ) : (
+                    <p className={`flex items-center gap-1 text-[11px] ${theme.subtext}`}>
+                      <Icon size={11} />
+                      Added
+                      {r.price != null && <span className="font-mono tabular-nums"> · {fmtUsd(r.price)}</span>}
+                      <span className="ml-auto">{timeAgo(r.at, now)}</span>
+                    </p>
+                  )}
                 </div>
+                <ProfitCell theme={theme} p={rowProfit(r, itemsById)} />
               </li>
             );
           })}
