@@ -138,6 +138,7 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
         <div className={`max-w-6xl mx-auto flex flex-wrap gap-x-6 gap-y-2 text-xs ${theme.subtext}`}>
           <span>© {new Date().getFullYear()} SkinROI</span>
           <span>Not affiliated with Valve, Steam or any marketplace.</span>
+          <a href="/privacy" className={theme.textHover}>Privacy and cookies</a>
           <button onClick={onDemo} className={`ml-auto ${theme.textHover}`}>Try the demo</button>
         </div>
       </footer>

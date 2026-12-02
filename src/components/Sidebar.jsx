@@ -262,6 +262,11 @@ export default function Sidebar({
                 <button onClick={() => { onNavigate("connections"); setAccountOpen(false); }} className={menuRow}>
                   <KeyRound size={14} /> Marketplace connections
                 </button>
+                {user.isAdmin && (
+                  <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={menuRow}>
+                    <BarChart3 size={14} /> Site statistics
+                  </button>
+                )}
                 <a
                   href={`https://steamcommunity.com/profiles/${user.steamId}`}
                   target="_blank" rel="noreferrer"
