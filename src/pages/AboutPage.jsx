@@ -178,6 +178,9 @@ export default function AboutPage({ theme }) {
             Corporation or any of the markets listed. Counter-Strike, CS2 and Steam are trademarks
             of Valve Corporation. Nothing here is financial advice.
           </p>
+          <a href="/privacy" className={`mt-3 inline-block text-xs underline underline-offset-2 decoration-1 ${theme?.textSecondary}`}>
+            Privacy and cookies
+          </a>
         </footer>
       </div>
     </div>
