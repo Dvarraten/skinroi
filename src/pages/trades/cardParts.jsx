@@ -1,12 +1,11 @@
 // Pieces shared by the Trades page's incoming and outgoing cards: name /
 // date helpers, the card frame and image, price inputs and the hooks that
 // fill them.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, Check, Lock, Unlock } from 'lucide-react';
-import { Input } from '../../components/ui';
-import PlatformPicker from '../../components/PlatformPicker';
-import { useLocalPriceSync } from '../../hooks/useLocalPriceSync';
 import StickerRow from '../../components/StickerRow';
+import { displayPhase } from '../../shared/dopplerPhase';
+export { PriceRow, usePricePair } from '../../components/PriceRow';
 
 export const SORT_OPTIONS = [
   { value: 'date-new', label: 'Newest first' },
@@ -71,13 +70,14 @@ export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
     <div className="relative h-40 flex items-center justify-center px-6 bg-gradient-to-b from-zinc-500/[0.10] via-zinc-500/[0.04] to-transparent">
       {entry.iconUrl ? (
         <img
+          data-fly-source
           src={`${STEAM_IMG_BASE}${entry.iconUrl}/256fx256f`}
           alt={entry.marketHashName || ''}
           loading="lazy"
           className="max-h-32 w-auto max-w-full object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-[1.04]"
         />
       ) : (
-        <div className="w-20 h-20 rounded-xl bg-zinc-500/10" />
+        <div data-fly-source className="w-20 h-20 rounded-xl bg-zinc-500/10" />
       )}
 
       <div className="absolute top-2.5 left-2.5 flex items-center gap-1">
@@ -111,10 +111,11 @@ export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
   );
 }
 
-// Name, float / seed and when the trade happened.
+// Name, Doppler phase, float / seed and when the trade happened.
 export function CardTitle({ entry, theme, prefix }) {
   const { base } = splitName(entry.marketHashName);
   const facts = [
+    displayPhase(entry, entry.marketHashName),
     typeof entry.floatValue === 'number' ? `Float ${entry.floatValue.toFixed(4)}` : null,
     typeof entry.paintSeed === 'number' ? `Seed ${entry.paintSeed}` : null,
   ].filter(Boolean).join(' · ');
@@ -140,97 +141,8 @@ export function Card({ theme, children }) {
   );
 }
 
-// One price field instead of a USD + local pair. It takes USD by default;
-// the currency button switches it to the local currency (YouPin prices are
-// in CNY). The other currency, converted, goes in the hint line under the row.
-function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySymbol, displayCurrency, theme, label }) {
-  const prefix = canSwitch ? (
-    <button
-      type="button"
-      onClick={onSwitch}
-      title={isLocal ? 'Type the price in USD' : `Type the price in ${displayCurrency}`}
-      aria-label={isLocal ? `Price in ${displayCurrency}, switch to USD` : `Price in USD, switch to ${displayCurrency}`}
-      className={`-ml-1 px-1 h-6 rounded-md font-mono text-xs ${theme.textSecondary} ${theme.itemHoverBg} active:!scale-100`}
-    >
-      {isLocal ? currencySymbol : '$'}
-    </button>
-  ) : '$';
-  return (
-    <Input
-      theme={theme}
-      type="number"
-      step="0.01"
-      min="0"
-      inputMode="decimal"
-      aria-label={`${label} in ${isLocal ? displayCurrency : 'USD'}`}
-      prefix={prefix}
-      placeholder={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    />
-  );
-}
 
-// Price and market on one row (the two things every trade needs), then one
-// quiet hint line: the converted price, where it came from, and `aside`
-// (e.g. the note link) on the right.
-export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside }) {
-  const [mode, setMode] = useState('usd');
-  const canSwitch = !!exchangeRate && !!displayCurrency && displayCurrency !== 'USD';
-  const isLocal = canSwitch && mode === 'local';
-  const converted = isLocal
-    ? (price.usd ? `≈ $${price.usd}` : '')
-    : (canSwitch && price.local ? `≈ ${currencySymbol}${price.local}` : '');
-  return (
-    <div>
-      <div className="flex gap-2">
-        <div className="flex-1 min-w-0">
-          <PriceField
-            theme={theme}
-            label={label}
-            value={isLocal ? price.local : price.usd}
-            onChange={isLocal ? price.onLocal : price.onUsd}
-            isLocal={isLocal}
-            canSwitch={canSwitch}
-            onSwitch={() => setMode(isLocal ? 'usd' : 'local')}
-            currencySymbol={currencySymbol}
-            displayCurrency={displayCurrency}
-          />
-        </div>
-        <div className="w-[124px] shrink-0">
-          <PlatformPicker value={platform} onChange={onPlatform} theme={theme} platforms={platforms} hideFee ariaLabel="Market" />
-        </div>
-      </div>
-      {/* Always rendered (even empty) so cards in a row keep the same rhythm. */}
-      <div className={`mt-1.5 h-4 flex items-center justify-between gap-2 text-[11px] ${theme.subtext}`}>
-        <span className="truncate">
-          {converted && <span className="font-mono">{converted}</span>}
-          {converted && source && ' · '}
-          {source}
-        </span>
-        {aside}
-      </div>
-    </div>
-  );
-}
 
-// Linked USD / local price state. Typing a local price picks YouPin, like the
-// rest of the site.
-export function usePricePair(exchangeRate, setPlatform) {
-  const [usd, setUsd] = useState('');
-  const [local, setLocal] = useState('');
-  useLocalPriceSync(usd, exchangeRate, setLocal);
-  const onUsd = (val) => {
-    setUsd(val);
-    setLocal(exchangeRate && val && !isNaN(val) ? (parseFloat(val) * exchangeRate).toFixed(2) : '');
-  };
-  const onLocal = (val) => {
-    setLocal(val);
-    setUsd(exchangeRate && val && !isNaN(val) ? (parseFloat(val) / exchangeRate).toFixed(2) : '');
-    if (val) setPlatform('youpin');
-  };
-  return { usd, local, setUsd, setLocal, onUsd, onLocal };
-}
 
 // Prefills a price pair from the CSFloat trade price the backend attached to a
 // pending item (`csfloatPrice`, USD). Only fills while the field is empty or
@@ -261,7 +173,7 @@ export function ActionButton({ theme, done, doneLabel, disabled, onClick, title,
       disabled={disabled}
       onClick={onClick}
       title={title}
-      className={`w-full h-9 rounded-lg border text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition active:scale-[0.97]
+      className={`w-full h-9 rounded-lg border text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition
         ${done ? 'border-transparent bg-profit/15 text-profit' : ready ? `border-transparent ${theme.primary}` : `${theme.cardBorder} ${theme.subtext}`}
         disabled:cursor-not-allowed`}
     >

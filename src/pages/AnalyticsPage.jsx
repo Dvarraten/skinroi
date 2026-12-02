@@ -9,6 +9,7 @@ import {
 import { valueSeries, localDay } from "../utils/portfolioValue";
 import PageHeader, { Page } from "../components/PageHeader";
 import RecentSales from "../components/RecentSales";
+import { SlideThumb, useSlideThumb } from "../components/ui";
 
 const PERIODS = [
   { key: "7d", label: "7 days" },
@@ -23,6 +24,8 @@ const shortDay = (d) => {
   const [y, m, day] = String(d).split("-").map(Number);
   return new Date(y, m - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
+// Axis label: −$75 rather than $-75.
+const axisMoney = (v) => `${v < 0 ? "−" : ""}$${Math.abs(v)}`;
 const toRgba = (hex, a) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${r},${g},${b},${a})`;
@@ -129,6 +132,8 @@ export default function AnalyticsPage({
   }, [items, valueHistory, chartPeriod]);
   const hasMarket = valueRows.some((r) => r.market != null);
 
+  const [periodRef, periodThumb] = useSlideThumb(chartPeriod);
+
   const tooltipStyle = {
     background: theme.chartTooltipBg,
     border: `1px solid ${theme.chartTooltipBorder}`,
@@ -139,14 +144,16 @@ export default function AnalyticsPage({
   return (
     <Page>
       <PageHeader theme={theme} title="Analytics" hint="What your trading has returned, after fees.">
-        <div className={`flex rounded-lg border p-0.5 ${theme.cardBorder}`}>
+        <div ref={periodRef} className={`relative flex rounded-lg border p-0.5 ${theme.cardBorder}`}>
+          <SlideThumb theme={theme} style={periodThumb} />
           {PERIODS.map((p) => (
             <button
               key={p.key}
               onClick={() => setChartPeriod(p.key)}
               aria-pressed={chartPeriod === p.key}
-              className={`px-3 h-8 rounded-md text-[13px] font-medium transition-colors ${
-                chartPeriod === p.key ? theme.navActive : `${theme.subtext} ${theme.textHover}`
+              data-on={chartPeriod === p.key}
+              className={`relative px-3 h-8 rounded-md text-[13px] font-medium transition-colors ${
+                chartPeriod === p.key ? theme.text : `${theme.subtext} ${theme.textHover}`
               }`}
             >
               {p.label}
@@ -192,7 +199,7 @@ export default function AnalyticsPage({
                 tick={{ fill: theme.chartAxis, fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(v) => `$${v}`}
+                tickFormatter={axisMoney}
                 width={52}
               />
               <Tooltip
@@ -216,8 +223,8 @@ export default function AnalyticsPage({
       </div>
 
       {/* All-time figures */}
-      <div className={`mt-6 grid grid-cols-2 sm:grid-cols-5 border-y ${theme.cardBorder}`}>
-        <Figure theme={theme} label="Invested" value={`$${money(totalInvested)}`} />
+      {/* Invested is on Portfolio; Analytics keeps what the trading returned. */}
+      <div className={`mt-6 grid grid-cols-2 sm:grid-cols-4 border-y ${theme.cardBorder}`}>
         <Figure theme={theme} label="Total profit" value={signed(totalProfit)} tone={totalProfit >= 0 ? "text-profit" : "text-loss"} />
         <Figure theme={theme} label="Return" value={`${roi >= 0 ? "+" : "−"}${Math.abs(roi).toFixed(1)}%`} tone={roi >= 0 ? "text-profit" : "text-loss"} />
         <Figure theme={theme} label="Profitable sales" value={winRate} />
@@ -245,7 +252,7 @@ export default function AnalyticsPage({
               <LineChart data={valueRows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
                 <CartesianGrid stroke={theme.chartGrid} vertical={false} />
                 <XAxis dataKey="d" tickFormatter={shortDay} tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={40} />
-                <YAxis tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(v) => `$${v}`} width={56} />
+                <YAxis tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={axisMoney} width={56} />
                 <Tooltip
                   contentStyle={tooltipStyle}
                   labelStyle={{ color: theme.chartAxis, fontSize: 12 }}
@@ -271,7 +278,7 @@ export default function AnalyticsPage({
       <div className="mt-10 grid lg:grid-cols-[1fr_340px] gap-x-12 gap-y-10">
         <div className="space-y-10 min-w-0">
           <Section theme={theme} title="Daily profit" aside={<span className={`text-xs ${theme.subtext}`}>last 30 days</span>}>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] sm:grid-cols-[repeat(30,minmax(0,1fr))] gap-1 max-w-[720px]">
               {heatmapDays.map((d) => {
                 const intensity = d.profit === 0 ? 0 : Math.min(Math.abs(d.profit) / maxAbs, 1);
                 const bg = d.profit === 0
@@ -279,7 +286,7 @@ export default function AnalyticsPage({
                   : toRgba(d.profit > 0 ? PROFIT_COLOR : LOSS_COLOR, 0.2 + intensity * 0.8);
                 return (
                   <div key={d.date} className="relative group">
-                    <div className="w-5 h-5 rounded cursor-default" style={{ backgroundColor: bg }} />
+                    <div className="aspect-square rounded-[4px] cursor-default" style={{ backgroundColor: bg }} />
                     <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1.5 rounded-lg text-[10px] whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-20 ${theme.panel} border ${theme.cardBorder} shadow-lg`}>
                       <div className={`${theme.subtext} mb-0.5`}>{d.date}</div>
                       <div className={`font-mono font-semibold ${d.profit === 0 ? theme.subtext : d.profit > 0 ? "text-profit" : "text-loss"}`}>

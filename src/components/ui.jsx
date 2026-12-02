@@ -1,7 +1,7 @@
 // Shared form controls in the site's monochrome look: one height (36px), one
 // border, focus marked on the border, selection in theme.navActive. Use these
 // instead of native <select> / checkbox so every page reads the same.
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 
 // Label above a control, with an optional hint under it or value on the right.
@@ -73,7 +73,7 @@ export function Select({ theme, value, onChange, options, ariaLabel, compact = f
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={onKeyDown}
-        className={`field w-full flex items-center justify-between gap-2 rounded-lg border ${compact ? "h-8 pl-2.5 pr-2 text-xs" : "h-9 pl-3 pr-2.5 text-sm"} ${theme.input} ${theme.text}`}
+        className={`field w-full flex items-center justify-between gap-2 rounded-lg border ${compact ? "h-8 pl-2.5 pr-2 text-xs" : "h-9 pl-3 pr-2.5 text-sm"} ${theme.input} ${theme.cardHover} ${theme.text}`}
       >
         <span className="truncate">{selected.label}</span>
         <ChevronDown size={14} className={`shrink-0 transition-transform ${theme.subtext} ${open ? "rotate-180" : ""}`} />
@@ -105,9 +105,49 @@ export function Select({ theme, value, onChange, options, ariaLabel, compact = f
 }
 
 // Two to four choices side by side. options: [{ value, label, icon? }].
-export function Segmented({ theme, value, onChange, options, full = false, ariaLabel }) {
+// Selection that slides to the active option of a segmented control instead
+// of jumping. Mark the active option with data-on="true"; the thumb measures
+// it (and re-measures when the control resizes). `activeKey` changes when the
+// selection does.
+export function useSlideThumb(activeKey) {
+  const ref = useRef(null);
+  const [style, setStyle] = useState(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const measure = () => {
+      const on = el.querySelector('[data-on="true"]');
+      setStyle(on ? {
+        width: on.offsetWidth,
+        height: on.offsetHeight,
+        transform: `translate(${on.offsetLeft}px, ${on.offsetTop}px)`,
+      } : null);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [activeKey]);
+  return [ref, style];
+}
+
+export function SlideThumb({ theme, style, className = "rounded-md" }) {
+  if (!style) return null;
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className={`${full ? "flex" : "inline-flex"} rounded-lg border p-0.5 ${theme.cardBorder}`}>
+    <span
+      aria-hidden="true"
+      className={`absolute left-0 top-0 pointer-events-none transition-[transform,width,height] duration-200 ease-out motion-reduce:transition-none ${theme.navActive} ${className}`}
+      style={style}
+    />
+  );
+}
+
+export function Segmented({ theme, value, onChange, options, full = false, ariaLabel }) {
+  const [ref, thumb] = useSlideThumb(value);
+  return (
+    <div ref={ref} role="radiogroup" aria-label={ariaLabel} className={`relative ${full ? "flex" : "inline-flex"} rounded-lg border p-0.5 ${theme.cardBorder}`}>
+      <SlideThumb theme={theme} style={thumb} />
       {options.map((o) => {
         const on = o.value === value;
         const Icon = o.icon;
@@ -117,8 +157,9 @@ export function Segmented({ theme, value, onChange, options, full = false, ariaL
             type="button"
             role="radio"
             aria-checked={on}
+            data-on={on}
             onClick={() => onChange(o.value)}
-            className={`${full ? "flex-1" : ""} flex items-center justify-center gap-1.5 px-3 h-8 rounded-md text-[13px] font-medium ${on ? theme.navActive : `${theme.subtext} ${theme.textHover}`}`}
+            className={`relative ${full ? "flex-1" : ""} flex items-center justify-center gap-1.5 px-3 h-8 rounded-md text-[13px] font-medium ${on ? theme.text : `${theme.subtext} ${theme.textHover}`}`}
           >
             {Icon && <Icon size={13} />}
             {o.label}
@@ -144,11 +185,11 @@ export function Switch({ theme, checked, onChange, label, hint }) {
         {hint && <span className={`block text-[11px] leading-snug ${theme.subtext}`}>{hint}</span>}
       </span>
       <span
-        className={`relative shrink-0 w-8 h-[18px] rounded-full transition-colors ${checked ? "" : "bg-zinc-500/30"}`}
+        className={`relative shrink-0 w-8 h-[18px] rounded-full transition-[background-color,opacity] ${checked ? "group-hover:opacity-80" : "bg-zinc-500/30 group-hover:bg-zinc-500/50"}`}
         style={checked ? { backgroundColor: theme.accentColor } : undefined}
       >
         <span
-          className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full transition-transform duration-150 ${checked ? `translate-x-3.5 ${theme.bg}` : "bg-zinc-400"}`}
+          className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full transition-transform duration-150 group-active:scale-90 ${checked ? `translate-x-3.5 ${theme.bg}` : "bg-zinc-400"}`}
         />
       </span>
     </button>
@@ -163,7 +204,7 @@ export function Chip({ theme, selected, onClick, icon, children }) {
       aria-pressed={!!selected}
       onClick={onClick}
       className={`flex items-center gap-1.5 h-8 pl-2 pr-2.5 rounded-lg border text-[13px] font-medium ${
-        selected ? `${theme.navActive} border-transparent` : `${theme.cardBorder} ${theme.subtext} ${theme.textHover}`
+        selected ? `${theme.navActive} border-transparent hover:brightness-125` : `${theme.cardBorder} ${theme.cardHover} ${theme.subtext} ${theme.textHover}`
       }`}
     >
       {icon && <img src={icon} alt="" className={`w-3.5 h-3.5 rounded-sm object-contain ${selected ? "" : "opacity-50 grayscale"}`} />}

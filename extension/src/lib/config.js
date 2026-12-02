@@ -17,6 +17,8 @@ export const POLL_INTERVAL_MIN = 5;
 export const STEAM_HOME = 'https://steamcommunity.com/my/home/';
 export const STEAM_POINTS_CONFIG =
   'https://steamcommunity.com/pointssummary/ajaxgetasyncconfig';
+export const STEAM_STORE_POINTS_CONFIG =
+  'https://store.steampowered.com/pointssummary/ajaxgetasyncconfig';
 export const STEAM_GET_TRADE_OFFERS = 'https://api.steampowered.com/IEconService/GetTradeOffers/v1/';
 export const STEAM_GET_TRADE_HISTORY = 'https://api.steampowered.com/IEconService/GetTradeHistory/v1/';
 export const STEAM_GET_ASSET_CLASS_INFO = 'https://api.steampowered.com/ISteamEconomy/GetAssetClassInfo/v1/';

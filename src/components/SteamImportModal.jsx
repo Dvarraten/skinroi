@@ -92,6 +92,7 @@ export default function SteamImportModal({ theme, items, addItemDirect, onClose 
           assetid: c.assetid,
           floatValue: c.floatValue ?? null,
           paintSeed: c.paintSeed ?? null,
+          paintIndex: c.paintIndex ?? null,
           stickers: c.stickers ?? null,
           keychains: c.keychains ?? null,
         });
@@ -128,7 +129,7 @@ export default function SteamImportModal({ theme, items, addItemDirect, onClose 
             <p className={`text-sm ${theme.text}`}>
               Added <span className="font-mono">{done}</span> item{done === 1 ? "" : "s"} to your portfolio.
             </p>
-            <button onClick={onClose} className={`px-4 py-2 rounded-lg text-sm font-medium border ${theme.cardBorder} ${theme.text} hover:bg-white/5 active:scale-[0.97]`}>
+            <button onClick={onClose} className={`px-4 py-2 rounded-lg text-sm font-medium border ${theme.cardBorder} ${theme.text} hover:bg-white/5`}>
               Done
             </button>
           </div>
@@ -224,7 +225,7 @@ export default function SteamImportModal({ theme, items, addItemDirect, onClose 
               <button
                 onClick={importNow}
                 disabled={readyCount === 0}
-                className={`ml-auto flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none`}
+                className={`ml-auto flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none`}
               >
                 <Download size={14} /> Import {readyCount > 0 ? readyCount : ""}
               </button>

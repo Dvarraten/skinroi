@@ -8,6 +8,7 @@ import { useExchangeRate } from './hooks/useExchangeRate';
 import { useChartData } from './hooks/useChartData';
 import { useSteamSync } from './hooks/useSteamSync';
 import { useCsfloatAutoSync } from './hooks/useCsfloatAutoSync';
+import { useInventoryDetails } from './hooks/useInventoryDetails';
 import { useSellPrices } from './hooks/useSellPrices';
 import { freshnessRows } from './utils/freshness';
 import { useValueHistory } from './hooks/useValueHistory';
@@ -17,6 +18,7 @@ import { importFromCSV } from './utils/importCSV';
 import { portfolioStats } from './utils/portfolioStats';
 import { buildDemoSellPrices } from './utils/demoPortfolio';
 import { sellPriceKey } from './utils/sellPrices';
+import { trackStat } from './utils/siteStats';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
 import SaveStatusChip from './components/SaveStatusChip';
@@ -24,6 +26,7 @@ import HandleItemsPage from './pages/HandleItemsPage';
 import PortfolioPage from './pages/PortfolioPage';
 import AboutPage from './pages/AboutPage';
 import ConnectionsPage from './pages/ConnectionsPage';
+import AdminPage from './pages/AdminPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import AddPage from './pages/AddPage';
 import SnipesPage from './pages/SnipesPage';
@@ -53,11 +56,21 @@ export default function CS2TradingTracker() {
   };
   // Leaving for Steam ends the demo, so the user doesn't come back to it.
   const signIn = () => { setDemo(false); login(); };
+  const startDemo = () => { trackStat('demo'); setDemo(true); };
   const continueAsGuest = () => {
+    trackStat('guest');
     localStorage.setItem('cs2-auth-dismissed', '1');
     setAuthDismissed(true);
     setDemo(false);
   };
+  // One visit count per page load, once we know who it is (the owner's own
+  // visits are left out).
+  const tracked = React.useRef(false);
+  useEffect(() => {
+    if (authLoading || tracked.current) return;
+    tracked.current = true;
+    if (!user?.isAdmin) trackStat('view', { landing: showLanding });
+  }, [authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
   const [importOpen, setImportOpen] = useState(false);
   const feedback = useFeedbackRoot();
   const { toast } = feedback.api;
@@ -140,6 +153,8 @@ export default function CS2TradingTracker() {
     sellItemDirect,
     dismiss: steamSync.dismiss,
   });
+  // Float, seed, Doppler phase and stickers for items added without them.
+  useInventoryDetails({ steamId: user?.steamId, enabled: portfolioReady && !demo, items, setItems });
 
   const {
     usdAmount, rmbAmount,
@@ -152,7 +167,7 @@ export default function CS2TradingTracker() {
   // Trades are handled on the Trades page; manual sell / mark received / delete
   // sit in the ⋯ menu on each card.
   const [portfolioTab, setPortfolioTab] = useState('active'); // 'active' | 'sold'
-  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections'
+  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'admin'
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.
   // (Older saved themes that no longer exist fall back to Dark.)
@@ -191,6 +206,7 @@ export default function CS2TradingTracker() {
   const isHandleItemsPage  = activePage === 'handleItems';
   const isAboutPage        = activePage === 'about';
   const isConnectionsPage  = activePage === 'connections';
+  const isAdminPage        = activePage === 'admin' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
   const openPage = (name) => setActivePage(name || null);
 
@@ -230,7 +246,7 @@ export default function CS2TradingTracker() {
           theme={themeStyles}
           isDark={theme === 'dark'}
           onLogin={signIn}
-          onDemo={() => { setDemo(true); setActivePage(null); }}
+          onDemo={() => { startDemo(); setActivePage(null); }}
           onGuest={continueAsGuest}
         />
       )}
@@ -323,6 +339,8 @@ export default function CS2TradingTracker() {
       )}
 
       {isAboutPage && <AboutPage theme={themeStyles} />}
+
+      {isAdminPage && <AdminPage theme={themeStyles} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
 
