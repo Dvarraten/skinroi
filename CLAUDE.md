@@ -275,6 +275,28 @@ fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
 then at most every 6 h if it moved. Analytics draws it against holding cost,
 which comes from the items so it reaches back before the first snapshot.
 
+**Site statistics and privacy**: an owner-only page (account menu → "Site
+statistics", `src/pages/AdminPage.jsx`, shown when `/api/auth/me` returns
+`isAdmin`, i.e. the Steam ID is in `ADMIN_STEAM_IDS`, comma list) reads
+`GET /api/auth/me?stats=1` (404 for everyone else). Counting is cookieless and
+stores nothing in the browser: `src/utils/siteStats.js` POSTs
+`/api/auth/me?track=1` once per page load (plus `demo` / `guest` events,
+never on localhost, never for the admin), and `api/_lib/stats.js` keeps only
+daily aggregates: a HyperLogLog of sha256(daily salt + IP + UA) for unique
+visitors, a hash of counters (views, landing, demo, guest, logins, signups,
+source, country from `x-vercel-ip-country`, device) and a HyperLogLog of
+signed-in Steam IDs (from `GET /api/auth/me`). Logins and sign-ups are counted
+in `auth/callback.js` (`skinroi:stats:users`, seeded once from existing
+`skinroi:items:*` / `ext-info:*` keys). Writes only when
+`VERCEL_ENV=production` (or `STATS_ENABLED=1`), a repeat view costs 2
+commands, a new visitor of the day ~6; the summary is cached 10 min.
+`/privacy` (and `/cookies`, rewrites in `vercel.json`) renders
+`src/pages/PrivacyPage.jsx` on its own, outside the app; name and contact come
+from `REACT_APP_LEGAL_NAME` / `REACT_APP_CONTACT_EMAIL` (`src/utils/legal.js`).
+Fonts are bundled with `@fontsource` (no Google Fonts request). If you add a
+cookie, a tracker or a service that sees user data, update the policy too:
+the "no cookie banner" promise depends on it.
+
 **Item persistence**: Logged-in users → `GET/POST /api/items` backed by Redis.
 Saves carry `baseVersion`; the server bumps `skinroi:items-ver:{steamId}` on
 each save and answers 409 when another tab saved in between, so the stale tab
@@ -403,6 +425,10 @@ npm run items:update
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
 | `skinroi:conn:csfloat-env-owner` | Steam ID behind the server's CSFLOAT_API_KEY (24h TTL) |
 | `skinroi:steaminv:{steamId}`     | Public Steam inventory for import (10 min TTL)   |
+| `skinroi:stats:d:{day}`         | Daily site counters (hash, 400 d TTL)            |
+| `skinroi:stats:uv:{day}` / `au:{day}` | Unique visitors / active users, HyperLogLog (100 d TTL) |
+| `skinroi:stats:users`            | Every Steam ID that has signed in (sign-up count) |
+| `skinroi:stats:cache`            | Admin stats summary (10 min TTL)                 |
 | `skinroi:snipes:deals`           | Current snipe candidates (30 min window, max 250) |
 | `skinroi:snipes:meta`            | Last scan time + per-source status                |
 | `skinroi:snipes:lock`            | Scan lock (25s TTL)                               |
