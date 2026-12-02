@@ -10,5 +10,15 @@
       "path": "/api/items?backup=1",
       "schedule": "17 3 * * *"
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cookies",
+      "destination": "/index.html"
+    }
   ]
 }

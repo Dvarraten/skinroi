@@ -1,0 +1,258 @@
+// Owner-only site statistics, kept as daily aggregate counters in Redis.
+//
+// Privacy: no cookies, no localStorage, no per-visitor log. A visitor is
+// counted once a day by a HyperLogLog of sha256(daily salt + IP + user agent).
+// The salt is derived from SESSION_SECRET and the date and never stored, so
+// yesterday's hashes can't be linked to today's, and the HyperLogLog itself
+// only holds a few bits per hash. Only counts are kept.
+//
+// Redis budget (free plan): a repeat view the same day costs 2 commands, a new
+// visitor of the day about 6, a login 2-3. Daily keys expire on their own.
+// Nothing is written outside production (VERCEL_ENV), so `vercel dev` and
+// previews never touch the counters; set STATS_ENABLED=1 to test locally.
+//
+// Keys:
+//   skinroi:stats:d:{day}   hash: views, landing, demo, guest, logins, signups,
+//                           ref:{source}, c:{country}, dev:{mobile|desktop}
+//   skinroi:stats:uv:{day}  HyperLogLog of visitor hashes
+//   skinroi:stats:au:{day}  HyperLogLog of signed-in Steam IDs (active users)
+//   skinroi:stats:users     set of every Steam ID that has signed in
+//   skinroi:stats:cache     the admin summary (10 min)
+import { createHash, createHmac } from 'crypto';
+import { getRedis } from './redis.js';
+
+const DAY_TTL_S = 400 * 24 * 3600;   // daily counters: a bit over a year
+const HLL_TTL_S = 100 * 24 * 3600;   // unique-visitor sets: 100 days
+const CACHE_TTL_S = 600;
+const SUMMARY_DAYS = 30;
+
+const BOT_RE = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|headless|lighthouse|python|curl|wget|httpclient|vercel-screenshot|monitor/i;
+
+export function statsEnabled() {
+  return process.env.VERCEL_ENV === 'production' || process.env.STATS_ENABLED === '1';
+}
+
+export function adminIds() {
+  return (process.env.ADMIN_STEAM_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
+}
+
+export function isAdmin(steamId) {
+  return !!steamId && adminIds().includes(String(steamId));
+}
+
+// UTC day, "2026-12-02".
+export function dayKey(ts = Date.now()) {
+  return new Date(ts).toISOString().slice(0, 10);
+}
+
+function header(req, name) {
+  const v = req.headers?.[name];
+  return Array.isArray(v) ? v[0] : (v || '');
+}
+
+function visitorHash(req, day) {
+  const ip = (header(req, 'x-forwarded-for').split(',')[0] || header(req, 'x-real-ip') || '').trim();
+  const ua = header(req, 'user-agent');
+  const salt = createHmac('sha256', process.env.SESSION_SECRET || 'skinroi').update(`stats:${day}`).digest('hex');
+  return createHash('sha256').update(`${salt}|${ip}|${ua}`).digest('hex').slice(0, 24);
+}
+
+// Where a visitor came from, in a handful of buckets so the hash stays small.
+const SOURCES = [
+  ['x', /(^|\.)(x\.com|twitter\.com|t\.co)$/],
+  ['reddit', /(^|\.)reddit\.com$|(^|\.)redd\.it$/],
+  ['google', /(^|\.)google\.[a-z.]+$/],
+  ['youtube', /(^|\.)youtube\.com$|(^|\.)youtu\.be$/],
+  ['discord', /(^|\.)discord(app)?\.com$|(^|\.)discord\.gg$/],
+  ['tiktok', /(^|\.)tiktok\.com$/],
+  ['steam', /(^|\.)steam(community|powered)\.com$/],
+  ['search', /(^|\.)(bing\.com|duckduckgo\.com|yahoo\.com|ecosia\.org|yandex\.[a-z]+)$/],
+];
+const UTM_SOURCES = new Set(SOURCES.map(([k]) => k).concat(['twitter']));
+
+export function sourceOf(referrer, utm, ownHost) {
+  const u = String(utm || '').toLowerCase().trim();
+  if (UTM_SOURCES.has(u)) return u === 'twitter' ? 'x' : u;
+  if (u) return 'other';
+  let host = '';
+  try { host = new URL(referrer).hostname.toLowerCase(); } catch { /* no referrer */ }
+  if (!host || host === ownHost) return 'direct';
+  for (const [key, re] of SOURCES) if (re.test(host)) return key;
+  return 'other';
+}
+
+function deviceOf(ua) {
+  return /mobile|android|iphone|ipad/i.test(ua) ? 'mobile' : 'desktop';
+}
+
+function countryOf(req) {
+  const c = header(req, 'x-vercel-ip-country').toUpperCase();
+  return /^[A-Z]{2}$/.test(c) ? c : 'XX';
+}
+
+// POST beacon from the site. body: { event: 'view'|'demo'|'guest', landing, ref, utm }
+export async function trackEvent(req, body = {}) {
+  if (!statsEnabled()) return;
+  const ua = header(req, 'user-agent');
+  if (!ua || BOT_RE.test(ua)) return;
+  const redis = getRedis();
+  const day = dayKey();
+  const dKey = `skinroi:stats:d:${day}`;
+  const event = body.event;
+
+  if (event === 'demo' || event === 'guest') {
+    await redis.hincrby(dKey, event, 1);
+    return;
+  }
+  if (event !== 'view') return;
+
+  const uvKey = `skinroi:stats:uv:${day}`;
+  const p = redis.pipeline();
+  p.pfadd(uvKey, visitorHash(req, day));
+  p.hincrby(dKey, 'views', 1);
+  const [isNew, views] = await p.exec();
+
+  if (Number(views) === 1) {
+    // First write of the day: give both keys their lifetime.
+    const e = redis.pipeline();
+    e.expire(dKey, DAY_TTL_S);
+    e.expire(uvKey, HLL_TTL_S);
+    await e.exec();
+  }
+  if (Number(isNew) !== 1) return;  // seen today already: nothing more to count
+
+  let ownHost = '';
+  try { ownHost = new URL(process.env.APP_URL || 'https://skinroi.com').hostname; } catch { /* ignore */ }
+  const n = redis.pipeline();
+  n.hincrby(dKey, `ref:${sourceOf(body.ref, body.utm, ownHost)}`, 1);
+  n.hincrby(dKey, `c:${countryOf(req)}`, 1);
+  n.hincrby(dKey, `dev:${deviceOf(ua)}`, 1);
+  if (body.landing) n.hincrby(dKey, 'landing', 1);
+  await n.exec();
+}
+
+// A signed-in app load (from /api/auth/me): one command.
+export async function trackActive(steamId) {
+  if (!statsEnabled() || !steamId || isAdmin(steamId)) return;
+  const day = dayKey();
+  const redis = getRedis();
+  const added = await redis.pfadd(`skinroi:stats:au:${day}`, String(steamId));
+  if (Number(added) === 1) {
+    // Cheap enough to refresh only when the set grew.
+    await redis.expire(`skinroi:stats:au:${day}`, HLL_TTL_S);
+  }
+}
+
+// Fills skinroi:stats:users with everyone who already has data, the first
+// time it is needed, so existing users don't count as sign-ups.
+async function seedUsers(redis) {
+  const ids = new Set();
+  for (const match of ['skinroi:items:*', 'skinroi:ext-info:*']) {
+    let cursor = '0';
+    do {
+      const [next, keys] = await redis.scan(cursor, { match, count: 500 });
+      cursor = String(next);
+      for (const k of keys) {
+        const id = k.split(':').pop();
+        if (/^\d{17}$/.test(id)) ids.add(id);
+      }
+    } while (cursor !== '0');
+  }
+  ids.add('0'); // marker so the set exists even with no users yet
+  await redis.sadd('skinroi:stats:users', ...ids);
+}
+
+// A successful Steam login (from /api/auth/callback).
+export async function trackLogin(steamId) {
+  if (!statsEnabled() || !steamId || isAdmin(steamId)) return;
+  const redis = getRedis();
+  if (!(await redis.exists('skinroi:stats:users'))) await seedUsers(redis);
+  const day = dayKey();
+  const dKey = `skinroi:stats:d:${day}`;
+  const p = redis.pipeline();
+  p.sadd('skinroi:stats:users', String(steamId));
+  p.hincrby(dKey, 'logins', 1);
+  const [isNew] = await p.exec();
+  if (Number(isNew) === 1) await redis.hincrby(dKey, 'signups', 1);
+}
+
+function lastDays(n) {
+  const out = [];
+  const now = Date.now();
+  for (let i = n - 1; i >= 0; i--) out.push(dayKey(now - i * 86400000));
+  return out;
+}
+
+function addInto(target, prefix, hash) {
+  for (const [k, v] of Object.entries(hash || {})) {
+    if (!k.startsWith(prefix)) continue;
+    const key = k.slice(prefix.length);
+    target[key] = (target[key] || 0) + Number(v || 0);
+  }
+}
+
+// The admin page's numbers for the last 30 days. Cached 10 min so reloading
+// the page costs one read.
+export async function readSummary({ refresh = false } = {}) {
+  const redis = getRedis();
+  if (!refresh) {
+    const cached = await redis.get('skinroi:stats:cache');
+    if (cached) return typeof cached === 'string' ? JSON.parse(cached) : cached;
+  }
+  if (!(await redis.exists('skinroi:stats:users'))) await seedUsers(redis);
+  const days = lastDays(SUMMARY_DAYS);
+  const uvKeys = days.map(d => `skinroi:stats:uv:${d}`);
+  const auKeys = days.map(d => `skinroi:stats:au:${d}`);
+
+  const p = redis.pipeline();
+  days.forEach(d => p.hgetall(`skinroi:stats:d:${d}`));
+  uvKeys.forEach(k => p.pfcount(k));
+  auKeys.forEach(k => p.pfcount(k));
+  p.pfcount(...uvKeys.slice(-7));
+  p.pfcount(...uvKeys);
+  p.pfcount(...auKeys.slice(-7));
+  p.pfcount(...auKeys);
+  p.scard('skinroi:stats:users');
+  const r = await p.exec();
+
+  const n = days.length;
+  const hashes = r.slice(0, n);
+  const uv = r.slice(n, 2 * n);
+  const au = r.slice(2 * n, 3 * n);
+  const [uv7, uv30, au7, au30, users] = r.slice(3 * n).map(Number);
+
+  const num = (h, k) => Number(h?.[k] || 0);
+  const daily = days.map((day, i) => ({
+    day,
+    visitors: Number(uv[i] || 0),
+    views: num(hashes[i], 'views'),
+    landing: num(hashes[i], 'landing'),
+    demo: num(hashes[i], 'demo'),
+    guest: num(hashes[i], 'guest'),
+    logins: num(hashes[i], 'logins'),
+    signups: num(hashes[i], 'signups'),
+    active: Number(au[i] || 0),
+  }));
+  const sources = {}, countries = {}, devices = {};
+  hashes.forEach(h => {
+    addInto(sources, 'ref:', h);
+    addInto(countries, 'c:', h);
+    addInto(devices, 'dev:', h);
+  });
+
+  const summary = {
+    updatedAt: Date.now(),
+    days: n,
+    totals: {
+      visitors7: uv7, visitors30: uv30,
+      active7: au7, active30: au30,
+      // The set holds a '0' marker once seeded.
+      accounts: Math.max(0, users - 1),
+    },
+    daily,
+    sources, countries, devices,
+    enabled: statsEnabled(),
+  };
+  await redis.set('skinroi:stats:cache', JSON.stringify(summary), { ex: CACHE_TTL_S });
+  return summary;
+}

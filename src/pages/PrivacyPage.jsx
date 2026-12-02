@@ -1,0 +1,169 @@
+// Privacy and cookie policy, served at /privacy (and /cookies) on its own so
+// logged-out visitors and the Chrome Web Store listing can link to it.
+// Keep it in step with what the code does: if you add a cookie, a tracker or
+// a new service that sees user data, update this page.
+import React from "react";
+import { ArrowLeft } from "lucide-react";
+import Logo from "../components/Logo";
+import { LEGAL_NAME, CONTACT_EMAIL, POLICY_UPDATED } from "../utils/legal";
+
+const STORAGE = [
+  { name: "cs2-session", kind: "Cookie", why: "Keeps you signed in. Holds your Steam ID with a signature, nothing else.", lasts: "30 days or until you sign out" },
+  { name: "cs2-theme, skinroi-currency, sort and view settings", kind: "Local storage", why: "Remembers your choices (Dark or Light, currency, sorting).", lasts: "Until you clear site data" },
+  { name: "cs2-trading-items", kind: "Local storage", why: "Your portfolio when you use SkinROI as a guest, without an account.", lasts: "Until you clear site data" },
+  { name: "cs2-auth-dismissed, onboarding and save stamps", kind: "Local storage", why: "Remembers that you chose guest mode, closed the checklist, or when the app last saved.", lasts: "Until you clear site data" },
+  { name: "skinroi-demo, recently added", kind: "Session storage", why: "Keeps the demo and the Trades side panel during this tab.", lasts: "Until you close the tab" },
+];
+
+const SERVICES = [
+  { name: "Vercel", role: "Hosts the site and runs the server. Keeps short-lived request logs (including IP address) for security and debugging.", where: "USA / EU" },
+  { name: "Upstash", role: "Database for accounts, portfolios, the extension link and the aggregate statistics.", where: "USA / EU" },
+  { name: "Steam (Valve)", role: "Sign-in through Steam OpenID, your public profile name and avatar, skin images, and the public inventory when you import it.", where: "USA" },
+  { name: "CSFloat and other marketplaces", role: "Only if you connect an API key or use the extension: your trades and prices are read from them on your behalf.", where: "Varies" },
+  { name: "open.er-api.com", role: "Currency rates. Your browser fetches them directly, so the service sees your IP address.", where: "Varies" },
+  { name: "Sentry", role: "Error reports, only when turned on. Sent without IP address or cookies.", where: "USA / EU" },
+];
+
+function H2({ theme, children }) {
+  return <h2 className={`mt-10 mb-3 text-base font-semibold ${theme.text}`}>{children}</h2>;
+}
+
+function P({ theme, children }) {
+  return <p className={`mt-3 text-sm leading-relaxed ${theme.textSecondary}`}>{children}</p>;
+}
+
+function Li({ theme, children }) {
+  return <li className={`text-sm leading-relaxed ${theme.textSecondary}`}>{children}</li>;
+}
+
+export default function PrivacyPage({ theme }) {
+  const contact = CONTACT_EMAIL
+    ? <a href={`mailto:${CONTACT_EMAIL}`} className={`underline underline-offset-2 ${theme.text}`}>{CONTACT_EMAIL}</a>
+    : <span className={theme.text}>the contact address on this page</span>;
+  const rule = `border-t ${theme.panelBorder}`;
+
+  return (
+    <div className={`min-h-[100dvh] ${theme.bg} ${theme.text}`}>
+      <header className={`px-4 md:px-6 h-14 flex items-center justify-between border-b ${theme.panelBorder}`}>
+        <a href="/" className="flex items-center" aria-label="SkinROI home"><Logo theme={theme} size={24} /></a>
+        <a href="/" className={`inline-flex items-center gap-1.5 text-[13px] ${theme.subtext} ${theme.textHover}`}>
+          <ArrowLeft size={14} /> Back to SkinROI
+        </a>
+      </header>
+
+      <main className="px-4 md:px-6 py-10">
+        <article className="max-w-2xl mx-auto">
+          <p className={`text-sm ${theme.subtext}`}>Last updated {POLICY_UPDATED}</p>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">Privacy and cookies</h1>
+          <P theme={theme}>
+            SkinROI collects as little as it can. There are no ads, no tracking cookies and no
+            third-party analytics, which is why you don't see a cookie banner. This page explains
+            what is stored, why, and what you can ask for.
+          </P>
+
+          <H2 theme={theme}>Who is responsible</H2>
+          <P theme={theme}>
+            SkinROI is run by {LEGAL_NAME || "an independent developer"} in Sweden, who is the data controller under the EU General
+            Data Protection Regulation (GDPR). Questions and requests: {contact}.
+          </P>
+
+          <H2 theme={theme}>What we store when you sign in</H2>
+          <ul className="mt-3 space-y-2 list-disc pl-5">
+            <Li theme={theme}><b className={theme.text}>Your Steam ID</b>, plus the public display name and avatar Steam shows (refreshed every 24 hours). We never see your Steam password.</Li>
+            <Li theme={theme}><b className={theme.text}>Your portfolio</b>: the items, prices, dates, notes, deposits and withdrawals you add, and daily snapshots of its value.</Li>
+            <Li theme={theme}><b className={theme.text}>Trades from the extension</b>, if you pair it: accepted Steam trades (trade id, items, float, paint seed, stickers) waiting for you on the Trades page, and lowest-price lookups for items you own.</Li>
+            <Li theme={theme}><b className={theme.text}>Marketplace API keys</b>, if you connect one. They are encrypted (AES-256-GCM), tied to your Steam ID and never sent back to the browser.</Li>
+          </ul>
+          <P theme={theme}>
+            We use this to run the service you signed up for (GDPR article 6(1)(b)). As a guest,
+            your portfolio stays in your own browser and never reaches our server.
+          </P>
+
+          <H2 theme={theme}>Visitor statistics</H2>
+          <P theme={theme}>
+            To see how many people visit, we count visits on our own server, without cookies and
+            without storing anything in your browser. For each visit the server makes a one-way
+            hash of your IP address and browser version together with a secret that changes every
+            day and is never saved, and adds it to a daily counter. The hash can't be turned back
+            into an IP address, and visits on different days can't be linked. We also count the
+            country (from the IP address, which is then discarded), phone or desktop, and which
+            kind of site sent you (for example X, Reddit or Google). Only daily totals are kept:
+            the totals for up to 400 days, the anonymous daily counters for 100 days. We count
+            this under our legitimate interest in knowing whether the site is used
+            (article 6(1)(f)).
+          </P>
+
+          <H2 theme={theme} >Cookies and browser storage</H2>
+          <P theme={theme}>
+            SkinROI sets one cookie, and only when you sign in. The rest is stored in your browser
+            to remember your own choices. All of it is needed for something you asked for, so
+            under the Swedish Electronic Communications Act (LEK) and the ePrivacy Directive no
+            consent is required. Fonts are served from our own site, not from Google.
+          </P>
+          <div className={`mt-4 border rounded-xl overflow-hidden ${theme.cardBorder}`}>
+            {STORAGE.map((s, i) => (
+              <div key={s.name} className={`px-4 py-3 ${i ? rule : ""}`}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                  <span className={`text-[13px] font-mono ${theme.text}`}>{s.name}</span>
+                  <span className={`text-xs ${theme.subtext}`}>{s.kind} · {s.lasts}</span>
+                </div>
+                <p className={`mt-1 text-[13px] ${theme.subtext}`}>{s.why}</p>
+              </div>
+            ))}
+          </div>
+
+          <H2 theme={theme}>Services that handle data for us</H2>
+          <P theme={theme}>
+            Some of these companies are in the USA. Transfers rely on the EU–US Data Privacy
+            Framework or the EU's standard contractual clauses.
+          </P>
+          <div className={`mt-4 border rounded-xl overflow-hidden ${theme.cardBorder}`}>
+            {SERVICES.map((s, i) => (
+              <div key={s.name} className={`px-4 py-3 grid grid-cols-1 sm:grid-cols-[10rem_1fr] gap-1 sm:gap-4 ${i ? rule : ""}`}>
+                <span className={`text-[13px] font-medium ${theme.text}`}>{s.name}</span>
+                <span className={`text-[13px] ${theme.subtext}`}>{s.role} <span className="whitespace-nowrap">({s.where})</span></span>
+              </div>
+            ))}
+          </div>
+
+          <H2 theme={theme}>The Chrome extension</H2>
+          <P theme={theme}>
+            The extension reads your accepted trades and inventory with the Steam session already
+            in your browser, and CSFloat listings with your own CSFloat session. It sends only
+            trades accepted after you paired it, plus listing prices, to your SkinROI account. It
+            refuses to send anything if the Steam account in the browser isn't the one you paired.
+            Disconnecting it in the account menu revokes its access at once.
+          </P>
+
+          <H2 theme={theme}>How long we keep it</H2>
+          <ul className="mt-3 space-y-2 list-disc pl-5">
+            <Li theme={theme}>Account data: as long as you have an account. A daily backup is kept for 30 days.</Li>
+            <Li theme={theme}>Cached profile, inventory and prices: from 10 minutes to 48 hours.</Li>
+            <Li theme={theme}>Visitor statistics: daily totals only, as described above.</Li>
+          </ul>
+
+          <H2 theme={theme}>Your rights</H2>
+          <P theme={theme}>
+            You can ask for a copy of your data, have it corrected or deleted, object to the
+            statistics, or ask us to stop using it. You can export your portfolio as CSV yourself
+            from the account menu at any time. To delete your account and everything tied to your
+            Steam ID, write to {contact}; we answer within 30 days. If you think we handle your data
+            wrongly you can complain to the Swedish Authority for Privacy Protection (IMY,{" "}
+            <a href="https://www.imy.se" target="_blank" rel="noreferrer" className={`underline underline-offset-2 ${theme.text}`}>imy.se</a>)
+            or the authority where you live.
+          </P>
+
+          <H2 theme={theme}>Changes</H2>
+          <P theme={theme}>
+            If this changes, we update the date at the top. Bigger changes, such as adding a
+            service that sees your data, are announced on the site first.
+          </P>
+
+          <p className={`mt-12 pt-6 text-xs ${rule} ${theme.subtext}`}>
+            SkinROI is not affiliated with Valve, Steam or any marketplace.
+          </p>
+        </article>
+      </main>
+    </div>
+  );
+}

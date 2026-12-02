@@ -2,6 +2,7 @@
 // We verify the assertion with Steam, then set a signed session cookie.
 import { setSessionCookie } from '../_lib/auth.js';
 import { withSentry } from '../_lib/sentry.js';
+import { trackLogin } from '../_lib/stats.js';
 
 async function handler(req, res) {
   const query = req.query || {};
@@ -30,6 +31,8 @@ async function handler(req, res) {
   const steamId = match[1];
 
   setSessionCookie(res, steamId);
+  // Counted for the owner's statistics page; never blocks the login.
+  await trackLogin(steamId).catch(err => console.warn('[stats] login count failed', err?.message));
   res.redirect(302, '/');
 }
 
