@@ -22,7 +22,6 @@
     "https://www.skinroi.com/*",
     "https://skinroi.com/*",
     "https://dvich-cs2-tracker.vercel.app/*",
-    "https://*.vercel.app/*",
     "http://localhost:3000/*",
     "http://localhost:3001/*"
   ],

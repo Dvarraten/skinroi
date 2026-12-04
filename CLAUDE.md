@@ -104,8 +104,27 @@ data (profit, loss, warnings) and the skins. `tailwind.config.js` maps every
 
 ## Key Data Flows
 
-**Steam login (SkinROI)**: `GET /api/auth/steam` → Steam OpenID → `GET /api/auth/callback`
-→ sets `cs2-session` HMAC cookie containing steamId.
+**Steam login (SkinROI)**: `GET /api/auth/steam` sets a 10-min `cs2-login-state`
+cookie and puts the same state in `return_to` → Steam OpenID → `GET /api/auth/callback`
+checks mode, `op_endpoint`, `return_to` (exact, with this browser's state),
+claimed_id, the signed field list and nonce age before asking Steam
+(`check_authentication`), then claims the nonce with SET NX
+(`skinroi:openid-nonce:*`, 10 min) so a response works once → sets the
+`cs2-session` HMAC cookie `{steamId}.{issuedAt}.{sid}.{hmac}`. Logout puts the
+sid on a deny list (`skinroi:sess-deny:{sid}`) so a copied cookie stops working;
+`getSessionSteamId` is async and caches that check 10 min per instance.
+
+**Security rules**: every per-user key comes from the session or the extension
+secret, never from the request. `withSentry` adds an in-memory per-IP limit
+(120/min per route, no Redis cost); claim (10/min), login (20/min) and the
+visit beacon (10/min, own Origin only) have tighter ones, and production also
+has a Vercel Firewall rate-limit rule on `/api/`. Error answers use
+`serverErrorText` (category only, never the raw message; `err.expose = true`
+keeps a message). Security headers and the CSP live in `vercel.json`; the CSP
+allows scripts from 'self' only, which is why `npm run build` runs
+`scripts/build.js` (`INLINE_RUNTIME_CHUNK=false`). A new script, font or API
+host needs adding there. API tests: `npm run test:api` (node:test, in-memory
+Redis from `api/_lib/tests/helpers.js`, never a real database).
 
 **Extension pairing**:
 1. Logged-in user opens the account menu (avatar, bottom of the sidebar) →
@@ -153,7 +172,7 @@ not imported yet; DMarket, Waxpeer and BitSkins are listed as coming soon.
 
 **CSFloat prices (server → CSFloat)**: `GET /api/inventory/state` fetches the
 user's CSFloat trades (undocumented `GET csfloat.com/api/v1/me/trades`, auth with
-the user's linked key, else `CSFLOAT_API_KEY`; a 401/403 on a linked key marks
+the user's linked key, else `CSFLOAT_API_KEY` but only for that key's owner; a 401/403 on a linked key marks
 the connection "Needs attention"; cached 5 min in Redis; a failed fetch pauses it 5 min, a 429 15 min) and adds `csfloatPrice` (USD) to pending
 items whose `tradeid` equals the trade's `steam_offer.id`. Handle Items prefills
 the buy/sell price from it. See `api/_lib/csfloat-trades.js`.
@@ -181,6 +200,9 @@ cards fly their picture into it
 (DMarket) when the last scan is older than 90s, guarded by a Redis lock. The page polls with
 `?since=<meta.updatedAt>` and gets `{ unchanged: true }` without the deal list
 when nothing changed (the deal list is several hundred KB; see Redis budget).
+Only extensions paired to `SNIPES_FEEDER_STEAM_IDS` (default `ADMIN_STEAM_IDS`)
+may push Snipes data; other pushes are answered `{ skipped: true }` and write
+nothing. `?demo=1` with any other query param gets 400 (CDN cache busting).
 CSFloat listings come from the extension instead: every poll (5 min) it fetches
 `csfloat.com/api/v1/listings?sort_by=most_recent` with the browser session (no
 API key) and POSTs the raw rows to `POST /api/snipes`. CSFloat answers 429
@@ -418,6 +440,9 @@ npm run items:update
 | `skinroi:ext-pair:{code}`        | Short-lived pairing code (10 min TTL)             |
 | `skinroi:ext-secret:{secret}`    | Reverse lookup: Bearer secret → steamId           |
 | `skinroi:ext-info:{steamId}`     | Extension version, pairedAt, lastSeen             |
+| `skinroi:ext-pair-claim:{code}`  | Single-use claim marker for a pairing code (10 min TTL) |
+| `skinroi:openid-nonce:{hash}`    | Used Steam login responses (10 min TTL)           |
+| `skinroi:sess-deny:{sid}`        | Logged-out sessions (TTL = rest of the 30 days)   |
 | `skinroi:sellprices:{steamId}`   | CSFloat sell prices for owned items (from extension) |
 | `skinroi:valuehist:{steamId}`   | Daily portfolio cost + market value snapshots (max 730) |
 | `skinroi:csfloat:trades:{steamId}` | Slim CSFloat trades for price prefill (5 min TTL) |

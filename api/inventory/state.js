@@ -11,12 +11,12 @@
 // one-click import on Add item (see _lib/steam-inventory.js). Lives here
 // because the Vercel Hobby plan allows 12 functions.
 
-import { loadState, publicState } from '../_lib/state.js';
+import { DEFAULT_STATE, loadState, publicState } from '../_lib/state.js';
 import { getSessionSteamId } from '../_lib/auth.js';
 import { loadExtensionInfo } from '../_lib/extension-store.js';
 import { loadCsfloatTrades, attachCsfloatPrices } from '../_lib/csfloat-trades.js';
 import { loadSteamInventory } from '../_lib/steam-inventory.js';
-import { withSentry } from '../_lib/sentry.js';
+import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
 
 // Entries stored before Doppler phases were read from the icon get one here
@@ -33,7 +33,7 @@ async function handler(req, res) {
     return res.status(405).json({ error: 'method not allowed' });
   }
 
-  const steamId = getSessionSteamId(req) || null;
+  const steamId = await getSessionSteamId(req) || null;
 
   if (req.query?.steamInventory) {
     if (!steamId) return res.status(401).json({ error: 'not authenticated' });
@@ -42,15 +42,24 @@ async function handler(req, res) {
       return res.json(await loadSteamInventory(steamId, { fresh: req.query.fresh === '1' }));
     } catch (err) {
       console.error('[inventory] steam inventory failed:', err.message);
-      return res.status(err.status || 500).json({ error: err.message, code: err.code || 'error' });
+      // Errors with a status are the user-facing ones from steam-inventory.js.
+      return res.status(err.status || 500).json({ error: err.status ? err.message : serverErrorText(err), code: err.code || 'error' });
     }
+  }
+
+  const disconnected = { connected: false, extVersion: null, pairedAt: null, lastSeen: null };
+  if (!steamId) {
+    // Logged out: nothing to show, and no Redis read (the old shared
+    // pre-login key skinroi:state is never served to anyone).
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json(publicState({ ...DEFAULT_STATE }, { extension: disconnected }));
   }
 
   try {
     const [state, extInfo, csfloatTrades] = await Promise.all([
       loadState(steamId),
-      steamId ? loadExtensionInfo(steamId) : Promise.resolve(null),
-      steamId ? loadCsfloatTrades(steamId) : Promise.resolve([]),
+      loadExtensionInfo(steamId),
+      loadCsfloatTrades(steamId),
     ]);
 
     const extension = extInfo
@@ -60,17 +69,15 @@ async function handler(req, res) {
           pairedAt: extInfo.pairedAt,
           lastSeen: extInfo.lastSeen,
         }
-      : { connected: false, extVersion: null, pairedAt: null, lastSeen: null };
+      : disconnected;
 
     res.setHeader('Cache-Control', 'no-store');
     const pending = attachCsfloatPrices((state.pending || []).map(withPhase), csfloatTrades);
 
     res.status(200).json(publicState({ ...state, pending }, { extension }));
   } catch (err) {
-    return res.status(500).json({
-      error: err.message || String(err),
-      hint: 'Check that KV_REST_API_* (or UPSTASH_REDIS_REST_*) env vars are set in Vercel',
-    });
+    console.error('[inventory] state failed:', err);
+    return res.status(500).json({ error: serverErrorText(err) });
   }
 }
 

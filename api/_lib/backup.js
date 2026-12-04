@@ -21,6 +21,7 @@
 
 import { Redis } from '@upstash/redis';
 import { getRedis } from './redis.js';
+import { safeEqual } from './auth.js';
 
 export const KEEP_DAYS = 30;
 const PATTERNS = ['skinroi:items:*', 'skinroi:valuehist:*'];
@@ -86,7 +87,7 @@ export async function runBackup(now = new Date()) {
 
 export async function handleBackup(req, res) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || req.headers?.authorization !== `Bearer ${secret}`) {
+  if (!secret || !safeEqual(req.headers?.authorization, `Bearer ${secret}`)) {
     return res.status(401).json({ error: 'unauthorized' });
   }
   try {

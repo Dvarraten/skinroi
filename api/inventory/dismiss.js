@@ -10,10 +10,10 @@
 
 import { loadState, saveState } from '../_lib/state.js';
 import { getSessionSteamId } from '../_lib/auth.js';
-import { withSentry } from '../_lib/sentry.js';
+import { serverErrorText, withSentry } from '../_lib/sentry.js';
 
 function normaliseEntry(raw) {
-  const assetid = typeof raw?.assetid === 'string' ? raw.assetid : null;
+  const assetid = typeof raw?.assetid === 'string' && raw.assetid.length <= 32 ? raw.assetid : null;
   const type = raw?.type === 'incoming' || raw?.type === 'outgoing' ? raw.type : null;
   if (!assetid) return null;
   return { assetid, type };
@@ -25,7 +25,7 @@ async function handler(req, res) {
     return res.status(405).json({ error: 'method not allowed' });
   }
 
-  const steamId = getSessionSteamId(req) || null;
+  const steamId = await getSessionSteamId(req) || null;
   if (!steamId) {
     return res.status(401).json({ ok: false, error: 'not logged in' });
   }
@@ -38,7 +38,7 @@ async function handler(req, res) {
         })();
 
   const items = Array.isArray(body.items)
-    ? body.items.map(normaliseEntry).filter(Boolean)
+    ? body.items.slice(0, 1000).map(normaliseEntry).filter(Boolean)
     : [normaliseEntry(body)].filter(Boolean);
 
   if (items.length === 0) {
@@ -89,7 +89,8 @@ async function handler(req, res) {
       pending: next.pending,
     });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message || String(err) });
+    console.error('[api] failed:', err);
+    return res.status(500).json({ ok: false, error: serverErrorText(err) });
   }
 }
 

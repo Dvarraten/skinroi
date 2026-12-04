@@ -7,7 +7,7 @@
 
 import { saveState, DEFAULT_STATE } from '../_lib/state.js';
 import { getSessionSteamId } from '../_lib/auth.js';
-import { withSentry } from '../_lib/sentry.js';
+import { serverErrorText, withSentry } from '../_lib/sentry.js';
 
 async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -20,7 +20,7 @@ async function handler(req, res) {
     });
   }
 
-  const steamId = getSessionSteamId(req) || null;
+  const steamId = await getSessionSteamId(req) || null;
   if (!steamId) {
     return res.status(401).json({ ok: false, error: 'not logged in' });
   }
@@ -29,7 +29,8 @@ async function handler(req, res) {
     await saveState({ ...DEFAULT_STATE }, steamId);
     return res.status(200).json({ ok: true, reset: true });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err.message || String(err) });
+    console.error('[api] failed:', err);
+    return res.status(500).json({ ok: false, error: serverErrorText(err) });
   }
 }
 
