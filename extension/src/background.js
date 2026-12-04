@@ -1,5 +1,5 @@
-// Background service worker. Runs on a chrome.alarms schedule and reacts to
-// popup "Sync now" messages. Every tick it pulls the user's accepted trade
+// Background service worker. Runs on a chrome.alarms schedule, reacts to
+// popup "Sync now" messages and syncs when a Steam trade page is opened. Every tick it pulls the user's accepted trade
 // offers from Steam via both IEconService/GetTradeOffers and
 // IEconService/GetTradeHistory, merges them by tradeofferid, and pushes the
 // union to the SkinROI backend.
@@ -9,7 +9,9 @@
 // Trades accepted on or after pairing go straight to pending. No baseline seed
 // or first-sync special-casing is needed on the extension side.
 
-import { POLL_INTERVAL_MIN, CSFLOAT_LISTINGS_URL } from './lib/config.js';
+import {
+  POLL_INTERVAL_MIN, CSFLOAT_LISTINGS_URL, STEAM_PAGE_SYNC_RE, STEAM_PAGE_SYNC_COOLDOWN_MS,
+} from './lib/config.js';
 import {
   getPairing,
   pushActivity,
@@ -66,6 +68,26 @@ chrome.alarms.onAlarm.addListener((alarm) => {
     runSellPricesSafe();
   }
 });
+
+// Steam trade offers / inventory page finished loading → poll trades now.
+// tab.url is only visible for hosts in host_permissions (steamcommunity.com),
+// so no "tabs" permission is needed.
+chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+  if (changeInfo.status !== 'complete' || !STEAM_PAGE_SYNC_RE.test(tab?.url || '')) return;
+  syncFromSteamPage().catch((err) => console.error('[skinroi] page sync failed', err));
+});
+
+// The cooldown lives in storage.session because the service worker can be
+// shut down between page loads; it is cleared when the browser closes.
+async function syncFromSteamPage() {
+  const { secret } = await getPairing();
+  if (!secret) return;
+  const now = Date.now();
+  const { pageSyncAt = 0 } = await chrome.storage.session.get('pageSyncAt');
+  if (now - pageSyncAt < STEAM_PAGE_SYNC_COOLDOWN_MS) return;
+  await chrome.storage.session.set({ pageSyncAt: now });
+  await pollAndRecord({ manual: false });
+}
 
 // Popup → background: "Sync now" button. Always signal completion so the
 // popup can re-render its activity list even if we log nothing.

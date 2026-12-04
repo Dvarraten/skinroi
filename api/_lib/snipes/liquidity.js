@@ -78,7 +78,7 @@ export function filterLiquid(listings) {
 // small: the item barely trades there, so it isn't worth a CSFloat lookup.
 // refs: { youpin, buff163 } as built by reference.js (count = listings).
 export function isThinMarket(refs) {
-  const counts = [refs?.youpin?.count, refs?.buff163?.count].filter((c) => typeof c === 'number');
+  const counts = [refs?.youpin?.count, refs?.buff163?.count, refs?.c5?.count].filter((c) => typeof c === 'number');
   return counts.length > 0 && Math.max(...counts) < MIN_SELL_COUNT;
 }
 
@@ -87,7 +87,7 @@ export { liquidityScore };
 
 // Best score over the markets the item can be sold on, or null if none is known.
 export function bestLiquidity(refs) {
-  const scores = ['youpin', 'buff163', 'csfloat']
+  const scores = ['youpin', 'buff163', 'c5', 'csfloat']
     .map((m) => liquidityScore(m, refs?.[m]))
     .filter((s) => s != null);
   return scores.length ? Math.max(...scores) : null;

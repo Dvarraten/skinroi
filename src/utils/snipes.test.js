@@ -114,3 +114,11 @@ test("sorts by ROI by default", () => {
   );
   expect(list.map((d) => d.id)).toEqual(["b", "a"]);
 });
+
+test("C5Game is only used when picked as a sell market, with its 5% fee", () => {
+  const withC5 = deal({ refs: { youpin: ref({ priceUsd: 90 }), c5: ref({ priceUsd: 100 }) } });
+  expect(evaluateDeal(withC5, f()).refMarket).toBe("youpin");
+  const e = evaluateDeal(withC5, f({ sellMarkets: ["youpin", "c5"] }));
+  expect(e.refMarket).toBe("c5");
+  expect(e.profitUsd).toBeCloseTo(100 * 0.95 - 80);
+});
