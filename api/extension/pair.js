@@ -17,12 +17,12 @@ import {
   loadExtensionInfo,
   revokeExtension,
 } from '../_lib/extension-store.js';
-import { withSentry } from '../_lib/sentry.js';
+import { serverErrorText, withSentry } from '../_lib/sentry.js';
 
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
-  const steamId = getSessionSteamId(req);
+  const steamId = await getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not logged in' });
 
   try {
@@ -72,7 +72,8 @@ async function handler(req, res) {
     res.setHeader('Allow', 'GET, POST, DELETE');
     return res.status(405).json({ error: 'method not allowed' });
   } catch (err) {
-    return res.status(500).json({ error: err.message || String(err) });
+    console.error('[api] failed:', err);
+    return res.status(500).json({ error: serverErrorText(err) });
   }
 }
 

@@ -6,6 +6,20 @@
 // (apex skinroi.com issues a 307 to www, and Chrome strips the Bearer
 // header across cross-origin redirects).
 export const DEFAULT_BASE_URL = 'https://www.skinroi.com';
+
+// The extension's secret is only ever sent to these addresses (the For
+// developers setting can't point it anywhere else).
+export const ALLOWED_BASE_URLS = [
+  'https://www.skinroi.com',
+  'https://skinroi.com',
+  'https://dvich-cs2-tracker.vercel.app',
+  'http://localhost:3000',
+  'http://localhost:3001',
+];
+
+export function isAllowedBaseUrl(url) {
+  return ALLOWED_BASE_URLS.includes(String(url || '').trim().replace(/\/+$/, ''));
+}
 export const EXT_VERSION = chrome.runtime.getManifest().version;
 
 // How often the background service worker polls Steam for changes.

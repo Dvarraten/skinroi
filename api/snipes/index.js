@@ -27,11 +27,25 @@ import {
   ensureFresh, ingestCsfloatLowest, ingestListings, loadSnipes, loadSnipesMeta, minPriceCents,
 } from '../_lib/snipes/scan.js';
 import { DEMO_DELAY_MS, demoDeals } from '../_lib/snipes/demo.js';
-import { withSentry } from '../_lib/sentry.js';
+import { serverErrorText, withSentry } from '../_lib/sentry.js';
+import { adminIds } from '../_lib/stats.js';
 
 const MAX_LISTINGS = 200;
 const MAX_LOOKUPS = 10;
 const MAX_LOOKUP_ROWS = 10;
+
+// Snipes data is shared by every user (and the public demo), so only
+// trusted extensions may feed it: the Steam IDs in SNIPES_FEEDER_STEAM_IDS,
+// else ADMIN_STEAM_IDS. Anyone else's push is answered as skipped and writes
+// nothing, so their extension shows no error.
+export function snipesFeederIds() {
+  const own = (process.env.SNIPES_FEEDER_STEAM_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  return own.length ? own : adminIds();
+}
+
+export function isSnipesFeeder(steamId) {
+  return !!steamId && snipesFeederIds().includes(String(steamId));
+}
 
 async function handler(req, res) {
   if (req.method === 'GET') return handleGet(req, res);
@@ -42,7 +56,7 @@ async function handler(req, res) {
 
 async function handleGet(req, res) {
   if (req.query?.demo) return handleDemo(req, res);
-  if (!getSessionSteamId(req)) return res.status(401).json({ error: 'not authenticated' });
+  if (!(await getSessionSteamId(req))) return res.status(401).json({ error: 'not authenticated' });
 
   res.setHeader('Cache-Control', 'no-store');
   try {
@@ -63,11 +77,15 @@ async function handleGet(req, res) {
     return res.json(await loadSnipes());
   } catch (e) {
     console.error('[snipes] load failed:', e);
-    return res.status(500).json({ error: e.message });
+    return res.status(500).json({ error: serverErrorText(e) });
   }
 }
 
 async function handleDemo(req, res) {
+  // The CDN caches /api/snipes?demo=1 for a minute; any other query would
+  // get its own cache entry and reach Redis on every call.
+  const keys = Object.keys(req.query || {});
+  if (keys.length !== 1 || req.query.demo !== '1') return res.status(400).json({ error: 'use /api/snipes?demo=1' });
   try {
     const { deals, meta } = await loadSnipes();
     // One Redis read per minute at most, however many visitors there are.
@@ -86,6 +104,7 @@ async function handleDemo(req, res) {
 async function handleIngest(req, res) {
   const steamId = await resolveSecret(extractBearer(req));
   if (!steamId) return res.status(401).json({ error: 'not paired' });
+  if (!isSnipesFeeder(steamId)) return res.json({ ok: true, skipped: true, checked: 0, matched: 0, csfloatLookups: [] });
 
   const { market, listings, lowest } = req.body || {};
   if (market !== 'csfloat') return res.status(400).json({ error: 'unsupported market' });
@@ -99,7 +118,7 @@ async function handleIngest(req, res) {
       return res.json({ ok: true, ...(await ingestCsfloatLowest(entries)) });
     } catch (e) {
       console.error('[snipes] lowest ingest failed:', e);
-      return res.status(503).json({ error: e.message });
+      return res.status(503).json({ error: serverErrorText(e) });
     }
   }
 
@@ -112,7 +131,7 @@ async function handleIngest(req, res) {
     return res.json({ ok: true, ...result });
   } catch (e) {
     console.error('[snipes] ingest failed:', e);
-    return res.status(503).json({ error: e.message });
+    return res.status(503).json({ error: serverErrorText(e) });
   }
 }
 

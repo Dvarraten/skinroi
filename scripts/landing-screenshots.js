@@ -8,8 +8,9 @@
 //   npm run landing:shots                       (in another terminal)
 //
 // Options (environment variables): SKINROI_URL (default http://localhost:3000),
-// SHOTS_THEME=light for Light mode. Writes overview, portfolio (Analytics),
-// handle (Trades) and snipes .webp at 1440x820, like the current ones.
+// SHOTS_THEME=light for Light mode, SHOTS_SCALE (default 2: sharp on
+// high-DPI screens). Writes overview, portfolio (Analytics), handle (Trades)
+// and snipes .webp: a 1440x820 layout saved at 2880x1640.
 const path = require('path');
 const fs = require('fs');
 
@@ -17,7 +18,7 @@ let chromium;
 try {
   ({ chromium } = require('playwright'));
 } catch {
-  console.error('Playwright is missing. Run: npm i --no-save playwright && npx playwright install chromium');
+  console.error('Playwright is missing. Run: npm i --no-save playwright, then: npx playwright install chromium');
   process.exit(1);
 }
 
@@ -25,6 +26,7 @@ const BASE = process.env.SKINROI_URL || 'http://localhost:3000';
 const THEME = process.env.SHOTS_THEME === 'light' ? 'light' : 'dark';
 const OUT = process.env.SHOTS_OUT || path.join(__dirname, '..', 'public', 'landing');
 const VIEWPORT = { width: 1440, height: 820 };
+const SCALE = Number(process.env.SHOTS_SCALE) || 2;
 
 // [file, sidebar button to open the page]
 const SHOTS = [
@@ -62,7 +64,7 @@ async function toWebp(page, png) {
 
 (async () => {
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: SCALE });
   await page.addInitScript((theme) => {
     sessionStorage.setItem('skinroi-demo', '1');
     localStorage.setItem('cs2-theme', theme);

@@ -7,7 +7,8 @@
 // chrome.storage.local and uses it as a Bearer token for /api/extension/trades.
 
 import { claimPairing } from '../_lib/extension-store.js';
-import { withSentry } from '../_lib/sentry.js';
+import { rateLimit } from '../_lib/rate-limit.js';
+import { serverErrorText, withSentry } from '../_lib/sentry.js';
 
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
@@ -22,10 +23,15 @@ async function handler(req, res) {
       ? req.body
       : (() => { try { return JSON.parse(req.body || '{}'); } catch { return {}; } })();
 
+  // Codes can't be guessed (31^8 combinations, 10 min), but each try costs a
+  // Redis read, so tries are limited per IP.
+  if (!rateLimit(req, res, 'claim', { limit: 10 })) return undefined;
+
   const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : null;
   const extVersion = typeof body.extVersion === 'string' ? body.extVersion.slice(0, 32) : null;
 
   if (!code) return res.status(400).json({ error: 'code required' });
+  if (!/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code)) return res.status(400).json({ error: 'invalid_or_expired' });
 
   try {
     const result = await claimPairing(code, extVersion);
@@ -39,7 +45,8 @@ async function handler(req, res) {
       steamId: result.steamId,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message || String(err) });
+    console.error('[api] failed:', err);
+    return res.status(500).json({ error: serverErrorText(err) });
   }
 }
 

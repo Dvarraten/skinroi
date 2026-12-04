@@ -21,6 +21,8 @@ import { handleBackup } from '../_lib/backup.js';
 import { getRedis } from '../_lib/redis.js';
 import { withSentry } from '../_lib/sentry.js';
 
+const MAX_ITEMS = 50_000;
+
 function itemsKey(steamId) {
   return `skinroi:items:${steamId}`;
 }
@@ -40,7 +42,7 @@ async function handler(req, res) {
   if (req.query?.history) return handleValueHistory(req, res);
   if (req.query?.backup) return handleBackup(req, res);
 
-  const steamId = getSessionSteamId(req);
+  const steamId = await getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });
 
   res.setHeader('Cache-Control', 'no-store');
@@ -75,6 +77,11 @@ async function handler(req, res) {
   if (req.method === 'POST') {
     const { items } = req.body || {};
     if (!Array.isArray(items)) return res.status(400).json({ error: 'items must be an array' });
+    // Vercel already caps the body at 4.5 MB; these keep junk out of Redis.
+    if (items.length > MAX_ITEMS) return res.status(413).json({ error: `at most ${MAX_ITEMS} items` });
+    if (!items.every((it) => it && typeof it === 'object' && !Array.isArray(it))) {
+      return res.status(400).json({ error: 'every item must be an object' });
+    }
     const client = getRedis();
     const baseVersion = req.body?.baseVersion;
     const [ver, oldTargetsHash] = await client.mget(versionKey(steamId), targetsHashKey(steamId));
