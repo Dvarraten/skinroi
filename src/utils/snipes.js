@@ -9,11 +9,17 @@ export const SNIPE_MARKETS = ["csfloat", "dmarket"];
 // Where a deal can be bought / sold. YouPin and Buff163 buys are the item's
 // lowest ask there, not a specific listing.
 export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163"];
+// Markets only CSPriceAPI covers (lowest listing per item). The page shows
+// them once the server has a CSPRICEAPI_KEY (meta.sources.cspriceapi).
+export const CATALOG_BUY_MARKETS = [
+  "skinport", "waxpeer", "lisskins", "marketcsgo", "shadowpay", "csmoney",
+  "whitemarket", "tradeit", "skinbaron", "c5game", "ecosteam",
+];
 export const SELL_MARKETS = ["youpin", "buff163", "csfloat"];
 
 export const DEFAULT_SNIPE_FILTERS = {
-  version: 3,
-  buyMarkets: ["csfloat", "dmarket"],
+  version: 4,
+  buyMarkets: ["csfloat", "dmarket", ...CATALOG_BUY_MARKETS],
   sellMarkets: ["youpin", "buff163"],
   minRoi: 5,                  // %
   minProfit: 1,               // display currency
@@ -37,13 +43,18 @@ export const DEFAULT_SNIPE_FILTERS = {
 // Older saved filters. Version 1 (before buy/sell markets): keep what still
 // means the same, map the old "markets" to buy markets, drop the old
 // liquidity fields. Version 2: the server now only keeps items scoring 75+,
-// so a lower saved minimum is raised to the new default.
+// so a lower saved minimum is raised to the new default. Version 3: the
+// CSPriceAPI markets are new, so they are added to the saved buy markets.
 export function migrateFilters(saved) {
   if (!saved || saved.version === DEFAULT_SNIPE_FILTERS.version) return saved;
-  if (saved.version === 2) {
+  if (saved.version === 2 || saved.version === 3) {
+    const buy = Array.isArray(saved.buyMarkets) ? saved.buyMarkets : DEFAULT_SNIPE_FILTERS.buyMarkets;
     return {
       ...saved,
-      minLiquidity: Math.max(Number(saved.minLiquidity) || 0, DEFAULT_SNIPE_FILTERS.minLiquidity),
+      ...(saved.version === 2
+        ? { minLiquidity: Math.max(Number(saved.minLiquidity) || 0, DEFAULT_SNIPE_FILTERS.minLiquidity) }
+        : {}),
+      ...(saved.buyMarkets ? { buyMarkets: [...new Set([...buy, ...CATALOG_BUY_MARKETS])] } : {}),
       version: DEFAULT_SNIPE_FILTERS.version,
     };
   }
