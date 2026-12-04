@@ -12,7 +12,7 @@
 // poll doesn't hit CSFloat on every request.
 
 import { getRedis } from './redis.js';
-import { getCredentials, markConnectionError } from './connections.js';
+import { getCredentials, isEnvCsfloatOwner, markConnectionError } from './connections.js';
 
 const API_BASE = 'https://csfloat.com/api/v1/me/trades';
 const PAGE_LIMIT = 100;
@@ -99,8 +99,10 @@ export async function loadCsfloatTrades(steamId) {
     // Treat as no recent failure.
   }
 
+  // The server's CSFLOAT_API_KEY belongs to one person; it is only used for
+  // that account, so other users never spend its CSFloat rate limit.
   const userKey = (await getCredentials(steamId, 'csfloat'))?.apiKey;
-  const apiKey = userKey || process.env.CSFLOAT_API_KEY;
+  const apiKey = userKey || ((await isEnvCsfloatOwner(steamId)) ? process.env.CSFLOAT_API_KEY : null);
   if (!apiKey) return [];
 
   try {

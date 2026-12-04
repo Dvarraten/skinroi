@@ -128,7 +128,7 @@ export async function markConnectionError(steamId, provider, message) {
 }
 
 // Whether the server's CSFLOAT_API_KEY belongs to `steamId` (cached a day).
-async function isEnvCsfloatOwner(steamId) {
+export async function isEnvCsfloatOwner(steamId) {
   const apiKey = process.env.CSFLOAT_API_KEY;
   if (!apiKey) return false;
   const redis = getRedis();
@@ -187,7 +187,7 @@ async function clearProviderCaches(steamId, provider) {
 }
 
 export async function handleConnections(req, res) {
-  const steamId = getSessionSteamId(req);
+  const steamId = await getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });
   res.setHeader('Cache-Control', 'no-store');
 

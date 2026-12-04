@@ -1,10 +1,29 @@
 // HMAC-signed session cookie that ties a Steam ID to the browser for 30 days.
 // The cookie is HttpOnly and Secure (on HTTPS), so it is not accessible to JS.
-// Exports: setSessionCookie, clearSessionCookie, getSessionSteamId.
-import { createHmac } from 'crypto';
+//
+// Token: `{steamId}.{issuedAt}.{sid}.{hmac}`. The random sid lets logout
+// revoke exactly this session: it goes on a deny list in Redis until the
+// token would have expired anyway. Tokens from before sids existed
+// (`{steamId}.{issuedAt}.{hmac}`) are still accepted until they expire.
+//
+// Exports: setSessionCookie, clearSessionCookie, getSessionSteamId (async),
+// revokeSession, plus the login-state helpers used by the Steam OpenID flow.
+import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { getRedis } from './redis.js';
 
 const COOKIE_NAME = 'cs2-session';
+const STATE_COOKIE = 'cs2-login-state';
 const MAX_AGE_S = 30 * 24 * 60 * 60;
+const STATE_MAX_AGE_S = 10 * 60;
+const STEAM_ID_RE = /^\d{17}$/;
+const SID_RE = /^[a-f0-9]{32}$/;
+
+// A revocation check costs one Redis read, so each warm instance remembers
+// the answer this long. A revoked cookie can keep working on another warm
+// instance for at most this long.
+const REVOKE_CACHE_MS = 10 * 60 * 1000;
+const revokeCache = new Map();
+const DENY_KEY = (sid) => `skinroi:sess-deny:${sid}`;
 
 function secret() {
   const s = process.env.SESSION_SECRET;
@@ -12,49 +31,134 @@ function secret() {
   return s;
 }
 
-function sign(steamId) {
-  const ts = Date.now();
-  const payload = `${steamId}.${ts}`;
-  const sig = createHmac('sha256', secret()).update(payload).digest('hex');
-  return `${payload}.${sig}`;
+function hmac(payload) {
+  return createHmac('sha256', secret()).update(payload).digest('hex');
 }
 
-function verifyToken(token) {
-  if (!token) return null;
+export function safeEqual(a, b) {
+  const x = Buffer.from(String(a ?? ''));
+  const y = Buffer.from(String(b ?? ''));
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+export function signSession(steamId, now = Date.now()) {
+  const sid = randomBytes(16).toString('hex');
+  const payload = `${steamId}.${now}.${sid}`;
+  return `${payload}.${hmac(payload)}`;
+}
+
+// { steamId, issuedAt, sid } for a valid, unexpired token, else null.
+// Doesn't look at the deny list (see getSessionSteamId).
+export function verifyToken(token, now = Date.now()) {
+  if (!token || typeof token !== 'string') return null;
   const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [steamId, ts, sig] = parts;
-  const payload = `${steamId}.${ts}`;
-  const expected = createHmac('sha256', secret()).update(payload).digest('hex');
-  if (sig !== expected) return null;
-  if (Date.now() - parseInt(ts) > MAX_AGE_S * 1000) return null;
-  return steamId;
+  if (parts.length !== 3 && parts.length !== 4) return null;
+  const sig = parts.pop();
+  const [steamId, ts, sid = null] = parts;
+  if (!STEAM_ID_RE.test(steamId) || !/^\d+$/.test(ts)) return null;
+  if (sid !== null && !SID_RE.test(sid)) return null;
+  if (!safeEqual(sig, hmac(parts.join('.')))) return null;
+  const issuedAt = parseInt(ts, 10);
+  if (now - issuedAt > MAX_AGE_S * 1000 || issuedAt - now > 60_000) return null;
+  return { steamId, issuedAt, sid };
 }
 
-function parseCookies(str = '') {
+export function parseCookies(str = '') {
   return Object.fromEntries(
-    str.split(';')
+    String(str).split(';')
       .map(c => c.trim().split('='))
       .filter(([k]) => k)
       .map(([k, ...v]) => [k.trim(), v.join('=').trim()])
   );
 }
 
-function cookieFlags() {
-  const isSecure = (process.env.APP_URL || '').startsWith('https');
-  return `HttpOnly; Path=/; Max-Age=${MAX_AGE_S}; SameSite=Lax${isSecure ? '; Secure' : ''}`;
+function isSecure() {
+  return (process.env.APP_URL || '').startsWith('https');
+}
+
+function cookie(name, value, maxAge) {
+  return `${name}=${value}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax${isSecure() ? '; Secure' : ''}`;
+}
+
+// Adds a Set-Cookie header without dropping ones already set on `res`.
+export function appendCookie(res, value) {
+  const prev = res.getHeader?.('Set-Cookie');
+  const list = prev == null ? [] : Array.isArray(prev) ? prev : [String(prev)];
+  res.setHeader('Set-Cookie', [...list, value]);
 }
 
 export function setSessionCookie(res, steamId) {
-  const token = sign(steamId);
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=${token}; ${cookieFlags()}`);
+  appendCookie(res, cookie(COOKIE_NAME, signSession(steamId), MAX_AGE_S));
 }
 
 export function clearSessionCookie(res) {
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax`);
+  appendCookie(res, cookie(COOKIE_NAME, '', 0));
 }
 
-export function getSessionSteamId(req) {
-  const cookies = parseCookies(req.headers.cookie);
-  return verifyToken(cookies[COOKIE_NAME] || null);
+async function isRevoked(sid) {
+  if (!sid) return false;
+  const hit = revokeCache.get(sid);
+  if (hit && Date.now() - hit.at < REVOKE_CACHE_MS) return hit.revoked;
+  let revoked = false;
+  try {
+    revoked = !!(await getRedis().get(DENY_KEY(sid)));
+  } catch (err) {
+    // Redis down: keep the site usable rather than logging everyone out.
+    console.warn('[auth] revocation check failed:', err?.message || err);
+    return false;
+  }
+  if (revokeCache.size > 5000) revokeCache.clear();
+  revokeCache.set(sid, { revoked, at: Date.now() });
+  return revoked;
+}
+
+// The signed-in Steam ID, or null. Async because a logged-out session's id
+// is checked against the deny list.
+export async function getSessionSteamId(req) {
+  const session = verifyToken(parseCookies(req?.headers?.cookie)[COOKIE_NAME] || null);
+  if (!session) return null;
+  if (await isRevoked(session.sid)) return null;
+  return session.steamId;
+}
+
+// Logout: this cookie's session stops working everywhere, not only in this
+// browser (a copied cookie is useless afterwards).
+export async function revokeSession(req) {
+  const session = verifyToken(parseCookies(req?.headers?.cookie)[COOKIE_NAME] || null);
+  if (!session?.sid) return false;
+  const ttl = Math.max(60, Math.ceil((session.issuedAt + MAX_AGE_S * 1000 - Date.now()) / 1000));
+  await getRedis().set(DENY_KEY(session.sid), 1, { ex: ttl });
+  revokeCache.set(session.sid, { revoked: true, at: Date.now() });
+  return true;
+}
+
+// ── Login state (stops login CSRF) ──────────────────────────────────────────
+// /api/auth/steam puts a random state in a short-lived cookie and in the
+// OpenID return_to URL (which Steam signs). The callback only accepts a
+// response whose return_to carries the same state as this browser's cookie.
+
+export function newLoginState() {
+  return randomBytes(16).toString('hex');
+}
+
+export function setLoginStateCookie(res, state) {
+  appendCookie(res, cookie(STATE_COOKIE, state, STATE_MAX_AGE_S));
+}
+
+export function clearLoginStateCookie(res) {
+  appendCookie(res, cookie(STATE_COOKIE, '', 0));
+}
+
+export function getLoginState(req) {
+  const v = parseCookies(req?.headers?.cookie)[STATE_COOKIE] || '';
+  return SID_RE.test(v) ? v : null;
+}
+
+export function resetAuthCachesForTests() {
+  revokeCache.clear();
+}
+
+// The site's own origin, as Steam sees it in OpenID return_to / realm.
+export function appBaseUrl() {
+  return (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, '');
 }

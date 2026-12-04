@@ -152,7 +152,7 @@ async function withLock(fn) {
     gotLock = await redis.set(LOCK_KEY, Date.now(), { nx: true, ex: 25 });
     if (!gotLock) await new Promise((r) => setTimeout(r, 1000));
   }
-  if (!gotLock) throw new Error('scan in progress, try again');
+  if (!gotLock) throw Object.assign(new Error('scan in progress, try again'), { expose: true });
   try {
     return await fn(redis, Date.now());
   } finally {

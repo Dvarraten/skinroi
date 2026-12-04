@@ -23,6 +23,11 @@ export function redisConfig(env = process.env) {
   return url && token ? { url, token, dev: false } : null;
 }
 
+// Tests swap in an in-memory fake so they never reach a real database.
+export function setRedisForTests(client) {
+  _client = client;
+}
+
 export function getRedis() {
   if (_client) return _client;
   const config = redisConfig();
