@@ -20,8 +20,9 @@
   },
   "scripts": {
     "start": "react-scripts start",
-    "build": "react-scripts build",
+    "build": "node scripts/build.js",
     "test": "react-scripts test",
+    "test:api": "node --test \"api/_lib/tests/*.test.js\"",
     "eject": "react-scripts eject",
     "items:update": "node scripts/fetch-items.js",
     "stickers:update": "node scripts/fetch-stickers.js",
