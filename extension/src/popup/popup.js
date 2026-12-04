@@ -2,7 +2,7 @@
 // Three views: Connect (not paired yet), Status (paired: is it working, check
 // now, recent trades) and Settings (account, disconnect, developer options).
 
-import { DEFAULT_BASE_URL, EXT_VERSION, POLL_INTERVAL_MIN } from '../lib/config.js';
+import { ALLOWED_BASE_URLS, DEFAULT_BASE_URL, EXT_VERSION, POLL_INTERVAL_MIN, isAllowedBaseUrl } from '../lib/config.js';
 import {
   getPairing,
   savePairing,
@@ -347,6 +347,10 @@ $('#base-url-form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const url = $('#base-url').value.trim().replace(/\/+$/, '');
   if (!url) return;
+  if (!isAllowedBaseUrl(url)) {
+    $('#base-url-saved').textContent = `Not allowed. Use one of: ${ALLOWED_BASE_URLS.join(', ')}`;
+    return;
+  }
   await setBaseUrl(url);
   baseUrl = url;
   $('#base-url-saved').textContent = 'Saved.';

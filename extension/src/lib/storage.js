@@ -1,7 +1,7 @@
 // Thin promise-based wrapper around chrome.storage.local. All state the
 // extension persists (pairing secret, caches, activity log) flows through here.
 
-import { STORAGE_KEYS, DEFAULT_BASE_URL } from './config.js';
+import { STORAGE_KEYS, DEFAULT_BASE_URL, isAllowedBaseUrl } from './config.js';
 
 export function get(keys) {
   return new Promise((resolve) => chrome.storage.local.get(keys, resolve));
@@ -23,7 +23,7 @@ export async function getPairing() {
     STORAGE_KEYS.PAIRED_AT,
   ]);
   return {
-    baseUrl: data[STORAGE_KEYS.BASE_URL] || DEFAULT_BASE_URL,
+    baseUrl: isAllowedBaseUrl(data[STORAGE_KEYS.BASE_URL]) ? data[STORAGE_KEYS.BASE_URL] : DEFAULT_BASE_URL,
     secret: data[STORAGE_KEYS.SECRET] || null,
     steamId: data[STORAGE_KEYS.STEAM_ID] || null,
     pairedAt: data[STORAGE_KEYS.PAIRED_AT] || null,
