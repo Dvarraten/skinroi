@@ -9,7 +9,9 @@
 // Trades accepted on or after pairing go straight to pending. No baseline seed
 // or first-sync special-casing is needed on the extension side.
 
-import { POLL_INTERVAL_MIN, CSFLOAT_LISTINGS_URL } from './lib/config.js';
+import {
+  POLL_INTERVAL_MIN, CSFLOAT_LISTINGS_URL, SELL_PRICES_IDLE_MS, SELL_PRICES_IDLE_KEY,
+} from './lib/config.js';
 import {
   getPairing,
   pushActivity,
@@ -72,7 +74,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === 'runPollNow') {
     runSnipes().catch((err) => console.error('[skinroi] snipes failed', err));
-    runSellPricesSafe();
+    runSellPricesSafe({ manual: true });
     pollAndRecord({ manual: true }).then(
       (result) => sendResponse({ ok: true, result }),
       (err) => sendResponse({ ok: false, error: String(err) })
@@ -139,14 +141,19 @@ async function runSnipes() {
 // ── Sell prices for Home: CSFloat lowest listing per owned item ──
 let sellPricesInFlight = false;
 
-async function runSellPricesSafe() {
+async function runSellPricesSafe({ manual = false } = {}) {
   if (sellPricesInFlight) return;
   sellPricesInFlight = true;
   try {
     const { secret } = await getPairing();
     if (!secret) return;
     if (await csfloatPausedUntil()) return;
+    // Everything was fresh last time: skip the backend ask for a while.
+    const { [SELL_PRICES_IDLE_KEY]: idleUntil = 0 } = await chrome.storage.local.get(SELL_PRICES_IDLE_KEY);
+    if (!manual && Date.now() < idleUntil) return;
     const result = await runSellPrices();
+    const idle = result?.skipped === 'fresh' || result?.skipped === 'no_items';
+    await chrome.storage.local.set({ [SELL_PRICES_IDLE_KEY]: idle ? Date.now() + SELL_PRICES_IDLE_MS : 0 });
     for (const [market, err] of Object.entries(result?.status || {})) {
       if (err) await safeLogError(`Sell prices (${market}): ${err}`);
     }

@@ -14,7 +14,7 @@
 // /api/items?backup=1 — daily cron: copy portfolios to the backup database
 //                       (see _lib/backup.js)
 import { getSessionSteamId } from '../_lib/auth.js';
-import { handleSellPrices } from '../_lib/sell-prices.js';
+import { handleSellPrices, targetsHashKey, targetsWrites } from '../_lib/sell-prices.js';
 import { handleConnections } from '../_lib/connections.js';
 import { handleValueHistory } from '../_lib/value-history.js';
 import { handleBackup } from '../_lib/backup.js';
@@ -84,14 +84,17 @@ async function handler(req, res) {
     }
     const client = getRedis();
     const baseVersion = req.body?.baseVersion;
+    const [ver, oldTargetsHash] = await client.mget(versionKey(steamId), targetsHashKey(steamId));
     if (Number.isInteger(baseVersion)) {
-      const current = Number(await client.get(versionKey(steamId))) || 0;
+      const current = Number(ver) || 0;
       if (current !== baseVersion) return res.status(409).json({ error: 'conflict', version: current });
     }
-    const [, version] = await client.pipeline()
+    const pipe = client.pipeline()
       .set(itemsKey(steamId), items)
-      .incr(versionKey(steamId))
-      .exec();
+      .incr(versionKey(steamId));
+    // The short list of owned items the sell prices use, only when it changed.
+    for (const [key, value, opts] of targetsWrites(steamId, items, oldTargetsHash)) pipe.set(key, value, opts);
+    const [, version] = await pipe.exec();
     return res.json({ ok: true, count: items.length, version: Number(version) || 0 });
   }
 

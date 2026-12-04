@@ -1,14 +1,12 @@
 // Fetches a Steam user's display name and avatar URL from the public profile
 // XML endpoint and caches the result in Redis for 24 hours.
-import { Redis } from '@upstash/redis';
+import { redisConfig, getRedis as sharedRedis } from './redis.js';
 
 const PROFILE_TTL = 86400; // 24 hours
 
+// null without Redis env vars: the profile is then fetched every time.
 function getRedis() {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) return null;
-  return new Redis({ url, token });
+  return redisConfig() ? sharedRedis() : null;
 }
 
 // Pulls the avatar + name out of either the ?xml=1 response or the normal

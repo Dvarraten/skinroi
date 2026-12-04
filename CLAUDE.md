@@ -261,15 +261,21 @@ since pairing, at most 5 per poll, and caches failures for 24 h. Never add a
 CSFloat call that bypasses `csfloatFetch`.
 
 **Sell prices on Portfolio**: each unsold item shows the lowest YouPin and
-CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h), with a dot on the one that pays more after
-fees. YouPin comes from SteamDT on the server (`loadSteamDtRows` in
-`snipes/reference.js`, same 30 min cache and 1-call-a-minute gate as Snipes),
-added on each site `GET /api/items?sellPrices=1`; never use the user's own
-YouPin session. CSFloat is fetched by the extension (`lib/sellprices.js`):
+CSFloat listing (YouPin at most 25 h old, CSFloat at most 50 h), with a dot on the one that pays more after
+fees. Prices refresh at most once a day: YouPin comes from SteamDT on the server (`loadSteamDtRows` in
+`snipes/reference.js`, same 1-call-a-minute gate as Snipes), kept per user
+24 h in `skinroi:sellprices-yp:{steamId}` (`YOUPIN_REFRESH_MS`); only items
+with no price or an older one go to SteamDT; never use the user's own
+YouPin session. Which items to price comes from `skinroi:selltargets:{steamId}`,
+written by `POST /api/items` only when the owned set changed, so a price
+request never reads the whole portfolio. The site (`useSellPrices`) asks on
+load, hourly while visible, and 5 s after the owned items change; the
+extension skips asking for 30 min after a run where everything was fresh
+(`SELL_PRICES_IDLE_MS`). CSFloat is fetched by the extension (`lib/sellprices.js`):
 `api/v1/listings?market_hash_name=…&sort_by=lowest_price`, at most 3 calls per
 poll, POSTed to the same URL. Each CSFloat price is cached 48 h
 (`SELL_PRICES_REFRESH_AFTER_MS`); new items have no price and go first. The
-site hides YouPin prices older than 1 hour and CSFloat prices older than 50 h
+site hides YouPin prices older than 25 h and CSFloat prices older than 50 h
 (`maxAgeMs` in `SELL_PRICE_MARKETS`). Prices are keyed per Doppler phase (`src/shared/dopplerPhase.js`, used by
 both `api/_lib/doppler-phase.js` and `src/utils/sellPrices.js`): phase from the item name ("Doppler
 Phase 2") or its paint index; CSFloat filters by `paint_index`. When the
@@ -444,6 +450,8 @@ npm run items:update
 | `skinroi:openid-nonce:{hash}`    | Used Steam login responses (10 min TTL)           |
 | `skinroi:sess-deny:{sid}`        | Logged-out sessions (TTL = rest of the 30 days)   |
 | `skinroi:sellprices:{steamId}`   | CSFloat sell prices for owned items (from extension) |
+| `skinroi:sellprices-yp:{steamId}` | YouPin sell prices for owned items, refreshed per item after 24 h (7 d TTL) |
+| `skinroi:selltargets:{steamId}`  | Owned item names/phases to price (+ `-h` hash), written on save when changed |
 | `skinroi:valuehist:{steamId}`   | Daily portfolio cost + market value snapshots (max 730) |
 | `skinroi:csfloat:trades:{steamId}` | Slim CSFloat trades for price prefill (5 min TTL) |
 | `skinroi:csfloat:trades-fail:{steamId}` | /me/trades failed: don't retry (5 min, 15 after 429) |
@@ -454,7 +462,7 @@ npm run items:update
 | `skinroi:stats:uv:{day}` / `au:{day}` | Unique visitors / active users, HyperLogLog (100 d TTL) |
 | `skinroi:stats:users`            | Every Steam ID that has signed in (sign-up count) |
 | `skinroi:stats:cache`            | Admin stats summary (10 min TTL)                 |
-| `skinroi:snipes:deals`           | Current snipe candidates (30 min window, max 250) |
+| `skinroi:snipes:deals`           | Current snipe candidates, gzipped `gz:<base64>` (30 min window, max 250) |
 | `skinroi:snipes:meta`            | Last scan time + per-source status                |
 | `skinroi:snipes:lock`            | Scan lock (25s TTL)                               |
 | `skinroi:snipes:ref:{name}`      | Cached CSPriceAPI row per item (5 min TTL)        |
@@ -468,16 +476,27 @@ npm run items:update
 
 Production Redis is Upstash's free plan, which caps commands and bandwidth.
 Rules that keep us under it: poll only while the tab is visible (Snipes 30 s
-with `?since=`, pending list 60 s, sell prices 5 min); never rewrite a key when
+with `?since=`, pending list 60 s, sell prices hourly); never rewrite a key when
 nothing changed (the trades push skips the state write, `touchLastSeen` writes
 at most every 10 min); reuse values already read in the same request instead of
 reading again; give every cache key a TTL. The Snipes deal list is the biggest
 value: every read or write of it costs several hundred KB of bandwidth. The
 free plan's 10 GB/month bandwidth (not commands or storage) is what ran out in
 Nov 2026. So it is capped at 250 deals, null ref fields are dropped before
-storing, and `readDeals` in `scan.js` reads the small meta key first and reuses
-the warm instance's copy when `meta.updatedAt` matches. The extension polls every
-5 min (`POLL_INTERVAL_MIN`, was 2) because each poll makes several pushes.
+storing, it is stored gzipped (`packDeals`), it is only rewritten when the
+deals actually changed (otherwise only meta is written and `meta.updatedAt`
+stays, so `?since=` polls answer "unchanged"), and `readDeals` in `scan.js` reads the small meta key first and reuses
+the warm instance's copy when `meta.updatedAt` matches. Never read the whole
+portfolio (`skinroi:items:*`) on a polled path; it can be hundreds of KB.
+The extension polls every 5 min (`POLL_INTERVAL_MIN`, was 2) because each
+poll makes several pushes.
+
+**Dev database**: local `vercel dev` and previews use production Redis
+unless `DEV_REDIS_REST_URL`/`DEV_REDIS_REST_TOKEN` are set (Vercel project,
+Development + Preview environments only); `api/_lib/redis.js` then uses that
+database whenever `VERCEL_ENV` isn't `production`. Copy the real portfolio in
+with `npm run backup -- copy-to-dev <steamId> --yes`. Always get Redis through
+`getRedis()` so this switch covers every route.
 
 ## Hard Project Rules
 
