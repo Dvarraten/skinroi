@@ -13,6 +13,15 @@ export const EXT_VERSION = chrome.runtime.getManifest().version;
 // (30s in dev — see chrome://extensions).
 export const POLL_INTERVAL_MIN = 5;
 
+// Opening your Steam trade offers, inventory or inventory history page also
+// runs the trade poll, so a trade you just accepted shows up under Trades
+// right away instead of at the next 5-min tick. At most one such poll per
+// cooldown, and only the Steam poll: Snipes and sell prices (CSFloat) stay
+// on the alarm so the CSFloat budget doesn't change.
+export const STEAM_PAGE_SYNC_RE =
+  /^https:\/\/steamcommunity\.com\/(id|profiles)\/[^/?#]+\/(tradeoffers|inventory|inventoryhistory)(?=$|[/?#])/;
+export const STEAM_PAGE_SYNC_COOLDOWN_MS = 2 * 60 * 1000;
+
 // Steam endpoints called from the service worker.
 export const STEAM_HOME = 'https://steamcommunity.com/my/home/';
 export const STEAM_POINTS_CONFIG =

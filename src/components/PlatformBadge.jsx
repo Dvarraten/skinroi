@@ -24,6 +24,7 @@ export const PLATFORM_CONFIG = {
   youpin:   { label: "Youpin",    icon: youpinIcon  },
   skins:    { label: "Skins.com", icon: skinsIcon   },
   tradeit:  { label: "Tradeit",   icon: null        },
+  c5:       { label: "C5Game",    icon: null        },
   facebook: { label: "Facebook", icon: null         },
   other:    { label: "Other",    icon: null         },
 };

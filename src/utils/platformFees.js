@@ -5,6 +5,7 @@
 //   Buff163    1.5%  cut from 2.5% in April 2026 (BUFF fee-cut notice, buff.163.com/news/87397)
 //   CSFloat    2%    flat per sale (csgoskins.gg, steamdb.com/markets/csfloat, Jul 2026)
 //   YouPin     1%    (steamdb.com/markets/youpin, verified Jul 2026)
+//   C5Game     5%    (steamdb.com/markets/c5, verified Jul 2026); Snipes only
 //   CS.MONEY   5%    Market mode, 3% when listed above $1000 (cs.money FAQ)
 //   DMarket    2%    usual CS2 rate; low-price / illiquid items can be up to 10% (DMarket fee guide)
 //   Skins.com  0%    (csgoskins.gg)
@@ -14,6 +15,7 @@ const FEES = {
   buff163: 0.015,
   csfloat: 0.02,
   youpin: 0.01,
+  c5: 0.05,
   csmoney: 0.05,
   dmarket: 0.02,
   skins: 0,
