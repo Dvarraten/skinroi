@@ -84,7 +84,7 @@ export function roundTotal(n) {
 // Held items (not sold, not transactions) grouped by name + wear + phase.
 // Each group: { key, label, title, category, items, count, price, unit, onHold }.
 // `unit` is the per-copy value used for sorting, the $ filter and the title
-// total: the listing price, else what it cost.
+// total: the listing price, else what it cost, else null (unknown).
 export function forumGroups(items, prices, { holds = true, minPrice = 0 } = {}, now = Date.now()) {
   const groups = new Map();
   for (const item of items || []) {
@@ -108,10 +108,73 @@ export function forumGroups(items, prices, { holds = true, minPrice = 0 } = {}, 
   return [...groups.values()]
     .map((g) => {
       const cost = g.items.reduce((s, i) => s + (Number(i.purchasePrice) || 0), 0) / g.items.length;
-      return { ...g, count: g.items.length, unit: g.price ?? cost, onHold: g.items.some((i) => i.pending) };
+      // No price and no known cost: value unknown, so it is never filtered out.
+      const unit = g.price ?? (cost > 0 ? cost : null);
+      return { ...g, count: g.items.length, unit, onHold: g.items.some((i) => i.pending) };
     })
-    .filter((g) => !(minPrice > 0) || g.unit >= minPrice)
-    .sort((a, b) => b.unit - a.unit);
+    .filter((g) => !(minPrice > 0) || g.unit == null || g.unit >= minPrice)
+    .sort((a, b) => (b.unit ?? -1) - (a.unit ?? -1));
+}
+
+// Steam inventory rows (GET /api/inventory/state?steamInventory=1) as items
+// for forumGroups. They carry float, seed, stickers and the Doppler paint
+// index read from the icon. What was paid comes from the portfolio (same
+// assetid, else the average of unsold items with that name); items still in
+// trade protection count as "on hold".
+export function itemsFromInventory(rows, portfolio = []) {
+  const owned = (portfolio || []).filter((i) => !i.sold && !i.isTransaction && i.itemName);
+  const byAsset = new Map(owned.filter((i) => i.assetid != null).map((i) => [String(i.assetid), i]));
+  const costByName = new Map();
+  for (const i of owned) {
+    const k = i.itemName.toLowerCase();
+    const c = costByName.get(k) || { sum: 0, n: 0 };
+    c.sum += Number(i.purchasePrice) || 0;
+    c.n += 1;
+    costByName.set(k, c);
+  }
+  return (rows || []).filter((r) => r?.name).map((r) => {
+    const mine = byAsset.get(String(r.assetid));
+    const c = costByName.get(r.name.toLowerCase());
+    return {
+      id: `inv-${r.assetid}`,
+      assetid: r.assetid,
+      itemName: r.name,
+      purchasePrice: mine ? mine.purchasePrice : (c ? c.sum / c.n : 0),
+      floatValue: r.floatValue,
+      paintSeed: r.paintSeed,
+      paintIndex: r.paintIndex ?? mine?.paintIndex,
+      stickers: r.stickers,
+      keychains: r.keychains,
+      pending: r.tradable === false,
+      sold: false,
+    };
+  });
+}
+
+// Portfolio items with the Doppler phase (and float / seed when missing)
+// taken from the Steam inventory: by assetid, or by name when every copy of
+// that name in the inventory has the same phase.
+export function withInventoryDetails(items, rows) {
+  if (!rows?.length) return items;
+  const byAsset = new Map(rows.map((r) => [String(r.assetid), r]));
+  const phaseByName = new Map();
+  for (const r of rows) {
+    if (r.paintIndex == null) continue;
+    const k = r.name.toLowerCase();
+    phaseByName.set(k, phaseByName.has(k) && phaseByName.get(k) !== r.paintIndex ? null : r.paintIndex);
+  }
+  return (items || []).map((i) => {
+    if (!i.itemName || i.sold) return i;
+    const row = i.assetid != null ? byAsset.get(String(i.assetid)) : null;
+    const patch = {};
+    if (i.paintIndex == null) {
+      const pi = row?.paintIndex ?? phaseByName.get(i.itemName.toLowerCase());
+      if (pi != null) patch.paintIndex = pi;
+    }
+    if (row && typeof i.floatValue !== "number" && Number.isFinite(row.floatValue)) patch.floatValue = row.floatValue;
+    if (row && typeof i.paintSeed !== "number" && Number.isFinite(row.paintSeed)) patch.paintSeed = row.paintSeed;
+    return Object.keys(patch).length ? { ...i, ...patch } : i;
+  });
 }
 
 // "Gamma Doppler Emerald = :emeraldgem:" lines → [{ match, icon }].
@@ -186,7 +249,7 @@ export function inventoryTree(groups, opts = {}) {
 }
 
 const fit = (t) => (t.length > TITLE_MAX ? `${t.slice(0, TITLE_MAX - 1)}…` : t);
-const totalOf = (groups) => groups.reduce((s, g) => s + g.unit * g.count, 0);
+const totalOf = (groups) => groups.reduce((s, g) => s + (g.unit || 0) * g.count, 0);
 
 // Main title: "🔥 $20,000 inv - Butterfly EMERALD, Karambit RUBY, etc 🔥",
 // as many of the most valuable items (knives and gloves first) as fit.
@@ -232,8 +295,8 @@ export function forumBody(groups, opts = {}) {
   const skins = copies(groups) - knives - gloves;
   const headline = [
     knives && count(knives, "KNIFE", "KNIVES"),
-    gloves && count(gloves, "GLOVE"),
-    skins && count(skins, "SKIN"),
+    gloves && count(gloves, "GLOVE", "GLOVES"),
+    skins && count(skins, "SKIN", "SKINS"),
   ].filter(Boolean).join(" ✦ ");
   const fire = icons.title || "";
   const tree = inventoryTree(groups, opts);
