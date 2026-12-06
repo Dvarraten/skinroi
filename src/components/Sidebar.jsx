@@ -4,7 +4,7 @@
 // MobileTabBar carries the pages along the bottom edge.
 import React, { useRef, useState, useEffect } from "react";
 import {
-  BarChart3, LogOut, ExternalLink, Download, Upload, User, Plus, Inbox, Info,
+  BarChart3, MessageSquareText, LogOut, ExternalLink, Download, Upload, User, Plus, Inbox, Info,
   AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound,
 } from "lucide-react";
 import steamLogo from "../assets/platforms/steam.png";
@@ -265,6 +265,11 @@ export default function Sidebar({
                 {user.isAdmin && (
                   <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={menuRow}>
                     <BarChart3 size={14} /> Site statistics
+                  </button>
+                )}
+                {user.isAdmin && (
+                  <button onClick={() => { onNavigate("forum"); setAccountOpen(false); }} className={menuRow}>
+                    <MessageSquareText size={14} /> Forum post
                   </button>
                 )}
                 <a

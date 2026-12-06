@@ -27,6 +27,7 @@ import PortfolioPage from './pages/PortfolioPage';
 import AboutPage from './pages/AboutPage';
 import ConnectionsPage from './pages/ConnectionsPage';
 import AdminPage from './pages/AdminPage';
+import ForumPostPage from './pages/ForumPostPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import AddPage from './pages/AddPage';
 import SnipesPage from './pages/SnipesPage';
@@ -167,7 +168,7 @@ export default function CS2TradingTracker() {
   // Trades are handled on the Trades page; manual sell / mark received / delete
   // sit in the ⋯ menu on each card.
   const [portfolioTab, setPortfolioTab] = useState('active'); // 'active' | 'sold'
-  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'admin'
+  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'admin' | 'forum'
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.
   // (Older saved themes that no longer exist fall back to Dark.)
@@ -207,6 +208,7 @@ export default function CS2TradingTracker() {
   const isAboutPage        = activePage === 'about';
   const isConnectionsPage  = activePage === 'connections';
   const isAdminPage        = activePage === 'admin' && !!user?.isAdmin;
+  const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
   const openPage = (name) => setActivePage(name || null);
 
@@ -341,6 +343,8 @@ export default function CS2TradingTracker() {
       {isAboutPage && <AboutPage theme={themeStyles} />}
 
       {isAdminPage && <AdminPage theme={themeStyles} />}
+
+      {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
 

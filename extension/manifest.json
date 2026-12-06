@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SkinROI Sync",
   "short_name": "SkinROI",
-  "version": "0.6.3",
+  "version": "0.7.1",
   "description": "CS2 trade sync for SkinROI. Auto-populates float, paint seed, and stickers so trades land under Trades with full context.",
   "author": "SkinROI",
 
@@ -13,7 +13,7 @@
     "128": "icons/128.png"
   },
 
-  "permissions": ["storage", "alarms", "cookies"],
+  "permissions": ["storage", "alarms", "cookies", "notifications"],
   "host_permissions": [
     "*://steamcommunity.com/*",
     "*://*.steampowered.com/*",
@@ -30,6 +30,19 @@
     "service_worker": "src/background.js",
     "type": "module"
   },
+
+  "content_scripts": [
+    {
+      "matches": ["https://www.skinroi.com/*", "https://skinroi.com/*", "http://localhost:3000/*", "http://localhost:3001/*"],
+      "js": ["src/content/skinroi-site.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://steamcommunity.com/app/730/tradingforum*"],
+      "js": ["src/content/steam-forum.js"],
+      "run_at": "document_idle"
+    }
+  ],
 
   "action": {
     "default_popup": "src/popup/popup.html",
