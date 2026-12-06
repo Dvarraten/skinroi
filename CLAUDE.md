@@ -321,10 +321,15 @@ the "no cookie banner" promise depends on it.
 
 **Forum post** (owner-only, account menu → "Forum post", same `isAdmin`
 gate as Site statistics): `src/pages/ForumPostPage.jsx` turns held items into
-a Steam CS2 trading forum post (`src/utils/forumPost.js`: clickbait [H]/[W]
-title, BBCode body with a directory tree in `[code]`, sections knives /
-gloves / skins). Read-only, settings in localStorage. Only BMP symbols
-(★ ✦ ⚡ ✔ ➤ ❗), since Steam drops 4-byte emoji. The page hands title + body
+a Steam CS2 trading forum post (`src/utils/forumPost.js`: title like
+"🔥 $20,000 inv - Butterfly EMERALD, ... 🔥", BBCode body with a directory
+tree, sections knives / gloves / skins). Copies with the same name, wear and
+Doppler phase are grouped ("2x"), items under a $ limit (default 5, listing
+price else cost) left out. Icons are the owner's: emoji per category and
+Steam emoticons per name rule (`Gamma Doppler Emerald = :emeraldgem:`).
+Without the optional [code] box the tree indent uses no-break spaces, since
+Steam squashes spaces and emoticons don't render in [code]. Read-only,
+settings in localStorage. The page hands title + body
 to the extension (`window.postMessage` → `extension/src/content/skinroi-site.js`),
 which can remind every 1–4 h (`lib/forumpost.js`, notification) and fills the
 forum's new-discussion form (`content/steam-forum.js`). It never presses Post:
