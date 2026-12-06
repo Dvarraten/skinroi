@@ -332,11 +332,8 @@ Steam squashes spaces and emoticons don't render in [code]. Read-only,
 settings in localStorage. Items come from the public Steam inventory by
 default (`?steamInventory=1`, float, seed and Doppler phase from the icon;
 cost from the portfolio by assetid or name), or from the portfolio with
-phases filled in from the inventory. The page hands title + body
-to the extension (`window.postMessage` → `extension/src/content/skinroi-site.js`),
-which can remind every 1–4 h (`lib/forumpost.js`, notification) and fills the
-forum's new-discussion form (`content/steam-forum.js`). It never presses Post:
-automated posting is spam to Steam and risks the account.
+phases filled in from the inventory. "Copy post & open forum" copies the body and opens the trading forum; the
+owner pastes and posts. No extension part (removed in 0.7.1).
 
 **Item persistence**: Logged-in users → `GET/POST /api/items` backed by Redis.
 Saves carry `baseVersion`; the server bumps `skinroi:items-ver:{steamId}` on
