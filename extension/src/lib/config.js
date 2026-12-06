@@ -76,6 +76,11 @@ export const CSFLOAT_LISTINGS_API = 'https://csfloat.com/api/v1/listings';
 export const SELL_PRICES_CALLS_PER_RUN = 3;
 export const SELL_PRICES_REFRESH_AFTER_MS = 48 * 60 * 60 * 1000;
 export const SELL_PRICES_RETRY_ERROR_MS = 10 * 60 * 1000;
+// When a run finds every price fresh, the next SELL_PRICES_IDLE_MS of polls
+// skip asking the backend at all (each ask is a Redis read). "Sync now" in
+// the popup still asks right away.
+export const SELL_PRICES_IDLE_MS = 30 * 60 * 1000;
+export const SELL_PRICES_IDLE_KEY = 'sellPricesIdleUntil';
 
 // Only offers in state 3 (Accepted) count as completed trades — items have
 // transferred to inventory (possibly in trade-protected context 16 for the

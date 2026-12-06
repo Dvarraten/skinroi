@@ -2,13 +2,14 @@
 import { getPlatformFee } from "./platformFees";
 import { sellPriceTarget } from "../shared/dopplerPhase.js";
 
-// maxAgeMs: prices older than this are not shown. YouPin is re-read from
-// SteamDT on every load, so an hour is plenty. CSFloat prices for owned items
-// cost the extension a rate-limited CSFloat call each, so it refreshes them
-// only every 48 h (extension config SELL_PRICES_REFRESH_AFTER_MS); the extra
-// 2 h covers the wait in the extension's queue before the refresh lands.
+// maxAgeMs: prices older than this are not shown. Both are refreshed at most
+// once a day to spare Redis and the markets: the server asks SteamDT for an
+// item's YouPin price again after 24 h (YOUPIN_REFRESH_MS in
+// api/_lib/sell-prices.js), the extension refreshes CSFloat every 48 h
+// (SELL_PRICES_REFRESH_AFTER_MS, each one a rate-limited CSFloat call). The
+// extra hour or two covers the wait before the refresh lands.
 export const SELL_PRICE_MARKETS = [
-  { id: "youpin", label: "YouPin", maxAgeMs: 60 * 60 * 1000 },
+  { id: "youpin", label: "YouPin", maxAgeMs: 25 * 60 * 60 * 1000 },
   { id: "csfloat", label: "CSFloat", maxAgeMs: 50 * 60 * 60 * 1000 },
 ];
 
