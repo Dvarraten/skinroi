@@ -1,8 +1,10 @@
 import { buildDemoPortfolio, buildDemoSellPrices } from './demoPortfolio';
-import { categoryOf, shortName, forumRows, inventoryTree, titleOptions, forumBody, TITLE_MAX } from './forumPost';
+import {
+  categoryOf, shortName, itemLabel, titleLabel, forumGroups, inventoryTree, titleOptions, mainTitle,
+  forumBody, parseRareRules, roundTotal, TITLE_MAX, DEFAULT_ICONS,
+} from './forumPost';
 
-// Steam drops characters outside the Basic Multilingual Plane (most emoji).
-const bmpOnly = (s) => [...s].every((ch) => ch.codePointAt(0) <= 0xffff);
+const item = (itemName, extra = {}) => ({ itemName, purchasePrice: 100, sold: false, ...extra });
 
 test('sorts items into knives, gloves and skins', () => {
   expect(categoryOf('★ Karambit | Doppler (Factory New)')).toBe('knives');
@@ -12,20 +14,51 @@ test('sorts items into knives, gloves and skins', () => {
   expect(shortName('★ StatTrak™ Karambit | Doppler (Factory New)')).toBe('ST™ Karambit | Doppler (FN)');
 });
 
-test('builds a tree, titles and body from held items only', () => {
-  const items = buildDemoPortfolio();
-  const rows = forumRows(items, buildDemoSellPrices().prices);
-  expect(rows).toHaveLength(items.filter((i) => !i.sold).length);
-  const tree = inventoryTree(rows, { floats: true, prices: true });
-  expect(tree.split('\n')[0]).toBe('inventory/');
-  expect(tree).toMatch(/├── ★ KNIVES \(1\)\n│ {3}└── Karambit \| Doppler \(FN\) · 0\.0123/);
-  expect(tree).toMatch(/└── ⚡ SKINS \(6\)/);
-  expect(tree).not.toMatch(/Redline/); // sold
-  const titles = titleOptions(rows);
-  expect(titles.length).toBeGreaterThan(2);
-  titles.forEach((t) => { expect(t.length).toBeLessThanOrEqual(TITLE_MAX); expect(bmpOnly(t)).toBe(true); });
-  const body = forumBody(rows, { floats: true, prices: true, tradeUrl: 'https://steamcommunity.com/tradeoffer/new/?partner=1' });
-  expect(bmpOnly(body)).toBe(true);
-  expect(body).toMatch(/\[code\][\s\S]*\[\/code\]/);
+test('shows Doppler phases from the name or the paint index', () => {
+  const emerald = item('★ Butterfly Knife | Gamma Doppler (Factory New)', { paintIndex: 568 });
+  expect(itemLabel(emerald)).toBe('Butterfly Knife | Gamma Doppler Emerald (FN)');
+  expect(titleLabel(emerald)).toBe('Butterfly EMERALD');
+  expect(titleLabel(item('★ Karambit | Doppler Phase 2 (Factory New)'))).toBe('Karambit Doppler P2');
+  expect(titleLabel(item('★ Sport Gloves | Vice (Field-Tested)'))).toBe('Sport Gloves Vice');
+});
+
+test('groups copies, keeps phases apart and leaves out cheap items', () => {
+  const items = [
+    item('AK-47 | Slate (Field-Tested)', { purchasePrice: 6, floatValue: 0.3 }),
+    item('AK-47 | Slate (Field-Tested)', { purchasePrice: 6, floatValue: 0.2 }),
+    item('★ Karambit | Doppler (Factory New)', { paintIndex: 415, purchasePrice: 2000 }),
+    item('★ Karambit | Doppler (Factory New)', { paintIndex: 418, purchasePrice: 700 }),
+    item('P250 | Sand Dune (Field-Tested)', { purchasePrice: 0.1 }),
+    item('AWP | Dragon Lore (Factory New)', { sold: true }),
+  ];
+  const groups = forumGroups(items, null, { minPrice: 5 });
+  expect(groups.map((g) => [g.label, g.count])).toEqual([
+    ['Karambit | Doppler Ruby (FN)', 1],
+    ['Karambit | Doppler Phase 1 (FN)', 1],
+    ['AK-47 | Slate (FT)', 2],
+  ]);
+  const tree = inventoryTree(groups, { floats: true, icons: { ...DEFAULT_ICONS, rare: 'Ruby = :redgem:' } });
+  expect(tree).toContain(':redgem: Karambit | Doppler Ruby (FN)');
+  expect(tree).toContain('🔪 Karambit | Doppler Phase 1 (FN)');
+  expect(tree).toContain('2x AK-47 | Slate (FT) · 0.2000 / 0.3000');
+  expect(tree).toContain(' '); // indent survives Steam's space squashing
+  expect(mainTitle(groups)).toBe('🔥 $2,700 inv - Karambit RUBY, Karambit Doppler P1, 2x AK-47 Slate 🔥');
+});
+
+test('builds titles and body from the demo portfolio', () => {
+  const groups = forumGroups(buildDemoPortfolio(), buildDemoSellPrices().prices);
+  const titles = titleOptions(groups);
+  expect(titles[0]).toMatch(/^🔥 \$\d[\d,]* inv - Sport Gloves Vice, Karambit Doppler, /);
+  titles.forEach((t) => expect(t.length).toBeLessThanOrEqual(TITLE_MAX));
+  const body = forumBody(groups, { floats: true, prices: true, monospace: true, tradeUrl: 'https://steamcommunity.com/tradeoffer/new/?partner=1' });
+  expect(body).toMatch(/\[code\][\s\S]*└── SKINS \(6\)[\s\S]*\[\/code\]/);
   expect(body).toMatch(/\[url=https:\/\/steamcommunity\.com\/tradeoffer\/new\/\?partner=1\]/);
+});
+
+test('parses emoticon rules and rounds totals', () => {
+  expect(parseRareRules('Emerald = :emeraldgem:\nbad line\n Ruby=:redgem: ')).toEqual([
+    { match: 'emerald', icon: ':emeraldgem:' }, { match: 'ruby', icon: ':redgem:' },
+  ]);
+  expect(roundTotal(20049)).toBe('$20,000');
+  expect(roundTotal(950.4)).toBe('$950');
 });
