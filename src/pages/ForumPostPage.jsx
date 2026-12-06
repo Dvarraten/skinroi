@@ -3,16 +3,11 @@
 // clickbait title, a directory-tree inventory split into knives / gloves /
 // skins, and copy buttons. Read-only: it never changes the portfolio. The
 // settings (trade link, toggles) stay in this browser's localStorage.
-//
-// With the SkinROI extension (0.7.0+) the page also hands the post to the
-// extension (window.postMessage → content/skinroi-site.js). The extension can
-// remind the owner every hour or so and fills in the forum's new-discussion
-// form; the owner presses Post. Nothing posts by itself: Steam treats
-// automated posting as spam and can ban the account.
+
 import React, { useEffect, useMemo, useState } from "react";
 import { Copy, ExternalLink, Shuffle } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
-import { Field, Input, Select, Segmented, Switch, SectionTitle } from "../components/ui";
+import { Field, Input, Segmented, Switch, SectionTitle } from "../components/ui";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
 import {
   forumGroups, forumBody, itemsFromInventory, withInventoryDetails, titleOptions, CS2_TRADING_FORUM_URL, TITLE_MAX, DEFAULT_ICONS,
@@ -21,16 +16,8 @@ import {
 const STORE_KEY = "skinroi-forum-post";
 const DEFAULTS = {
   source: "steam", floats: true, prices: false, holds: true, minPrice: 5, monospace: false,
-  tradeUrl: "", note: "", remind: 0, icons: DEFAULT_ICONS,
+  tradeUrl: "", note: "", icons: DEFAULT_ICONS,
 };
-const REMIND_OPTIONS = [
-  { value: 0, label: "Off" },
-  { value: 60, label: "Every hour" },
-  { value: 120, label: "Every 2 hours" },
-  { value: 240, label: "Every 4 hours" },
-];
-// Opening the forum with this hash makes the extension fill in the form.
-const FILL_URL = `${CS2_TRADING_FORUM_URL}#skinroi-fill`;
 const readSettings = () => {
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
@@ -96,27 +83,6 @@ export default function ForumPostPage({ theme, items, prices }) {
   const body = useMemo(() => forumBody(rows, settings), [rows, settings]);
   const hasPrices = rows.some((r) => r.price != null);
 
-  // Is the extension's content script on this page? It answers forumHello.
-  const [extension, setExtension] = useState(false);
-  useEffect(() => {
-    const onMessage = (e) => {
-      if (e.source === window && e.data?.source === "skinroi-ext" && e.data.type === "forumReady") setExtension(true);
-    };
-    window.addEventListener("message", onMessage);
-    window.postMessage({ source: "skinroi-site", type: "forumHello" }, window.location.origin);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
-  // Hand the latest post and reminder interval to the extension.
-  useEffect(() => {
-    if (!extension || !rows.length) return undefined;
-    const t = setTimeout(() => {
-      window.postMessage(
-        { source: "skinroi-site", type: "forumPost", title, body, remindMinutes: settings.remind },
-        window.location.origin
-      );
-    }, 400);
-    return () => clearTimeout(t);
-  }, [extension, rows.length, title, body, settings.remind]);
 
   const copy = async (text, what) => {
     const ok = await copyText(text);
@@ -124,9 +90,9 @@ export default function ForumPostPage({ theme, items, prices }) {
   };
   const copyAndOpen = async () => {
     const ok = await copyText(body);
-    window.open(extension ? FILL_URL : CS2_TRADING_FORUM_URL, "_blank", "noopener,noreferrer");
+    window.open(CS2_TRADING_FORUM_URL, "_blank", "noopener,noreferrer");
     toast(ok
-      ? { message: extension ? "Post copied. The extension fills in the form; check it and press Post." : "Post copied. Start a new discussion, paste the title and the post." }
+      ? { message: "Post copied. Start a new discussion, paste the title and the post." }
       : { tone: "error", message: "Couldn't copy the post. Copy it by hand." });
   };
 
@@ -240,21 +206,6 @@ export default function ForumPostPage({ theme, items, prices }) {
             </Field>
             <Field theme={theme} label="Extra line" hint="Optional, goes under the wish list">
               <Input theme={theme} value={settings.note} onChange={(e) => set({ note: e.target.value })} placeholder="e.g. Also buying Doppler phases" />
-            </Field>
-            <Field
-              theme={theme}
-              label="Reminder"
-              hint={extension
-                ? "A notification from the extension opens the forum with the post filled in. You press Post yourself."
-                : "Needs the SkinROI extension 0.7.0 or newer in this browser."}
-            >
-              <Select
-                theme={theme}
-                value={extension ? settings.remind : 0}
-                onChange={(v) => set({ remind: v })}
-                options={extension ? REMIND_OPTIONS : REMIND_OPTIONS.slice(0, 1)}
-                ariaLabel="Reminder"
-              />
             </Field>
           </aside>
 
