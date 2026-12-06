@@ -54,7 +54,7 @@ export function upsertSnapshot(history, snap, max = MAX_DAYS) {
 }
 
 export async function handleValueHistory(req, res) {
-  const steamId = getSessionSteamId(req);
+  const steamId = await getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });
   res.setHeader('Cache-Control', 'no-store');
   const redis = getRedis();
