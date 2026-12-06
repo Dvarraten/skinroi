@@ -225,10 +225,27 @@ run in the browser (`src/utils/snipes.js`). DMarket is read from
 `DMARKET_SECRET_KEY` (requests are Ed25519-signed). Other env vars:
 `STEAMDT_API_KEY` (free SteamDT key: YouPin + Buff163 with listing counts;
 the batch endpoint allows one call a minute, so names are cached 30 min and
-uncovered ones fall back to csgotrader), `CSPRICEAPI_KEY` (paid, wins if set;
-with neither, the free csgotrader.app Buff163 dump is used) and
+uncovered ones fall back to csgotrader), `CSPRICEAPI_KEY` (paid or a free
+2-day test key from their Discord, wins if set, see below; with neither, the
+free csgotrader.app Buff163 dump is used) and
 `SNIPES_MIN_PRICE_CENTS` (default 200). A source that answers 429 pauses 15 min. Dopplers without a known phase
 are skipped so phases never get mixed.
+
+**CSPriceAPI catalogue (optional)** (`snipes/cspriceapi.js`): with
+`CSPRICEAPI_KEY` set, every scan reads `GET api.cspriceapi.com/v1/prices/latest`
+(the lowest listing of every item on up to 15 markets in one call), kept in
+the warm instance's memory for 4 min and never in Redis. It replaces SteamDT /
+csgotrader as the YouPin, Buff163 and CSFloat reference (CSFloat lookups by
+the extension are skipped for items it prices), and adds "lowest listing"
+item deals on Skinport, Waxpeer, LIS-SKINS, Market.CSGO, ShadowPay, CS.MONEY,
+White.market, Tradeit, SkinBaron, C5Game and EcoSteam (at most 120 per scan,
+best discount first). Prices are converted from CNY/EUR; CSFloat's unit (cents
+or dollars, their docs disagree) is detected against Buff163. Doppler phases
+are separate names there ("… (Ruby)"). `CSPRICEAPI_MARKETS` (comma list of
+their slugs, e.g. `market-csgo`) narrows the call to what a plan includes.
+Liquidity then comes from listing counts only (buy orders need their Pro
+plan). The page shows those markets' chips once `meta.sources.cspriceapi`
+exists. Without a key nothing changes.
 
 **Liquidity prefilter** (`snipes/liquidity.js`): Snipes only keeps very
 liquid items (Ludvig's Pricempire habit: liquidity >75 %, no cases, capsules,
@@ -468,7 +485,6 @@ npm run items:update
 | `skinroi:snipes:deals`           | Current snipe candidates (30 min window, max 250) |
 | `skinroi:snipes:meta`            | Last scan time + per-source status                |
 | `skinroi:snipes:lock`            | Scan lock (25s TTL)                               |
-| `skinroi:snipes:ref:{name}`      | Cached CSPriceAPI row per item (5 min TTL)        |
 | `skinroi:snipes:sdt:{name}`      | Cached SteamDT YouPin/Buff163 row (30 min TTL)    |
 | `skinroi:snipes:steamdt:gate`    | SteamDT call gate (75s, longer after a limit answer) |
 | `skinroi:snipes:steamdt:strikes` | SteamDT limit answers in a row (backoff)          |

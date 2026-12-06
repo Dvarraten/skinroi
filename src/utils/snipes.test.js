@@ -1,5 +1,5 @@
 import {
-  DEFAULT_SNIPE_FILTERS, evaluateDeal, liquidityScore, migrateFilters, passesFilters, selectSnipes,
+  CATALOG_BUY_MARKETS, DEFAULT_SNIPE_FILTERS, evaluateDeal, liquidityScore, migrateFilters, passesFilters, selectSnipes,
 } from "./snipes";
 
 const NOW = 1_800_000_000_000;
@@ -83,6 +83,13 @@ test("old saved filters keep their buy markets and lose the old liquidity fields
   const m = migrateFilters({ markets: ["dmarket"], reference: "youpin", minListings: 20, minBidAsk: 85, minLiquidity: 0, minRoi: 8 });
   expect(m).toEqual({ buyMarkets: ["dmarket"], minRoi: 8, version: DEFAULT_SNIPE_FILTERS.version });
   expect(migrateFilters(null)).toBe(null);
+});
+
+test("version 3 filters get the CSPriceAPI buy markets added", () => {
+  const m = migrateFilters({ version: 3, buyMarkets: ["csfloat"], minRoi: 8 });
+  expect(m.version).toBe(DEFAULT_SNIPE_FILTERS.version);
+  expect(m.buyMarkets).toEqual(["csfloat", ...CATALOG_BUY_MARKETS]);
+  expect(m.minRoi).toBe(8);
 });
 
 test("version 2 filters get the 75 liquidity minimum", () => {
