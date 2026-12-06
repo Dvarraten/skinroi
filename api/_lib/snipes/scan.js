@@ -45,11 +45,14 @@ const RATE_LIMIT_PAUSE_MS = 15 * 60 * 1000;
 
 // Markets an item can be sold on. CSFloat's price is the cheapest CSFloat
 // listing of the same item (see csfloat-lowest.js).
-const SELL_MARKETS = ['youpin', 'buff163', 'csfloat'];
+const SELL_MARKETS = ['youpin', 'buff163', 'c5', 'csfloat'];
+// Markets with only a lowest ask (from SteamDT), no listing feed.
+const ASK_MARKETS = ['youpin', 'buff163', 'c5'];
 // Item deals link to a search on the market (same links BetterFloat uses).
 const SEARCH_URLS = {
   youpin: (name) => `https://youpin898.com/market/csgo?gameId=730&search=${encodeURIComponent(name)}`,
   buff163: (name) => `https://buff.163.com/market/csgo#tab=selling&page_num=1&search=${encodeURIComponent(name)}`,
+  c5: (name) => `https://www.c5game.com/csgo?keyword=${encodeURIComponent(name)}`,
 };
 
 export function minPriceCents() {
@@ -213,7 +216,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   const lookups = new Map();
   for (const l of priceable) {
     const key = itemKey(l.name, l.phase);
-    const base = { youpin: null, buff163: null, ...refs.get(key) };
+    const base = { youpin: null, buff163: null, c5: null, ...refs.get(key) };
     // Only very liquid items are kept (liquidity.js). CSFloat's sales and
     // Steam volume come from the cached lookup, else from the feed listing.
     const csfloatStats = {
@@ -309,7 +312,7 @@ function addLookup(lookups, key, listing, base) {
 // CSFloat's appraisal over the cheapest buy price, or, without an appraisal,
 // a slightly discounted YouPin / Buff163 price instead.
 function lookupCandidate({ name, appraisal, base, listings }) {
-  const asks = [...listings.map((l) => l.priceUsd), base.youpin?.askUsd, base.buff163?.askUsd].filter((p) => p > 0);
+  const asks = [...listings.map((l) => l.priceUsd), ...ASK_MARKETS.map((m) => base[m]?.askUsd)].filter((p) => p > 0);
   const cheapest = Math.min(...asks);
   const value = appraisal || 0.9 * bestSellPrice(base);
   return { name, priority: value / cheapest, listings };
@@ -323,6 +326,8 @@ function itemDeals(items, now) {
   const checkedIds = [];
   for (const { name, refs, image } of items.values()) {
     if (needsPhase(name) || !isLiquidEnough(refs)) continue;
+    // No buy deals on C5Game: it is a reference / sell price only, and its
+    // deals would take room in the 250-deal list.
     for (const market of ['youpin', 'buff163']) {
       const ask = refs[market]?.askUsd;
       if (!ask) continue;
