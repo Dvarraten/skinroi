@@ -12,15 +12,15 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Copy, ExternalLink, Shuffle } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
-import { Field, Input, Select, Switch, SectionTitle } from "../components/ui";
-import { EmptyState, useFeedback } from "../components/feedback";
+import { Field, Input, Select, Segmented, Switch, SectionTitle } from "../components/ui";
+import { EmptyState, Spinner, useFeedback } from "../components/feedback";
 import {
-  forumGroups, forumBody, titleOptions, CS2_TRADING_FORUM_URL, TITLE_MAX, DEFAULT_ICONS,
+  forumGroups, forumBody, itemsFromInventory, withInventoryDetails, titleOptions, CS2_TRADING_FORUM_URL, TITLE_MAX, DEFAULT_ICONS,
 } from "../utils/forumPost";
 
 const STORE_KEY = "skinroi-forum-post";
 const DEFAULTS = {
-  floats: true, prices: false, holds: true, minPrice: 5, monospace: false,
+  source: "steam", floats: true, prices: false, holds: true, minPrice: 5, monospace: false,
   tradeUrl: "", note: "", remind: 0, icons: DEFAULT_ICONS,
 };
 const REMIND_OPTIONS = [
@@ -57,14 +57,36 @@ export default function ForumPostPage({ theme, items, prices }) {
 
   const setIcon = (patch) => setSettings((s) => ({ ...s, icons: { ...s.icons, ...patch } }));
   const minPrice = Number(settings.minPrice) || 0;
+  // The public Steam inventory (server-cached 10 min). It has float, seed and
+  // the Doppler phase for every copy, which manually added portfolio items
+  // often lack. Read-only: nothing is written back to the portfolio.
+  const [inventory, setInventory] = useState({ state: "loading", rows: [], error: null });
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/inventory/state?steamInventory=1")
+      .then(async (r) => {
+        const data = await r.json().catch(() => ({}));
+        if (!alive) return;
+        if (!r.ok || !Array.isArray(data.items)) throw new Error(data.error || `HTTP ${r.status}`);
+        setInventory({ state: "ok", rows: data.items, error: null });
+      })
+      .catch((err) => alive && setInventory({ state: "error", rows: [], error: err.message }));
+    return () => { alive = false; };
+  }, []);
+
+  const fromSteam = settings.source === "steam" && inventory.state === "ok";
+  const sourceItems = useMemo(
+    () => (fromSteam ? itemsFromInventory(inventory.rows, items) : withInventoryDetails(items, inventory.rows)),
+    [fromSteam, inventory.rows, items]
+  );
   // One group per item + wear + Doppler phase; cheap items left out.
   const rows = useMemo(
-    () => forumGroups(items, prices, { holds: settings.holds, minPrice }),
-    [items, prices, settings.holds, minPrice]
+    () => forumGroups(sourceItems, prices, { holds: settings.holds, minPrice }),
+    [sourceItems, prices, settings.holds, minPrice]
   );
   const hiddenCheap = useMemo(
-    () => (minPrice > 0 ? forumGroups(items, prices, { holds: settings.holds }).length - rows.length : 0),
-    [items, prices, settings.holds, minPrice, rows.length]
+    () => (minPrice > 0 ? forumGroups(sourceItems, prices, { holds: settings.holds }).length - rows.length : 0),
+    [sourceItems, prices, settings.holds, minPrice, rows.length]
   );
 
   const titles = useMemo(() => titleOptions(rows, settings.icons), [rows, settings.icons]);
@@ -133,12 +155,30 @@ export default function ForumPostPage({ theme, items, prices }) {
         </button>
       </PageHeader>
 
-      {!rows.length ? (
+      {settings.source === "steam" && inventory.state === "loading" ? (
+        <div className={`flex items-center gap-2 py-20 justify-center text-[13px] ${theme.subtext}`}><Spinner /> Loading your Steam inventory…</div>
+      ) : !rows.length ? (
         <EmptyState theme={theme} title="Nothing to post" text="Items you hold show up here once they're in your portfolio." />
       ) : (
         <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)]">
           {/* Settings */}
           <aside className="space-y-5">
+            <Field
+              theme={theme}
+              label="Items from"
+              hint={settings.source === "steam"
+                ? (inventory.state === "error" ? `Couldn't read it: ${inventory.error}. Showing your portfolio.` : "Float, seed and Doppler phase straight from Steam")
+                : "What you track on SkinROI"}
+            >
+              <Segmented
+                theme={theme}
+                full
+                value={settings.source}
+                onChange={(v) => set({ source: v })}
+                options={[{ value: "steam", label: "Steam inventory" }, { value: "portfolio", label: "Portfolio" }]}
+                ariaLabel="Items from"
+              />
+            </Field>
             <div className="space-y-1">
               <SectionTitle theme={theme}>Show</SectionTitle>
               <Switch theme={theme} checked={settings.floats} onChange={(v) => set({ floats: v })} label="Float and seed" />

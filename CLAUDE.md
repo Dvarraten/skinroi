@@ -329,7 +329,10 @@ price else cost) left out. Icons are the owner's: emoji per category and
 Steam emoticons per name rule (`Gamma Doppler Emerald = :emeraldgem:`).
 Without the optional [code] box the tree indent uses no-break spaces, since
 Steam squashes spaces and emoticons don't render in [code]. Read-only,
-settings in localStorage. The page hands title + body
+settings in localStorage. Items come from the public Steam inventory by
+default (`?steamInventory=1`, float, seed and Doppler phase from the icon;
+cost from the portfolio by assetid or name), or from the portfolio with
+phases filled in from the inventory. The page hands title + body
 to the extension (`window.postMessage` → `extension/src/content/skinroi-site.js`),
 which can remind every 1–4 h (`lib/forumpost.js`, notification) and fills the
 forum's new-discussion form (`content/steam-forum.js`). It never presses Post:
