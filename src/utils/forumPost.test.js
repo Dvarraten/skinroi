@@ -1,7 +1,7 @@
 import { buildDemoPortfolio, buildDemoSellPrices } from './demoPortfolio';
 import {
   categoryOf, shortName, itemLabel, titleLabel, forumGroups, inventoryTree, titleOptions, mainTitle,
-  forumBody, parseRareRules, roundTotal, TITLE_MAX, DEFAULT_ICONS,
+  forumBody, parseRareRules, roundTotal, TITLE_MAX, DEFAULT_ICONS, itemsFromInventory, withInventoryDetails,
 } from './forumPost';
 
 const item = (itemName, extra = {}) => ({ itemName, purchasePrice: 100, sold: false, ...extra });
@@ -61,4 +61,19 @@ test('parses emoticon rules and rounds totals', () => {
   ]);
   expect(roundTotal(20049)).toBe('$20,000');
   expect(roundTotal(950.4)).toBe('$950');
+});
+
+test('uses the Steam inventory for phases, floats and trade holds', () => {
+  const rows = [
+    { assetid: '1', name: '★ Butterfly Knife | Gamma Doppler (Factory New)', paintIndex: 568, floatValue: 0.008, tradable: true },
+    { assetid: '2', name: 'AK-47 | Slate (Field-Tested)', floatValue: 0.25, tradable: false },
+  ];
+  const portfolio = [item('★ Butterfly Knife | Gamma Doppler (Factory New)', { purchasePrice: 9000 })];
+  const inv = itemsFromInventory(rows, portfolio);
+  expect(inv[0]).toMatchObject({ itemName: rows[0].name, paintIndex: 568, purchasePrice: 9000, pending: false });
+  expect(inv[1].pending).toBe(true);
+  const enriched = withInventoryDetails(portfolio, rows);
+  expect(itemLabel(enriched[0])).toBe('Butterfly Knife | Gamma Doppler Emerald (FN)');
+  expect(forumBody(forumGroups(inv, null), {})).toMatch(/1 KNIFE ✦ 1 SKIN ✦/);
+  expect(forumBody(forumGroups([...inv, { ...inv[1], id: 'x' }], null), {})).toMatch(/2 SKINS/);
 });
