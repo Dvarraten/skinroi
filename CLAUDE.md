@@ -325,6 +325,17 @@ Fonts are bundled with `@fontsource` (no Google Fonts request). If you add a
 cookie, a tracker or a service that sees user data, update the policy too:
 the "no cookie banner" promise depends on it.
 
+**Forum post** (owner-only, account menu → "Forum post", same `isAdmin`
+gate as Site statistics): `src/pages/ForumPostPage.jsx` turns held items into
+a Steam CS2 trading forum post (`src/utils/forumPost.js`: clickbait [H]/[W]
+title, BBCode body with a directory tree in `[code]`, sections knives /
+gloves / skins). Read-only, settings in localStorage. Only BMP symbols
+(★ ✦ ⚡ ✔ ➤ ❗), since Steam drops 4-byte emoji. The page hands title + body
+to the extension (`window.postMessage` → `extension/src/content/skinroi-site.js`),
+which can remind every 1–4 h (`lib/forumpost.js`, notification) and fills the
+forum's new-discussion form (`content/steam-forum.js`). It never presses Post:
+automated posting is spam to Steam and risks the account.
+
 **Item persistence**: Logged-in users → `GET/POST /api/items` backed by Redis.
 Saves carry `baseVersion`; the server bumps `skinroi:items-ver:{steamId}` on
 each save and answers 409 when another tab saved in between, so the stale tab
