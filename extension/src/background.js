@@ -38,6 +38,9 @@ import { runSellPrices } from './lib/sellprices.js';
 import { pushOffers, pushSnipeListings } from './lib/skinroi.js';
 import { runSnipeLookups } from './lib/snipelookups.js';
 import { csfloatFetch, csfloatPausedUntil } from './lib/csfloat.js';
+import {
+  FORUM_ALARM, setForumReminder, showForumReminder, openForumToFill, isForumNotification,
+} from './lib/forumpost.js';
 
 const ALARM_NAME = 'skinroi-poll';
 
@@ -60,6 +63,10 @@ chrome.runtime.onStartup.addListener(() => {
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === FORUM_ALARM) {
+    showForumReminder().catch((err) => console.error('[skinroi] forum reminder failed', err));
+    return;
+  }
   if (alarm.name === ALARM_NAME) {
     pollAndRecord({ manual: false }).catch((err) => console.error('[skinroi] poll failed', err));
     runSnipes().catch((err) => console.error('[skinroi] snipes failed', err));
@@ -69,7 +76,18 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 // Popup → background: "Sync now" button. Always signal completion so the
 // popup can re-render its activity list even if we log nothing.
+// Forum post reminder: clicking it opens the trading forum to fill in.
+chrome.notifications.onClicked.addListener((id) => {
+  if (!isForumNotification(id)) return;
+  chrome.notifications.clear(id);
+  openForumToFill();
+});
+
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg?.type === 'forumReminder') {
+    setForumReminder(msg.minutes).then((minutes) => sendResponse({ ok: true, minutes }));
+    return true;
+  }
   if (msg?.type === 'runPollNow') {
     runSnipes().catch((err) => console.error('[skinroi] snipes failed', err));
     runSellPricesSafe();
