@@ -1,0 +1,87 @@
+// Test helpers for the API: an in-memory stand-in for Upstash Redis (so no
+// test ever reaches a real database) and minimal Vercel req/res objects.
+import { setRedisForTests } from '../redis.js';
+import { resetRateLimitsForTests } from '../rate-limit.js';
+import { resetAuthCachesForTests } from '../auth.js';
+
+process.env.SESSION_SECRET = 'test-session-secret';
+process.env.APP_URL = 'https://www.skinroi.com';
+
+export class FakeRedis {
+  constructor() {
+    this.data = new Map();
+    this.calls = [];
+  }
+  log(cmd, ...args) { this.calls.push([cmd, ...args]); }
+  writes() { return this.calls.filter(([c]) => ['set', 'del', 'incr', 'hincrby', 'pfadd', 'sadd', 'expire'].includes(c)); }
+  async get(k) { this.log('get', k); return this.data.has(k) ? this.data.get(k) : null; }
+  async set(k, v, opts = {}) {
+    this.log('set', k, v, opts);
+    if (opts.nx && this.data.has(k)) return null;
+    this.data.set(k, v);
+    return 'OK';
+  }
+  async del(...keys) { this.log('del', ...keys); let n = 0; for (const k of keys) if (this.data.delete(k)) n += 1; return n; }
+  async mget(...keys) { this.log('mget', ...keys); return keys.map((k) => (this.data.has(k) ? this.data.get(k) : null)); }
+  async incr(k) { this.log('incr', k); const v = Number(this.data.get(k) || 0) + 1; this.data.set(k, v); return v; }
+  async exists(k) { this.log('exists', k); return this.data.has(k) ? 1 : 0; }
+  async hincrby(k, f, n) { this.log('hincrby', k, f, n); const h = this.data.get(k) || {}; h[f] = (h[f] || 0) + n; this.data.set(k, h); return h[f]; }
+  async pfadd(k, v) { this.log('pfadd', k, v); const s = this.data.get(k) || new Set(); const had = s.has(v); s.add(v); this.data.set(k, s); return had ? 0 : 1; }
+  async sadd(k, ...v) { this.log('sadd', k, ...v); const s = this.data.get(k) || new Set(); let n = 0; for (const x of v) if (!s.has(x)) { s.add(x); n += 1; } this.data.set(k, s); return n; }
+  async expire(k) { this.log('expire', k); return 1; }
+  async scan() { this.log('scan'); return ['0', []]; }
+  pipeline() {
+    const ops = [];
+    const p = new Proxy({}, {
+      get: (_, name) => {
+        if (name === 'exec') return async () => { const out = []; for (const [n, a] of ops) out.push(await this[n](...a)); return out; };
+        return (...args) => { ops.push([name, args]); return p; };
+      },
+    });
+    return p;
+  }
+}
+
+export function freshEnv() {
+  const redis = new FakeRedis();
+  setRedisForTests(redis);
+  resetRateLimitsForTests();
+  resetAuthCachesForTests();
+  return redis;
+}
+
+let ipCounter = 0;
+export function req({ method = 'GET', query = {}, body, headers = {}, url = '/api/test', ip } = {}) {
+  ipCounter += 1;
+  return {
+    method,
+    query,
+    body,
+    url,
+    headers: { 'x-forwarded-for': ip || `10.0.${Math.floor(ipCounter / 250)}.${ipCounter % 250}`, ...headers },
+  };
+}
+
+export function res() {
+  const r = {
+    statusCode: 200,
+    headers: {},
+    body: undefined,
+    headersSent: false,
+    redirectedTo: null,
+    setHeader(k, v) { this.headers[k.toLowerCase()] = v; return this; },
+    getHeader(k) { return this.headers[k.toLowerCase()]; },
+    status(c) { this.statusCode = c; return this; },
+    json(b) { this.body = b; this.headersSent = true; return this; },
+    send(b) { this.body = b; this.headersSent = true; return this; },
+    end() { this.headersSent = true; return this; },
+    redirect(c, to) { this.statusCode = c; this.redirectedTo = to; this.headersSent = true; return this; },
+  };
+  return r;
+}
+
+export function cookieFrom(r, name) {
+  const list = [].concat(r.getHeader('Set-Cookie') || []);
+  const hit = list.map(String).find((c) => c.startsWith(`${name}=`));
+  return hit ? hit.split(';')[0].slice(name.length + 1) : null;
+}

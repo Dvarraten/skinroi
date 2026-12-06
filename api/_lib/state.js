@@ -13,8 +13,11 @@
 
 import { getRedis } from './redis.js';
 
-const STATE_KEY = (steamId) =>
-  steamId ? `skinroi:sync:${steamId}:state` : 'skinroi:state';
+// Always per user: there is no shared fallback key.
+const STATE_KEY = (steamId) => {
+  if (!steamId) throw new Error('state needs a Steam ID');
+  return `skinroi:sync:${steamId}:state`;
+};
 
 export const DEFAULT_STATE = {
   lastSync: null,

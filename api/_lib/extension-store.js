@@ -8,6 +8,7 @@
 //   skinroi:ext-pair:{code}       Short-lived pairing code (TTL 10 min).
 //   skinroi:ext-secret:{secret}   Reverse lookup: secret → steamId (no TTL).
 //   skinroi:ext-info:{steamId}    Extension connection info per user.
+//   skinroi:ext-pair-claim:{code} Single-use claim marker (TTL 10 min).
 
 import { randomBytes, randomInt } from 'crypto';
 import { getRedis } from './redis.js';
@@ -15,6 +16,7 @@ import { getRedis } from './redis.js';
 const PAIR_KEY = (code) => `skinroi:ext-pair:${code}`;
 const SECRET_KEY = (secret) => `skinroi:ext-secret:${secret}`;
 const INFO_KEY = (steamId) => `skinroi:ext-info:${steamId}`;
+const CLAIM_KEY = (code) => `skinroi:ext-pair-claim:${code}`;
 
 const PAIR_TTL_S = 10 * 60;
 // Warm instances remember a resolved secret this long, so the extension's
@@ -55,18 +57,24 @@ export async function loadPairing(code) {
   return typeof raw === 'string' ? JSON.parse(raw) : raw;
 }
 
-// Atomically mark a pairing as claimed by the extension. Returns { ok: true,
-// steamId } on success, or { ok: false, reason } if the code was invalid,
-// expired, or already claimed.
+// Mark a pairing as claimed by the extension. Returns { ok: true, steamId,
+// secret } on success, or { ok: false, reason } if the code was invalid,
+// expired, or already claimed. A SET NX claim key makes it single-use even
+// when two claims arrive at the same moment. The secret of any previously
+// paired extension is deleted, so only the newest pairing can push.
 export async function claimPairing(code, extVersion) {
   const pairing = await loadPairing(code);
   if (!pairing) return { ok: false, reason: 'invalid_or_expired' };
   if (pairing.claimed) return { ok: false, reason: 'already_claimed' };
 
   const client = getRedis();
+  const won = await client.set(CLAIM_KEY(code), 1, { nx: true, ex: PAIR_TTL_S });
+  if (!won) return { ok: false, reason: 'already_claimed' };
+
   const secret = generateSecret();
   const steamId = pairing.steamId;
   const now = Date.now();
+  const previous = await loadExtensionInfo(steamId);
 
   await client.set(PAIR_KEY(code), {
     ...pairing,
@@ -82,6 +90,10 @@ export async function claimPairing(code, extVersion) {
     pairedAt: now,
     lastSeen: null,
   });
+  if (previous?.secret && previous.secret !== secret) {
+    secretCache.delete(previous.secret);
+    await client.del(SECRET_KEY(previous.secret));
+  }
 
   return { ok: true, steamId, secret };
 }

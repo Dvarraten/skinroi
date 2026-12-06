@@ -18,15 +18,10 @@ import { handleSellPrices } from '../_lib/sell-prices.js';
 import { handleConnections } from '../_lib/connections.js';
 import { handleValueHistory } from '../_lib/value-history.js';
 import { handleBackup } from '../_lib/backup.js';
-import { Redis } from '@upstash/redis';
+import { getRedis } from '../_lib/redis.js';
 import { withSentry } from '../_lib/sentry.js';
 
-function getClient() {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) throw new Error('Upstash Redis env vars missing');
-  return new Redis({ url, token });
-}
+const MAX_ITEMS = 50_000;
 
 function itemsKey(steamId) {
   return `skinroi:items:${steamId}`;
@@ -47,18 +42,18 @@ async function handler(req, res) {
   if (req.query?.history) return handleValueHistory(req, res);
   if (req.query?.backup) return handleBackup(req, res);
 
-  const steamId = getSessionSteamId(req);
+  const steamId = await getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });
 
   res.setHeader('Cache-Control', 'no-store');
 
   if (req.method === 'GET' && req.query?.v) {
-    const version = Number(await getClient().get(versionKey(steamId))) || 0;
+    const version = Number(await getRedis().get(versionKey(steamId))) || 0;
     return res.json({ version });
   }
 
   if (req.method === 'GET') {
-    const client = getClient();
+    const client = getRedis();
     const [raw, ver] = await client.mget(itemsKey(steamId), versionKey(steamId));
     const version = Number(ver) || 0;
 
@@ -82,7 +77,12 @@ async function handler(req, res) {
   if (req.method === 'POST') {
     const { items } = req.body || {};
     if (!Array.isArray(items)) return res.status(400).json({ error: 'items must be an array' });
-    const client = getClient();
+    // Vercel already caps the body at 4.5 MB; these keep junk out of Redis.
+    if (items.length > MAX_ITEMS) return res.status(413).json({ error: `at most ${MAX_ITEMS} items` });
+    if (!items.every((it) => it && typeof it === 'object' && !Array.isArray(it))) {
+      return res.status(400).json({ error: 'every item must be an object' });
+    }
+    const client = getRedis();
     const baseVersion = req.body?.baseVersion;
     if (Number.isInteger(baseVersion)) {
       const current = Number(await client.get(versionKey(steamId))) || 0;

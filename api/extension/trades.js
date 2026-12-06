@@ -62,7 +62,7 @@ import {
   loadExtensionInfo,
   touchLastSeen,
 } from '../_lib/extension-store.js';
-import { withSentry } from '../_lib/sentry.js';
+import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
 
 // 60-second grace window before pairedAt so trades completed right before
@@ -78,6 +78,12 @@ const PAIR_GRACE_MS = 60_000;
 const PROCESSED_TRADE_IDS_CAP = 50_000;
 // A push that changes nothing still rewrites the state this often (lastSync).
 const STATE_REFRESH_MS = 10 * 60 * 1000;
+// Size caps on one push. A real poll sends at most ~1500 offers (three
+// GetTradeOffers modes plus 500 from GetTradeHistory).
+const MAX_OFFERS = 3000;
+const MAX_ITEMS_PER_OFFER = 1000;
+const MAX_STICKERS = 10;
+const MAX_TEXT = 300;
 
 function isTombstoned(dismissed, item) {
   const assetid = String(item.assetid);
@@ -89,7 +95,7 @@ function isTombstoned(dismissed, item) {
 function normaliseStickerList(raw, isKeychain = false) {
   if (!Array.isArray(raw)) return undefined;
   const out = [];
-  for (const s of raw) {
+  for (const s of raw.slice(0, MAX_STICKERS)) {
     if (!s || typeof s !== 'object') continue;
     const stickerId = Number(s.stickerId ?? s.sticker_id);
     if (!Number.isFinite(stickerId)) continue;
@@ -97,7 +103,7 @@ function normaliseStickerList(raw, isKeychain = false) {
       stickerId,
       slot: Number.isFinite(Number(s.slot)) ? Number(s.slot) : null,
     };
-    if (typeof s.name === 'string') entry.name = s.name;
+    if (typeof s.name === 'string') entry.name = s.name.slice(0, MAX_TEXT);
     if (typeof s.wear === 'number' && Number.isFinite(s.wear)) entry.wear = s.wear;
     if (isKeychain && Number.isFinite(Number(s.pattern))) entry.pattern = Number(s.pattern);
     out.push(entry);
@@ -114,12 +120,13 @@ function normaliseItem(raw) {
       : '';
   const marketHashName = typeof raw.marketHashName === 'string' ? raw.marketHashName.trim() : '';
   if (!type || !assetid || !marketHashName) return null;
+  if (assetid.length > 32 || marketHashName.length > MAX_TEXT) return null;
 
   const item = {
     type,
     assetid,
     marketHashName,
-    iconUrl: typeof raw.iconUrl === 'string' ? raw.iconUrl : '',
+    iconUrl: typeof raw.iconUrl === 'string' && raw.iconUrl.length <= 1000 ? raw.iconUrl : '',
   };
 
   // Optional inspect-derived fields. Kept off the item unless the extension
@@ -155,11 +162,11 @@ function normaliseOffer(raw, fallbackAt) {
     typeof raw.tradeofferid === 'string' || typeof raw.tradeofferid === 'number'
       ? String(raw.tradeofferid).trim()
       : '';
-  if (!tradeofferid) return null;
+  if (!tradeofferid || tradeofferid.length > 32) return null;
   const acceptedAt =
-    typeof raw.acceptedAt === 'string' && raw.acceptedAt ? raw.acceptedAt : fallbackAt;
+    typeof raw.acceptedAt === 'string' && raw.acceptedAt && raw.acceptedAt.length <= 40 ? raw.acceptedAt : fallbackAt;
   const items = Array.isArray(raw.items)
-    ? raw.items.map(normaliseItem).filter(Boolean)
+    ? raw.items.slice(0, MAX_ITEMS_PER_OFFER).map(normaliseItem).filter(Boolean)
     : [];
   return { tradeofferid, acceptedAt, items };
 }
@@ -191,7 +198,7 @@ async function handler(req, res) {
 
   const startedAt = new Date().toISOString();
   const extVersion = typeof body.extVersion === 'string' ? body.extVersion.slice(0, 32) : null;
-  const rawOffers = Array.isArray(body.offers) ? body.offers : [];
+  const rawOffers = Array.isArray(body.offers) ? body.offers.slice(0, MAX_OFFERS) : [];
   const offers = rawOffers.map((o) => normaliseOffer(o, startedAt)).filter(Boolean);
 
   try {
@@ -343,7 +350,8 @@ async function handler(req, res) {
       pending: next.pending,
     });
   } catch (err) {
-    return res.status(500).json({ error: err.message || String(err) });
+    console.error('[api] failed:', err);
+    return res.status(500).json({ error: serverErrorText(err) });
   }
 }
 
