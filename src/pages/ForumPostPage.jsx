@@ -15,11 +15,14 @@ import PageHeader, { Page } from "../components/PageHeader";
 import { Field, Input, Select, Switch, SectionTitle } from "../components/ui";
 import { EmptyState, useFeedback } from "../components/feedback";
 import {
-  forumRows, forumBody, titleOptions, CS2_TRADING_FORUM_URL, TITLE_MAX,
+  forumGroups, forumBody, titleOptions, CS2_TRADING_FORUM_URL, TITLE_MAX, DEFAULT_ICONS,
 } from "../utils/forumPost";
 
 const STORE_KEY = "skinroi-forum-post";
-const DEFAULTS = { floats: true, prices: false, holds: true, tradeUrl: "", note: "", remind: 0 };
+const DEFAULTS = {
+  floats: true, prices: false, holds: true, minPrice: 5, monospace: false,
+  tradeUrl: "", note: "", remind: 0, icons: DEFAULT_ICONS,
+};
 const REMIND_OPTIONS = [
   { value: 0, label: "Off" },
   { value: 60, label: "Every hour" },
@@ -29,7 +32,10 @@ const REMIND_OPTIONS = [
 // Opening the forum with this hash makes the extension fill in the form.
 const FILL_URL = `${CS2_TRADING_FORUM_URL}#skinroi-fill`;
 const readSettings = () => {
-  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(STORE_KEY) || "{}") }; } catch { return DEFAULTS; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    return { ...DEFAULTS, ...saved, icons: { ...DEFAULT_ICONS, ...(saved.icons || {}) } };
+  } catch { return DEFAULTS; }
 };
 
 async function copyText(text) {
@@ -49,12 +55,19 @@ export default function ForumPostPage({ theme, items, prices }) {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch { /* ignore */ }
   }, [settings]);
 
-  const rows = useMemo(() => {
-    const all = forumRows(items, prices);
-    return settings.holds ? all : all.filter((r) => !r.onHold);
-  }, [items, prices, settings.holds]);
+  const setIcon = (patch) => setSettings((s) => ({ ...s, icons: { ...s.icons, ...patch } }));
+  const minPrice = Number(settings.minPrice) || 0;
+  // One group per item + wear + Doppler phase; cheap items left out.
+  const rows = useMemo(
+    () => forumGroups(items, prices, { holds: settings.holds, minPrice }),
+    [items, prices, settings.holds, minPrice]
+  );
+  const hiddenCheap = useMemo(
+    () => (minPrice > 0 ? forumGroups(items, prices, { holds: settings.holds }).length - rows.length : 0),
+    [items, prices, settings.holds, minPrice, rows.length]
+  );
 
-  const titles = useMemo(() => titleOptions(rows), [rows]);
+  const titles = useMemo(() => titleOptions(rows, settings.icons), [rows, settings.icons]);
   const [titleIndex, setTitleIndex] = useState(0);
   const [customTitle, setCustomTitle] = useState(null);
   const title = customTitle ?? titles[titleIndex % Math.max(1, titles.length)] ?? "";
@@ -137,6 +150,45 @@ export default function ForumPostPage({ theme, items, prices }) {
                 hint={hasPrices ? "Lowest YouPin / CSFloat listing" : "Open Portfolio first to load sell prices"}
               />
               <Switch theme={theme} checked={settings.holds} onChange={(v) => set({ holds: v })} label="Items on trade hold" />
+              <Switch
+                theme={theme}
+                checked={settings.monospace}
+                onChange={(v) => set({ monospace: v })}
+                label="Code box"
+                hint="Monospace tree in [code]. Emoticons don't show inside it"
+              />
+            </div>
+            <Field
+              theme={theme}
+              label="Leave out items under"
+              hint={`${hasPrices ? "By listing price" : "By what you paid (no sell prices loaded)"}${hiddenCheap ? ` · ${hiddenCheap} left out` : ""}`}
+            >
+              <Input
+                theme={theme}
+                type="number"
+                prefix="$"
+                min="0"
+                value={settings.minPrice}
+                onChange={(e) => set({ minPrice: e.target.value })}
+              />
+            </Field>
+            <div className="space-y-2">
+              <SectionTitle theme={theme}>Icons</SectionTitle>
+              <div className="grid grid-cols-3 gap-2">
+                <Field theme={theme} label="Knives"><Input theme={theme} value={settings.icons.knife} onChange={(e) => setIcon({ knife: e.target.value })} /></Field>
+                <Field theme={theme} label="Gloves"><Input theme={theme} value={settings.icons.glove} onChange={(e) => setIcon({ glove: e.target.value })} /></Field>
+                <Field theme={theme} label="Title"><Input theme={theme} value={settings.icons.title} onChange={(e) => setIcon({ title: e.target.value })} /></Field>
+              </div>
+              <Field theme={theme} label="Special items" hint="One a line: text in the name = emoticon. Replaces the knife / glove icon on that line">
+                <textarea
+                  value={settings.icons.rare}
+                  onChange={(e) => setIcon({ rare: e.target.value })}
+                  rows={3}
+                  spellCheck={false}
+                  placeholder="Gamma Doppler Emerald = :emeraldgem:"
+                  className={`field w-full rounded-lg border px-3 py-2 font-mono text-[12px] leading-[1.55] resize-y focus:outline-none placeholder:text-zinc-500 ${theme.input} ${theme.text}`}
+                />
+              </Field>
             </div>
             <Field theme={theme} label="Trade offer link" hint="Steam → Inventory → Trade offers → Who can send me trade offers">
               <Input
@@ -164,9 +216,6 @@ export default function ForumPostPage({ theme, items, prices }) {
                 ariaLabel="Reminder"
               />
             </Field>
-            <p className={`text-[11px] leading-snug ${theme.subtext}`}>
-              Steam removes most emoji like 🔥 when a post is saved, so the post uses symbols it keeps: ★ ✦ ⚡ ✔ ➤ ❗
-            </p>
           </aside>
 
           {/* Output */}
