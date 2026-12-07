@@ -9,6 +9,8 @@
 // GET ?demo=1 — public, delayed preview for the logged-out demo: only deals
 //        first seen at least 15 min ago, at most 40 (see _lib/snipes/demo.js), without
 //        buy links. Never rescans, only reads Redis, and is CDN-cached.
+// GET ?market=1 — public CS2 market index for the Analytics chart (see
+//        _lib/market-index.js). CDN-cached 30 min.
 // POST — the browser extension pushes raw CSFloat listings it fetched from
 //        the user's own IP (see _lib/snipes/csfloat.js for why the server
 //        can't). Authenticated via Authorization: Bearer {ext-secret}.
@@ -29,6 +31,7 @@ import {
 import { DEMO_DELAY_MS, demoDeals } from '../_lib/snipes/demo.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { adminIds } from '../_lib/stats.js';
+import { loadMarketIndex } from '../_lib/market-index.js';
 
 const MAX_LISTINGS = 200;
 const MAX_LOOKUPS = 10;
@@ -55,6 +58,7 @@ async function handler(req, res) {
 }
 
 async function handleGet(req, res) {
+  if (req.query?.market) return handleMarketIndex(req, res);
   if (req.query?.demo) return handleDemo(req, res);
   if (!(await getSessionSteamId(req))) return res.status(401).json({ error: 'not authenticated' });
 
@@ -98,6 +102,20 @@ async function handleDemo(req, res) {
   } catch (e) {
     console.error('[snipes] demo load failed:', e);
     return res.status(500).json({ error: 'Snipes preview unavailable' });
+  }
+}
+
+async function handleMarketIndex(req, res) {
+  // Same reason as the demo: one cache entry, so the CDN absorbs the traffic.
+  const keys = Object.keys(req.query || {});
+  if (keys.length !== 1 || req.query.market !== '1') return res.status(400).json({ error: 'use /api/snipes?market=1' });
+  try {
+    const data = await loadMarketIndex();
+    res.setHeader('Cache-Control', 'public, s-maxage=1800, stale-while-revalidate=3600');
+    return res.json(data);
+  } catch (e) {
+    console.error('[market-index] load failed:', e);
+    return res.status(500).json({ error: serverErrorText(e) });
   }
 }
 

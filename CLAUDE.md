@@ -37,6 +37,7 @@ skinroi/
 │   │   └── index.js       GET/POST — load and save the tracked item portfolio
 │   └── snipes/
 │       └── index.js       GET — deals below YouPin/Buff163 (rescans lazily, ~90s);
+│                          GET ?market=1 — public CS2 market index (Analytics);
 │                          POST — extension pushes raw CSFloat listings (Bearer secret)
 ├── extension/            Chrome extension (Manifest V3, load unpacked)
 │   ├── manifest.json
@@ -297,6 +298,16 @@ fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
 then at most every 6 h if it moved. Analytics draws it against holding cost,
 which comes from the items so it reaches back before the first snapshot.
 
+**CS2 market index** (Analytics, "CS2 market"): a free stand-in for
+Pricempire's market cap chart (real supply data is paid only). One copy of
+every skin at the lowest Buff163 ask (no stickers, graffiti, patches, music
+kits, charms or items under $0.50), from csgotrader's free `buff163.json`;
+its `steam.json` 7/30/90-day averages give the change figures until our own
+history reaches back, and seed dashed estimated points on the first day.
+`GET /api/snipes?market=1` (public, CDN 30 min, `api/_lib/market-index.js`)
+keeps one key `skinroi:marketidx`, refreshed at most every 6 h behind a
+10-min lock (a failed download keeps the lock, so it isn't retried per request).
+
 **Site statistics and privacy**: an owner-only page (account menu → "Site
 statistics", `src/pages/AdminPage.jsx`, shown when `/api/auth/me` returns
 `isAdmin`, i.e. the Steam ID is in `ADMIN_STEAM_IDS`, comma list) reads
@@ -470,6 +481,8 @@ npm run items:update
 | `skinroi:stats:uv:{day}` / `au:{day}` | Unique visitors / active users, HyperLogLog (100 d TTL) |
 | `skinroi:stats:users`            | Every Steam ID that has signed in (sign-up count) |
 | `skinroi:stats:cache`            | Admin stats summary (10 min TTL)                 |
+| `skinroi:marketidx`              | CS2 market index rows, one per day (max 730)      |
+| `skinroi:marketidx:lock`         | Market index refresh lock (10 min TTL)            |
 | `skinroi:snipes:deals`           | Current snipe candidates (30 min window, max 250) |
 | `skinroi:snipes:meta`            | Last scan time + per-source status                |
 | `skinroi:snipes:lock`            | Scan lock (25s TTL)                               |
