@@ -22,10 +22,16 @@ export function isAllowedBaseUrl(url) {
 }
 export const EXT_VERSION = chrome.runtime.getManifest().version;
 
-// How often the background service worker polls Steam for changes.
-// Chrome's alarms API enforces a 1-minute minimum for unpacked extensions
-// (30s in dev — see chrome://extensions).
-export const POLL_INTERVAL_MIN = 5;
+// How often the background service worker polls Steam for trades and pushes
+// the newest CSFloat listings to Snipes. Chrome's alarms API enforces a
+// 1-minute minimum for unpacked extensions (30s in dev — see chrome://extensions).
+// Was 5 while the Redis free plan was over quota (Nov 2026); back to 2 now that
+// the Snipes deal list is stored gzipped.
+export const POLL_INTERVAL_MIN = 2;
+
+// Sell prices (Portfolio) don't need the fast pace: at most one run per this
+// many minutes, so CSFloat sees at most 3 sell-price calls per 5 min as before.
+export const SELL_PRICES_MIN_GAP_MIN = 5;
 
 // Steam endpoints called from the service worker.
 export const STEAM_HOME = 'https://steamcommunity.com/my/home/';
