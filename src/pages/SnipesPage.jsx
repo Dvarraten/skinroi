@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ExternalLink, RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, ChevronDown } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
-  BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
+  BUY_MARKETS, CATALOG_BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
 } from "../utils/snipes";
 import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { Chip, Field, Input, SectionTitle, Select, Switch } from "../components/ui";
@@ -15,7 +15,10 @@ const STORAGE_KEY = "skinroi-snipes-filters";
 // Snipes has its own currency (USD by default), separate from the site-wide
 // display currency, because marketplace prices are compared in dollars.
 const CURRENCY_KEY = "skinroi-snipes-currency";
-const MARKET_LABELS = { csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163" };
+const MARKET_LABELS = {
+  csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163", cspriceapi: "CSPriceAPI",
+  ...Object.fromEntries(CATALOG_BUY_MARKETS.map((m) => [m, PLATFORM_CONFIG[m]?.label || m])),
+};
 
 // The demo preview only has deals 15+ minutes old and no saved filters, so
 // it starts from looser defaults to have something to show.
@@ -86,6 +89,8 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
   );
 
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
+  // The CSPriceAPI markets only get chips when the server has a key for it.
+  const hasCatalog = Boolean(meta?.sources?.cspriceapi) || deals.some((d) => CATALOG_BUY_MARKETS.includes(d.market));
 
   return (
     <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
@@ -98,6 +103,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
         defaults={demo ? DEMO_FILTERS : DEFAULT_SNIPE_FILTERS}
         onClose={() => setFiltersOpen(false)}
         count={visible.length}
+        buyMarkets={hasCatalog ? [...BUY_MARKETS, ...CATALOG_BUY_MARKETS] : BUY_MARKETS}
         onReset={() => setFilters(demo ? DEMO_FILTERS : DEFAULT_SNIPE_FILTERS)}
       />
 
@@ -216,13 +222,13 @@ function ScanStatus({ meta, now, theme }) {
   return (
     <span className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 min-w-0 text-[11px] ${theme.subtext}`}>
       <span>Scanned {ago(meta.lastScan, now)}</span>
-      {SNIPE_MARKETS.map((name) => {
+      {[...SNIPE_MARKETS, ...(sources.cspriceapi ? ["cspriceapi"] : [])].map((name) => {
         const s = sources[name];
         const bad = s && !s.ok;
         return (
           <span
             key={name}
-            title={s?.ok ? `${s.count} listings checked ${ago(s.lastRun, now)}` : s?.error}
+            title={s?.ok ? `${s.count} ${name === "cspriceapi" ? "items" : "listings"} checked ${ago(s.lastRun, now)}` : s?.error}
             className={`max-w-xs truncate ${bad ? "text-loss" : ""}`}
           >
             {MARKET_LABELS[name] || name} {sourceText(name, s, now)}
@@ -344,7 +350,7 @@ const SORT_OPTIONS = [
 // Keys the "More" section holds, so it opens by itself when one is changed.
 const MORE_KEYS = ["buyFee", "maxAgeMin", "maxRefAgeMin", "hideStatTrak", "hideSouvenir", "hideTradeLocked", "hideStickered"];
 
-function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, onClose, count }) {
+function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, onClose, count, buyMarkets }) {
   const changed = (keys) => keys.some((k) => JSON.stringify(f[k]) !== JSON.stringify(defaults[k]));
   const dirty = changed(Object.keys(defaults).filter((k) => k !== "version"));
   const [moreOpen, setMoreOpen] = useState(() => changed(MORE_KEYS));
@@ -408,7 +414,7 @@ function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, 
 
       <div className={section}>
         <SectionTitle theme={theme}>Markets</SectionTitle>
-        <Field theme={theme} label="Buy on">{markets("buyMarkets", BUY_MARKETS)}</Field>
+        <Field theme={theme} label="Buy on">{markets("buyMarkets", buyMarkets)}</Field>
         <Field theme={theme} label="Sell on" hint="Each deal uses the sell market that pays most after fees.">
           {markets("sellMarkets", SELL_MARKETS)}
         </Field>
