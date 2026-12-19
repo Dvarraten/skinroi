@@ -12,11 +12,12 @@ const STORAGE = [
   { name: "cs2-theme, skinroi-currency, sort and view settings", kind: "Local storage", why: "Remembers your choices (Dark or Light, currency, sorting).", lasts: "Until you clear site data" },
   { name: "cs2-trading-items", kind: "Local storage", why: "Your portfolio when you use SkinROI as a guest, without an account.", lasts: "Until you clear site data" },
   { name: "cs2-auth-dismissed, onboarding and save stamps", kind: "Local storage", why: "Remembers that you chose guest mode, closed the checklist, or when the app last saved.", lasts: "Until you clear site data" },
+  { name: "cs2-login-state", kind: "Cookie", why: "Set only while you sign in with Steam. Stops forged sign-ins and holds a label for the kind of site that sent you (for example \"reddit\"), so a new account can be counted per source.", lasts: "10 minutes" },
   { name: "skinroi-demo, recently added", kind: "Session storage", why: "Keeps the demo and the Trades side panel during this tab.", lasts: "Until you close the tab" },
 ];
 
 const SERVICES = [
-  { name: "Vercel", role: "Hosts the site and runs the server. Keeps short-lived request logs (including IP address) for security and debugging.", where: "USA / EU" },
+  { name: "Vercel", role: "Hosts the site and runs the server. Keeps short-lived request logs (including IP address) for security and debugging. Vercel Web Analytics counts page views without cookies: page address, referring site, campaign tags, country, browser and device type, with visitors told apart by a hash that is reset every day.", where: "USA / EU" },
   { name: "Upstash", role: "Database for accounts, portfolios, the extension link and the aggregate statistics.", where: "USA / EU" },
   { name: "Steam (Valve)", role: "Sign-in through Steam OpenID, your public profile name and avatar, skin images, and the public inventory when you import it.", where: "USA" },
   { name: "CSFloat and other marketplaces", role: "Only if you connect an API key or use the extension: your trades and prices are read from them on your behalf.", where: "Varies" },
@@ -57,8 +58,8 @@ export default function PrivacyPage({ theme }) {
           <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">Privacy and cookies</h1>
           <P theme={theme}>
             SkinROI collects as little as it can. There are no ads, no tracking cookies and no
-            third-party analytics, which is why you don't see a cookie banner. This page explains
-            what is stored, why, and what you can ask for.
+            advertising or cross-site trackers, which is why you don't see a cookie banner. This
+            page explains what is stored, why, and what you can ask for.
           </P>
 
           <H2 theme={theme}>Who is responsible</H2>
@@ -87,15 +88,26 @@ export default function PrivacyPage({ theme }) {
             day and is never saved, and adds it to a daily counter. The hash can't be turned back
             into an IP address, and visits on different days can't be linked. We also count the
             country (from the IP address, which is then discarded), phone or desktop, and which
-            kind of site sent you (for example X, Reddit or Google). Only daily totals are kept:
+            kind of site sent you (for example X, Reddit or Google, or the utm_source and
+            utm_campaign tags in the link you clicked). When you create an account, the same kind
+            of label is added to a daily count of new accounts per source; it is not stored with
+            your account. Only daily totals are kept:
             the totals for up to 400 days, the anonymous daily counters for 100 days. We count
             this under our legitimate interest in knowing whether the site is used
             (article 6(1)(f)).
           </P>
+          <P theme={theme}>
+            We also use Vercel Web Analytics, run by our host. It works without cookies and
+            without storing anything in your browser, and shows us page views, referring sites,
+            campaign tags, countries and device types in aggregate. Vercel tells visitors apart
+            with a hash of the request that is discarded after 24 hours, so it can't follow you
+            across days or across other sites.
+          </P>
 
           <H2 theme={theme} >Cookies and browser storage</H2>
           <P theme={theme}>
-            SkinROI sets one cookie, and only when you sign in. The rest is stored in your browser
+            SkinROI sets cookies only when you sign in: one while the Steam sign-in runs and one
+            that keeps you signed in. The rest is stored in your browser
             to remember your own choices. All of it is needed for something you asked for, so
             under the Swedish Electronic Communications Act (LEK) and the ePrivacy Directive no
             consent is required. Fonts are served from our own site, not from Google.

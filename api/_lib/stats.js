@@ -13,7 +13,9 @@
 //
 // Keys:
 //   skinroi:stats:d:{day}   hash: views, landing, demo, guest, logins, signups,
-//                           ref:{source}, c:{country}, dev:{mobile|desktop}
+//                           ref:{source}, c:{country}, dev:{mobile|desktop},
+//                           cmp:{utm_campaign} (new visitors),
+//                           su:{source}, suc:{utm_campaign} (new accounts)
 //   skinroi:stats:uv:{day}  HyperLogLog of visitor hashes
 //   skinroi:stats:au:{day}  HyperLogLog of signed-in Steam IDs (active users)
 //   skinroi:stats:users     set of every Steam ID that has signed in
@@ -66,6 +68,9 @@ const SOURCES = [
   ['discord', /(^|\.)discord(app)?\.com$|(^|\.)discord\.gg$/],
   ['tiktok', /(^|\.)tiktok\.com$/],
   ['steam', /(^|\.)steam(community|powered)\.com$/],
+  ['instagram', /(^|\.)instagram\.com$/],
+  ['twitch', /(^|\.)twitch\.tv$/],
+  ['facebook', /(^|\.)(facebook\.com|fb\.com|messenger\.com)$/],
   ['search', /(^|\.)(bing\.com|duckduckgo\.com|yahoo\.com|ecosia\.org|yandex\.[a-z]+)$/],
 ];
 const UTM_SOURCES = new Set(SOURCES.map(([k]) => k).concat(['twitter']));
@@ -79,6 +84,26 @@ export function sourceOf(referrer, utm, ownHost) {
   if (!host || host === ownHost) return 'direct';
   for (const [key, re] of SOURCES) if (re.test(host)) return key;
   return 'other';
+}
+
+// utm_campaign as a short label ("launch", "creator-name"), '' if none. Kept
+// short and plain so a made-up link can't fill the hash with junk.
+export function cleanCampaign(v) {
+  return String(v || '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+}
+
+function ownHost() {
+  try { return new URL(process.env.APP_URL || 'https://skinroi.com').hostname; } catch { return ''; }
+}
+
+// The source for /api/auth/steam: the site sends ?src (utm_source or ?ref)
+// and ?ref (the referring site, as https://host) from the page load that led
+// to the sign-in. Only a bare origin is used, never a full referring URL.
+export function loginSourceOf(query = {}) {
+  const str = (v) => (typeof v === 'string' ? v : '').slice(0, 200);
+  let referrer = '';
+  try { referrer = new URL(str(query.from)).origin; } catch { /* none */ }
+  return sourceOf(referrer, str(query.src), ownHost());
 }
 
 function deviceOf(ua) {
@@ -121,10 +146,10 @@ export async function trackEvent(req, body = {}) {
   }
   if (Number(isNew) !== 1) return;  // seen today already: nothing more to count
 
-  let ownHost = '';
-  try { ownHost = new URL(process.env.APP_URL || 'https://skinroi.com').hostname; } catch { /* ignore */ }
   const n = redis.pipeline();
-  n.hincrby(dKey, `ref:${sourceOf(body.ref, body.utm, ownHost)}`, 1);
+  n.hincrby(dKey, `ref:${sourceOf(body.ref, body.utm, ownHost())}`, 1);
+  const campaign = cleanCampaign(body.campaign);
+  if (campaign) n.hincrby(dKey, `cmp:${campaign}`, 1);
   n.hincrby(dKey, `c:${countryOf(req)}`, 1);
   n.hincrby(dKey, `dev:${deviceOf(ua)}`, 1);
   if (body.landing) n.hincrby(dKey, 'landing', 1);
@@ -162,8 +187,10 @@ async function seedUsers(redis) {
   await redis.sadd('skinroi:stats:users', ...ids);
 }
 
-// A successful Steam login (from /api/auth/callback).
-export async function trackLogin(steamId) {
+// A successful Steam login (from /api/auth/callback). `source`/`campaign`
+// come from the login-state cookie (see /api/auth/steam); a first sign-in
+// adds one to su:{source} (and suc:{campaign}) in the same command batch.
+export async function trackLogin(steamId, { source = '', campaign = '' } = {}) {
   if (!statsEnabled() || !steamId || isAdmin(steamId)) return;
   const redis = getRedis();
   if (!(await redis.exists('skinroi:stats:users'))) await seedUsers(redis);
@@ -173,7 +200,13 @@ export async function trackLogin(steamId) {
   p.sadd('skinroi:stats:users', String(steamId));
   p.hincrby(dKey, 'logins', 1);
   const [isNew] = await p.exec();
-  if (Number(isNew) === 1) await redis.hincrby(dKey, 'signups', 1);
+  if (Number(isNew) !== 1) return;
+  const s = redis.pipeline();
+  s.hincrby(dKey, 'signups', 1);
+  s.hincrby(dKey, `su:${source || 'direct'}`, 1);
+  const cmp = cleanCampaign(campaign);
+  if (cmp) s.hincrby(dKey, `suc:${cmp}`, 1);
+  await s.exec();
 }
 
 function lastDays(n) {
@@ -234,8 +267,12 @@ export async function readSummary({ refresh = false } = {}) {
     active: Number(au[i] || 0),
   }));
   const sources = {}, countries = {}, devices = {};
+  const signupSources = {}, campaigns = {}, signupCampaigns = {};
   hashes.forEach(h => {
     addInto(sources, 'ref:', h);
+    addInto(signupSources, 'su:', h);
+    addInto(campaigns, 'cmp:', h);
+    addInto(signupCampaigns, 'suc:', h);
     addInto(countries, 'c:', h);
     addInto(devices, 'dev:', h);
   });
@@ -251,6 +288,7 @@ export async function readSummary({ refresh = false } = {}) {
     },
     daily,
     sources, countries, devices,
+    signupSources, campaigns, signupCampaigns,
     enabled: statsEnabled(),
   };
   await redis.set('skinroi:stats:cache', JSON.stringify(summary), { ex: CACHE_TTL_S });

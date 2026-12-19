@@ -3,6 +3,7 @@
 // callback only accepts a login this browser started (see _lib/auth.js).
 import { appBaseUrl, newLoginState, setLoginStateCookie } from '../_lib/auth.js';
 import { rateLimit } from '../_lib/rate-limit.js';
+import { cleanCampaign, loginSourceOf } from '../_lib/stats.js';
 
 export default function handler(req, res) {
   if (!rateLimit(req, res, 'login', { limit: 20 })) return undefined;
@@ -19,7 +20,14 @@ export default function handler(req, res) {
     'openid.claimed_id': 'http://specs.openid.net/auth/2.0/identifier_select',
   });
 
-  setLoginStateCookie(res, state);
+  // Where the visitor first came from (the site passes the page's utm_source,
+  // utm_campaign and referrer site), so a new account can be counted per source.
+  const q = req.query || {};
+  const source = loginSourceOf(q);
+  setLoginStateCookie(res, state, {
+    source: source === 'direct' ? '' : source,
+    campaign: cleanCampaign(q.cmp),
+  });
   res.redirect(302, `https://steamcommunity.com/openid/login?${params}`);
   return undefined;
 }
