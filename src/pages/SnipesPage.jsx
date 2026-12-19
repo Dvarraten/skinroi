@@ -15,7 +15,7 @@ const STORAGE_KEY = "skinroi-snipes-filters";
 // Snipes has its own currency (USD by default), separate from the site-wide
 // display currency, because marketplace prices are compared in dollars.
 const CURRENCY_KEY = "skinroi-snipes-currency";
-const MARKET_LABELS = { csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163" };
+const MARKET_LABELS = { csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163", c5: "C5Game" };
 
 // The demo preview only has deals 15+ minutes old and no saved filters, so
 // it starts from looser defaults to have something to show.

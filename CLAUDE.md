@@ -138,7 +138,9 @@ Redis from `api/_lib/tests/helpers.js`, never a real database).
 - Extension pulls a session-derived WebAPI token from
   `steamcommunity.com/pointssummary/ajaxgetasyncconfig` (falls back to the
   `data-loyalty_webapi_token` embedded in `/my/home/` HTML)
-- Every 5 minutes calls `IEconService/GetTradeOffers/v1/` across three filter
+- Every 5 minutes, and when the user opens their Steam trade offers /
+  inventory / inventory history page (`STEAM_PAGE_SYNC_RE`, at most once per
+  2 min, trade poll only), calls `IEconService/GetTradeOffers/v1/` across three filter
   modes to catch all state 3 (Accepted) trades, plus
   `IEconService/GetTradeHistory/v1/` — merged and deduped by `tradeofferid`
 - The extension sends every accepted trade; the backend applies the cutoff:
@@ -223,7 +225,8 @@ CSFloat sales and Steam volume on CSFloat). Fees, ROI and liquidity filters
 run in the browser (`src/utils/snipes.js`). DMarket is read from
 `/marketplace-api/v2/offers`, which needs `DMARKET_PUBLIC_KEY`/
 `DMARKET_SECRET_KEY` (requests are Ed25519-signed). Other env vars:
-`STEAMDT_API_KEY` (free SteamDT key: YouPin + Buff163 with listing counts;
+`STEAMDT_API_KEY` (free SteamDT key: YouPin + Buff163 + C5Game with listing counts;
+C5 is a reference / sell market only, off in the page's sell filter by default;
 the batch endpoint allows one call a minute, so names are cached 30 min and
 uncovered ones fall back to csgotrader), `CSPRICEAPI_KEY` (paid, wins if set;
 with neither, the free csgotrader.app Buff163 dump is used) and

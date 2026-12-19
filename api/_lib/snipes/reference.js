@@ -5,7 +5,8 @@
 //   We POST only the names we just saw (max 100 per call) and cache each name
 //   in Redis for REF_TTL_S so repeated scans don't burn quota.
 // Provider 2 — SteamDT open platform (needs STEAMDT_API_KEY, free for any
-//   SteamDT user): YouPin + Buff163 lowest ask, buy order and listing count.
+//   SteamDT user): YouPin, Buff163 and C5Game lowest ask, buy order and
+//   listing count (C5 comes in the same batch answer, so it costs nothing).
 //   The batch endpoint takes 100 names and allows one call a minute, so each
 //   name is cached in Redis for STEAMDT_TTL_S and names it can't cover yet
 //   (and Dopplers, which SteamDT doesn't split by phase) use csgotrader.
@@ -31,7 +32,7 @@ const STEAMDT_GAP_S = 75;
 // After "limit reached" / "quota" answers: 5 min, 10, 20, 40, then 60 at most.
 const STEAMDT_PAUSE_MIN_S = 5 * 60;
 const STEAMDT_PAUSE_MAX_S = 60 * 60;
-const STEAMDT_PLATFORMS = { YOUPIN: 'youpin', BUFF: 'buff163' };
+const STEAMDT_PLATFORMS = { YOUPIN: 'youpin', BUFF: 'buff163', C5: 'c5' };
 const REF_TTL_S = 5 * 60;
 const CSGOTRADER_TTL_MS = 30 * 60 * 1000;
 const BATCH = 100;
@@ -45,7 +46,8 @@ export function referenceProvider() {
   return 'csgotrader';
 }
 
-// items: [{ name, phase }] → Map(itemKey → { youpin, buff163 }). A provider
+// items: [{ name, phase }] → Map(itemKey → { youpin, buff163, c5 }). Only
+// SteamDT has C5; the other providers leave it out. A provider
 // that partly failed but still has prices sets `warning` on the map.
 export async function getReferencePrices(redis, items) {
   const provider = referenceProvider();
@@ -147,13 +149,14 @@ async function fromSteamDt(redis, items) {
     out.set(key, {
       youpin: steamDtRef(entry?.youpin, entry?.at, cnyPerUsd),
       buff163: steamDtRef(entry?.buff163, entry?.at, cnyPerUsd) || fallback.get(key)?.buff163 || null,
+      c5: steamDtRef(entry?.c5, entry?.at, cnyPerUsd),
     });
   }
   if (warning) out.warning = warning;
   return out;
 }
 
-// Raw SteamDT rows for names: Map(name → { youpin, buff163, at }) with CNY
+// Raw SteamDT rows for names: Map(name → { youpin, buff163, c5, at }) with CNY
 // prices, from the 30 min Redis cache, plus one batch call for missing names
 // when the shared one-call-a-minute gate is free. Also used by Home's sell
 // prices (_lib/sell-prices.js). Returns { raw, warning }.
@@ -179,7 +182,7 @@ export async function loadSteamDtRows(redis, names) {
       const pipe = redis.pipeline();
       for (const [name, entry] of fetched) {
         raw.set(name, entry);
-        const empty = !entry.youpin && !entry.buff163;
+        const empty = !entry.youpin && !entry.buff163 && !entry.c5;
         pipe.set(steamDtCacheKey(name), entry, { ex: empty ? STEAMDT_EMPTY_TTL_S : STEAMDT_TTL_S });
       }
       pipe.del(STEAMDT_STRIKES_KEY);
@@ -210,7 +213,7 @@ export function isSteamDtRateLimit(reason) {
   return /上限|配额|频繁|限流/.test(String(reason || ''));
 }
 
-// → Map(name → { youpin, buff163, at }) with raw CNY rows. Names SteamDT
+// → Map(name → { youpin, buff163, c5, at }) with raw CNY rows. Names SteamDT
 // doesn't know get empty entries so they aren't asked for again right away.
 async function fetchSteamDtBatch(names) {
   const json = await fetchJson(STEAMDT_BATCH_URL, {
@@ -236,7 +239,7 @@ async function fetchSteamDtBatch(names) {
   }
 
   const at = Date.now();
-  const out = new Map(names.map((n) => [n, { youpin: null, buff163: null, at }]));
+  const out = new Map(names.map((n) => [n, { youpin: null, buff163: null, c5: null, at }]));
   for (const item of json.data) {
     const entry = out.get(item?.marketHashName);
     if (!entry) continue;

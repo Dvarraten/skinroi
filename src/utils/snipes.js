@@ -9,7 +9,8 @@ export const SNIPE_MARKETS = ["csfloat", "dmarket"];
 // Where a deal can be bought / sold. YouPin and Buff163 buys are the item's
 // lowest ask there, not a specific listing.
 export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163"];
-export const SELL_MARKETS = ["youpin", "buff163", "csfloat"];
+// C5Game (from SteamDT) can be picked as a sell market, but isn't by default.
+export const SELL_MARKETS = ["youpin", "buff163", "c5", "csfloat"];
 
 export const DEFAULT_SNIPE_FILTERS = {
   version: 3,
