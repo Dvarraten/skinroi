@@ -4,14 +4,33 @@
 
 const isLocal = () => /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
 
+// Where this page load came from, read once when the site opens, so it is
+// still known after the app changes the address or when the visitor signs in
+// later in the same visit. Kept in memory only (gone on reload).
+const arrival = (() => {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    let from = '';
+    try { from = document.referrer ? new URL(document.referrer).origin : ''; } catch { /* none */ }
+    return {
+      utm: params.get('utm_source') || params.get('ref') || '',
+      campaign: params.get('utm_campaign') || '',
+      ref: document.referrer || '',
+      from,
+    };
+  } catch {
+    return { utm: '', campaign: '', ref: '', from: '' };
+  }
+})();
+
 export function trackStat(event, extra = {}) {
   try {
     if (isLocal()) return;
-    const params = new URLSearchParams(window.location.search);
     const body = JSON.stringify({
       event,
-      ref: event === 'view' ? document.referrer || '' : undefined,
-      utm: event === 'view' ? params.get('utm_source') || params.get('ref') || '' : undefined,
+      ref: event === 'view' ? arrival.ref : undefined,
+      utm: event === 'view' ? arrival.utm : undefined,
+      campaign: event === 'view' ? arrival.campaign : undefined,
       ...extra,
     });
     fetch('/api/auth/me?track=1', {
@@ -22,4 +41,30 @@ export function trackStat(event, extra = {}) {
       keepalive: true,
     }).catch(() => {});
   } catch { /* counting never breaks the page */ }
+}
+
+// The Steam sign-in address, carrying where this visit came from so a new
+// account can be counted per source (utm_source, utm_campaign and the
+// referring site's origin only; the server keeps just a label like "reddit").
+export function steamLoginUrl() {
+  const params = new URLSearchParams();
+  if (arrival.utm) params.set('src', arrival.utm.slice(0, 64));
+  if (arrival.campaign) params.set('cmp', arrival.campaign.slice(0, 64));
+  if (arrival.from && arrival.from !== window.location.origin) params.set('from', arrival.from);
+  const q = params.toString();
+  return q ? `/api/auth/steam?${q}` : '/api/auth/steam';
+}
+
+// Vercel Web Analytics: page views with referrer and UTM tags in the Vercel
+// dashboard. Cookieless; the script is served from our own domain
+// (/_vercel/insights), so the CSP needs no change. It only answers once
+// Analytics is enabled for the project in Vercel (until then it is a 404).
+export function loadVercelAnalytics() {
+  try {
+    if (isLocal() || document.querySelector('script[src="/_vercel/insights/script.js"]')) return;
+    const s = document.createElement('script');
+    s.src = '/_vercel/insights/script.js';
+    s.defer = true;
+    document.head.appendChild(s);
+  } catch { /* analytics never breaks the page */ }
 }
