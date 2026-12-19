@@ -306,8 +306,15 @@ stores nothing in the browser: `src/utils/siteStats.js` POSTs
 never on localhost, never for the admin), and `api/_lib/stats.js` keeps only
 daily aggregates: a HyperLogLog of sha256(daily salt + IP + UA) for unique
 visitors, a hash of counters (views, landing, demo, guest, logins, signups,
-source, country from `x-vercel-ip-country`, device) and a HyperLogLog of
-signed-in Steam IDs (from `GET /api/auth/me`). Logins and sign-ups are counted
+source, `cmp:{utm_campaign}`, country from `x-vercel-ip-country`, device)
+and a HyperLogLog of signed-in Steam IDs (from `GET /api/auth/me`). Sign-ups
+per source: `siteStats.js` remembers the page load's utm_source / utm_campaign /
+referrer origin in memory and `steamLoginUrl()` passes them to
+`/api/auth/steam?src=&cmp=&from=`, which keeps a label in the login-state
+cookie (`{state}.{src}.{cmp}`); the callback adds `su:{source}` /
+`suc:{campaign}` on a first sign-in. Vercel Web Analytics is loaded from
+`/_vercel/insights/script.js` (same origin, no npm package: adding one hits
+an old typescript peer conflict) once enabled in the Vercel dashboard. Logins and sign-ups are counted
 in `auth/callback.js` (`skinroi:stats:users`, seeded once from existing
 `skinroi:items:*` / `ext-info:*` keys). Writes only when
 `VERCEL_ENV=production` (or `STATS_ENABLED=1`), a repeat view costs 2

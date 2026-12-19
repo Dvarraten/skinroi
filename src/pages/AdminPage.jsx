@@ -1,5 +1,6 @@
 // Site statistics for the owner (ADMIN_STEAM_IDS): visitors, Steam sign-ins,
-// new accounts, demo use and where visitors come from, over the last 30 days.
+// new accounts, demo use and where visitors and new accounts come from
+// (utm_source / utm_campaign or the referring site), over the last 30 days.
 // Numbers come from GET /api/auth/me?stats=1 (daily counters, api/_lib/stats.js).
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
@@ -10,6 +11,7 @@ import { Spinner, EmptyState } from "../components/feedback";
 const SOURCE_LABELS = {
   direct: "Direct / unknown", x: "X (Twitter)", reddit: "Reddit", google: "Google",
   youtube: "YouTube", discord: "Discord", tiktok: "TikTok", steam: "Steam",
+  instagram: "Instagram", twitch: "Twitch", facebook: "Facebook",
   search: "Other search", other: "Other sites",
 };
 const DEVICE_LABELS = { desktop: "Desktop", mobile: "Phone / tablet" };
@@ -127,6 +129,11 @@ export default function AdminPage({ theme }) {
       signups7: sum(last7, "signups"),
       demo7: sum(last7, "demo"),
       sources: toRows(data.sources, SOURCE_LABELS),
+      signupSources: toRows(data.signupSources, SOURCE_LABELS),
+      campaigns: [...new Set([...Object.keys(data.campaigns || {}), ...Object.keys(data.signupCampaigns || {})])]
+        .map((name) => ({ name, visitors: data.campaigns?.[name] || 0, accounts: data.signupCampaigns?.[name] || 0 }))
+        .sort((a, b) => b.accounts - a.accounts || b.visitors - a.visitors)
+        .slice(0, 12),
       countries: toRows(data.countries).slice(0, 8),
       devices: toRows(data.devices, DEVICE_LABELS),
       funnel: [
@@ -223,7 +230,7 @@ export default function AdminPage({ theme }) {
             <Section theme={theme} title="Where visitors come from" aside="30 days">
               <Breakdown theme={theme} rows={view.sources} />
               <p className={`mt-3 text-[11px] leading-relaxed ${theme.subtext}`}>
-                Add <span className="font-mono">?utm_source=x</span> to links you post to be sure they count as X.
+                Add <span className="font-mono">?utm_source=reddit</span> (and <span className="font-mono">&amp;utm_campaign=name</span>) to links you post so they are counted right.
               </p>
             </Section>
             <Section theme={theme} title="Countries" aside="Top 8, 30 days">
@@ -234,6 +241,41 @@ export default function AdminPage({ theme }) {
               <div className="mt-6">
                 <Breakdown theme={theme} rows={view.devices} />
               </div>
+            </Section>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+            <Section theme={theme} title="Where new accounts come from" aside="30 days">
+              <Breakdown theme={theme} rows={view.signupSources} empty="No new accounts yet" />
+              <p className={`mt-3 text-[11px] leading-relaxed ${theme.subtext}`}>
+                Counted from the visit where they signed in for the first time.
+              </p>
+            </Section>
+            <Section theme={theme} title="Campaigns" aside="utm_campaign, 30 days" className="lg:col-span-2">
+              {view.campaigns.length === 0 ? (
+                <p className={`text-[13px] py-2 ${theme.subtext}`}>
+                  No campaign links used yet. Add <span className="font-mono">&amp;utm_campaign=name</span> to a link to see it here.
+                </p>
+              ) : (
+                <table className="w-full text-[13px] tabular-nums">
+                  <thead>
+                    <tr className={`text-left text-xs ${theme.subtext}`}>
+                      <th className="py-2 pr-3 font-medium">Campaign</th>
+                      <th className="py-2 px-3 font-medium text-right">Visitors</th>
+                      <th className="py-2 pl-3 font-medium text-right">New accounts</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {view.campaigns.map((c) => (
+                      <tr key={c.name} className={`border-t ${theme.cardBorder}`}>
+                        <td className={`py-2 pr-3 font-mono truncate max-w-0 w-full ${theme.textSecondary}`}>{c.name}</td>
+                        <td className={`py-2 px-3 text-right font-mono ${c.visitors ? theme.text : theme.subtext}`}>{fmt(c.visitors)}</td>
+                        <td className={`py-2 pl-3 text-right font-mono ${c.accounts ? theme.text : theme.subtext}`}>{fmt(c.accounts)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
             </Section>
           </div>
 

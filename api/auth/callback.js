@@ -12,7 +12,7 @@
 //   6. the nonce has not been seen before (SET NX in Redis, 10 min)
 import { createHash } from 'crypto';
 import {
-  appBaseUrl, clearLoginStateCookie, getLoginState, setSessionCookie,
+  appBaseUrl, clearLoginStateCookie, getLoginSource, getLoginState, setSessionCookie,
 } from '../_lib/auth.js';
 import { getRedis } from '../_lib/redis.js';
 import { rateLimit } from '../_lib/rate-limit.js';
@@ -60,6 +60,7 @@ function verifyParams(query) {
 async function handler(req, res) {
   if (!rateLimit(req, res, 'login', { limit: 20 })) return undefined;
   const query = req.query || {};
+  const loginSource = getLoginSource(req);
   clearLoginStateCookie(res);
 
   const checked = checkAssertion(query, { appUrl: appBaseUrl(), state: getLoginState(req) });
@@ -88,7 +89,7 @@ async function handler(req, res) {
 
   setSessionCookie(res, checked.steamId);
   // Counted for the owner's statistics page; never blocks the login.
-  await trackLogin(checked.steamId).catch(err => console.warn('[stats] login count failed', err?.message));
+  await trackLogin(checked.steamId, loginSource).catch(err => console.warn('[stats] login count failed', err?.message));
   res.redirect(302, '/');
   return undefined;
 }

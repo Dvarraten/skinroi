@@ -12,6 +12,7 @@ import "./index.css";
 import App from "./App";
 import PrivacyPage from "./pages/PrivacyPage";
 import { themes } from "./themes/themes";
+import { loadVercelAnalytics } from "./utils/siteStats";
 
 // Error reporting: off unless REACT_APP_SENTRY_DSN is set at build time
 // (Vercel env var). Sentry is loaded as its own chunk only then, so it adds
@@ -26,6 +27,8 @@ if (process.env.REACT_APP_SENTRY_DSN) {
     }))
     .catch(() => {});
 }
+
+loadVercelAnalytics();
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 // /privacy (and /cookies) is a page of its own so it works logged out and can
