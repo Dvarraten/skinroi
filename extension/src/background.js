@@ -9,7 +9,7 @@
 // Trades accepted on or after pairing go straight to pending. No baseline seed
 // or first-sync special-casing is needed on the extension side.
 
-import { POLL_INTERVAL_MIN, CSFLOAT_LISTINGS_URL } from './lib/config.js';
+import { POLL_INTERVAL_MIN, CSFLOAT_LISTINGS_URL, SELL_PRICES_MIN_GAP_MIN } from './lib/config.js';
 import {
   getPairing,
   pushActivity,
@@ -65,7 +65,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM_NAME) {
     pollAndRecord({ manual: false }).catch((err) => console.error('[skinroi] poll failed', err));
     runSnipes().catch((err) => console.error('[skinroi] snipes failed', err));
-    runSellPricesSafe();
+    runSellPricesSafe({ manual: false });
   }
 });
 
@@ -74,7 +74,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === 'runPollNow') {
     runSnipes().catch((err) => console.error('[skinroi] snipes failed', err));
-    runSellPricesSafe();
+    runSellPricesSafe({ manual: true });
     pollAndRecord({ manual: true }).then(
       (result) => sendResponse({ ok: true, result }),
       (err) => sendResponse({ ok: false, error: String(err) })
@@ -141,13 +141,29 @@ async function runSnipes() {
 // ── Sell prices for Home: CSFloat lowest listing per owned item ──
 let sellPricesInFlight = false;
 
-async function runSellPricesSafe() {
+// Timestamp of the last sell-price run, in chrome.storage.session so it
+// survives the service worker going to sleep between alarms.
+const SELL_PRICES_LAST_RUN = 'skinroi_sellPricesLastRun';
+
+async function sellPricesDue() {
+  try {
+    const data = await chrome.storage.session.get(SELL_PRICES_LAST_RUN);
+    const last = Number(data?.[SELL_PRICES_LAST_RUN]) || 0;
+    return Date.now() - last >= SELL_PRICES_MIN_GAP_MIN * 60 * 1000 - 10 * 1000;
+  } catch {
+    return true;
+  }
+}
+
+async function runSellPricesSafe({ manual } = {}) {
   if (sellPricesInFlight) return;
+  if (!manual && !(await sellPricesDue())) return;
   sellPricesInFlight = true;
   try {
     const { secret } = await getPairing();
     if (!secret) return;
     if (await csfloatPausedUntil()) return;
+    try { await chrome.storage.session.set({ [SELL_PRICES_LAST_RUN]: Date.now() }); } catch { /* gate only */ }
     const result = await runSellPrices();
     for (const [market, err] of Object.entries(result?.status || {})) {
       if (err) await safeLogError(`Sell prices (${market}): ${err}`);
@@ -159,7 +175,7 @@ async function runSellPricesSafe() {
   }
 }
 
-// Runs a poll and remembers how it went, so the popup can say "checked 5 min
+// Runs a poll and remembers how it went, so the popup can say "checked 2 min
 // ago" or name what is wrong. A poll skipped because one is already running
 // (or because nothing is paired) says nothing new and is not recorded.
 async function pollAndRecord(opts) {
