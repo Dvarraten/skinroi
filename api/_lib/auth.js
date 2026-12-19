@@ -141,17 +141,38 @@ export function newLoginState() {
   return randomBytes(16).toString('hex');
 }
 
-export function setLoginStateCookie(res, state) {
-  appendCookie(res, cookie(STATE_COOKIE, state, STATE_MAX_AGE_S));
+// `source` and `campaign` (where the visitor came from, for the owner's
+// sign-ups-per-source count) ride along in the same cookie: "{state}.{src}.{cmp}".
+// Both are short [a-z0-9_-] labels, never anything about the person.
+const LABEL_RE = /^[a-z0-9_-]{0,32}$/;
+
+export function setLoginStateCookie(res, state, { source = '', campaign = '' } = {}) {
+  const src = LABEL_RE.test(source) ? source : '';
+  const cmp = LABEL_RE.test(campaign) ? campaign : '';
+  const value = src || cmp ? `${state}.${src}.${cmp}` : state;
+  appendCookie(res, cookie(STATE_COOKIE, value, STATE_MAX_AGE_S));
 }
 
 export function clearLoginStateCookie(res) {
   appendCookie(res, cookie(STATE_COOKIE, '', 0));
 }
 
+function loginCookieParts(req) {
+  return String(parseCookies(req?.headers?.cookie)[STATE_COOKIE] || '').split('.');
+}
+
 export function getLoginState(req) {
-  const v = parseCookies(req?.headers?.cookie)[STATE_COOKIE] || '';
+  const [v] = loginCookieParts(req);
   return SID_RE.test(v) ? v : null;
+}
+
+// { source, campaign } saved by /api/auth/steam, '' when unknown.
+export function getLoginSource(req) {
+  const [, src = '', cmp = ''] = loginCookieParts(req);
+  return {
+    source: LABEL_RE.test(src) ? src : '',
+    campaign: LABEL_RE.test(cmp) ? cmp : '',
+  };
 }
 
 export function resetAuthCachesForTests() {
