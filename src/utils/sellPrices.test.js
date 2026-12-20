@@ -1,11 +1,13 @@
-import { describePrice, sellPricesFor, sellPriceKey, SELL_PRICE_MAX_AGE_MS } from "./sellPrices";
+import { describePrice, sellPricesFor, sellPriceKey } from "./sellPrices";
 
 const NOW = 1_800_000_000_000;
 
-test("hides YouPin prices older than an hour", () => {
-  const old = describePrice({ priceUsd: 10, at: NOW - SELL_PRICE_MAX_AGE_MS - 1 }, "youpin", NOW);
+test("YouPin prices stay shown for a day", () => {
+  const H = 60 * 60 * 1000;
+  expect(describePrice({ priceUsd: 10, at: NOW - 24 * H }, "youpin", NOW).state).toBe("ok");
+  const old = describePrice({ priceUsd: 10, at: NOW - 26 * H }, "youpin", NOW);
   expect(old.state).toBe("stale");
-  expect(describePrice({ priceUsd: 10, at: NOW - 5 * 60000 }, "youpin", NOW).state).toBe("ok");
+  expect(old.note).toMatch(/older than 25 hours/);
 });
 
 test("CSFloat prices stay shown for two days", () => {

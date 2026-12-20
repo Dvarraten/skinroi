@@ -24,7 +24,7 @@ describe("portfolioSnapshot", () => {
   });
 
   it("ignores stale prices", () => {
-    const prices = { "AK-47 | Redline (Field-Tested)": { youpin: { priceUsd: 20, at: NOW - 3 * 3600 * 1000 } } };
+    const prices = { "AK-47 | Redline (Field-Tested)": { youpin: { priceUsd: 20, at: NOW - 26 * 3600 * 1000 } } };
     expect(portfolioSnapshot(items, prices, NOW).priced).toBe(0);
   });
 });

@@ -59,18 +59,18 @@ async function handleGet(req, res) {
   if (!(await getSessionSteamId(req))) return res.status(401).json({ error: 'not authenticated' });
 
   res.setHeader('Cache-Control', 'no-store');
-  let scanned = false;
   try {
-    scanned = await ensureFresh();
+    await ensureFresh();
   } catch (e) {
     // A failed scan shouldn't hide the deals we already have.
     console.error('[snipes] scan failed:', e);
   }
   try {
     // ?since=<meta.updatedAt from the last answer>: when nothing changed,
-    // answer from the small meta key instead of re-reading every deal.
+    // answer from the small meta key instead of re-reading every deal. A
+    // scan that found nothing new keeps updatedAt, so this holds after one too.
     const since = Number(req.query?.since) || 0;
-    if (since && !scanned) {
+    if (since) {
       const meta = await loadSnipesMeta();
       if (meta?.updatedAt && meta.updatedAt <= since) return res.json({ unchanged: true, meta });
     }
