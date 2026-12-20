@@ -7,7 +7,7 @@ import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
 } from "../utils/snipes";
 import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
-import { Field, Input, RangeSlider, Select, Slider, ToggleGroup } from "../components/ui";
+import { Field, Input, RangeSlider, Segmented, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
@@ -120,26 +120,26 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
           >
             <SlidersHorizontal size={13} /> Filters
           </button>
-          <Select
-            theme={theme}
-            compact
-            align="right"
-            ariaLabel="Sort by"
-            className="md:ml-auto w-[136px]"
-            value={filters.sortBy}
-            onChange={set("sortBy")}
-            options={SORT_OPTIONS}
-          />
-          <Select
-            theme={theme}
-            compact
-            align="right"
-            ariaLabel="Currency"
-            className="w-[76px]"
-            value={currency}
-            onChange={setCurrency}
-            options={CURRENCY_OPTIONS}
-          />
+          <div className="md:ml-auto flex items-center gap-2">
+            <Segmented
+              theme={theme}
+              small
+              ariaLabel="Sort by"
+              value={filters.sortBy}
+              onChange={set("sortBy")}
+              options={SORT_OPTIONS}
+            />
+            <Select
+              theme={theme}
+              toolbar
+              align="right"
+              ariaLabel="Currency"
+              className="w-[72px]"
+              value={currency}
+              onChange={setCurrency}
+              options={CURRENCY_OPTIONS}
+            />
+          </div>
           <button
             onClick={onRefresh}
             title="Refresh"
@@ -360,11 +360,13 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
   );
 }
 
+// Short labels: they sit side by side in the header ("Sort by" is the
+// control's accessible name).
 const SORT_OPTIONS = [
-  { value: "roi", label: "Highest ROI" },
-  { value: "profit", label: "Highest profit" },
+  { value: "roi", label: "ROI" },
+  { value: "profit", label: "Profit" },
   { value: "newest", label: "Newest" },
-  { value: "price", label: "Lowest price" },
+  { value: "price", label: "Price" },
 ];
 
 // Steps for the price sliders, in USD; turned into the display currency and

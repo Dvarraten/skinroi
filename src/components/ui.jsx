@@ -38,8 +38,10 @@ export function Input({ theme, prefix, suffix, mono = false, compact = false, cl
   );
 }
 
-// Dropdown. options: [{ value, label }]. `compact` is the 32px header size.
-export function Select({ theme, value, onChange, options, ariaLabel, compact = false, align = "left", className = "" }) {
+// Dropdown. options: [{ value, label }]. `compact` is the 32px header size;
+// `toolbar` is the outlined, unfilled look of the Portfolio toolbar buttons
+// (for page headers, next to segmented controls).
+export function Select({ theme, value, onChange, options, ariaLabel, compact = false, toolbar = false, align = "left", className = "" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const selected = options.find((o) => o.value === value) || options[0];
@@ -74,7 +76,11 @@ export function Select({ theme, value, onChange, options, ariaLabel, compact = f
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={onKeyDown}
-        className={`field w-full flex items-center justify-between gap-2 rounded-lg border ${compact ? "h-8 pl-2.5 pr-2 text-xs" : "h-9 pl-3 pr-2.5 text-sm"} ${theme.input} ${theme.cardHover} ${theme.text}`}
+        className={`field w-full flex items-center justify-between gap-2 rounded-lg border ${
+          toolbar
+            ? `h-8 pl-2.5 pr-2 text-xs font-medium bg-transparent ${theme.cardBorder} ${theme.cardHover} ${open ? theme.text : `${theme.textSecondary} ${theme.textHover}`}`
+            : `${compact ? "h-8 pl-2.5 pr-2 text-xs" : "h-9 pl-3 pr-2.5 text-sm"} ${theme.input} ${theme.cardHover} ${theme.text}`
+        }`}
       >
         <span className="truncate">{selected.label}</span>
         <ChevronDown size={14} className={`shrink-0 transition-transform ${theme.subtext} ${open ? "rotate-180" : ""}`} />
@@ -144,7 +150,8 @@ export function SlideThumb({ theme, style, className = "rounded-md" }) {
   );
 }
 
-export function Segmented({ theme, value, onChange, options, full = false, ariaLabel }) {
+// `small` is the Portfolio toolbar size (32px outside, 26px options, 12px text).
+export function Segmented({ theme, value, onChange, options, full = false, small = false, ariaLabel }) {
   const [ref, thumb] = useSlideThumb(value);
   return (
     <div ref={ref} role="radiogroup" aria-label={ariaLabel} className={`relative ${full ? "flex" : "inline-flex"} rounded-lg border p-0.5 ${theme.cardBorder}`}>
@@ -160,7 +167,7 @@ export function Segmented({ theme, value, onChange, options, full = false, ariaL
             aria-checked={on}
             data-on={on}
             onClick={() => onChange(o.value)}
-            className={`relative ${full ? "flex-1" : ""} flex items-center justify-center gap-1.5 px-3 h-8 rounded-md text-[13px] font-medium ${on ? theme.text : `${theme.subtext} ${theme.textHover}`}`}
+            className={`relative ${full ? "flex-1" : ""} flex items-center justify-center gap-1.5 ${small ? "px-2.5 h-[26px] text-xs" : "px-3 h-8 text-[13px]"} rounded-md font-medium whitespace-nowrap ${on ? theme.text : `${theme.subtext} ${theme.textHover}`}`}
           >
             {Icon && <Icon size={13} />}
             {o.label}
