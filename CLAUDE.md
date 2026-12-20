@@ -205,7 +205,7 @@ Analytics panels: grey frame with a title row (name, time), the picture and
 float / seed in a darker inset, then a soft price field without an outline and
 the market as small buttons (`components/MarketPills.jsx`: CSFloat, Youpin,
 Buff163 and a ⋯ menu; `PriceRow joined`). A prefilled CSFloat price says
-"Filled in automatically from CSFloat" instead of the converted amount. The
+"Auto-filled from CSFloat" instead of the converted amount. The
 toolbar is a compact search and a small segmented sort, as on Portfolio and
 Snipes. Added or sold
 cards fly their picture into it

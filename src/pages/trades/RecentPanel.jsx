@@ -8,6 +8,7 @@ import { fmtUsd, splitName, timeAgo } from './cardParts';
 import { PLATFORM_CONFIG } from '../../components/PlatformBadge';
 import { ADDED_COLOR, LOSS_COLOR, PROFIT_COLOR } from '../../themes/themes';
 import { loadRecent, logRecent, onRecentChange } from '../../utils/recentActivity';
+import { panelFrame, panelInset } from '../../components/Panel';
 
 const SHOW = 12;
 
@@ -136,12 +137,12 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
   return (
     // Same frame as the cards and the Analytics panels: title row on the grey
     // frame, the list in the darker inset.
-    <section aria-labelledby="recent-activity" className={`min-w-0 rounded-xl border p-1.5 ${theme.card} ${theme.cardBorder} ${className}`}>
+    <section aria-labelledby="recent-activity" className={`min-w-0 ${panelFrame(theme)} ${className}`}>
       <div className="flex items-center justify-between min-h-[30px] pl-2 pr-1.5 pb-1">
         <h2 id="recent-activity" className={`text-[13px] font-semibold ${theme.text}`}>Recent activity</h2>
         {rows.length > 0 && <span className={`text-[11px] ${theme.subtext}`}>last {rows.length}</span>}
       </div>
-      <div className={`rounded-lg border px-3 ${theme.bg} ${theme.cardBorder}`}>
+      <div className={`px-3 ${panelInset(theme)}`}>
       {rows.length === 0 ? (
         <p className={`py-5 text-[12px] leading-relaxed ${theme.subtext}`}>
           Items you add or mark as sold here, and CSFloat trades SkinROI handles for you, show up in this list.

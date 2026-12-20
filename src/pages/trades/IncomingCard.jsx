@@ -65,7 +65,7 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
             currencySymbol={currencySymbol}
             displayCurrency={displayCurrency}
             joined
-            source={fromCsfloat ? 'Filled in automatically from CSFloat' : null}
+            source={fromCsfloat ? 'Auto-filled from CSFloat' : null}
             // The note, which most trades never need, is a text link.
             aside={!notesOpen && (
               <button

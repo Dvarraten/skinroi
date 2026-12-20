@@ -146,9 +146,10 @@ Pages use `Page` and `PageHeader` (`components/PageHeader.jsx`). Left sidebar
 on desktop, top bar + bottom tab bar on phones (16px gutters). Cards in
 responsive grids; image first on item cards.
 
-Panels (Analytics) and Trades cards share one shape: a grey frame
-(`theme.card`, hairline, 12px radius, 6px padding) with a 13px semibold title
-row, the main content in a darker inset (`theme.bg`, hairline, 8px radius).
+Panels (`components/Panel.jsx`, every page) and Trades cards share one shape:
+a grey frame (`theme.card`, 12px radius, 6px padding) with a 13px semibold
+title row, the main content in a darker inset (`theme.bg`, 8px radius). No
+outlines on either: the two greys carry the shape (`panelFrame`, `panelInset`).
 Small choices in a frame are 24px buttons at 11px, the selected one filled
 with `theme.navActive` (Analytics periods, Trades markets via `MarketPills`);
 a field on a frame is soft (faint grey fill, no outline) so the card isn't
