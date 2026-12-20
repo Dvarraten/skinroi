@@ -144,7 +144,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
             currencySymbol={currencySymbol}
             displayCurrency={displayCurrency}
             joined
-            source={fromCsfloat ? 'Filled in automatically from CSFloat' : null}
+            source={fromCsfloat ? 'Auto-filled from CSFloat' : null}
           />
           {platform === 'other' && (
             <div className="mt-2">

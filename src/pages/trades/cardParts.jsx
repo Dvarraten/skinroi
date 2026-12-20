@@ -5,6 +5,7 @@ import React, { useEffect, useRef } from 'react';
 import { X, Check, Lock, Unlock } from 'lucide-react';
 import StickerRow from '../../components/StickerRow';
 import { displayPhase } from '../../shared/dopplerPhase';
+import { panelFrame, panelInset } from '../../components/Panel';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
 
 export const SORT_OPTIONS = [
@@ -71,7 +72,7 @@ export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
     typeof entry.paintSeed === 'number' ? `Seed ${entry.paintSeed}` : null,
   ].filter(Boolean).join(' · ');
   return (
-    <div className={`rounded-lg border overflow-hidden ${theme.bg} ${theme.cardBorder}`}>
+    <div className={`overflow-hidden ${panelInset(theme)}`}>
       <div className="relative h-32 flex items-center justify-center px-6">
         {entry.iconUrl ? (
           <img
@@ -114,7 +115,7 @@ export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
         </div>
       </div>
       {/* Kept even when empty so cards in a row line up. */}
-      <p className={`h-7 px-3 flex items-center text-[11px] font-mono truncate border-t ${theme.cardBorder} ${theme.subtext}`}>{facts}</p>
+      <p className={`h-7 px-3 flex items-center text-[11px] font-mono truncate ${theme.subtext}`}>{facts}</p>
     </div>
   );
 }
@@ -137,7 +138,7 @@ export function CardTitle({ entry, theme, prefix }) {
 export function Card({ theme, children }) {
   return (
     <article
-      className={`group h-full flex flex-col rounded-xl border p-1.5 ${theme.card} ${theme.cardBorder} ${theme.cardHover} transition-colors`}
+      className={`group h-full flex flex-col ${panelFrame(theme)}`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       {children}
@@ -178,7 +179,7 @@ export function ActionButton({ theme, done, doneLabel, disabled, onClick, title,
       onClick={onClick}
       title={title}
       className={`w-full h-8 rounded-lg border text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition
-        ${done ? 'border-transparent bg-profit/15 text-profit' : ready ? `border-transparent ${theme.primary}` : `${theme.cardBorder} ${theme.subtext}`}
+        ${done ? 'border-transparent bg-profit/15 text-profit' : ready ? `border-transparent ${theme.primary}` : `border-transparent bg-zinc-500/[0.08] ${theme.subtext}`}
         disabled:cursor-not-allowed`}
     >
       {done ? <><Check size={14} /> {doneLabel}</> : children}
