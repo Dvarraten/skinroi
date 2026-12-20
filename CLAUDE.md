@@ -196,9 +196,11 @@ this page or by `useCsfloatAutoSync`, both tabs in one list; the log is
 `utils/recentActivity.js`, localStorage, sessionStorage in the demo) sits
 beside the cards: full name, wear, float, price, market logo and a ⚡ for
 automatic ones; added rows carry a blue badge (`ADDED_COLOR`), sold rows green
-or red by profit (grey when the cost is unknown). Cards have no frame: the
-picture tile is the only surface and price + market are one joined field
-(`PriceRow joined`). Added or sold
+or red by profit (grey when the cost is unknown). Cards look like the
+Analytics panels: grey frame with a title row (name, time), the picture and
+float / seed in a darker inset, then a soft price field without an outline and
+the market as small buttons (`components/MarketPills.jsx`: CSFloat, Youpin,
+Buff163 and a ⋯ menu; `PriceRow joined`). Added or sold
 cards fly their picture into it
 (`hooks/useFlyTo.js`).
 

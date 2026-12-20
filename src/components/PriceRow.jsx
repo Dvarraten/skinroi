@@ -4,6 +4,7 @@
 import React, { useState } from 'react';
 import { Input } from './ui';
 import PlatformPicker from './PlatformPicker';
+import MarketPills from './MarketPills';
 import { useLocalPriceSync } from '../hooks/useLocalPriceSync';
 
 // One price field instead of a USD + local pair. It takes USD by default;
@@ -42,8 +43,8 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
 // Price and market on one row (the two things every trade needs), then one
 // quiet hint line: the converted price, where it came from, and `aside`
 // (e.g. the note link) on the right.
-// `joined`: price and market share one frame split by a hairline (Trades
-// cards), so the row reads as one control instead of two boxes.
+// `joined`: Trades cards' compact form: a soft price field without an
+// outline and the market as small buttons (MarketPills).
 export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside, stacked = false, joined = false, autoFocus = false }) {
   const [mode, setMode] = useState('usd');
   const canSwitch = !!exchangeRate && !!displayCurrency && displayCurrency !== 'USD';
@@ -54,8 +55,10 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
   return (
     <div>
       {joined ? (
-        <div className={`field flex items-center h-9 rounded-lg border ${theme.input}`}>
-          <div className="flex-1 min-w-0">
+        // Trades cards: a soft price field (no outline) and the market as
+        // small buttons, the same vocabulary as the Analytics panels.
+        <div className="flex flex-col gap-2">
+          <div className={`flex items-center h-8 rounded-md bg-zinc-500/[0.08] focus-within:bg-zinc-500/[0.14] transition-colors`}>
             <PriceField
               theme={theme}
               bare
@@ -70,10 +73,7 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
               autoFocus={autoFocus}
             />
           </div>
-          <span aria-hidden="true" className={`self-stretch my-2 border-l ${theme.cardBorder}`} />
-          <div className="shrink-0 w-[118px] pr-0.5">
-            <PlatformPicker value={platform} onChange={onPlatform} theme={theme} platforms={platforms} hideFee bare compact={false} ariaLabel="Market" />
-          </div>
+          <MarketPills theme={theme} value={platform} onChange={onPlatform} platforms={platforms} />
         </div>
       ) : (
       <div className={stacked ? 'flex flex-col-reverse gap-2' : 'flex gap-2'}>

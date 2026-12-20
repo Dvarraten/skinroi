@@ -127,9 +127,9 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
 
   return (
     <Card theme={theme}>
+      <CardTitle entry={entry} theme={theme} prefix="Sent " />
       <CardMedia theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')} />
-      <div className="flex-1 flex flex-col gap-3 pt-3">
-        <CardTitle entry={entry} theme={theme} prefix="Sent " />
+      <div className="flex-1 flex flex-col gap-3 px-1.5 pt-3 pb-1">
 
         <MatchPicker match={match} allActiveItems={allActiveItems} selectedId={selectedId} setSelectedId={setSelectedId} theme={theme} />
 
