@@ -90,3 +90,36 @@ export function isLiquidEnough(refs) {
   const score = liquidityScore(refs);
   return score != null && score >= minLiquidity();
 }
+
+// ── 24 h memory of items under the bar ──────────────────────────────────────
+
+const ILLIQUID_TTL_S = 24 * 60 * 60;
+const illiquidKey = (key) => `skinroi:snipes:illiq:${key}`;
+
+// Item keys known to score under SNIPES_MIN_LIQUIDITY, from one MGET.
+export async function loadIlliquid(redis, keys) {
+  const out = new Set();
+  if (!keys.length) return out;
+  const rows = await redis.mget(...keys.map(illiquidKey));
+  const min = minLiquidity();
+  keys.forEach((k, i) => {
+    const score = rows[i]?.score;
+    if (typeof score === 'number' && score < min) out.add(k);
+  });
+  return out;
+}
+
+// scores: Map(itemKey → score) of items that just scored under the bar.
+export async function markIlliquid(redis, scores) {
+  if (!scores.size) return;
+  const pipe = redis.pipeline();
+  for (const [key, score] of scores) pipe.set(illiquidKey(key), { score }, { ex: ILLIQUID_TTL_S });
+  await pipe.exec();
+}
+
+// Only a verdict based on real order-book data is worth remembering: when
+// SteamDT was skipped this round (its gate) the item has no listing counts
+// and would score low for lack of data, not for lack of trading.
+export function hasBookData(refs) {
+  return [refs?.youpin, refs?.buff163].some((r) => typeof r?.count === 'number');
+}
