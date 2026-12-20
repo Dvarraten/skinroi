@@ -13,7 +13,7 @@ export class FakeRedis {
     this.calls = [];
   }
   log(cmd, ...args) { this.calls.push([cmd, ...args]); }
-  writes() { return this.calls.filter(([c]) => ['set', 'del', 'incr', 'hincrby', 'pfadd', 'sadd', 'expire'].includes(c)); }
+  writes() { return this.calls.filter(([c]) => ['set', 'mset', 'del', 'incr', 'hincrby', 'pfadd', 'sadd', 'expire'].includes(c)); }
   async get(k) { this.log('get', k); return this.data.has(k) ? this.data.get(k) : null; }
   async set(k, v, opts = {}) {
     this.log('set', k, v, opts);
@@ -22,6 +22,7 @@ export class FakeRedis {
     return 'OK';
   }
   async del(...keys) { this.log('del', ...keys); let n = 0; for (const k of keys) if (this.data.delete(k)) n += 1; return n; }
+  async mset(obj) { this.log('mset', obj); for (const [k, v] of Object.entries(obj)) this.data.set(k, v); return 'OK'; }
   async mget(...keys) { this.log('mget', ...keys); return keys.map((k) => (this.data.has(k) ? this.data.get(k) : null)); }
   async incr(k) { this.log('incr', k); const v = Number(this.data.get(k) || 0) + 1; this.data.set(k, v); return v; }
   async exists(k) { this.log('exists', k); return this.data.has(k) ? 1 : 0; }
