@@ -32,9 +32,9 @@ test("falls back to Buff163 when YouPin has no price", () => {
   expect(e.profitUsd).toBeCloseTo(90 * 0.985 - 80);
 });
 
-test("buy fee is added to cost", () => {
-  const e = evaluateDeal(deal(), f({ buyFee: 10 }));
-  expect(e.profitUsd).toBeCloseTo(99 - 88);
+test("version 3 filters lose the old extra buy cost", () => {
+  expect(migrateFilters({ version: 3, buyFee: 10, minRoi: 8 }))
+    .toEqual({ version: DEFAULT_SNIPE_FILTERS.version, minRoi: 8 });
 });
 
 // Busy market: 500+ listings (33), 96% gap (33), 60 Steam sales/day = 1800 in 30 days (28).

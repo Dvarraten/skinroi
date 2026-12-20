@@ -21,16 +21,17 @@ export function Field({ theme, label, hint, aside, className = "", children }) {
 }
 
 // Text or number field. `prefix` / `suffix` sit inside the border ("$", "%").
-export function Input({ theme, prefix, suffix, mono = false, className = "", disabled = false, type = "text", ...props }) {
+// `compact` is the 32px toolbar size (Portfolio search, Snipes header).
+export function Input({ theme, prefix, suffix, mono = false, compact = false, className = "", disabled = false, type = "text", ...props }) {
   return (
-    <div className={`field flex items-center h-9 rounded-lg border ${theme.input} ${disabled ? "opacity-50" : ""} ${className}`}>
+    <div className={`field flex items-center ${compact ? "h-8" : "h-9"} rounded-lg border ${theme.input} ${disabled ? "opacity-50" : ""} ${className}`}>
       {prefix != null && <span className={`pl-3 -mr-1.5 text-xs select-none ${theme.subtext}`}>{prefix}</span>}
       <input
         type={type}
         disabled={disabled}
         onWheel={type === "number" ? (e) => e.currentTarget.blur() : undefined}
         {...props}
-        className={`no-spin flex-1 min-w-0 w-full h-full bg-transparent px-3 text-sm ${mono || type === "number" ? "font-mono" : ""} ${theme.text} placeholder:text-zinc-500 focus:outline-none disabled:cursor-not-allowed`}
+        className={`no-spin flex-1 min-w-0 w-full h-full bg-transparent ${compact ? "px-2.5 text-xs" : "px-3 text-sm"} ${mono || type === "number" ? "font-mono" : ""} ${theme.text} placeholder:text-zinc-500 focus:outline-none disabled:cursor-not-allowed`}
       />
       {suffix != null && <span className={`pr-3 -ml-1.5 text-xs select-none ${theme.subtext}`}>{suffix}</span>}
     </div>
@@ -219,6 +220,99 @@ export function SectionTitle({ theme, children, aside }) {
     <div className="flex items-center justify-between gap-2">
       <h3 className={`text-[13px] font-medium ${theme.text}`}>{children}</h3>
       {aside}
+    </div>
+  );
+}
+
+// Several on / off choices in one bordered row, in the segmented look
+// (Portfolio's sort control). value: array of the selected values.
+export function ToggleGroup({ theme, value, onChange, options, ariaLabel }) {
+  return (
+    <div role="group" aria-label={ariaLabel} className={`flex rounded-lg border p-0.5 gap-0.5 ${theme.cardBorder}`}>
+      {options.map((o) => {
+        const on = value.includes(o.value);
+        return (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={on}
+            title={o.title}
+            onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
+            className={`flex-auto min-w-0 flex items-center justify-center gap-1 px-1.5 h-[26px] rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+              on ? theme.navActive : `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`
+            }`}
+          >
+            {o.icon && <img src={o.icon} alt="" className={`w-3 h-3 rounded-sm object-contain shrink-0 ${on ? "" : "opacity-50 grayscale"}`} />}
+            <span className="truncate">{o.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Slider with its label and value on one line above it. With `steps` the
+// slider moves through that list (for prices, where 1 → 2 matters as much
+// as 1000 → 2000); value is then the step's value.
+export function Slider({ theme, label, display, value, onChange, min = 0, max = 100, step = 1, steps }) {
+  const idx = steps ? stepIndex(steps, value) : null;
+  const pos = steps ? idx : Number(value) || 0;
+  const lo = steps ? 0 : min;
+  const hi = steps ? steps.length - 1 : max;
+  const fill = ((Math.min(Math.max(pos, lo), hi) - lo) / (hi - lo)) * 100;
+  return (
+    <label className="block">
+      <span className="flex items-baseline justify-between gap-2 mb-1">
+        <span className={`text-xs font-medium ${theme.subtext}`}>{label}</span>
+        <span className={`text-xs font-mono ${theme.text}`}>{display}</span>
+      </span>
+      <input
+        type="range"
+        min={lo}
+        max={hi}
+        step={steps ? 1 : step}
+        value={Math.min(Math.max(pos, lo), hi)}
+        onChange={(e) => onChange(steps ? steps[Number(e.target.value)] : Number(e.target.value))}
+        aria-label={label}
+        aria-valuetext={display}
+        className="slider"
+        style={{ "--fill": `${fill}%` }}
+      />
+    </label>
+  );
+}
+
+// Index of the first step at or above value (the last step if none is).
+function stepIndex(steps, value) {
+  const i = steps.findIndex((s) => s >= value);
+  return i === -1 ? steps.length - 1 : i;
+}
+
+// Two-thumb slider for a min–max range over a list of steps. The first step
+// means "no minimum" and the last "no maximum"; low / high are step values.
+export function RangeSlider({ theme, label, display, steps, low, high, onChange }) {
+  const a = stepIndex(steps, low);
+  const b = stepIndex(steps, high);
+  const last = steps.length - 1;
+  const pct = (i) => (i / last) * 100;
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2 mb-1">
+        <span className={`text-xs font-medium ${theme.subtext}`}>{label}</span>
+        <span className={`text-xs font-mono ${theme.text}`}>{display}</span>
+      </div>
+      <div className="range-dual relative h-[18px]" style={{ "--from": `${pct(a)}%`, "--to": `${pct(b)}%` }}>
+        <input
+          type="range" min={0} max={last} step={1} value={a}
+          aria-label={`${label} from`}
+          onChange={(e) => onChange(steps[Math.min(Number(e.target.value), b)], high)}
+        />
+        <input
+          type="range" min={0} max={last} step={1} value={b}
+          aria-label={`${label} to`}
+          onChange={(e) => onChange(low, steps[Math.max(Number(e.target.value), a)])}
+        />
+      </div>
     </div>
   );
 }
