@@ -56,7 +56,7 @@ export default function RecentSales({ items, theme, limit = 6 }) {
 
   if (!sold.length) {
     return (
-      <div className={`rounded-xl border ${theme.cardBorder} px-4 py-6 text-center text-xs ${theme.subtext}`}>
+      <div className={`px-4 py-6 text-center text-xs ${theme.subtext}`}>
         No sales yet. Items you mark sold show up here.
       </div>
     );
