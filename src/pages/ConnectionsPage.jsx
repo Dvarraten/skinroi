@@ -1,6 +1,7 @@
 // Connections: link marketplace accounts with their API keys so trades come
 // in with prices. Opened from the account menu. Keys go to the server once,
 // are checked against the marketplace, stored encrypted and never shown again.
+import Panel from "../components/Panel";
 import React, { useState } from "react";
 import { ShieldCheck, ChevronDown, ExternalLink, Check, AlertTriangle, LogIn } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
@@ -304,7 +305,7 @@ export default function ConnectionsPage({ theme, signedIn, onLogin }) {
       </PageHeader>
 
       {!signedIn ? (
-        <div className={`rounded-xl border border-dashed px-6 py-10 text-center ${theme.cardBorder}`}>
+        <Panel theme={theme} bodyClassName="px-6 py-10 items-center text-center">
           <p className={`text-[14px] ${theme.text}`}>Sign in to connect your marketplaces</p>
           <p className={`mt-1 text-[13px] ${theme.subtext}`}>Keys are tied to your Steam account.</p>
           <button
@@ -314,10 +315,10 @@ export default function ConnectionsPage({ theme, signedIn, onLogin }) {
           >
             <LogIn size={14} /> Sign in with Steam
           </button>
-        </div>
+        </Panel>
       ) : (
         <>
-          <div className={`flex items-start gap-3 rounded-xl border px-4 py-3 mb-4 ${theme.card} ${theme.cardBorder}`}>
+          <div className="flex items-start gap-3 mb-4 max-w-2xl">
             <ShieldCheck size={16} className={`shrink-0 mt-0.5 ${theme.subtext}`} />
             <p className={`text-[12px] leading-5 ${theme.subtext}`}>
               Keys are checked with the marketplace, then stored encrypted on our server and never shown again.
@@ -331,7 +332,8 @@ export default function ConnectionsPage({ theme, signedIn, onLogin }) {
             </p>
           )}
 
-          <ul className={`rounded-xl border overflow-hidden ${theme.card} ${theme.cardBorder}`}>
+          <Panel theme={theme} title="Marketplaces" bodyClassName="p-0 overflow-hidden">
+          <ul>
             {CONNECTION_PROVIDERS.map((p) => (
               <ProviderRow
                 key={p.id}
@@ -345,6 +347,7 @@ export default function ConnectionsPage({ theme, signedIn, onLogin }) {
               />
             ))}
           </ul>
+          </Panel>
 
           <p className={`mt-4 flex items-center gap-1.5 text-[12px] ${theme.subtext}`}>
             <Check size={13} /> Trades from linked sites still show up under Trades first; only exact matches are filled in for you.

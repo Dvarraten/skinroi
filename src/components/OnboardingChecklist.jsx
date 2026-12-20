@@ -3,6 +3,7 @@
 // Each step gets a check when done. Install can't be detected until the
 // extension pairs, so the user can also tick it by hand. Hidden for good once
 // every step is done or the user closes it (per Steam account).
+import Panel from "./Panel";
 import React, { useEffect, useState } from "react";
 import { Check, X, Puzzle, Link2, PackagePlus, Download } from "lucide-react";
 import ExtensionPairPanel from "./ExtensionPairPanel";
@@ -42,7 +43,7 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
   const btn = `px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5`;
 
   const Step = ({ n, done, icon: Icon, title, text, children }) => (
-    <li className={`flex-1 min-w-[200px] flex items-start gap-3 rounded-xl border px-3 py-2.5 ${theme.cardBorder} ${done ? "opacity-60" : ""}`}>
+    <li className={`flex-1 min-w-[200px] flex items-start gap-3 px-1 py-1 ${done ? "opacity-60" : ""}`}>
       <span
         className={`mt-0.5 shrink-0 w-5 h-5 rounded-full flex items-center justify-center border text-[11px] font-mono ${done ? "border-transparent text-black" : `${theme.cardBorder} ${theme.subtext}`}`}
         style={done ? { backgroundColor: PROFIT_COLOR } : undefined}
@@ -61,15 +62,18 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
   );
 
   return (
-    <section className={`${theme.panel} border ${theme.panelBorder} rounded-2xl px-4 py-3`} aria-label="Get started">
-      <div className="flex items-center gap-2 mb-2.5">
-        <h2 className={`text-sm font-semibold ${theme.text}`}>Get started</h2>
-        <span className={`text-xs font-mono ${theme.subtext}`}>{doneCount}/3</span>
-        <button onClick={close} title="Hide" aria-label="Hide checklist" className={`ml-auto p-1 rounded-lg ${theme.subtext} ${theme.textHover}`}>
+    <Panel
+      theme={theme}
+      aria-label="Get started"
+      title={<>Get started <span className={`ml-1 text-xs font-normal font-mono ${theme.subtext}`}>{doneCount}/3</span></>}
+      aside={
+        <button onClick={close} title="Hide" aria-label="Hide checklist" className={`p-1 rounded-lg ${theme.subtext} ${theme.textHover}`}>
           <X size={14} />
         </button>
-      </div>
-      <ol className="flex flex-wrap gap-2">
+      }
+      bodyClassName="px-3 py-3"
+    >
+      <ol className="flex flex-wrap gap-x-6 gap-y-3">
         <Step n={1} done={steps.install} icon={Puzzle} title="Install the extension" text="SkinROI Sync for Chrome or Edge picks up your Steam trades by itself.">
           {EXTENSION_URL ? (
             <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className={`press ${btn} inline-flex items-center gap-1`}>
@@ -108,6 +112,6 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
           <ExtensionPairPanel theme={theme} extension={extension} onChange={onExtensionChange} />
         </div>
       )}
-    </section>
+    </Panel>
   );
 }

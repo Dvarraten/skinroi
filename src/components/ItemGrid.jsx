@@ -81,7 +81,7 @@ function HoldChip({ countdown }) {
 function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, theme }) {
   const wearShort = wear ? WEAR_SHORT[wear] : null;
   return (
-    <div className="relative h-28 px-4 flex justify-center items-center bg-gradient-to-b from-white/[0.06] to-black/25">
+    <div className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${theme.bg}`}>
       <ItemThumbnail item={item} />
       {wearShort && !hideWear && (
         <span title={wear} className="absolute top-2 left-2 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200">
@@ -565,8 +565,8 @@ function ItemCard({
 
   return (
     <div
-      className={`relative group flex flex-col h-full ${theme.panel} rounded-xl border ${
-        selectMode && isSelected ? 'border-red-500 ring-2 ring-red-500/40' : `${theme.cardBorder} ${theme.cardHover}`
+      className={`relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl border ${
+        selectMode && isSelected ? 'border-red-500 ring-2 ring-red-500/40' : 'border-transparent'
       } transition duration-200 overflow-hidden
         ${exiting ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}
         ${soldFeedback && !item.sold ? 'ring-2 ring-profit/60' : ''}
@@ -585,7 +585,7 @@ function ItemCard({
 
       {/* Top-right action: X cancel-sell when sell open, trash in select mode */}
       {sellOpen ? (
-        <div className="absolute top-1.5 right-1.5 z-30">
+        <div className="absolute top-2.5 right-2.5 z-30">
           <button
             type="button"
             onClick={() => setSellOpen(false)}
@@ -596,14 +596,14 @@ function ItemCard({
           </button>
         </div>
       ) : selectMode ? (
-        <div className="absolute top-1.5 right-1.5 z-30" onClick={(e) => e.stopPropagation()}>
+        <div className="absolute top-2.5 right-2.5 z-30" onClick={(e) => e.stopPropagation()}>
           <DeleteButton onDelete={onDelete} />
         </div>
       ) : menuActions && menuItems.length > 0 ? (
         <ActionMenu
           actions={menuItems}
           theme={theme}
-          className="!absolute top-1.5 right-1.5 z-30 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+          className="!absolute top-2.5 right-2.5 z-30 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
         />
       ) : null}
 
@@ -626,11 +626,11 @@ function ItemCard({
 
       {/* Accent bar — profit/loss colour once sold (also shows the sell animation) */}
       <div
-        className={`h-[3px] ${item.sold || soldFeedback ? '' : 'opacity-0'}`}
+        className={`h-[3px] mx-2 mt-1 rounded-full ${item.sold || soldFeedback ? '' : 'opacity-0'}`}
         style={{ backgroundColor: currentBarColor, transition: 'background-color 0.1s' }}
       />
 
-      <div className="flex-1 px-3.5 pt-3 pb-3.5 min-w-0 flex flex-col gap-3.5">
+      <div className="flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
         <CardTitle item={item} baseName={baseName} wear={wear} showWear={selectMode} theme={theme} />
 
         {/* Cost row — active/pending only, hidden when sell is open. Directly under
@@ -799,20 +799,20 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
 
   return (
     <div
-      className={`relative group flex flex-col h-full ${theme.panel} rounded-xl border ${theme.cardBorder} ${theme.cardHover} overflow-hidden transition-colors`}
+      className={`relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl overflow-hidden transition-colors`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       {menuActions && (
         <ActionMenu
           actions={[{ label: `Show ${items.length} items`, icon: <Layers size={12} />, onClick: onExpand }]}
           theme={theme}
-          className="!absolute top-1.5 right-1.5 z-30 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+          className="!absolute top-2.5 right-2.5 z-30 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
         />
       )}
       <CardMedia item={rep} wear={wear} countdown={countdown} count={items.length} keepNotesOnHover={!menuActions} theme={theme} />
       {/* Spacer matching ItemCard's accent bar so rows line up */}
-      <div className="h-[3px]" />
-      <div className="flex-1 p-3 flex flex-col gap-3">
+      <div className="h-[3px] mt-1" />
+      <div className="flex-1 px-2 pt-2.5 pb-2 flex flex-col gap-3">
         <CardTitle item={rep} baseName={baseName} perCopy={false} theme={theme} />
         <div className={`flex flex-col gap-3 ${menuActions ? 'mt-auto' : ''}`}>
         <div className="flex items-end justify-between gap-2">
