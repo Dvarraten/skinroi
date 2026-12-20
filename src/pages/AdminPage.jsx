@@ -2,6 +2,7 @@
 // new accounts, demo use and where visitors and new accounts come from
 // (utm_source / utm_campaign or the referring site), over the last 30 days.
 // Numbers come from GET /api/auth/me?stats=1 (daily counters, api/_lib/stats.js).
+import Panel from "../components/Panel";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { RefreshCw } from "lucide-react";
@@ -37,15 +38,17 @@ function Figure({ theme, label, value, hint }) {
   );
 }
 
-function Section({ theme, title, aside, children, className = "" }) {
+function Section({ theme, title, aside, children, className = "", bodyClassName }) {
   return (
-    <section className={className}>
-      <div className="flex items-baseline justify-between gap-3 mb-3">
-        <h2 className={`text-sm font-semibold ${theme.text}`}>{title}</h2>
-        {aside && <span className={`text-xs ${theme.subtext}`}>{aside}</span>}
-      </div>
+    <Panel
+      theme={theme}
+      title={title}
+      aside={aside && <span className={`text-xs ${theme.subtext}`}>{aside}</span>}
+      className={className}
+      bodyClassName={bodyClassName}
+    >
       {children}
-    </section>
+    </Panel>
   );
 }
 
@@ -279,8 +282,8 @@ export default function AdminPage({ theme }) {
             </Section>
           </div>
 
-          <Section theme={theme} title="Day by day">
-            <div className={`overflow-x-auto border rounded-xl ${theme.cardBorder}`}>
+          <Section theme={theme} title="Day by day" bodyClassName="p-0">
+            <div className="overflow-x-auto">
               <table className="w-full text-[13px] tabular-nums">
                 <thead>
                   <tr className={`text-left text-xs ${theme.subtext}`}>
