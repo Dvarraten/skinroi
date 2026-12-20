@@ -1,129 +1,142 @@
-// Top of the Portfolio page: the holding value as the one big number, the
-// all-time profit curve beside it, and a ruled row of secondary figures.
-import React, { useMemo } from "react";
-import { AreaChart, Area, ResponsiveContainer } from "recharts";
-import { PROFIT_COLOR, LOSS_COLOR } from "../themes/themes";
+// Top of the Portfolio page, in the same panels as Analytics: the inventory
+// value over time (what the items you hold cost, day by day) beside a panel
+// of the figures that go with it.
+import React, { useMemo, useState } from "react";
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { valueSeries, localDay } from "../utils/portfolioValue";
+import Panel from "./Panel";
+import ChartCrosshair, { useChartHover } from "./ChartCrosshair";
+import { PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, axisMoney } from "./chartParts";
 import { Bone } from "./Skeleton";
 
-const money = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const signed = (n) => `${n >= 0 ? "+" : "−"}$${money(Math.abs(n))}`;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-function Stat({ theme, label, value, sub, tone = "", loading }) {
+function Figure({ theme, label, value, sub, tone = "", loading }) {
   return (
-    <div className={`py-3 pr-3 pl-3 first:pl-0 sm:pr-4 sm:pl-5 border-l first:border-l-0 ${theme.cardBorder}`}>
-      <p className={`text-xs ${theme.subtext}`}>{label}</p>
+    <div className="min-w-0">
+      <dt className={`text-[11px] ${theme.subtext}`}>{label}</dt>
       {loading ? (
-        <span className="motion-safe:animate-pulse block mt-1.5 mb-0.5"><Bone theme={theme} className="h-5 w-20" /></span>
+        <dd className="motion-safe:animate-pulse mt-1.5"><Bone theme={theme} className="h-4 w-20" /></dd>
       ) : (
-        <p className={`mt-1 text-lg font-mono font-medium leading-tight ${tone || theme.text}`}>{value}</p>
+        <dd className={`mt-1 text-[13px] font-mono font-medium leading-tight tabular-nums ${tone || theme.text}`}>
+          {value}
+          {sub && <span className={`block mt-0.5 text-[11px] font-sans font-normal ${theme.subtext}`}>{sub}</span>}
+        </dd>
       )}
-      {sub && <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>{sub}</p>}
     </div>
   );
 }
 
-export default function PortfolioHero({ stats, profitChartData, theme, loading = false, marketValue = null }) {
+export default function PortfolioHero({ stats, items = [], theme, loading = false, marketValue = null }) {
+  const [period, setPeriod] = useState("30d");
+  const hover = useChartHover();
   const profit = stats.totalProfit;
   const roi = stats.totalInvested > 0 ? (profit / stats.totalInvested) * 100 : 0;
 
-  const cumulativeData = useMemo(() =>
-    profitChartData.reduce((acc, d) => {
-      const prev = acc[acc.length - 1]?.cumulative ?? 0;
-      return [...acc, { ...d, cumulative: Math.round((prev + d.profit) * 100) / 100 }];
-    }, []),
-  [profitChartData]);
-
-  // Colour follows the curve's end value, so line and fill agree with it.
-  const lastCumulative = cumulativeData.length > 0
-    ? cumulativeData[cumulativeData.length - 1].cumulative
-    : profit;
-  const chartColor = lastCumulative >= 0 ? PROFIT_COLOR : LOSS_COLOR;
-  const [whole, cents] = money(stats.totalActive).split(".");
+  // What the held items cost at the end of each day in the period.
+  const rows = useMemo(() => {
+    const days = PERIOD_DAYS[period] ?? null;
+    const fromDay = days == null ? null : localDay(Date.now() - (days - 1) * DAY_MS);
+    return valueSeries(items, [], { fromDay });
+  }, [items, period]);
+  const change = rows.length >= 2 ? rows[rows.length - 1].cost - rows[0].cost : null;
+  const at = hover.index != null ? rows[hover.index] : null;
+  const unrealised = marketValue?.priced > 0 ? marketValue.market - marketValue.cost : null;
 
   return (
-    <section aria-label="Portfolio summary">
-      <div className="flex flex-col lg:flex-row lg:items-end gap-x-10 gap-y-4">
-        <div className="shrink-0">
-          <p className={`text-[13px] ${theme.subtext}`}>Holding value</p>
-          {loading ? (
-            <div className="motion-safe:animate-pulse mt-3 space-y-3">
-              <Bone theme={theme} className="h-11 w-56" />
-              <Bone theme={theme} className="h-4 w-40" />
+    <section aria-label="Portfolio summary" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <Panel
+        theme={theme}
+        title="Inventory value"
+        aside={<PeriodPicker theme={theme} label="Inventory value period" value={period} onChange={setPeriod} />}
+        bodyClassName="px-4 py-3"
+      >
+        {loading ? (
+          <div className="motion-safe:animate-pulse space-y-4">
+            <Bone theme={theme} className="h-6 w-40" />
+            <Bone theme={theme} className="h-28 w-full" />
+          </div>
+        ) : (
+          <>
+            <Headline
+              compact
+              value={`$${money(at ? at.cost : stats.totalActive)}`}
+              tone={theme.text}
+              note={at
+                ? <span className={`text-xs ${theme.subtext}`}>{shortDay(at.d)}</span>
+                : change != null && change !== 0 && (
+                  <span className={`text-xs font-mono tabular-nums ${theme.subtext}`}>{signed(change)}</span>
+                )}
+            />
+            <div className="flex-1 min-h-[112px] max-h-[136px] cursor-crosshair">
+              {rows.length < 2 ? (
+                <ChartEmpty theme={theme}>Your inventory value over time appears here once you hold items.</ChartEmpty>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={rows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }} {...hover.onChart}>
+                    <defs>
+                      <linearGradient id="heroGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={theme.chartLine} stopOpacity={0.12} />
+                        <stop offset="100%" stopColor={theme.chartLine} stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid stroke={theme.chartGrid} vertical={false} />
+                    <XAxis dataKey="d" tickFormatter={shortDay} tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={32} />
+                    <YAxis tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={axisMoney} width={60} />
+                    <Tooltip content={() => null} cursor={false} isAnimationActive={false} />
+                    <Area
+                      type="linear"
+                      dataKey="cost"
+                      stroke={theme.chartLine}
+                      strokeWidth={1.75}
+                      fill="url(#heroGrad)"
+                      dot={false}
+                      activeDot={{ r: 4, fill: theme.chartLine, strokeWidth: 0 }}
+                      isAnimationActive={false}
+                    />
+                    <ChartCrosshair
+                      dataKey="cost"
+                      line={theme.chartCrosshair}
+                      pill={theme.chartLine}
+                      pillText={theme.chartPillText}
+                      formatX={shortDay}
+                      formatY={(v) => `$${money(v)}`}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
             </div>
-          ) : (<>
-            <p className={`mt-2 font-mono font-medium tracking-tight leading-none text-[44px] md:text-[56px] ${theme.text}`}>
-              ${whole}<span className={`text-[0.5em] ${theme.subtext}`}>.{cents}</span>
-            </p>
-            <p className={`mt-3 text-[13px] ${theme.subtext}`}>
-              <span className={`font-mono font-medium ${profit >= 0 ? "text-profit" : "text-loss"}`}>
-                {signed(profit)}
-              </span>{" "}
-              realised
-              <span className="mx-2 opacity-40">·</span>
-              <span className={`font-mono font-medium ${roi >= 0 ? "text-profit" : "text-loss"}`}>
-                {roi >= 0 ? "+" : "−"}{Math.abs(roi).toFixed(1)}%
-              </span>{" "}
-              return
-            </p>
-            {marketValue?.priced > 0 && (() => {
-              const diff = marketValue.market - marketValue.cost;
-              return (
-                <p
-                  className={`mt-1 text-[13px] ${theme.subtext}`}
-                  title="Best YouPin / CSFloat price after fees; items without a fresh price count at what you paid."
-                >
-                  <span className={`font-mono font-medium ${theme.text}`}>${money(marketValue.market)}</span>{" "}
-                  at market
-                  <span className="mx-2 opacity-40">·</span>
-                  <span className={`font-mono font-medium ${diff >= 0 ? "text-profit" : "text-loss"}`}>{signed(diff)}</span>{" "}
-                  unrealised
-                  {marketValue.priced < marketValue.count && (
-                    <span className="opacity-70"> · {marketValue.priced} of {marketValue.count} priced</span>
-                  )}
-                </p>
-              );
-            })()}
-          </>)}
-        </div>
+          </>
+        )}
+      </Panel>
 
-        <div className="w-full lg:w-auto lg:flex-1 min-w-0 shrink-0 h-[96px] md:h-[116px]">
-          {loading ? null : cumulativeData.length > 1 ? (
-            <ResponsiveContainer width="100%" height="100%" style={{ pointerEvents: "none" }}>
-              <AreaChart data={cumulativeData} margin={{ top: 6, right: 0, bottom: 0, left: 0 }}>
-                <defs>
-                  <linearGradient id="heroGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor={chartColor} stopOpacity={0.22} />
-                    <stop offset="100%" stopColor={chartColor} stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <Area
-                  type="monotone"
-                  dataKey="cumulative"
-                  stroke={chartColor}
-                  strokeWidth={1.75}
-                  fill="url(#heroGrad)"
-                  dot={false}
-                  isAnimationActive={false}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className={`h-full flex items-center lg:justify-end text-xs ${theme.subtext}`}>
-              Your profit curve appears here after the first sale.
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* The item count is on the Holding tab below, so it isn't repeated here. */}
-      <div className={`mt-6 grid grid-cols-3 border-y ${theme.cardBorder}`}>
-        <Stat theme={theme} loading={loading} label="Invested" value={`$${money(stats.totalInvested)}`} />
-        <Stat theme={theme} loading={loading} label="Sold for" value={`$${money(stats.totalSold)}`} sub={loading ? "" : `${stats.totalSoldCount} sales`} />
-        <Stat
-          theme={theme} loading={loading} label="On trade hold" value={stats.totalPending}
-          tone={stats.totalPending > 0 ? "text-warn" : ""}
-        />
-      </div>
+      <Panel theme={theme} title="Overview" bodyClassName="px-4 py-3 justify-center">
+        {/* The item count is on the Holding tab below, so it isn't repeated here. */}
+        <dl className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-x-5 gap-y-3">
+          <Figure theme={theme} loading={loading} label="Realised profit" value={signed(profit)} tone={profit >= 0 ? "text-profit" : "text-loss"} />
+          <Figure
+            theme={theme} loading={loading} label="Return"
+            value={`${roi >= 0 ? "+" : "−"}${Math.abs(roi).toFixed(1)}%`} tone={roi >= 0 ? "text-profit" : "text-loss"}
+          />
+          <Figure theme={theme} loading={loading} label="Invested" value={`$${money(stats.totalInvested)}`} />
+          <Figure theme={theme} loading={loading} label="Sold for" value={`$${money(stats.totalSold)}`} sub={`${stats.totalSoldCount} sales`} />
+          <Figure
+            theme={theme} loading={loading} label="At market"
+            value={unrealised == null ? "—" : `$${money(marketValue.market)}`}
+            tone={unrealised == null ? theme.subtext : ""}
+            sub={unrealised != null && marketValue.priced < marketValue.count ? `${marketValue.priced} of ${marketValue.count} priced` : null}
+          />
+          <Figure
+            theme={theme} loading={loading} label="Unrealised"
+            value={unrealised == null ? "—" : signed(unrealised)}
+            tone={unrealised == null ? theme.subtext : unrealised >= 0 ? "text-profit" : "text-loss"}
+          />
+          <Figure
+            theme={theme} loading={loading} label="On trade hold" value={stats.totalPending}
+            tone={stats.totalPending > 0 ? "text-warn" : ""}
+          />
+        </dl>
+      </Panel>
     </section>
   );
 }
