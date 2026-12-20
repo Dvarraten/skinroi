@@ -10,6 +10,7 @@ import {
 import { valueSeries, localDay } from "../utils/portfolioValue";
 import PageHeader, { Page } from "../components/PageHeader";
 import RecentSales from "../components/RecentSales";
+import Panel from "../components/Panel";
 import ChartCrosshair, { useChartHover } from "../components/ChartCrosshair";
 
 const PERIODS = [
@@ -41,23 +42,6 @@ function Figure({ theme, label, value, tone = "" }) {
       <dt className={`text-xs ${theme.subtext}`}>{label}</dt>
       <dd className={`mt-1 text-lg font-mono font-medium leading-tight tabular-nums ${tone || theme.text}`}>{value}</dd>
     </div>
-  );
-}
-
-// A dashboard panel: a grey frame with the title row (and controls on the
-// right), around a darker inset that holds the content. Panels sit side by
-// side in grids, so none spans the page.
-function Panel({ theme, title, aside, children, className = "" }) {
-  return (
-    <section className={`min-w-0 flex flex-col rounded-xl border p-1.5 ${theme.card} ${theme.cardBorder} ${className}`}>
-      <div className="flex items-center justify-between gap-3 min-h-[36px] pl-3 pr-1.5 pb-1.5 pt-0.5">
-        <h2 className={`text-[13px] font-semibold ${theme.text}`}>{title}</h2>
-        {aside}
-      </div>
-      <div className={`flex-1 flex flex-col min-w-0 rounded-lg p-4 ${theme.bg}`}>
-        {children}
-      </div>
-    </section>
   );
 }
 

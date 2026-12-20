@@ -1,5 +1,6 @@
 // Deposits and withdrawals: the form and its history. Rendered as a tab of
 // the Add page.
+import Panel from "../components/Panel";
 import React, { useState, useMemo } from "react";
 import { Check, ArrowDownLeft, ArrowUpRight, Bitcoin, Landmark } from "lucide-react";
 import PlatformPicker from "../components/PlatformPicker";
@@ -63,7 +64,8 @@ export default function TransactionPage({ onAdd, theme, items = [] }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
 
-      <form onSubmit={handleSubmit} className={`md:col-span-2 ${theme.panel} border ${theme.panelBorder} rounded-xl p-5 flex flex-col gap-4`}>
+      <Panel theme={theme} title="Deposit or withdrawal" className="md:col-span-2" bodyClassName="p-0">
+      <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
         <Segmented theme={theme} full value={type} onChange={setType} options={TYPES} ariaLabel="Type" />
 
         <Field theme={theme} label="Platform">
@@ -109,19 +111,22 @@ export default function TransactionPage({ onAdd, theme, items = [] }) {
           {success ? <><Check size={15} /> Recorded</> : `Record ${type}`}
         </button>
       </form>
+      </Panel>
 
       {/* History */}
-      <div className={`md:col-span-3 ${theme.panel} border ${theme.panelBorder} rounded-xl overflow-hidden`}>
-        <div className={`flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-4 border-b ${theme.panelBorder}`}>
-          <h2 className={`text-sm font-semibold ${theme.text}`}>History</h2>
-          {transactions.length > 0 && (
-            <span className={`flex gap-3 text-xs ${theme.subtext}`}>
-              <span>In <span className={`font-mono ${theme.textSecondary}`}>{usd(stats.depositTotal)}</span></span>
-              <span>Out <span className={`font-mono ${theme.textSecondary}`}>{usd(stats.withdrawalTotal)}</span></span>
-              <span>Fees <span className="font-mono text-loss">−{usd(stats.totalFees)}</span></span>
-            </span>
-          )}
-        </div>
+      <Panel
+        theme={theme}
+        className="md:col-span-3"
+        bodyClassName="p-0 overflow-hidden"
+        title="History"
+        aside={transactions.length > 0 && (
+          <span className={`flex gap-3 text-xs ${theme.subtext}`}>
+            <span>In <span className={`font-mono ${theme.textSecondary}`}>{usd(stats.depositTotal)}</span></span>
+            <span>Out <span className={`font-mono ${theme.textSecondary}`}>{usd(stats.withdrawalTotal)}</span></span>
+            <span>Fees <span className="font-mono text-loss">−{usd(stats.totalFees)}</span></span>
+          </span>
+        )}
+      >
 
         {transactions.length === 0 ? (
           <p className={`px-5 py-10 text-center text-[13px] ${theme.subtext}`}>
@@ -157,7 +162,7 @@ export default function TransactionPage({ onAdd, theme, items = [] }) {
             })}
           </ul>
         )}
-      </div>
+      </Panel>
     </div>
   );
 }
