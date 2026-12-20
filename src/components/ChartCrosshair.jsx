@@ -53,7 +53,9 @@ export default function ChartCrosshair({ dataKey, line, pill, pillText, formatX 
     <g pointerEvents="none">
       <line x1={coord.x} x2={coord.x} y1={area.y} y2={bottom} stroke={line} strokeDasharray="3 3" />
       <line x1={area.x} x2={area.x + area.width} y1={y} y2={y} stroke={line} strokeDasharray="3 3" />
-      <Pill x={area.x - 2} y={y - PILL_H / 2} text={formatY(value)} fill={pill} color={pillText} align="right" />
+      <g className="chart-amount">
+        <Pill x={area.x - 2} y={y - PILL_H / 2} text={formatY(value)} fill={pill} color={pillText} align="right" />
+      </g>
       {label != null && (
         <Pill
           x={coord.x}

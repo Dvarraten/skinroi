@@ -4,9 +4,10 @@
 import React, { useMemo, useState } from "react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { valueSeries, localDay } from "../utils/portfolioValue";
+import { periodStats } from "../utils/portfolioStats";
 import Panel from "./Panel";
 import ChartCrosshair, { useChartHover } from "./ChartCrosshair";
-import { PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, axisMoney } from "./chartParts";
+import { PERIODS, PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, axisMoney } from "./chartParts";
 import { Bone } from "./Skeleton";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -29,9 +30,17 @@ function Figure({ theme, label, value, sub, tone = "", loading }) {
 
 export default function PortfolioHero({ stats, items = [], theme, loading = false, marketValue = null }) {
   const [period, setPeriod] = useState("30d");
+  const [overviewPeriod, setOverviewPeriod] = useState("30d");
   const hover = useChartHover();
-  const profit = stats.totalProfit;
-  const roi = stats.totalInvested > 0 ? (profit / stats.totalInvested) * 100 : 0;
+  // Realised profit, return, invested and sold for follow the Overview period;
+  // at market, unrealised and trade hold are today's figures.
+  const flow = useMemo(() => {
+    const days = PERIOD_DAYS[overviewPeriod] ?? null;
+    return periodStats(items, days == null ? null : Date.now() - days * DAY_MS);
+  }, [items, overviewPeriod]);
+  const profit = flow.profit;
+  const roi = flow.roi;
+  const periodName = PERIODS.find((p) => p.key === overviewPeriod)?.name.toLowerCase();
 
   // What the held items cost at the end of each day in the period.
   const rows = useMemo(() => {
@@ -110,16 +119,30 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
         )}
       </Panel>
 
-      <Panel theme={theme} title="Overview" bodyClassName="px-4 py-3 justify-center">
+      <Panel
+        theme={theme}
+        title="Overview"
+        aside={<PeriodPicker theme={theme} label="Overview period" value={overviewPeriod} onChange={setOverviewPeriod} />}
+        bodyClassName="px-4 py-3 justify-center"
+      >
         {/* The item count is on the Holding tab below, so it isn't repeated here. */}
         <dl className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-x-5 gap-y-3">
-          <Figure theme={theme} loading={loading} label="Realised profit" value={signed(profit)} tone={profit >= 0 ? "text-profit" : "text-loss"} />
+          <Figure
+            theme={theme} loading={loading} label="Realised profit" value={signed(profit)}
+            tone={profit >= 0 ? "text-profit" : "text-loss"} sub={periodName}
+          />
           <Figure
             theme={theme} loading={loading} label="Return"
             value={`${roi >= 0 ? "+" : "−"}${Math.abs(roi).toFixed(1)}%`} tone={roi >= 0 ? "text-profit" : "text-loss"}
           />
-          <Figure theme={theme} loading={loading} label="Invested" value={`$${money(stats.totalInvested)}`} />
-          <Figure theme={theme} loading={loading} label="Sold for" value={`$${money(stats.totalSold)}`} sub={`${stats.totalSoldCount} sales`} />
+          <Figure
+            theme={theme} loading={loading} label="Invested" value={`$${money(flow.invested)}`}
+            sub={`${flow.boughtCount} ${flow.boughtCount === 1 ? "item" : "items"} bought`}
+          />
+          <Figure
+            theme={theme} loading={loading} label="Sold for" value={`$${money(flow.soldFor)}`}
+            sub={`${flow.soldCount} ${flow.soldCount === 1 ? "sale" : "sales"}`}
+          />
           <Figure
             theme={theme} loading={loading} label="At market"
             value={unrealised == null ? "—" : `$${money(marketValue.market)}`}
