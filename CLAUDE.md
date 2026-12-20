@@ -84,7 +84,12 @@ value, profit curve, Holding / Sold tabs), **Trades** (`HandleItemsPage`,
 called "Handle Items" in the data-flow notes below), **Snipes**, **Analytics**
 (profit curve, figures, heatmap, activity, latest sales) and **Add** (item or
 deposit / withdrawal). About opens from the ⓘ button, Connections from the
-account menu ("Marketplace connections"). Pages use `Page` and
+account menu ("Marketplace connections").
+Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
+localStorage `skinroi-settings` (`hooks/useSettings.js`, shared through
+`SettingsContext` with the live rates): YouPin / Buff163 price fields in ¥ CNY
+(`usePriceCurrency`, used by Trades cards, Portfolio sell and Add item) and
+YouPin as the Trades cards' default market. Pages use `Page` and
 `PageHeader` from `components/PageHeader.jsx` for the same gutters and title row.
 Form controls come from `components/ui.jsx` (`Field`, `Input`, `Select`,
 `Segmented`, `Switch`, `Chip`): 36px high, one border, focus on the border.
