@@ -11,7 +11,7 @@
 // Both paths share one Redis lock so they never overwrite each other's deals.
 
 import { getRedis } from '../redis.js';
-import { fetchDmarketListings } from './dmarket.js';
+import { fetchDmarketListings, loadDmarketRefs } from './dmarket.js';
 import { getReferencePrices, referenceProvider } from './reference.js';
 import { itemKey, needsPhase } from './normalize.js';
 import {
@@ -46,8 +46,9 @@ const SOURCES = {
 const RATE_LIMIT_PAUSE_MS = 15 * 60 * 1000;
 
 // Markets an item can be sold on. CSFloat's price is the cheapest CSFloat
-// listing of the same item (see csfloat-lowest.js).
-const SELL_MARKETS = ['youpin', 'buff163', 'csfloat'];
+// listing of the same item (see csfloat-lowest.js); DMarket's is its lowest
+// ask from DMarket's aggregated prices (dmarket.js).
+const SELL_MARKETS = ['youpin', 'buff163', 'csfloat', 'dmarket'];
 // Item deals link to a search on the market (same links BetterFloat uses).
 const SEARCH_URLS = {
   youpin: (name) => `https://youpin898.com/market/csgo?gameId=730&search=${encodeURIComponent(name)}`,
@@ -219,6 +220,11 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     }
   }
 
+  // DMarket's lowest ask per item, as one more market to sell on.
+  const dmNames = [...new Set(wanted.filter((w) => !needsPhase(w.name)).map((w) => w.name))];
+  const dm = await loadDmarketRefs(redis, dmNames).catch((e) => ({ refs: new Map(), warning: `DMarket prices: ${e.message}` }));
+  if (dm.warning && !refError) refError = dm.warning;
+
   const { deals: previous, meta: prevMeta } = await readDeals(redis);
   const byId = new Map(
     (Array.isArray(previous) ? previous : [])
@@ -240,6 +246,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   for (const l of priceable) {
     const key = itemKey(l.name, l.phase);
     const base = { youpin: null, buff163: null, ...refs.get(key) };
+    base.dmarket = needsPhase(l.name) ? null : dmarketRef(dm.refs.get(l.name), base);
     // Only very liquid items are kept (liquidity.js). CSFloat's sales and
     // Steam volume come from the cached lookup, else from the feed listing.
     const csfloatStats = {
@@ -330,6 +337,16 @@ function withStats(ref, stats) {
   const steamVolume = ref?.steamVolume ?? stats?.steamVolume ?? null;
   if (ref) return { ...ref, sales, steamVolume };
   return sales == null && steamVolume == null ? null : { sales, steamVolume };
+}
+
+// DMarket's aggregated prices are read as dollars. If they come back a
+// hundred times what YouPin / Buff163 ask, they were cents.
+export function dmarketRef(ref, base) {
+  if (!ref) return null;
+  const other = base.youpin?.askUsd || base.buff163?.askUsd;
+  if (!other || ref.askUsd < other * 20) return ref;
+  const c = (v) => (v == null ? v : Math.round(v) / 100);
+  return { ...ref, priceUsd: c(ref.priceUsd), askUsd: c(ref.askUsd), bidUsd: c(ref.bidUsd) };
 }
 
 function bestSellPrice(refs, except) {

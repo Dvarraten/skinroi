@@ -32,11 +32,6 @@ test("falls back to Buff163 when YouPin has no price", () => {
   expect(e.profitUsd).toBeCloseTo(90 * 0.985 - 80);
 });
 
-test("buy fee is added to cost", () => {
-  const e = evaluateDeal(deal(), f({ buyFee: 10 }));
-  expect(e.profitUsd).toBeCloseTo(99 - 88);
-});
-
 // Busy market: 500+ listings (33), 96% gap (33), 60 Steam sales/day = 1800 in 30 days (28).
 const busy = (over = {}) => deal({
   refs: {
@@ -49,7 +44,7 @@ const busy = (over = {}) => deal({
 
 test("hides illiquid items", () => {
   expect(passes(busy())).toBe(true);
-  expect(passes(busy({ youpin: ref({ count: 3 }), buff163: null }))).toBe(false);
+  expect(passes(busy({ youpin: ref({ count: 3 }), buff163: null }), f({ minLiquidity: 75 }))).toBe(false);
 });
 
 test("liquidity score follows Pricempire's steps", () => {
@@ -100,20 +95,20 @@ test("a YouPin lowest ask is never sold back on YouPin", () => {
 
 test("old saved filters keep their buy markets and lose the old liquidity fields", () => {
   const m = migrateFilters({ markets: ["dmarket"], reference: "youpin", minListings: 20, minBidAsk: 85, minLiquidity: 0, minRoi: 8 });
-  expect(m).toEqual({ buyMarkets: ["dmarket"], minRoi: 8, version: DEFAULT_SNIPE_FILTERS.version });
+  const reset = { minRoi: 2, minProfit: 0, minLiquidity: 40, maxAgeMin: 1440 };
+  expect(m).toEqual({ buyMarkets: ["dmarket"], ...reset, version: DEFAULT_SNIPE_FILTERS.version });
   expect(migrateFilters(null)).toBe(null);
 });
 
-test("version 2 filters get the 75 liquidity minimum", () => {
-  expect(migrateFilters({ version: 2, minLiquidity: 50, minRoi: 8 }))
-    .toEqual({ version: DEFAULT_SNIPE_FILTERS.version, minLiquidity: 75, minRoi: 8 });
-  expect(migrateFilters({ version: 2, minLiquidity: 90 }).minLiquidity).toBe(90);
+test("older filters get the new defaults and lose the extra buy cost", () => {
+  expect(migrateFilters({ version: 4, minLiquidity: 75, minRoi: 8, minProfit: 1, maxAgeMin: 30, buyFee: 10, hideSouvenir: false }))
+    .toEqual({ version: DEFAULT_SNIPE_FILTERS.version, minRoi: 2, minProfit: 0, minLiquidity: 40, maxAgeMin: 1440, hideSouvenir: false });
 });
 
 test("hides volatile, stale, old and unprofitable deals", () => {
   expect(passes(deal({ refs: { youpin: ref({ change7d: -30 }) } }))).toBe(false);
   expect(passes(deal({ refs: { youpin: ref({ updatedAt: NOW - 3 * 3600_000 }) } }))).toBe(false);
-  expect(passes(deal({ seenAt: NOW - 60 * 60_000 }))).toBe(false);
+  expect(passes(deal({ seenAt: NOW - 60 * 60_000 }), f({ maxAgeMin: 30 }))).toBe(false);
   expect(passes(deal({ priceUsd: 98 }))).toBe(false);
 });
 
