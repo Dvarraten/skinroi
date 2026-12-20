@@ -10,7 +10,11 @@ import { normalizeCsfloatListings } from './csfloat.js';
 
 // Matches SNIPE_LOOKUPS_PER_RUN in the extension (it can only do a few per poll).
 export const LOOKUPS_PER_PUSH = 2;
-const LOWEST_TTL_S = 30 * 60;
+// The cheapest listings are kept 24 h. An item that shows up in a feed again
+// is looked up anew once its entry is older than RECHECK_MS, so a sold
+// cheapest listing doesn't stay its CSFloat price for long.
+const LOWEST_TTL_S = 24 * 60 * 60;
+const RECHECK_MS = 60 * 60 * 1000;
 const KEEP_LISTINGS = 3;
 const WANT_KEY = 'skinroi:snipes:csfwant';
 const WANT_MAX = 100;
@@ -30,6 +34,11 @@ export async function loadLowest(redis, keys) {
   const rows = await redis.mget(...keys.map(lowestKey));
   keys.forEach((k, i) => rows[i] && out.set(k, rows[i]));
   return out;
+}
+
+// True when the entry's last lookup is older than RECHECK_MS.
+export function needsRecheck(entry, now) {
+  return !entry?.at || now - entry.at > RECHECK_MS;
 }
 
 // The cheapest listing other than `excludeId` (a CSFloat listing priced

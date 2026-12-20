@@ -14,9 +14,11 @@ import { getRedis } from '../redis.js';
 import { fetchDmarketListings } from './dmarket.js';
 import { getReferencePrices, referenceProvider } from './reference.js';
 import { itemKey, needsPhase } from './normalize.js';
-import { filterLiquid, isLiquidEnough, isThinMarket } from './liquidity.js';
 import {
-  csfloatRef, loadLowest, mergeFeedListings, queueLookups, storeLookups, takeLookups,
+  filterLiquid, hasBookData, isLiquidEnough, isThinMarket, liquidityScore, loadIlliquid, markIlliquid,
+} from './liquidity.js';
+import {
+  csfloatRef, loadLowest, mergeFeedListings, needsRecheck, queueLookups, storeLookups, takeLookups,
 } from './csfloat-lowest.js';
 
 const DEALS_KEY = 'skinroi:snipes:deals';
@@ -179,7 +181,11 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   // that rarely sell are dropped too, before they cost a SteamDT batch slot
   // or a CSFloat lookup (see liquidity.js).
   const { kept: liquid, skipped } = filterLiquid(listings);
-  const priceable = liquid.filter((l) => !needsPhase(l.name) || l.phase);
+  const phased = liquid.filter((l) => !needsPhase(l.name) || l.phase);
+  // Items that scored under the bar in the last 24 h cost nothing more.
+  const illiquid = await loadIlliquid(redis, [...new Set(phased.map((l) => itemKey(l.name, l.phase)))]);
+  const priceable = phased.filter((l) => !illiquid.has(itemKey(l.name, l.phase)));
+  if (phased.length > priceable.length) skipped.illiquid24h = phased.length - priceable.length;
   const wanted = priceable.map((l) => ({ name: l.name, phase: l.phase, key: itemKey(l.name, l.phase) }));
 
   let refError = null;
@@ -211,6 +217,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   const fresh = [];
   const items = new Map();
   const lookups = new Map();
+  const newlyIlliquid = new Map();
   for (const l of priceable) {
     const key = itemKey(l.name, l.phase);
     const base = { youpin: null, buff163: null, ...refs.get(key) };
@@ -220,14 +227,19 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
       sales: lowest.get(key)?.sales ?? l.marketInfo?.quantity ?? null,
       steamVolume: lowest.get(key)?.steamVolume ?? l.marketInfo?.steamVolume ?? null,
     };
-    if (!isLiquidEnough({ ...base, csfloat: csfloatStats })) {
+    const stats = { ...base, csfloat: csfloatStats };
+    if (!isLiquidEnough(stats)) {
       skipped.liquidity = (skipped.liquidity || 0) + 1;
+      if (hasBookData(stats)) newlyIlliquid.set(key, liquidityScore(stats));
       continue;
     }
     if (!items.has(key)) {
       items.set(key, { name: l.name, refs: { ...base, csfloat: withStats(csfloatRef(lowest.get(key)), csfloatStats) }, image: l.image });
     }
-    if (!lowest.has(key) && !needsPhase(l.name) && !isThinMarket(base)) addLookup(lookups, key, l, base);
+    // Looked up when CSFloat's cheapest is unknown, or over an hour old and
+    // this item is in play again (it may have sold); the result is kept 24 h.
+    const stale = !lowest.has(key) || needsRecheck(lowest.get(key), now);
+    if (stale && !needsPhase(l.name) && !isThinMarket(base)) addLookup(lookups, key, l, base);
     const ref = { ...base, csfloat: withStats(csfloatRef(lowest.get(key), l.market === 'csfloat' ? l.listingId : null), csfloatStats) };
     // A deal needs a market that is both liquid and has a price to sell at.
     // One waiting on its CSFloat lookup is priced again when that answers.
@@ -236,6 +248,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     if (!best || l.priceUsd > best * (1 - MIN_DISCOUNT)) continue;
     fresh.push({ ...l, refs: ref, seenAt: now });
   }
+  await markIlliquid(redis, newlyIlliquid);
   const { deals: found, checkedIds } = itemDeals(items, now);
   fresh.push(...found);
   // Only items that could sell above what they cost are worth a lookup.

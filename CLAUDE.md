@@ -214,7 +214,8 @@ the listing being priced (`snipes/csfloat-lowest.js`). The server can't look
 it up, so each listings push answers with up to 2 `csfloatLookups` (items with
 no known price, ranked by appraisal or YouPin/Buff price over the buy price);
 the extension (`lib/snipelookups.js`) fetches each one's 3 cheapest listings and POSTs `{ market: 'csfloat', lowest: [{ name, rows }] }`. Results
-are cached 30 min, the listings that waited on them are priced again, and a
+are cached 24 h (an item seen again in a feed is looked up anew once its
+entry is an hour old, in case the cheapest sold), the listings that waited on them are priced again, and a
 cheaper listing in the feed updates the cache straight away. "Item deals" add an
 item's lowest YouPin / Buff163 ask when another market pays more; the page
 picks buy and sell markets and the best net sell price, and scores the item's
@@ -243,7 +244,10 @@ without " | " that isn't a ★ item) and items with a Steam daily volume under
 or a CSFloat lookup. After pricing, an item must score at least 75 on the
 page's 0–100 liquidity score (`liquidityScore` in `src/shared/liquidity.js`,
 used by both the page and the server), or it is dropped and
-never looked up; items with no liquidity data are dropped too. The page's
+never looked up; items with no liquidity data are dropped too. An item that
+scores under the bar (with real listing counts) is remembered 24 h
+(`skinroi:snipes:illiq:{key}`, stores the score so a lower env bar lets it
+back in) and skips SteamDT and CSFloat until then. The page's
 "Min liquidity" defaults to 75 as well. CSFloat lookups also skip items with
 under 20 YouPin/Buff163 listings and items that can't sell above their buy
 price. Tune with `SNIPES_MIN_LIQUIDITY`, `SNIPES_SKIP_WEARS` (comma list),
@@ -487,7 +491,8 @@ npm run items:update
 | `skinroi:snipes:sdt:{name}`      | Cached SteamDT YouPin/Buff163 row (30 min TTL)    |
 | `skinroi:snipes:steamdt:gate`    | SteamDT call gate (75s, longer after a limit answer) |
 | `skinroi:snipes:steamdt:strikes` | SteamDT limit answers in a row (backoff)          |
-| `skinroi:snipes:csfl:{key}`      | Cheapest CSFloat listings per item (30 min TTL)   |
+| `skinroi:snipes:csfl:{key}`      | Cheapest CSFloat listings per item (24 h TTL, rechecked after 1 h) |
+| `skinroi:snipes:illiq:{key}`     | Score of an item under the liquidity bar (24 h TTL) |
 | `skinroi:snipes:csfwant`         | Items waiting for an extension CSFloat lookup     |
 
 ## Redis budget
