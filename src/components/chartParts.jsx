@@ -46,10 +46,10 @@ export function PeriodPicker({ theme, value, onChange, label }) {
 }
 
 // Headline number of a chart panel, with an optional note beside it.
-export function Headline({ value, tone, note }) {
+export function Headline({ value, tone, note, compact = false }) {
   return (
-    <div className="flex items-baseline gap-2 mb-4 min-h-[24px]">
-      <p className={`font-mono font-medium tracking-tight leading-none text-2xl tabular-nums ${tone}`}>{value}</p>
+    <div className={`flex items-baseline gap-2 ${compact ? "mb-2.5 min-h-[20px]" : "mb-4 min-h-[24px]"}`}>
+      <p className={`font-mono font-medium tracking-tight leading-none tabular-nums ${compact ? "text-xl" : "text-2xl"} ${tone}`}>{value}</p>
       {note}
     </div>
   );
