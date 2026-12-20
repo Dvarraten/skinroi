@@ -27,6 +27,8 @@ export const useChartData = (items, chartPeriod) => {
       ? new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
       : chartPeriod === '30d'
       ? new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
+      : chartPeriod === '90d'
+      ? new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000)
       : null;
 
   const chartData = soldItems

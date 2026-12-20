@@ -21,7 +21,7 @@ function SaleRow({ item, theme }) {
         <div className="w-8 h-8 rounded shrink-0 bg-white/5" />
       )}
       <div className="flex-1 min-w-0">
-        <p className={`text-xs ${theme.textSecondary} truncate font-medium`}>{item.itemName}</p>
+        <p className={`text-xs ${theme.textSecondary} font-medium leading-snug break-words`}>{item.itemName}</p>
         {item.isTransaction ? (
           <p className={`text-[11px] ${theme.subtext} mt-0.5 font-mono capitalize`}>
             ${item.transactionAmount?.toFixed(2)} · fee {item.transactionFeePercent}%
@@ -44,7 +44,7 @@ function SaleRow({ item, theme }) {
   );
 }
 
-export default function RecentSales({ items, theme }) {
+export default function RecentSales({ items, theme, limit = 6 }) {
   const sold = [...items]
     .filter(i => i.sold)
     .sort((a, b) => {
@@ -52,11 +52,11 @@ export default function RecentSales({ items, theme }) {
       const bTime = b.soldAt ?? (b.dateSold ? new Date(b.dateSold).getTime() : 0);
       return bTime - aTime || (b.id - a.id);
     })
-    .slice(0, 6);
+    .slice(0, limit);
 
   if (!sold.length) {
     return (
-      <div className={`rounded-xl border ${theme.cardBorder} px-4 py-6 text-center text-xs ${theme.subtext}`}>
+      <div className={`px-4 py-6 text-center text-xs ${theme.subtext}`}>
         No sales yet. Items you mark sold show up here.
       </div>
     );

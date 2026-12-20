@@ -39,8 +39,9 @@ export const themes = {
     cardBorder: "border-[#1f1f23]",
     panel: "bg-[#0d0d0f]",
     panelBorder: "border-[#1f1f23]",
-    input: "bg-[#151518] border-[#26262b]",
-    inputSell: "bg-[#151518] border-[#26262b]",
+    // Fields are filled, without a border of their own; focus draws one (.field).
+    input: "bg-[#151518] border-transparent",
+    inputSell: "bg-[#151518] border-transparent",
     tabActive: "bg-white text-black",
     tabInactive: "bg-[#111113] text-zinc-300 hover:bg-[#1b1b1f] border border-[#1f1f23]",
     accent: "text-white",
@@ -65,6 +66,10 @@ export const themes = {
     chartTooltipBorder: "#34343b",
     chartLine: "#e4e4e7",
     chartMuted: "#52525b",
+    // Crosshair lines, and the text on its pills (pill = chartLine or data colour).
+    chartCrosshair: "#71717a",
+    chartPillText: "#09090b",
+    chartOnData: "#09090b",
     chartColors: ["#e4e4e7", PROFIT_COLOR, WARN_COLOR, LOSS_COLOR, SAP_CHART_COLORS[5], SAP_CHART_COLORS[6]],
   },
 
@@ -80,8 +85,8 @@ export const themes = {
     cardBorder: "border-zinc-200",
     panel: "bg-white",
     panelBorder: "border-zinc-200",
-    input: "bg-white border-zinc-300 text-zinc-900 placeholder-zinc-400",
-    inputSell: "bg-white border-zinc-300 text-zinc-900 placeholder-zinc-400",
+    input: "bg-black/[0.045] border-transparent text-zinc-900 placeholder-zinc-400",
+    inputSell: "bg-black/[0.045] border-transparent text-zinc-900 placeholder-zinc-400",
     tabActive: "bg-zinc-900 text-white",
     tabInactive: "bg-white text-zinc-700 hover:bg-zinc-100 border border-zinc-200",
     accent: "text-zinc-900",
@@ -104,6 +109,9 @@ export const themes = {
     chartTooltipBorder: "#d4d4d8",
     chartLine: "#18181b",
     chartMuted: "#a1a1aa",
+    chartCrosshair: "#a1a1aa",
+    chartPillText: "#ffffff",
+    chartOnData: "#09090b",
     chartColors: ["#18181b", PROFIT_COLOR, WARN_COLOR, LOSS_COLOR, SAP_CHART_COLORS[5], SAP_CHART_COLORS[6]],
   },
 };
