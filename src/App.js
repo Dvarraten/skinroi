@@ -184,10 +184,11 @@ export default function CS2TradingTracker() {
   useEffect(() => { if (sellPrices) setLastSellPrices(sellPrices); }, [sellPrices]);
   useEffect(() => { setLastSellPrices(null); }, [user?.steamId]);
   // Today's holding cost vs. market value, from the sell prices Portfolio
-  // shows; stored once a day for the Analytics value chart.
+  // shows; stored once a day for the Analytics value chart. The demo has no
+  // steamId (so nothing is posted) but still shows At market / Unrealised.
   const valueSnapshot = useMemo(
-    () => (portfolioReady && sellPrices ? portfolioSnapshot(items, sellPrices.prices) : null),
-    [portfolioReady, sellPrices, items]
+    () => ((portfolioReady || demo) && sellPrices ? portfolioSnapshot(items, sellPrices.prices) : null),
+    [portfolioReady, demo, sellPrices, items]
   );
   const liveValueHistory = useValueHistory(user?.steamId, valueSnapshot);
   // The demo draws its value curve from made-up snapshots.

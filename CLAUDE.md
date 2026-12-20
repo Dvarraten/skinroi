@@ -397,8 +397,11 @@ add a line there when adding a demo item). Logged-out Snipes starts with example
 deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 `GET /api/snipes?demo=1` once that has any: deals first seen 15+ min ago,
 without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
-Landing screenshots (`public/landing/*.webp`) are taken from the demo with
-`npm run landing:shots` (`scripts/landing-screenshots.js`, Playwright, needs
+The landing page is a guided tour (chapters Snipes, Portfolio, Trades,
+Analytics beside a screenshot that changes every 7 s). Its screenshots
+(`public/landing/{snipes,portfolio,trades,analytics}.webp`, `-light` for
+Light) are taken from the demo with
+`npm run landing:shots` (and `SHOTS_THEME=light`) (`scripts/landing-screenshots.js`, Playwright, needs
 `npm start` running and access to Steam's image CDN). "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
 

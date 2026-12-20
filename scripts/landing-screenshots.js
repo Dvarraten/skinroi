@@ -8,9 +8,8 @@
 //   npm run landing:shots                       (in another terminal)
 //
 // Options (environment variables): SKINROI_URL (default http://localhost:3000),
-// SHOTS_THEME=light for Light mode, SHOTS_SCALE (default 2: sharp on
-// high-DPI screens). Writes overview, portfolio (Analytics), handle (Trades)
-// and snipes .webp: a 1440x820 layout saved at 2880x1640.
+// SHOTS_THEME=light for Light mode (files end in -light), SHOTS_SCALE (default 2: sharp on
+// high-DPI screens). Writes snipes, portfolio, trades and analytics .webp: a 1440x820 layout saved at 2880x1640.
 const path = require('path');
 const fs = require('fs');
 
@@ -30,11 +29,13 @@ const SCALE = Number(process.env.SHOTS_SCALE) || 2;
 
 // [file, sidebar button to open the page]
 const SHOTS = [
-  ['overview', 'Portfolio'],
-  ['portfolio', 'Analytics'],
-  ['handle', 'Trades'],
   ['snipes', 'Snipes'],
+  ['portfolio', 'Portfolio'],
+  ['trades', 'Trades'],
+  ['analytics', 'Analytics'],
 ];
+// Light shots get their own files so the landing page can match the theme.
+const SUFFIX = THEME === 'light' ? '-light' : '';
 
 async function waitForImages(page) {
   // Every <img> on screen loaded (or failed), then a moment for fades.
@@ -77,12 +78,24 @@ async function toWebp(page, png) {
 
   for (const [file, label] of SHOTS) {
     await nav.getByRole('button', { name: label, exact: false }).first().click();
+    // Add one incoming trade so Recent activity isn't empty in the shot.
+    if (label === 'Trades') {
+      const add = page.getByRole('button', { name: 'Add to portfolio' }).first();
+      if (await add.isEnabled().catch(() => false)) {
+        await add.click();
+        await page.waitForTimeout(1500);
+        // Close the "Added" toast (its Dismiss is the last one; cards have their own).
+        await page.getByText('Added to your portfolio').locator('..')
+          .getByRole('button', { name: 'Dismiss' }).click({ timeout: 3000 }).catch(() => {});
+        await page.waitForTimeout(400);
+      }
+    }
     // The demo strip says "Demo"; the landing page shouldn't.
     await page.evaluate(() => document.querySelector('[data-demo-banner]')?.remove());
     await page.mouse.move(0, VIEWPORT.height - 1);
     await waitForImages(page);
     const png = await page.screenshot();
-    const out = path.join(OUT, `${file}.webp`);
+    const out = path.join(OUT, `${file}${SUFFIX}.webp`);
     fs.writeFileSync(out, await toWebp(page, png));
     console.log(`saved ${path.relative(process.cwd(), out)}`);
   }
