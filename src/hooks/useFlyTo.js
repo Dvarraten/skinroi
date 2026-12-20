@@ -1,5 +1,5 @@
 // Flies a copy of an element (an item image) to another element on the page,
-// e.g. from a Trades card to its row in "Recently added". The copy is fixed
+// e.g. from a Trades card to its row in "Recent activity". The copy is fixed
 // to the viewport, follows a slight arc and shrinks to the target's size.
 // Resolves true when it flew, false when it couldn't (no target, target off
 // screen, reduced motion): the caller then plays its usual exit instead.

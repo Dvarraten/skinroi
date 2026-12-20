@@ -131,9 +131,9 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
 
   return (
     <Card theme={theme}>
+      <CardTitle entry={entry} theme={theme} prefix="Sent " />
       <CardMedia theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')} />
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-3.5 pb-4">
-        <CardTitle entry={entry} theme={theme} prefix="Sent " />
+      <div className="flex-1 flex flex-col gap-3 px-1.5 pt-3 pb-1">
 
         <MatchPicker match={match} allActiveItems={allActiveItems} selectedId={selectedId} setSelectedId={setSelectedId} theme={theme} />
 
@@ -148,7 +148,8 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
             currencySymbol={fx.currencySymbol}
             displayCurrency={fx.displayCurrency}
             localFirst={fx.localFirst}
-            source={fromCsfloat ? 'from CSFloat trade' : null}
+            joined
+            source={fromCsfloat ? 'Auto-filled from CSFloat' : null}
           />
           {platform === 'other' && (
             <div className="mt-2">
@@ -157,7 +158,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
           )}
         </div>
 
-        <div className="mt-auto flex flex-col gap-3">
+        <div className="mt-auto flex flex-col gap-2.5">
           {estProfit !== null && (
             <div className="flex items-baseline justify-between text-[12px]">
               <span className={theme.subtext}>Profit after {Math.round(fee * 1000) / 10}% fee</span>

@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, ArrowDownLeft, ArrowUpRight, Puzzle, Check } from 'lucide-react';
 import { TabButton } from '../components/TabsAndSearchbar';
-import PageHeader, { Page } from '../components/PageHeader';
-import { Input, Select } from '../components/ui';
+import { Page } from '../components/PageHeader';
+import { Input, Segmented } from '../components/ui';
 import ExtensionPairPanel from '../components/ExtensionPairPanel';
 import { EmptyState, useFeedback } from '../components/feedback';
 import { SORT_OPTIONS, detectedMs, fmtUsd } from './trades/cardParts';
@@ -14,7 +14,7 @@ import RecentPanel, { useRecentLog } from './trades/RecentPanel';
 import { STEAM_IMG_BASE } from './trades/cardParts';
 import { getPlatformFee } from '../utils/platformFees';
 
-// Cost and profit (after the sell fee) for a Recently sold row, worked out
+// Cost and profit (after the sell fee) for a sold row in Recent activity, worked out
 // the same way as sellItemDirect. cost null = no buy price entered.
 function soldSnapshot(item, salePrice, platform, customFee) {
   const price = parseFloat(salePrice);
@@ -118,7 +118,6 @@ export default function HandleItemsPage({
     switch (sortBy) {
       case 'date-old': return detectedMs(x) - detectedMs(y);
       case 'name-az': return (x.marketHashName || '').localeCompare(y.marketHashName || '') || detectedMs(y) - detectedMs(x);
-      case 'name-za': return (y.marketHashName || '').localeCompare(x.marketHashName || '') || detectedMs(y) - detectedMs(x);
       case 'date-new':
       default: return detectedMs(y) - detectedMs(x);
     }
@@ -169,12 +168,12 @@ export default function HandleItemsPage({
 
   const list = tab === 'incoming' ? incoming : outgoing;
   const shown = tab === 'incoming' ? visibleIncomingGroups : visibleOutgoing;
-  const gridCls = 'grid gap-x-4 gap-y-5 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]';
+  const gridCls = 'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]';
 
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing]);
 
-  // Add or sell from a card: the row goes on top of Recently added, the card's
+  // Add or sell from a card: the row goes on top of Recent activity, the card's
   // picture flies into it and the card fades; `commit` saves once the card is
   // gone. When the list isn't on screen (phones, scrolled) or motion is
   // reduced, the card plays its usual check-and-lift exit instead.
@@ -201,22 +200,12 @@ export default function HandleItemsPage({
 
   return (
     <Page>
-      <PageHeader
-        theme={theme}
-        title="Trades"
-        hint="Steam trades found by the extension. Confirm the price and they join your portfolio."
-      >
-        {pendingValue.priced > 0 && (
-          <p className={`text-[13px] ${theme.subtext}`}>
-            Waiting{' '}
-            <span className={`font-mono font-medium ${theme.text}`}>≈ {fmtUsd(pendingValue.value)}</span>
-            {pendingValue.priced < pendingValue.total && ` · ${pendingValue.priced} of ${pendingValue.total} priced`}
-          </p>
-        )}
-      </PageHeader>
+      {/* No title row: the sidebar already says Trades, so the page opens
+          with the cards and Recent activity beside them. */}
+      <h1 className="sr-only">Trades</h1>
 
-      {/* Cards left, Recently added / sold right (under the cards on smaller screens). */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_248px] lg:gap-10">
+      {/* Cards left, Recent activity right (under the cards on smaller screens). */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
         <div className="min-w-0">
         {/* Tabs left, search + sort right, on one line above the cards. */}
         <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
@@ -226,15 +215,27 @@ export default function HandleItemsPage({
           </div>
           {list.length > 0 && (
             <div className="flex items-center gap-2 sm:pb-2.5 w-full sm:w-auto">
+              {pendingValue.priced > 0 && (
+                <p
+                  className={`hidden lg:block mr-2 text-[12px] whitespace-nowrap ${theme.subtext}`}
+                  title={pendingValue.priced < pendingValue.total ? `${pendingValue.priced} of ${pendingValue.total} trades have a CSFloat price` : 'Value of the waiting trades at their CSFloat price'}
+                >
+                  Waiting <span className={`font-mono tabular-nums font-medium ${theme.text}`}>≈ {fmtUsd(pendingValue.value)}</span>
+                </p>
+              )}
+              {/* Same toolbar parts as Portfolio and Snipes: compact search and
+                  a small segmented sort instead of a dropdown. */}
               <Input
                 theme={theme}
+                compact
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search"
-                prefix={<Search size={13} />}
-                className="flex-1 sm:flex-none sm:w-56 !h-8"
+                aria-label="Search trades"
+                prefix={<Search size={13} className="translate-y-px" />}
+                className="flex-1 sm:flex-none sm:w-48"
               />
-              <Select theme={theme} compact value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} ariaLabel="Sort" align="right" className="w-36 shrink-0" />
+              <Segmented theme={theme} small ariaLabel="Sort" value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} />
             </div>
           )}
         </div>
@@ -266,6 +267,8 @@ export default function HandleItemsPage({
                   iconUrl: group[0].iconUrl ? `${STEAM_IMG_BASE}${group[0].iconUrl}/96fx96f` : null,
                   price: payloads.reduce((sum, p) => sum + (parseFloat(p.purchasePrice) || 0), 0),
                   count: payloads.length,
+                  platform: payloads[0]?.platform,
+                  floatValue: payloads.length === 1 ? payloads[0].floatValue : undefined,
                 }, () => {
                   let added = 0;
                   for (const p of payloads) if (addItemDirect(p) != null) added++;
@@ -304,6 +307,8 @@ export default function HandleItemsPage({
                     iconUrl: entry.iconUrl ? `${STEAM_IMG_BASE}${entry.iconUrl}/96fx96f` : null,
                     price: parseFloat(salePrice),
                     count: 1,
+                    platform,
+                    floatValue: entry.floatValue,
                     itemId: trackedId,
                     ...sold,
                   }, () => {
@@ -322,8 +327,8 @@ export default function HandleItemsPage({
           </div>
         )}
         </div>
-        <div className="mt-10 lg:mt-0">
-          <RecentPanel theme={theme} kind={tab === 'outgoing' ? 'sold' : 'added'} rows={recent.rows} landing={recent.landing} justLanded={justLanded} items={items} />
+        <div className="mt-10 lg:mt-0 lg:sticky lg:top-0 lg:self-start">
+          <RecentPanel theme={theme} rows={recent.rows} landing={recent.landing} justLanded={justLanded} items={items} />
         </div>
       </div>
     </Page>

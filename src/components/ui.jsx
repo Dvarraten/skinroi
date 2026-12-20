@@ -22,16 +22,18 @@ export function Field({ theme, label, hint, aside, className = "", children }) {
 
 // Text or number field. `prefix` / `suffix` sit inside the border ("$", "%").
 // `compact` is the 32px toolbar size (Portfolio search, Snipes header).
-export function Input({ theme, prefix, suffix, mono = false, compact = false, className = "", disabled = false, type = "text", ...props }) {
+// `bare` drops the frame and fills its parent, for a field inside a surface
+// that draws its own (PriceRow's soft price field on Trades cards).
+export function Input({ theme, prefix, suffix, mono = false, compact = false, bare = false, className = "", disabled = false, type = "text", ...props }) {
   return (
-    <div className={`field flex items-center ${compact ? "h-8" : "h-9"} rounded-lg border ${theme.input} ${disabled ? "opacity-50" : ""} ${className}`}>
-      {prefix != null && <span className={`pl-3 -mr-1.5 text-xs select-none ${theme.subtext}`}>{prefix}</span>}
+    <div className={`flex items-center ${bare ? "h-full w-full" : `field ${compact ? "h-8" : "h-9"} rounded-lg border ${theme.input}`} ${disabled ? "opacity-50" : ""} ${className}`}>
+      {prefix != null && <span className={`pl-3 -mr-1.5 text-xs select-none ${bare ? theme.textSecondary : theme.subtext}`}>{prefix}</span>}
       <input
         type={type}
         disabled={disabled}
         onWheel={type === "number" ? (e) => e.currentTarget.blur() : undefined}
         {...props}
-        className={`no-spin flex-1 min-w-0 w-full h-full bg-transparent ${compact ? "px-2.5 text-xs" : "px-3 text-sm"} ${mono || type === "number" ? "font-mono" : ""} ${theme.text} placeholder:text-zinc-500 focus:outline-none disabled:cursor-not-allowed`}
+        className={`no-spin flex-1 min-w-0 w-full h-full bg-transparent ${compact ? "px-2.5 text-xs" : bare ? "px-3 text-[13px]" : "px-3 text-sm"} ${mono || type === "number" ? "font-mono" : ""} ${theme.text} placeholder:text-zinc-500 focus:outline-none disabled:cursor-not-allowed`}
       />
       {suffix != null && <span className={`pr-3 -ml-1.5 text-xs select-none ${theme.subtext}`}>{suffix}</span>}
     </div>

@@ -5,15 +5,14 @@ import React, { useEffect, useRef } from 'react';
 import { X, Check, Lock, Unlock } from 'lucide-react';
 import StickerRow from '../../components/StickerRow';
 import { displayPhase } from '../../shared/dopplerPhase';
+import { panelFrame, panelInset } from '../../components/Panel';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
 
 export const SORT_OPTIONS = [
-  { value: 'date-new', label: 'Newest first' },
-  { value: 'date-old', label: 'Oldest first' },
-  { value: 'name-az', label: 'Name A–Z' },
-  { value: 'name-za', label: 'Name Z–A' },
+  { value: 'date-new', label: 'Newest' },
+  { value: 'date-old', label: 'Oldest' },
+  { value: 'name-az', label: 'A–Z' },
 ];
-
 export const STEAM_IMG_BASE = 'https://community.akamai.steamstatic.com/economy/image/';
 
 export const WEAR_SHORT = {
@@ -62,78 +61,84 @@ export function Chip({ theme, warn = false, title, children }) {
   );
 }
 
-// The card's top half: the skin, large, with wear / count / hold / stickers
-// as chips on it and the dismiss button in the corner.
+// The card's inset (page background, like the Analytics panels): the skin
+// with wear / count / hold / stickers as chips and dismiss in the corner,
+// then phase, float and seed under it.
 export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
   const { wear } = splitName(entry.marketHashName);
-  return (
-    <div className="relative h-40 flex items-center justify-center px-6 bg-gradient-to-b from-zinc-500/[0.10] via-zinc-500/[0.04] to-transparent">
-      {entry.iconUrl ? (
-        <img
-          data-fly-source
-          src={`${STEAM_IMG_BASE}${entry.iconUrl}/256fx256f`}
-          alt={entry.marketHashName || ''}
-          loading="lazy"
-          className="max-h-32 w-auto max-w-full object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-[1.04]"
-        />
-      ) : (
-        <div data-fly-source className="w-20 h-20 rounded-xl bg-zinc-500/10" />
-      )}
-
-      <div className="absolute top-2.5 left-2.5 flex items-center gap-1">
-        {wear && <Chip theme={theme} title={wear}>{WEAR_SHORT[wear]}</Chip>}
-        {count > 1 && <Chip theme={theme} title={`${count} of this item in the trade`}>×{count}</Chip>}
-      </div>
-
-      <button
-        type="button"
-        onClick={onDismiss}
-        title="Dismiss"
-        aria-label="Dismiss"
-        className="absolute top-2 right-2 h-7 w-7 inline-flex items-center justify-center rounded-lg bg-black/40 text-zinc-300 hover:text-white hover:bg-black/60 transition md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
-      >
-        <X size={14} />
-      </button>
-
-      <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-1">
-        {hold ? (
-          hold.onHold ? (
-            <Chip theme={theme} warn title={`Steam trade protection ends ${new Date(hold.endsAt).toLocaleString()}`}>
-              <Lock size={10} /> Hold {hold.label}
-            </Chip>
-          ) : (
-            <Chip theme={theme} title="Trade protection is over"><Unlock size={10} /> Tradeable</Chip>
-          )
-        ) : <span />}
-        <StickerRow stickers={entry.stickers} keychains={entry.keychains} size={22} />
-      </div>
-    </div>
-  );
-}
-
-// Name, Doppler phase, float / seed and when the trade happened.
-export function CardTitle({ entry, theme, prefix }) {
-  const { base } = splitName(entry.marketHashName);
   const facts = [
     displayPhase(entry, entry.marketHashName),
     typeof entry.floatValue === 'number' ? `Float ${entry.floatValue.toFixed(4)}` : null,
     typeof entry.paintSeed === 'number' ? `Seed ${entry.paintSeed}` : null,
   ].filter(Boolean).join(' · ');
   return (
-    <div className="min-w-0">
-      <h3 title={entry.marketHashName} className={`text-[15px] font-semibold leading-tight tracking-[-0.01em] line-clamp-2 ${theme.text}`}>{base}</h3>
-      <div className={`mt-1 flex items-center justify-between gap-2 text-[11px] ${theme.subtext}`}>
-        <span className="truncate font-mono">{facts || ' '}</span>
-        <span className="shrink-0" title={new Date(detectedMs(entry)).toLocaleString()}>{prefix}{timeAgo(detectedMs(entry))}</span>
+    <div className={`overflow-hidden ${panelInset(theme)}`}>
+      <div className="relative h-32 flex items-center justify-center px-6">
+        {entry.iconUrl ? (
+          <img
+            data-fly-source
+            src={`${STEAM_IMG_BASE}${entry.iconUrl}/256fx256f`}
+            alt={entry.marketHashName || ''}
+            loading="lazy"
+            className="max-h-24 w-auto max-w-full object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.3)] transition-transform duration-300 group-hover:scale-[1.04]"
+          />
+        ) : (
+          <div data-fly-source className="w-16 h-16 rounded-xl bg-zinc-500/10" />
+        )}
+
+        <div className="absolute top-2 left-2 flex items-center gap-1">
+          {wear && <Chip theme={theme} title={wear}>{WEAR_SHORT[wear]}</Chip>}
+          {count > 1 && <Chip theme={theme} title={`${count} of this item in the trade`}>×{count}</Chip>}
+        </div>
+
+        <button
+          type="button"
+          onClick={onDismiss}
+          title="Dismiss"
+          aria-label="Dismiss"
+          className={`absolute top-1.5 right-1.5 h-6 w-6 inline-flex items-center justify-center rounded-md ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg} transition md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100`}
+        >
+          <X size={13} />
+        </button>
+
+        <div className="absolute bottom-2 left-2 right-2 flex items-end justify-between gap-1">
+          {hold ? (
+            hold.onHold ? (
+              <Chip theme={theme} warn title={`Steam trade protection ends ${new Date(hold.endsAt).toLocaleString()}`}>
+                <Lock size={10} /> Hold {hold.label}
+              </Chip>
+            ) : (
+              <Chip theme={theme} title="Trade protection is over"><Unlock size={10} /> Tradeable</Chip>
+            )
+          ) : <span />}
+          <StickerRow stickers={entry.stickers} keychains={entry.keychains} size={20} />
+        </div>
       </div>
+      {/* Kept even when empty so cards in a row line up. */}
+      <p className={`h-7 px-3 flex items-center text-[11px] font-mono truncate ${theme.subtext}`}>{facts}</p>
     </div>
   );
 }
 
+// Title row of the card frame: the name (whole name on hover) and when the
+// trade happened, like a panel title on Analytics.
+export function CardTitle({ entry, theme, prefix }) {
+  const { base } = splitName(entry.marketHashName);
+  return (
+    <div className="flex items-center justify-between gap-2 min-h-[30px] pl-2 pr-1.5 pb-1">
+      <h3 title={entry.marketHashName} className={`min-w-0 truncate text-[13px] font-semibold ${theme.text}`}>{base}</h3>
+      <span className={`shrink-0 text-[11px] ${theme.subtext}`} title={new Date(detectedMs(entry)).toLocaleString()}>{prefix}{timeAgo(detectedMs(entry))}</span>
+    </div>
+  );
+}
+
+// The card frame, the same as an Analytics panel: grey surface with a
+// hairline, title row on top, the picture in a darker inset, the fields
+// under it on the frame itself (no boxes inside boxes).
 export function Card({ theme, children }) {
   return (
     <article
-      className={`group h-full flex flex-col rounded-xl border overflow-hidden ${theme.panel} ${theme.cardBorder} ${theme.cardHover} transition-colors`}
+      className={`group h-full flex flex-col ${panelFrame(theme)}`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       {children}
@@ -173,8 +178,8 @@ export function ActionButton({ theme, done, doneLabel, disabled, onClick, title,
       disabled={disabled}
       onClick={onClick}
       title={title}
-      className={`w-full h-9 rounded-lg border text-[13px] font-medium inline-flex items-center justify-center gap-1.5 transition
-        ${done ? 'border-transparent bg-profit/15 text-profit' : ready ? `border-transparent ${theme.primary}` : `${theme.cardBorder} ${theme.subtext}`}
+      className={`w-full h-8 rounded-lg border text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition
+        ${done ? 'border-transparent bg-profit/15 text-profit' : ready ? `border-transparent ${theme.primary}` : `border-transparent bg-zinc-500/[0.08] ${theme.subtext}`}
         disabled:cursor-not-allowed`}
     >
       {done ? <><Check size={14} /> {doneLabel}</> : children}
