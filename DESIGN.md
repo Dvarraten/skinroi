@@ -263,3 +263,22 @@ hairline border; a check icon for success, a red alert icon for errors.
 - Use native `<select>`, checkboxes or `window.confirm`.
 - Put a kicker/eyebrow label above a heading.
 - Use a modal for something that doesn't need interruption.
+
+## Landing page (Persuade)
+
+The logged-out landing page (`pages/LandingPage.jsx`) is the one Persuade
+surface; it keeps the app's monochrome world. Its brief and direction
+contract live in `.impeccable/surfaces/src-pages-landingpage-jsx.md`.
+
+- Hero: left-aligned two-line headline (Inter semibold, 2.5rem → 3.5rem →
+  3.75rem, -0.035em), the two actions on the right of the same row.
+- Guided tour below it, in the panel shape: chapters (Snipes, Portfolio,
+  Trades, Analytics) on the left, tabs on phones; the active chapter's
+  hairline fills over 7 s, then the tour moves on. Hover, focus or
+  scrolling away pauses it; a click stops it; reduced motion turns it off.
+  Shots crossfade in 300 ms with a 6px blur settling.
+- Screenshots are real demo captures (`npm run landing:shots`, Dark and
+  `SHOTS_THEME=light`), cropped to drop the app sidebar; phones crop per
+  chapter (`crop` in `CHAPTERS`).
+- Steps that carry an order use mono ordinals, not icon tiles. Market logos
+  keep their colours (as in `MarketPills`); everything else is grey.
