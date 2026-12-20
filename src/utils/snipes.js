@@ -9,17 +9,17 @@ export const SNIPE_MARKETS = ["csfloat", "dmarket"];
 // Where a deal can be bought / sold. YouPin and Buff163 buys are the item's
 // lowest ask there, not a specific listing.
 export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163"];
-export const SELL_MARKETS = ["youpin", "buff163", "csfloat"];
+export const SELL_MARKETS = ["youpin", "buff163", "csfloat", "dmarket"];
 
 export const DEFAULT_SNIPE_FILTERS = {
-  version: 4,
+  version: 5,
   buyMarkets: ["csfloat", "dmarket"],
   sellMarkets: ["youpin", "buff163"],
-  minRoi: 5,                  // %
-  minProfit: 1,               // display currency
+  minRoi: 2,                  // %
+  minProfit: 0,               // display currency
   minPrice: "",               // display currency, "" = no limit
   maxPrice: "",
-  minLiquidity: 75,           // 0–100 score on the market we'd sell on
+  minLiquidity: 40,           // 0–100 item score (Pricempire's steps)
   hideUnknownLiquidity: true,
   hideVolatile: true,
   maxChange7d: 15,            // % price move over 7 days counted as volatile
@@ -27,31 +27,28 @@ export const DEFAULT_SNIPE_FILTERS = {
   hideSouvenir: true,
   hideTradeLocked: false,
   hideStickered: false,
-  maxAgeMin: 30,
+  maxAgeMin: 1440,
   maxRefAgeMin: 60,
   search: "",
   sortBy: "roi",
 };
 
-// Older saved filters. Version 1 (before buy/sell markets): keep what still
-// means the same, map the old "markets" to buy markets, drop the old
-// liquidity fields. Version 2: the server now only keeps items scoring 75+,
-// so a lower saved minimum is raised to the new default. Version 3 had an
-// "Extra buy cost" % that is gone from the page, so it is dropped.
+// Older saved filters. Version 1 (before buy/sell markets) maps the old
+// "markets" to buy markets and drops the old liquidity fields. Version 3
+// had an "Extra buy cost" that is gone from the page. Version 5 brought new
+// defaults for min ROI, min profit, min liquidity and listing age, which
+// replace what was saved.
+const RESET_IN_V5 = ["minRoi", "minProfit", "minLiquidity", "maxAgeMin"];
+
 export function migrateFilters(saved) {
   if (!saved || saved.version === DEFAULT_SNIPE_FILTERS.version) return saved;
-  let next = saved;
-  if (saved.version === 2) {
-    next = {
-      ...saved,
-      minLiquidity: Math.max(Number(saved.minLiquidity) || 0, DEFAULT_SNIPE_FILTERS.minLiquidity),
-    };
-  } else if (saved.version !== 3) {
-    const { markets, reference, minListings, minBidAsk, minLiquidity, ...rest } = saved;
-    next = { ...rest, ...(Array.isArray(markets) && markets.length ? { buyMarkets: markets } : {}) };
-  }
-  const { buyFee, ...rest } = next;
-  return { ...rest, version: DEFAULT_SNIPE_FILTERS.version };
+  const { markets, reference, minListings, minBidAsk, buyFee, ...rest } = saved;
+  return {
+    ...rest,
+    ...(Array.isArray(markets) && markets.length ? { buyMarkets: markets } : {}),
+    ...Object.fromEntries(RESET_IN_V5.map((k) => [k, DEFAULT_SNIPE_FILTERS[k]])),
+    version: DEFAULT_SNIPE_FILTERS.version,
+  };
 }
 
 // The 0–100 liquidity score is shared with the server prefilter.

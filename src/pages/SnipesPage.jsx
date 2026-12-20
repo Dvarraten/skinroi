@@ -1,12 +1,12 @@
 // Snipes page — items to buy on one market and sell on another after fees,
 // filtered for liquidity so hard-to-sell items stay hidden.
 import React, { useEffect, useMemo, useState } from "react";
-import { ExternalLink, RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search } from "lucide-react";
+import { ExternalLink, RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
 } from "../utils/snipes";
-import { PlatformBadge } from "../components/PlatformBadge";
+import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { Field, Input, RangeSlider, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
 import { CURRENCIES } from "../hooks/useExchangeRate";
@@ -19,7 +19,7 @@ const MARKET_LABELS = { csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin"
 
 // The demo preview only has deals 15+ minutes old and no saved filters, so
 // it starts from looser defaults to have something to show.
-const DEMO_FILTERS = { ...DEFAULT_SNIPE_FILTERS, sellMarkets: SELL_MARKETS, maxAgeMin: 60 };
+const DEMO_FILTERS = { ...DEFAULT_SNIPE_FILTERS, sellMarkets: SELL_MARKETS };
 
 const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
@@ -175,12 +175,13 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 
         {/* Column labels, lined up with the rows below */}
         {visible.length > 0 && (
-          <div className={`hidden md:flex items-center gap-x-4 px-8 pb-2 text-xs border-b [scrollbar-gutter:stable] overflow-y-hidden ${theme.panelBorder} ${theme.subtext}`}>
+          <div className={`hidden md:flex items-center gap-x-3 px-8 pb-2 text-xs border-b [scrollbar-gutter:stable] overflow-y-hidden ${theme.panelBorder} ${theme.subtext}`}>
             <span className="w-16 shrink-0" />
             <span className="flex-1">Listing</span>
-            <span className="w-32 shrink-0 text-right">Buy at</span>
-            <span className="w-40 shrink-0 text-right">Sell at</span>
-            <span className="w-28 shrink-0 text-right">Profit after fees</span>
+            <span className="w-24 shrink-0 text-right">Buy at</span>
+            <span className="w-24 shrink-0 text-right">Sell at</span>
+            <span className="w-16 shrink-0 text-right">Liquidity</span>
+            <span className="w-24 shrink-0 text-right">Profit</span>
             <span className="w-[68px] shrink-0" />
           </div>
         )}
@@ -265,7 +266,6 @@ function SnipeImage({ image, name }) {
 // the visitor to sign in instead.
 function SnipeRow({ deal: d, theme, money, now, onLogin }) {
   const liq = d.liquidity;
-  const liquidityText = liq.score != null ? `Liq ${liq.score}` : "Liq ?";
   const pts = liq.points;
   const liquidityDetail = [
     pts && `Listings ${pts.listings}/33${liq.listings != null ? ` (${liq.listings} on YouPin + Buff163)` : ""}`,
@@ -274,11 +274,11 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
   ].filter(Boolean).join(" · ");
 
   return (
-    <div className={`flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2 px-4 md:px-8 py-3 border-b ${theme.panelBorder} ${theme.itemHoverBg}`}>
+    <div className={`flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 md:px-8 py-3 border-b ${theme.panelBorder} ${theme.itemHoverBg}`}>
       <SnipeImage image={d.image} name={d.name} />
 
       <div className="flex-1 min-w-0 basis-[calc(100%-4rem)] md:basis-auto">
-        <p className={`text-sm font-medium truncate ${theme.text}`} title={d.name}>
+        <p className={`text-[13px] leading-snug font-medium break-words ${theme.text}`}>
           {d.name}
           {d.phase && <span className={`ml-1.5 ${theme.accent}`}>{d.phase}</span>}
         </p>
@@ -298,20 +298,26 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
         </div>
       </div>
 
-      <div className="w-24 md:w-32 shrink-0 md:text-right">
+      <div className="w-24 shrink-0 md:text-right">
         <p className={`text-sm font-mono leading-5 ${theme.text}`}>{money(d.priceUsd)}</p>
         <div className="h-5 flex items-center md:justify-end"><PlatformBadge platform={d.market} size="xs" /></div>
       </div>
 
-      <div className="md:w-40 shrink-0 md:text-right">
+      <div className="md:w-24 shrink-0 md:text-right">
         <p className={`text-sm font-mono leading-5 ${theme.textSecondary}`}>{money(d.ref.priceUsd)}</p>
-        <div className={`h-5 flex items-center md:justify-end gap-1.5 text-[11px] ${theme.subtext}`}>
-          <PlatformBadge platform={d.refMarket} size="xs" />
-          <span title={liquidityDetail || undefined}>{liquidityText}</span>
+        <div className="h-5 flex items-center md:justify-end"><PlatformBadge platform={d.refMarket} size="xs" /></div>
+      </div>
+
+      <div className="w-14 md:w-16 shrink-0 md:text-right" title={liquidityDetail || undefined}>
+        <p className={`text-sm font-mono leading-5 ${theme.text}`}>{liq.score ?? "?"}</p>
+        <div className="h-5 flex items-center md:justify-end">
+          <span className="w-12 h-1 rounded-full bg-zinc-500/25 overflow-hidden" aria-hidden="true">
+            <span className="block h-full rounded-full" style={{ width: `${liq.score ?? 0}%`, backgroundColor: theme.accentColor }} />
+          </span>
         </div>
       </div>
 
-      <div className="ml-auto md:ml-0 md:w-28 shrink-0 text-right">
+      <div className="ml-auto md:ml-0 md:w-24 shrink-0 text-right">
         <p className="text-sm font-mono font-semibold leading-5 text-profit">+{money(d.profitUsd)}</p>
         <p className={`h-5 flex items-center justify-end text-[11px] font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}% ROI</p>
       </div>
@@ -363,7 +369,7 @@ const HIDE_PRICES = [
   { value: "hideVolatile", label: "Volatile price", title: "Price moved a lot in the last 7 days" },
 ];
 
-const LISTING_AGES = [5, 10, 15, 30, 60];
+const LISTING_AGES = [5, 15, 30, 60, 360, 1440];
 const PRICE_AGES = [15, 30, 60, 120, 240];
 // Minute options, plus a saved value that isn't one of them.
 const ageOptions = (list, saved) =>
@@ -386,7 +392,9 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
         ariaLabel={label}
         value={f[key]}
         onChange={set(key)}
-        options={list.map((m) => ({ value: m, label: MARKET_LABELS[m] }))}
+        small
+        columns={2}
+        options={list.map((m) => ({ value: m, label: MARKET_LABELS[m], icon: PLATFORM_CONFIG[m]?.icon }))}
       />
     </Field>
   );
@@ -395,6 +403,7 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
   const hideGroup = (options, label) => (
     <ToggleGroup
       theme={theme}
+      onIcon={EyeOff}
       ariaLabel={label}
       value={options.filter((o) => f[o.value]).map((o) => o.value)}
       onChange={(on) => setMany(Object.fromEntries(options.map((o) => [o.value, on.includes(o.value)])))}
@@ -402,6 +411,7 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
     />
   );
 
+  const hiddenCount = [...HIDE_ITEMS, ...HIDE_PRICES].filter((o) => f[o.value]).length;
   const minPrice = f.minPrice === "" ? 0 : Number(f.minPrice);
   const maxPrice = f.maxPrice === "" ? Infinity : Number(f.maxPrice);
   const priceText = minPrice === 0 && maxPrice === Infinity
@@ -474,7 +484,12 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
       </div>
 
       <div className={`pt-4 border-t ${theme.panelBorder}`}>
-        <Field theme={theme} label="Hide">
+        <Field
+          theme={theme}
+          label="Hide"
+          aside={<span className={`text-[11px] ${theme.subtext}`}>{hiddenCount ? `${hiddenCount} hidden` : "Nothing hidden"}</span>}
+          hint="Crossed-out eye = hidden from the list. Click to show or hide."
+        >
           <div className="space-y-1.5">
             {hideGroup(HIDE_ITEMS, "Hide items")}
             {hideGroup(HIDE_PRICES, "Hide prices")}
