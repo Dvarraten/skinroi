@@ -44,7 +44,7 @@ function SaleRow({ item, theme }) {
   );
 }
 
-export default function RecentSales({ items, theme }) {
+export default function RecentSales({ items, theme, limit = 6 }) {
   const sold = [...items]
     .filter(i => i.sold)
     .sort((a, b) => {
@@ -52,7 +52,7 @@ export default function RecentSales({ items, theme }) {
       const bTime = b.soldAt ?? (b.dateSold ? new Date(b.dateSold).getTime() : 0);
       return bTime - aTime || (b.id - a.id);
     })
-    .slice(0, 6);
+    .slice(0, limit);
 
   if (!sold.length) {
     return (
