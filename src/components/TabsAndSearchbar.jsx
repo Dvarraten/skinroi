@@ -114,7 +114,7 @@ export default function TabsAndSearchbar({
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search items…"
-            className={`w-full h-8 pl-8 pr-3 ${theme.card} border ${theme.cardBorder} rounded-lg text-xs ${theme.textSecondary} placeholder-slate-500 focus:outline-none transition-colors`}
+            className={`field w-full h-8 pl-8 pr-3 ${theme.input} border rounded-lg text-xs ${theme.textSecondary} placeholder-slate-500 focus:outline-none transition-colors`}
           />
         </div>
 

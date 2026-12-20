@@ -4,6 +4,7 @@
 // state: useItems never saves them to localStorage or /api/items.
 import { getPlatformFee } from './platformFees';
 import { demoImage } from './demoImages';
+import { valueSeries } from './portfolioValue';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -140,4 +141,17 @@ export function buildDemoSellPrices(now = Date.now()) {
     };
   }
   return { prices, status: {} };
+}
+
+// Made-up daily market value snapshots for the demo's Analytics "Portfolio
+// value" chart: the demo's holding cost each day, nudged a few percent up
+// and down so the line looks like a real market. Built from the items so it
+// follows what the user adds or sells in the demo.
+export function buildDemoValueHistory(items, now = Date.now()) {
+  return valueSeries(items, [], { now })
+    .filter((r) => r.cost > 0)
+    .map((r, i) => {
+      const drift = 1.03 + 0.025 * Math.sin(i / 5) + 0.012 * Math.sin(i * 1.7);
+      return { d: r.d, cost: r.cost, market: Math.round(r.cost * drift * 100) / 100 };
+    });
 }
