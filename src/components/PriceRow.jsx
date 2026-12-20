@@ -1,10 +1,11 @@
 // One price field with a $ / local-currency switch, the market beside it
 // (or above it when `stacked`, for narrow cards) and a hint line under it.
 // Used by the Trades cards and the sell form on Portfolio cards.
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Input } from './ui';
 import PlatformPicker from './PlatformPicker';
 import { useLocalPriceSync } from '../hooks/useLocalPriceSync';
+import { CNY_MARKETS } from '../hooks/useSettings';
 
 // One price field instead of a USD + local pair. It takes USD by default;
 // the currency button switches it to the local currency (YouPin prices are
@@ -40,9 +41,17 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
 
 // Price and market on one row (the two things every trade needs), then one
 // quiet hint line: the converted price, where it came from, and `aside`
-// (e.g. the note link) on the right.
-export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside, stacked = false, autoFocus = false }) {
-  const [mode, setMode] = useState('usd');
+// (e.g. the note link) on the right. `localFirst` (from usePriceCurrency)
+// switches the field to the local currency, e.g. ¥ when YouPin is picked
+// with the RMB setting on, and back to $ when it turns off again.
+export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside, stacked = false, autoFocus = false, localFirst = false }) {
+  const [mode, setMode] = useState(localFirst ? 'local' : 'usd');
+  const prevLocalFirst = useRef(localFirst);
+  useEffect(() => {
+    if (prevLocalFirst.current === localFirst) return;
+    prevLocalFirst.current = localFirst;
+    setMode(localFirst ? 'local' : 'usd');
+  }, [localFirst]);
   const canSwitch = !!exchangeRate && !!displayCurrency && displayCurrency !== 'USD';
   const isLocal = canSwitch && mode === 'local';
   const converted = isLocal
@@ -83,8 +92,10 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
 }
 
 // Linked USD / local price state. Typing a local price picks YouPin, like the
-// rest of the site.
-export function usePricePair(exchangeRate, setPlatform) {
+// rest of the site (unless a Chinese market is already picked, or
+// `pickYoupinOnLocal` is false because the RMB setting lets the market decide
+// the currency). setPlatform must accept an updater function.
+export function usePricePair(exchangeRate, setPlatform, { pickYoupinOnLocal = true } = {}) {
   const [usd, setUsd] = useState('');
   const [local, setLocal] = useState('');
   useLocalPriceSync(usd, exchangeRate, setLocal);
@@ -95,7 +106,7 @@ export function usePricePair(exchangeRate, setPlatform) {
   const onLocal = (val) => {
     setLocal(val);
     setUsd(exchangeRate && val && !isNaN(val) ? (parseFloat(val) / exchangeRate).toFixed(2) : '');
-    if (val) setPlatform('youpin');
+    if (val && pickYoupinOnLocal) setPlatform((p) => (CNY_MARKETS.includes(p) ? p : 'youpin'));
   };
   return { usd, local, setUsd, setLocal, onUsd, onLocal };
 }
