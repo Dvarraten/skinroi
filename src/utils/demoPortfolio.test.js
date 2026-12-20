@@ -2,7 +2,7 @@ import { buildDemoPortfolio, buildDemoSellPrices } from './demoPortfolio';
 import { buildDemoTrades } from './demoTrades';
 import { buildDemoSnipes } from './demoSnipes';
 import { DEFAULT_SNIPE_FILTERS, SELL_MARKETS, selectSnipes } from './snipes';
-import { groupInventory } from '../components/SteamImportModal';
+import { groupInventory, buildDemoInventory, itemCategory } from './inventoryImport';
 
 test('demo portfolio has active and sold items with consistent profit', () => {
   const items = buildDemoPortfolio(Date.UTC(2026, 10, 6));
@@ -66,4 +66,17 @@ test('demo sell prices cover every held demo item', () => {
   for (const i of buildDemoPortfolio(now).filter((x) => !x.sold)) {
     expect(prices[i.itemName]?.youpin?.priceUsd).toBeGreaterThan(0);
   }
+});
+
+test('demo inventory: images built in, none of it already held', () => {
+  const held = new Set(buildDemoPortfolio(Date.UTC(2026, 11, 20)).filter((i) => !i.sold).map((i) => i.itemName));
+  for (const r of buildDemoInventory()) {
+    expect(r.iconUrl).toBeTruthy();
+    expect(held.has(r.name)).toBe(false);
+  }
+  expect(itemCategory('★ Specialist Gloves | Fade (Field-Tested)')).toBe('gloves');
+  expect(itemCategory('★ Butterfly Knife | Doppler (Factory New)')).toBe('knives');
+  expect(itemCategory('StatTrak™ AK-47 | Redline (Field-Tested)')).toBe('rifles');
+  expect(itemCategory('USP-S | Neo-Noir (Field-Tested)')).toBe('pistols');
+  expect(itemCategory('Kilowatt Case')).toBe('other');
 });

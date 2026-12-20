@@ -9,7 +9,7 @@
 //
 // Options (environment variables): SKINROI_URL (default http://localhost:3000),
 // SHOTS_THEME=light for Light mode (files end in -light), SHOTS_SCALE (default 2: sharp on
-// high-DPI screens). Writes snipes, portfolio, trades and analytics .webp: a 1440x820 layout saved at 2880x1640.
+// high-DPI screens). Writes import, snipes, portfolio, trades and analytics .webp: a 1440x820 layout saved at 2880x1640.
 const path = require('path');
 const fs = require('fs');
 
@@ -29,6 +29,7 @@ const SCALE = Number(process.env.SHOTS_SCALE) || 2;
 
 // [file, sidebar button to open the page]
 const SHOTS = [
+  ['import', 'Import inventory'],
   ['snipes', 'Snipes'],
   ['portfolio', 'Portfolio'],
   ['trades', 'Trades'],
@@ -78,6 +79,16 @@ async function toWebp(page, png) {
 
   for (const [file, label] of SHOTS) {
     await nav.getByRole('button', { name: label, exact: false }).first().click();
+    // Import: pick a few items and type what they cost, as a new user would.
+    if (label === 'Import inventory') {
+      const fields = page.locator('input[type=number]');
+      const typed = ['1290', '612.50', '', '43.10'];
+      for (let i = 0; i < typed.length; i++) {
+        if (typed[i]) await fields.nth(i).fill(typed[i]);
+      }
+      await page.getByRole('checkbox').nth(2).click();
+      await page.mouse.move(0, VIEWPORT.height - 1);
+    }
     // Add one incoming trade so Recent activity isn't empty in the shot.
     if (label === 'Trades') {
       const add = page.getByRole('button', { name: 'Add to portfolio' }).first();

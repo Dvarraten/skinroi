@@ -408,9 +408,9 @@ add a line there when adding a demo item). Logged-out Snipes starts with example
 deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 `GET /api/snipes?demo=1` once that has any: deals first seen 15+ min ago,
 without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
-The landing page is a guided tour (chapters Snipes, Portfolio, Trades,
-Analytics beside a screenshot that changes every 7 s). Its screenshots
-(`public/landing/{snipes,portfolio,trades,analytics}.webp`, `-light` for
+The landing page is a guided tour (chapters Import, Snipes, Portfolio,
+Trades, Analytics beside a screenshot that changes every 7 s). Its screenshots
+(`public/landing/{import,snipes,portfolio,trades,analytics}.webp`, `-light` for
 Light) are taken from the demo with
 `npm run landing:shots` (and `SHOTS_THEME=light`) (`scripts/landing-screenshots.js`, Playwright, needs
 `npm start` running and access to Steam's image CDN). "Continue without an account" is guest mode
@@ -419,8 +419,12 @@ Light) are taken from the demo with
 **Onboarding + Steam import**: `OnboardingChecklist` on Portfolio (install, pair,
 first item) for signed-in users until done or closed
 (`skinroi-onboarding-done-{steamId}`). Set `REACT_APP_EXTENSION_URL` to the
-Chrome Web Store link once published. "Import from Steam" (Add page and
-checklist) reads `GET /api/inventory/state?steamInventory=1`: Steam's public
+Chrome Web Store link once published. "Import inventory" (`pages/ImportPage.jsx`, opened from the Add page and
+the checklist, and listed under the four pages in the sidebar with a red dot
+for new users until their first import or "Hide from menu",
+`skinroi-import-done-{steamId}`; the demo shows example rows from
+`buildDemoInventory` in `utils/inventoryImport.js`) reads
+`GET /api/inventory/state?steamInventory=1`: Steam's public
 inventory endpoint (inventory must be public), marketable items only, cached
 10 min per user (`api/_lib/steam-inventory.js`).
 `useInventoryDetails` (App.js) uses the same request to fill in float, paint

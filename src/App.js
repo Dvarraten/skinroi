@@ -34,7 +34,8 @@ import AddPage from './pages/AddPage';
 import SnipesPage from './pages/SnipesPage';
 import LandingPage from './pages/LandingPage';
 import DemoBanner from './components/DemoBanner';
-import SteamImportModal from './components/SteamImportModal';
+import ImportPage from './pages/ImportPage';
+import { importDone, markImportDone } from './utils/inventoryImport';
 import { FeedbackContext, useFeedbackRoot } from './components/feedback';
 
 // Demo mode lasts for the browser tab, so a reload keeps the visitor in it.
@@ -87,7 +88,8 @@ export default function CS2TradingTracker() {
     tracked.current = true;
     if (!user?.isAdmin) trackStat('view', { landing: showLanding });
   }, [authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [importOpen, setImportOpen] = useState(false);
+  // "Import inventory" sits in the menu for new users until they import or hide it.
+  const [importHidden, setImportHidden] = useState(false);
   const feedback = useFeedbackRoot();
   const { toast } = feedback.api;
 
@@ -233,6 +235,14 @@ export default function CS2TradingTracker() {
   const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
   const openPage = (name) => setActivePage(name || null);
+  const isImportPage       = activePage === 'import' && (!!user || demo);
+  const showImportNav = (!!user || demo) && (isImportPage || (!importHidden && !(user && importDone(user.steamId))));
+  const hideImportNav = () => {
+    if (user) markImportDone(user.steamId);
+    setImportHidden(true);
+    openPage(null);
+    toast('Import inventory is hidden from the menu. You can still import from the Add page.');
+  };
 
   const themeStyles = themes[theme];
   const { profitChartData } = useChartData(items, chartPeriod);
@@ -282,6 +292,7 @@ export default function CS2TradingTracker() {
         activePage={activePage}
         onNavigate={openPage}
         pendingCount={steamSync.pendingCount}
+        showImport={showImportNav}
         user={user}
         onLogin={signIn}
         onLogout={logout}
@@ -331,7 +342,7 @@ export default function CS2TradingTracker() {
           sellPrices={sellPrices}
           extension={steamSync.extension}
           onExtensionChange={steamSync.refreshState}
-          onImportSteam={() => setImportOpen(true)}
+          onImportSteam={() => openPage('import')}
           onAddManually={() => openPage('add')}
           portfolioTab={portfolioTab}
           setPortfolioTab={setPortfolioTab}
@@ -352,8 +363,8 @@ export default function CS2TradingTracker() {
           handleAddItem={addItem} theme={themeStyles}
           exchangeRate={exchangeRate} currencySymbol={currencySymbol} displayCurrency={displayCurrency}
           items={items}
-          canImport={!!user}
-          onImportSteam={() => setImportOpen(true)}
+          canImport={!!user || demo}
+          onImportSteam={() => openPage('import')}
           onLogin={signIn}
           demo={demo}
           onAddTransaction={addTransaction}
@@ -364,6 +375,16 @@ export default function CS2TradingTracker() {
 
       {isAdminPage && <AdminPage theme={themeStyles} />}
 
+      {isImportPage && (
+        <ImportPage
+          theme={themeStyles}
+          user={user}
+          demo={demo}
+          items={items}
+          addItemDirect={addItemDirect}
+          onHide={hideImportNav}
+        />
+      )}
       {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
@@ -427,14 +448,6 @@ export default function CS2TradingTracker() {
       <SaveStatusChip theme={themeStyles} status={saveStatus} onRetry={retrySave} onDismiss={dismissConflict} />
       </>)}
 
-      {importOpen && user && (
-        <SteamImportModal
-          theme={themeStyles}
-          items={items}
-          addItemDirect={addItemDirect}
-          onClose={() => setImportOpen(false)}
-        />
-      )}
       {feedback.layer(themeStyles)}
     </div>
     </SettingsContext.Provider>
