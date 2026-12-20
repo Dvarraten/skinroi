@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, ArrowDownLeft, ArrowUpRight, Puzzle, Check } from 'lucide-react';
 import { TabButton } from '../components/TabsAndSearchbar';
 import { Page } from '../components/PageHeader';
-import { Input, Segmented } from '../components/ui';
+import { AddButton, Input, Segmented } from '../components/ui';
 import ExtensionPairPanel from '../components/ExtensionPairPanel';
 import { EmptyState, useFeedback } from '../components/feedback';
 import { SORT_OPTIONS, detectedMs, fmtUsd } from './trades/cardParts';
@@ -83,6 +83,7 @@ export default function HandleItemsPage({
   displayCurrency = 'CNY',
   extension = null,
   refreshState,
+  onAdd,
 }) {
   const [tab, setTab] = useState('incoming');
   const { toast } = useFeedback();
@@ -213,9 +214,9 @@ export default function HandleItemsPage({
             <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => switchTab('incoming')} theme={theme} accentColor={theme.accentColor} badgeClass={theme.subtext} />
             <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => switchTab('outgoing')} theme={theme} accentColor={theme.accentColor} badgeClass={theme.subtext} />
           </div>
-          {list.length > 0 && (
+          {(list.length > 0 || onAdd) && (
             <div className="flex items-center gap-2 sm:pb-2.5 w-full sm:w-auto">
-              {pendingValue.priced > 0 && (
+              {list.length > 0 && pendingValue.priced > 0 && (
                 <p
                   className={`hidden lg:block mr-2 text-[12px] whitespace-nowrap ${theme.subtext}`}
                   title={pendingValue.priced < pendingValue.total ? `${pendingValue.priced} of ${pendingValue.total} trades have a CSFloat price` : 'Value of the waiting trades at their CSFloat price'}
@@ -224,7 +225,8 @@ export default function HandleItemsPage({
                 </p>
               )}
               {/* Same toolbar parts as Portfolio and Snipes: compact search and
-                  a small segmented sort instead of a dropdown. */}
+                  a small segmented sort instead of a dropdown, then + Add. */}
+              {list.length > 0 && (<>
               <Input
                 theme={theme}
                 compact
@@ -236,6 +238,8 @@ export default function HandleItemsPage({
                 className="flex-1 sm:flex-none sm:w-48"
               />
               <Segmented theme={theme} small ariaLabel="Sort" value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} />
+              </>)}
+              {onAdd && <AddButton theme={theme} onClick={onAdd} className="ml-auto sm:ml-0" />}
             </div>
           )}
         </div>
