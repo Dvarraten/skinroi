@@ -50,9 +50,9 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
 
   return (
     <Card theme={theme}>
+      <CardTitle entry={rep} theme={theme} />
       <CardMedia theme={theme} entry={rep} count={count} hold={hold} onDismiss={() => onDismissGroup(entries.map((e) => e.assetid))} />
-      <div className="flex-1 flex flex-col gap-3 pt-3">
-        <CardTitle entry={rep} theme={theme} />
+      <div className="flex-1 flex flex-col gap-3 px-1.5 pt-3 pb-1">
 
         <div>
           <PriceRow
