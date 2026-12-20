@@ -9,7 +9,7 @@ import { useLocalPriceSync } from '../hooks/useLocalPriceSync';
 // One price field instead of a USD + local pair. It takes USD by default;
 // the currency button switches it to the local currency (YouPin prices are
 // in CNY). The other currency, converted, goes in the hint line under the row.
-function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySymbol, displayCurrency, theme, label, autoFocus }) {
+function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySymbol, displayCurrency, theme, label, autoFocus, bare }) {
   const prefix = canSwitch ? (
     <button
       type="button"
@@ -24,6 +24,7 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
   return (
     <Input
       theme={theme}
+      bare={bare}
       type="number"
       step="0.01"
       min="0"
@@ -41,7 +42,9 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
 // Price and market on one row (the two things every trade needs), then one
 // quiet hint line: the converted price, where it came from, and `aside`
 // (e.g. the note link) on the right.
-export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside, stacked = false, autoFocus = false }) {
+// `joined`: price and market share one frame split by a hairline (Trades
+// cards), so the row reads as one control instead of two boxes.
+export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside, stacked = false, joined = false, autoFocus = false }) {
   const [mode, setMode] = useState('usd');
   const canSwitch = !!exchangeRate && !!displayCurrency && displayCurrency !== 'USD';
   const isLocal = canSwitch && mode === 'local';
@@ -50,6 +53,29 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
     : (canSwitch && price.local ? `≈ ${currencySymbol}${price.local}` : '');
   return (
     <div>
+      {joined ? (
+        <div className={`field flex items-center h-9 rounded-lg border ${theme.input}`}>
+          <div className="flex-1 min-w-0">
+            <PriceField
+              theme={theme}
+              bare
+              label={label}
+              value={isLocal ? price.local : price.usd}
+              onChange={isLocal ? price.onLocal : price.onUsd}
+              isLocal={isLocal}
+              canSwitch={canSwitch}
+              onSwitch={() => setMode(isLocal ? 'usd' : 'local')}
+              currencySymbol={currencySymbol}
+              displayCurrency={displayCurrency}
+              autoFocus={autoFocus}
+            />
+          </div>
+          <span aria-hidden="true" className={`self-stretch my-2 border-l ${theme.cardBorder}`} />
+          <div className="shrink-0 w-[118px] pr-0.5">
+            <PlatformPicker value={platform} onChange={onPlatform} theme={theme} platforms={platforms} hideFee bare compact={false} ariaLabel="Market" />
+          </div>
+        </div>
+      ) : (
       <div className={stacked ? 'flex flex-col-reverse gap-2' : 'flex gap-2'}>
         <div className="flex-1 min-w-0">
           <PriceField
@@ -69,6 +95,7 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
           <PlatformPicker value={platform} onChange={onPlatform} theme={theme} platforms={platforms} hideFee ariaLabel="Market" />
         </div>
       </div>
+      )}
       {/* Always rendered (even empty) so cards in a row keep the same rhythm. */}
       <div className={`mt-1.5 h-4 flex items-center justify-between gap-2 text-[11px] ${theme.subtext}`}>
         <span className="truncate">

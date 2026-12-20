@@ -21,9 +21,11 @@ export function Field({ theme, label, hint, aside, className = "", children }) {
 }
 
 // Text or number field. `prefix` / `suffix` sit inside the border ("$", "%").
-export function Input({ theme, prefix, suffix, mono = false, className = "", disabled = false, type = "text", ...props }) {
+// `bare` drops the frame, for a field that sits inside a joined group
+// (PriceRow's price + market), which draws the one border itself.
+export function Input({ theme, prefix, suffix, mono = false, bare = false, className = "", disabled = false, type = "text", ...props }) {
   return (
-    <div className={`field flex items-center h-9 rounded-lg border ${theme.input} ${disabled ? "opacity-50" : ""} ${className}`}>
+    <div className={`flex items-center h-9 ${bare ? "" : `field rounded-lg border ${theme.input}`} ${disabled ? "opacity-50" : ""} ${className}`}>
       {prefix != null && <span className={`pl-3 -mr-1.5 text-xs select-none ${theme.subtext}`}>{prefix}</span>}
       <input
         type={type}

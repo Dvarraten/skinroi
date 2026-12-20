@@ -192,9 +192,13 @@ passes). Outgoing entries match a portfolio item by `assetid` first
 an id match does the user pick from same-name items (no-assetid ones first),
 then near names, or search. The page has no title row; a "Recent activity"
 column (`pages/trades/RecentPanel.jsx`, newest 12 of what was added or sold on
-this page, both tabs in one list, localStorage, sessionStorage in the demo)
-sits beside the cards: added rows carry a blue badge (`ADDED_COLOR`), sold
-rows green or red by profit (grey when the cost is unknown). Added or sold
+this page or by `useCsfloatAutoSync`, both tabs in one list; the log is
+`utils/recentActivity.js`, localStorage, sessionStorage in the demo) sits
+beside the cards: full name, wear, float, price, market logo and a ⚡ for
+automatic ones; added rows carry a blue badge (`ADDED_COLOR`), sold rows green
+or red by profit (grey when the cost is unknown). Cards have no frame: the
+picture tile is the only surface and price + market are one joined field
+(`PriceRow joined`). Added or sold
 cards fly their picture into it
 (`hooks/useFlyTo.js`).
 

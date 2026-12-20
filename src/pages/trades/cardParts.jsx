@@ -62,19 +62,19 @@ export function Chip({ theme, warn = false, title, children }) {
   );
 }
 
-// The card's top half: the skin, large, with wear / count / hold / stickers
-// as chips on it and the dismiss button in the corner.
+// The card's picture: the skin on a quiet tile (the card's only surface),
+// with wear / count / hold / stickers as chips and dismiss in the corner.
 export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
   const { wear } = splitName(entry.marketHashName);
   return (
-    <div className="relative h-40 flex items-center justify-center px-6 bg-gradient-to-b from-zinc-500/[0.10] via-zinc-500/[0.04] to-transparent">
+    <div className="relative h-36 rounded-xl flex items-center justify-center px-6 bg-zinc-500/[0.07] group-hover:bg-zinc-500/[0.10] transition-colors">
       {entry.iconUrl ? (
         <img
           data-fly-source
           src={`${STEAM_IMG_BASE}${entry.iconUrl}/256fx256f`}
           alt={entry.marketHashName || ''}
           loading="lazy"
-          className="max-h-32 w-auto max-w-full object-contain drop-shadow-[0_10px_18px_rgba(0,0,0,0.35)] transition-transform duration-300 group-hover:scale-[1.04]"
+          className="max-h-[104px] w-auto max-w-full object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.3)] transition-transform duration-300 group-hover:scale-[1.04]"
         />
       ) : (
         <div data-fly-source className="w-20 h-20 rounded-xl bg-zinc-500/10" />
@@ -121,7 +121,7 @@ export function CardTitle({ entry, theme, prefix }) {
   ].filter(Boolean).join(' · ');
   return (
     <div className="min-w-0">
-      <h3 title={entry.marketHashName} className={`text-[15px] font-semibold leading-tight tracking-[-0.01em] line-clamp-2 ${theme.text}`}>{base}</h3>
+      <h3 title={entry.marketHashName} className={`text-[14px] font-semibold leading-tight tracking-[-0.01em] line-clamp-2 ${theme.text}`}>{base}</h3>
       <div className={`mt-1 flex items-center justify-between gap-2 text-[11px] ${theme.subtext}`}>
         <span className="truncate font-mono">{facts || ' '}</span>
         <span className="shrink-0" title={new Date(detectedMs(entry)).toLocaleString()}>{prefix}{timeAgo(detectedMs(entry))}</span>
@@ -130,10 +130,12 @@ export function CardTitle({ entry, theme, prefix }) {
   );
 }
 
-export function Card({ theme, children }) {
+// No frame: the picture tile is the card's one surface and the fields sit
+// on the page under it, so a card isn't boxes in a box.
+export function Card({ children }) {
   return (
     <article
-      className={`group h-full flex flex-col rounded-xl border overflow-hidden ${theme.panel} ${theme.cardBorder} ${theme.cardHover} transition-colors`}
+      className="group h-full flex flex-col"
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       {children}
