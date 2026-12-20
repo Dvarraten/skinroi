@@ -9,6 +9,8 @@ import PricePair from "./PricePair";
 import { Field, Input, Switch } from "./ui";
 import { useItemImage } from "../utils/itemImages";
 import { PLATFORMS } from "../utils/platforms";
+import { CNY_MARKETS, usePriceCurrency } from "../hooks/useSettings";
+import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
 
 export default function AddItemForm({
   formData,
@@ -21,6 +23,9 @@ export default function AddItemForm({
 }) {
   const [success, setSuccess] = useState(false);
   const [cnyPrice, setCnyPrice] = useState('');
+  // With the RMB setting on, YouPin / Buff163 turn the second field into ¥ CNY.
+  const fx = usePriceCurrency(formData.platform, { exchangeRate, currencySymbol, displayCurrency });
+  useLocalPriceSync(formData.purchasePrice, fx.exchangeRate, setCnyPrice);
 
   const resolvedIcon = useItemImage({ name: formData.itemName });
   useEffect(() => {
@@ -79,11 +84,13 @@ export default function AddItemForm({
             setFormData({ ...formData, purchasePrice: usd });
             setCnyPrice(cny);
           }}
-          onCnyTyped={() => setFormData(prev => ({ ...prev, platform: 'youpin' }))}
-          exchangeRate={exchangeRate}
+          onCnyTyped={fx.pickYoupinOnLocal
+            ? () => setFormData(prev => (CNY_MARKETS.includes(prev.platform) ? prev : { ...prev, platform: 'youpin' }))
+            : undefined}
+          exchangeRate={fx.exchangeRate}
           theme={theme}
-          currencySymbol={currencySymbol}
-          displayCurrency={displayCurrency}
+          currencySymbol={fx.currencySymbol}
+          displayCurrency={fx.displayCurrency}
         />
       </Field>
 

@@ -25,6 +25,8 @@ import HandleItemsPage from './pages/HandleItemsPage';
 import PortfolioPage from './pages/PortfolioPage';
 import AboutPage from './pages/AboutPage';
 import ConnectionsPage from './pages/ConnectionsPage';
+import SettingsPage from './pages/SettingsPage';
+import { SettingsContext, useSettingsRoot } from './hooks/useSettings';
 import AdminPage from './pages/AdminPage';
 import ForumPostPage from './pages/ForumPostPage';
 import AnalyticsPage from './pages/AnalyticsPage';
@@ -162,12 +164,14 @@ export default function CS2TradingTracker() {
     currency1, setCurrency1, currency1Symbol,
     displayCurrency, setDisplayCurrency, currencySymbol,
   } = useExchangeRate();
+  // Account settings (Settings page), shared with every price field.
+  const settingsApi = useSettingsRoot(allRates);
 
   // Portfolio lists what the user holds and, on its second tab, what they sold.
   // Trades are handled on the Trades page; manual sell / mark received / delete
   // sit in the ⋯ menu on each card.
   const [portfolioTab, setPortfolioTab] = useState('active'); // 'active' | 'sold'
-  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'admin' | 'forum'
+  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum'
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.
   // (Older saved themes that no longer exist fall back to Dark.)
@@ -198,6 +202,7 @@ export default function CS2TradingTracker() {
   const isHandleItemsPage  = activePage === 'handleItems';
   const isAboutPage        = activePage === 'about';
   const isConnectionsPage  = activePage === 'connections';
+  const isSettingsPage     = activePage === 'settings';
   const isAdminPage        = activePage === 'admin' && !!user?.isAdmin;
   const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
@@ -233,6 +238,7 @@ export default function CS2TradingTracker() {
 
   return (
     <FeedbackContext.Provider value={feedback.api}>
+    <SettingsContext.Provider value={settingsApi}>
     <div className={`flex flex-col md:flex-row h-[100dvh] overflow-hidden ${themeStyles.bg} ${themeStyles.text}`}>
       {showLanding && (
         <LandingPage
@@ -339,6 +345,8 @@ export default function CS2TradingTracker() {
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
 
+      {isSettingsPage && <SettingsPage theme={themeStyles} />}
+
       {isSnipesPage && (
         <SnipesPage key={user ? 'live' : 'demo'} theme={themeStyles} rates={allRates} demo={!user} onLogin={signIn} />
       )}
@@ -395,6 +403,7 @@ export default function CS2TradingTracker() {
       )}
       {feedback.layer(themeStyles)}
     </div>
+    </SettingsContext.Provider>
     </FeedbackContext.Provider>
   );
 }

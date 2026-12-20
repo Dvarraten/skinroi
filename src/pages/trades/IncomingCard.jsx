@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Input } from '../../components/ui';
+import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
 import { PLATFORMS } from '../../utils/platforms';
 import { tradeHoldStatus, tradeHoldEndsAt } from '../../utils/tradeHold';
 import { STEAM_IMG_BASE, detectedMs, fmtDate, CardMedia, CardTitle, Card, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
@@ -9,12 +10,15 @@ import { STEAM_IMG_BASE, detectedMs, fmtDate, CardMedia, CardTitle, Card, PriceR
 export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme, exchangeRate, currencySymbol, displayCurrency }) {
   const rep = entries[0];
   const count = entries.length;
-  const [platform, setPlatform] = useState('csfloat');
+  const defaultPlatform = useDefaultTradePlatform();
+  const [platform, setPlatform] = useState(defaultPlatform);
+  // With the RMB setting on, YouPin / Buff163 switch the price field to ¥.
+  const fx = usePriceCurrency(platform, { exchangeRate, currencySymbol, displayCurrency });
   const [notes, setNotes] = useState('');
   const [notesOpen, setNotesOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const price = usePricePair(exchangeRate, setPlatform);
-  const fromCsfloat = useCsfloatPrefill(rep.csfloatPrice, exchangeRate, price.usd, price.setUsd, price.setLocal, setPlatform);
+  const price = usePricePair(fx.exchangeRate, setPlatform, { pickYoupinOnLocal: fx.pickYoupinOnLocal });
+  const fromCsfloat = useCsfloatPrefill(rep.csfloatPrice, fx.exchangeRate, price.usd, price.setUsd, price.setLocal, setPlatform);
   // Steam's 7-day trade protection, counted from when the trade was accepted.
   const hold = tradeHoldStatus(rep.detectedAt);
 
@@ -61,9 +65,10 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
             platform={platform}
             onPlatform={setPlatform}
             platforms={PLATFORMS}
-            exchangeRate={exchangeRate}
-            currencySymbol={currencySymbol}
-            displayCurrency={displayCurrency}
+            exchangeRate={fx.exchangeRate}
+            currencySymbol={fx.currencySymbol}
+            displayCurrency={fx.displayCurrency}
+            localFirst={fx.localFirst}
             source={fromCsfloat ? 'from CSFloat trade' : null}
             // The note, which most trades never need, is a text link.
             aside={!notesOpen && (

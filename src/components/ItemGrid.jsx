@@ -14,6 +14,7 @@ import StickerRow from "./StickerRow";
 import { displayPhase } from "../shared/dopplerPhase";
 import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
 import { PriceRow } from "./PriceRow";
+import { CNY_MARKETS, usePriceCurrency } from "../hooks/useSettings";
 import { Input } from "./ui";
 import { sellPricesFor, formatAge } from "../utils/sellPrices";
 
@@ -473,13 +474,18 @@ function ItemCard({
   sellData, setSellData, sellPlatform, setSellPlatform,
   handleSellItem, handleDeleteItem, promotePendingItem,
   selectMode, isSelected, onToggleSelect,
-  exchangeRate, currencySymbol, displayCurrency,
+  exchangeRate: baseRate, currencySymbol: baseSymbol, displayCurrency: baseCurrency,
   initialSellOpen = false,
   menuActions = false,
   sellPrices = null,
 }) {
   const [barColor, setBarColor] = useState(accentHex);
   const [localSellAmount, setLocalSellAmount] = useState('');
+  // With the RMB setting on, YouPin / Buff163 switch the sell price to ¥.
+  const { exchangeRate, currencySymbol, displayCurrency, localFirst, pickYoupinOnLocal } = usePriceCurrency(
+    sellPlatform[item.id] || 'csfloat',
+    { exchangeRate: baseRate, currencySymbol: baseSymbol, displayCurrency: baseCurrency },
+  );
   useLocalPriceSync(sellData[item.id], exchangeRate, setLocalSellAmount);
   const [customFee, setCustomFee] = useState('');
   const [exiting, setExiting] = useState(false);
@@ -526,7 +532,7 @@ function ItemCard({
     const usd = exchangeRate && val && !isNaN(val)
       ? (parseFloat(val) / exchangeRate).toFixed(2) : '';
     setSellData(prev => ({ ...prev, [item.id]: usd }));
-    if (val) setSellPlatform(prev => ({ ...prev, [item.id]: 'youpin' }));
+    if (val && pickYoupinOnLocal) setSellPlatform(prev => (CNY_MARKETS.includes(prev[item.id]) ? prev : { ...prev, [item.id]: 'youpin' }));
   };
 
   const countdown = item.pending ? formatDeliveryCountdown(item.expectedDelivery) : null;
@@ -691,6 +697,7 @@ function ItemCard({
                       exchangeRate={exchangeRate}
                       currencySymbol={currencySymbol}
                       displayCurrency={displayCurrency}
+                      localFirst={localFirst}
                     />
                     {(sellPlatform[item.id] || 'csfloat') === 'other' && (
                       <Input className="mt-1" theme={theme} type="number" min="0" max="100" step="0.1" prefix="Fee" suffix="%" value={customFee} onChange={(e) => setCustomFee(e.target.value)} />
@@ -846,7 +853,7 @@ function ListRow({
   sellData, setSellData, sellPlatform, setSellPlatform,
   handleSellItem, handleDeleteItem, promotePendingItem,
   selectMode, selectedIds, onToggleSelect,
-  exchangeRate, currencySymbol, displayCurrency,
+  exchangeRate: baseRate, currencySymbol: baseSymbol, displayCurrency: baseCurrency,
   onExpandGroup,
   menuActions = false,
   sellPrices = null,
@@ -858,6 +865,11 @@ function ListRow({
 
   const isStack = row.type === 'stack';
   const item = isStack ? row.items[0] : row.item;
+  // With the RMB setting on, YouPin / Buff163 switch the sell price to ¥.
+  const { exchangeRate, currencySymbol, displayCurrency, pickYoupinOnLocal } = usePriceCurrency(
+    sellPlatform[item.id] || 'csfloat',
+    { exchangeRate: baseRate, currencySymbol: baseSymbol, displayCurrency: baseCurrency },
+  );
   useLocalPriceSync(sellData[item.id], exchangeRate, setLocalSellAmount);
   const count = isStack ? row.items.length : null;
 
@@ -882,7 +894,7 @@ function ListRow({
     const usd = exchangeRate && val && !isNaN(val)
       ? (parseFloat(val) / exchangeRate).toFixed(2) : '';
     setSellData(prev => ({ ...prev, [item.id]: usd }));
-    if (val) setSellPlatform(prev => ({ ...prev, [item.id]: 'youpin' }));
+    if (val && pickYoupinOnLocal) setSellPlatform(prev => (CNY_MARKETS.includes(prev[item.id]) ? prev : { ...prev, [item.id]: 'youpin' }));
   };
 
   const onSell = () => {

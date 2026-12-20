@@ -5,7 +5,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import {
   BarChart3, MessageSquareText, LogOut, ExternalLink, Download, Upload, User, Plus, Inbox, Info,
-  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound,
+  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings,
 } from "lucide-react";
 import steamLogo from "../assets/platforms/steam.png";
 import Logo from "./Logo";
@@ -259,6 +259,9 @@ export default function Sidebar({
                 <ExtensionPairPanel theme={theme} extension={extension} onChange={onExtensionChange} />
               </div>
               <div className="py-1">
+                <button onClick={() => { onNavigate("settings"); setAccountOpen(false); }} className={menuRow}>
+                  <Settings size={14} /> Settings
+                </button>
                 <button onClick={() => { onNavigate("connections"); setAccountOpen(false); }} className={menuRow}>
                   <KeyRound size={14} /> Marketplace connections
                 </button>
