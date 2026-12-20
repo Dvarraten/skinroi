@@ -5,7 +5,7 @@ import steamLogo from "../assets/platforms/steam.png";
 export default function DemoBanner({ theme, onLogin, onExit }) {
   return (
     <div data-demo-banner className={`shrink-0 px-4 md:px-8 py-2 border-b flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs ${theme.panelBorder}`}>
-      <span className="font-mono text-warn">Demo</span>
+      <span data-amounts-visible className="font-mono text-warn">Demo</span>
       <span className={theme.subtext}>
         Example portfolio and trades. Try adding or selling items under Trades; nothing you change is saved.
       </span>

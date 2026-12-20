@@ -25,6 +25,8 @@ import HandleItemsPage from './pages/HandleItemsPage';
 import PortfolioPage from './pages/PortfolioPage';
 import AboutPage from './pages/AboutPage';
 import ConnectionsPage from './pages/ConnectionsPage';
+import SettingsPage from './pages/SettingsPage';
+import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
 import AdminPage from './pages/AdminPage';
 import ForumPostPage from './pages/ForumPostPage';
 import AnalyticsPage from './pages/AnalyticsPage';
@@ -37,6 +39,20 @@ import { FeedbackContext, useFeedbackRoot } from './components/feedback';
 
 // Demo mode lasts for the browser tab, so a reload keeps the visitor in it.
 const DEMO_KEY = 'skinroi-demo';
+
+// 'dark' or 'light' from the OS setting, kept up to date.
+function useSystemTheme() {
+  const query = '(prefers-color-scheme: light)';
+  const [value, setValue] = useState(() => (window.matchMedia?.(query).matches ? 'light' : 'dark'));
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return undefined;
+    const onChange = () => setValue(mq.matches ? 'light' : 'dark');
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return value;
+}
 const readDemo = () => { try { return sessionStorage.getItem(DEMO_KEY) === '1'; } catch { return false; } };
 
 export default function CS2TradingTracker() {
@@ -144,9 +160,11 @@ export default function CS2TradingTracker() {
     toast(tx.type === 'deposit' ? 'Deposit added' : 'Withdrawal added');
   };
 
+  // Account settings (Settings page). Held here so hooks below can read them.
+  const settingsState = useSettingsState();
   const steamSync = useSteamSync({ demo });
   useCsfloatAutoSync({
-    enabled: portfolioReady,
+    enabled: portfolioReady && settingsState.settings.csfloatAutoSync,
     pending: steamSync.pending,
     items,
     addItemDirect,
@@ -162,16 +180,24 @@ export default function CS2TradingTracker() {
     currency1, setCurrency1, currency1Symbol,
     displayCurrency, setDisplayCurrency, currencySymbol,
   } = useExchangeRate();
+  // Shared with every price field and the Settings page.
+  const settingsApi = useSettingsValue(settingsState, allRates);
 
   // Portfolio lists what the user holds and, on its second tab, what they sold.
   // Trades are handled on the Trades page; manual sell / mark received / delete
   // sit in the ⋯ menu on each card.
   const [portfolioTab, setPortfolioTab] = useState('active'); // 'active' | 'sold'
-  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'admin' | 'forum'
+  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum'
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.
-  // (Older saved themes that no longer exist fall back to Dark.)
-  const [theme, setTheme] = useState(() => (localStorage.getItem('cs2-theme') === 'light' ? 'light' : 'dark'));
+  // 'system' follows the OS (Settings page). (Older saved themes that no
+  // longer exist fall back to Dark.)
+  const [themePref, setThemePref] = useState(() => {
+    const saved = localStorage.getItem('cs2-theme');
+    return saved === 'light' || saved === 'system' ? saved : 'dark';
+  });
+  const systemTheme = useSystemTheme();
+  const theme = themePref === 'system' ? systemTheme : themePref;
 
   const isHome             = !activePage;
   const liveSellPrices = useSellPrices(!!user && isHome);
@@ -201,6 +227,7 @@ export default function CS2TradingTracker() {
   const isHandleItemsPage  = activePage === 'handleItems';
   const isAboutPage        = activePage === 'about';
   const isConnectionsPage  = activePage === 'connections';
+  const isSettingsPage     = activePage === 'settings';
   const isAdminPage        = activePage === 'admin' && !!user?.isAdmin;
   const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
@@ -210,11 +237,11 @@ export default function CS2TradingTracker() {
   const { profitChartData } = useChartData(items, chartPeriod);
 
   useEffect(() => {
-    localStorage.setItem('cs2-theme', theme);
+    localStorage.setItem('cs2-theme', themePref);
     // Selection, caret and focus rings in index.css read the theme accent.
     document.documentElement.style.setProperty('--accent', themes[theme].accentColor);
     document.documentElement.style.colorScheme = theme;
-  }, [theme]);
+  }, [theme, themePref]);
 
   useEffect(() => {
     if (isHandleItemsPage) steamSync.refreshState();
@@ -236,6 +263,7 @@ export default function CS2TradingTracker() {
 
   return (
     <FeedbackContext.Provider value={feedback.api}>
+    <SettingsContext.Provider value={settingsApi}>
     <div className={`flex flex-col md:flex-row h-[100dvh] overflow-hidden ${themeStyles.bg} ${themeStyles.text}`}>
       {showLanding && (
         <LandingPage
@@ -256,8 +284,6 @@ export default function CS2TradingTracker() {
         user={user}
         onLogin={signIn}
         onLogout={logout}
-        onExportCSV={() => exportToCSV(items)}
-        onImportCSV={handleImportCSV}
         extension={steamSync.extension}
         syncError={
           steamSync.reachable === false ? 'Backend unreachable. Check your connection or try again.'
@@ -266,7 +292,7 @@ export default function CS2TradingTracker() {
         }
         onExtensionChange={steamSync.refreshState}
         isDark={theme === 'dark'}
-        onToggleTheme={() => setTheme(t => (t === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={() => setThemePref(theme === 'dark' ? 'light' : 'dark')}
         lastUpdated={lastUpdated}
         freshness={user ? freshnessRows({
           extension: steamSync.extension,
@@ -341,6 +367,19 @@ export default function CS2TradingTracker() {
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
 
+      {isSettingsPage && (
+        <SettingsPage
+          theme={themeStyles}
+          themePref={themePref}
+          onThemePref={setThemePref}
+          displayCurrency={displayCurrency}
+          onDisplayCurrency={setDisplayCurrency}
+          onExportCSV={() => exportToCSV(items)}
+          onImportCSV={handleImportCSV}
+          itemCount={items.length}
+        />
+      )}
+
       {isSnipesPage && (
         <SnipesPage key={user ? 'live' : 'demo'} theme={themeStyles} rates={allRates} demo={!user} onLogin={signIn} />
       )}
@@ -397,6 +436,7 @@ export default function CS2TradingTracker() {
       )}
       {feedback.layer(themeStyles)}
     </div>
+    </SettingsContext.Provider>
     </FeedbackContext.Provider>
   );
 }
