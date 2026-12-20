@@ -1,4 +1,5 @@
 import React from 'react';
+import { panelFrame, panelInset } from "../components/Panel";
 import { LogIn, Puzzle, Inbox, ShieldCheck, KeyRound, HardDrive } from 'lucide-react';
 import { SELL_PLATFORMS as PLATFORMS } from "../utils/platforms";
 
@@ -103,13 +104,15 @@ export default function AboutPage({ theme }) {
           </SectionTitle>
           <ol className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {STEPS.map(({ icon: Icon, title, desc }, i) => (
-              <li key={title} className={`border ${theme?.cardBorder} rounded-xl p-4`}>
-                <div className="flex items-center justify-between">
+              <li key={title} className={`${panelFrame(theme)} flex flex-col`}>
+                <div className="flex items-center justify-between min-h-[36px] px-3 pb-1.5 pt-0.5">
                   <Icon size={16} className={theme?.subtext} />
                   <span className={`text-xs tabular-nums ${theme?.subtext}`}>{String(i + 1).padStart(2, '0')}</span>
                 </div>
-                <p className={`mt-4 text-sm font-medium ${theme?.text}`}>{title}</p>
+                <div className={`flex-1 p-4 ${panelInset(theme)}`}>
+                <p className={`text-sm font-medium ${theme?.text}`}>{title}</p>
                 <p className={`mt-1.5 text-xs leading-relaxed ${theme?.subtext}`}>{desc}</p>
+                </div>
               </li>
             ))}
           </ol>
