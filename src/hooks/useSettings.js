@@ -3,7 +3,8 @@
 // App owns the state (useSettingsRoot) and shares it through SettingsContext
 // together with the live exchange rates, so any price field can follow the
 // settings without prop drilling.
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { setFeeOverrides } from '../utils/platformFees';
 
 const STORAGE_KEY = 'skinroi-settings';
 
@@ -14,6 +15,16 @@ export const DEFAULT_SETTINGS = {
   // Trades cards (Incoming and Outgoing) start on YouPin instead of CSFloat.
   // A trade with a known CSFloat price still picks CSFloat.
   youpinDefaultOnTrades: false,
+  // CSFloat trades with a known price are added / sold by themselves
+  // (useCsfloatAutoSync). Off: they wait on Trades like every other trade.
+  csfloatAutoSync: true,
+  // Own seller fees in percent per market ({ youpin: 0.5 }); a market left out
+  // uses the standard fee from utils/platformFees.js.
+  fees: {},
+  // The market Portfolio's sell form starts on.
+  defaultSellPlatform: 'csfloat',
+  // Blur money amounts (prices, values, profit) for screenshots and streams.
+  hideAmounts: false,
 };
 
 // Markets that list prices in RMB.
@@ -34,8 +45,9 @@ export const SettingsContext = createContext({
   rates: {},
 });
 
-// App: the one place that holds the settings.
-export function useSettingsRoot(rates) {
+// App: the one place that holds the settings. Called early in App (before
+// the hooks that read a setting); useSettingsValue adds the rates later.
+export function useSettingsState() {
   const [settings, setSettings] = useState(readSettings);
   const setSetting = useCallback((key, value) => {
     setSettings((prev) => {
@@ -44,6 +56,17 @@ export function useSettingsRoot(rates) {
       return next;
     });
   }, []);
+  // Own fees go into platformFees.js before anything renders a fee, so every
+  // getPlatformFee caller (sell forms, Snipes, sell prices) uses them.
+  setFeeOverrides(settings.fees);
+  useEffect(() => {
+    document.documentElement.classList.toggle('hide-amounts', !!settings.hideAmounts);
+  }, [settings.hideAmounts]);
+  return { settings, setSetting };
+}
+
+// The SettingsContext value: settings plus the live exchange rates.
+export function useSettingsValue({ settings, setSetting }, rates) {
   return useMemo(() => ({ settings, setSetting, rates: rates || {} }), [settings, setSetting, rates]);
 }
 
@@ -55,6 +78,12 @@ export function useSettings() {
 export function useDefaultTradePlatform() {
   const { settings } = useSettings();
   return settings.youpinDefaultOnTrades ? 'youpin' : 'csfloat';
+}
+
+// The market Portfolio's sell form starts on.
+export function useDefaultSellPlatform() {
+  const { settings } = useSettings();
+  return settings.defaultSellPlatform || 'csfloat';
 }
 
 // The currency a price field shows for `platform`. With the RMB setting on and

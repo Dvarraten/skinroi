@@ -1,60 +1,233 @@
-// Account settings (account menu → Settings). Each setting is one switch row
-// in a group; flipping it takes effect at once, so there is no Save button.
-// Stored in this browser (hooks/useSettings.js).
-import React from "react";
+// Account settings (account menu → Settings). Each group is a panel with one
+// row per setting; every change applies at once, so there is no Save button.
+// Stored in this browser (hooks/useSettings.js); theme and currency keep their
+// own keys (cs2-theme, skinroi-currency) as before.
+import React, { useRef } from "react";
+import { Download, Upload, Moon, Sun, Monitor } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import Panel from "../components/Panel";
-import { Switch } from "../components/ui";
+import PlatformPicker from "../components/PlatformPicker";
+import { Input, Segmented, Select, Switch } from "../components/ui";
+import { useFeedback } from "../components/feedback";
 import { useSettings } from "../hooks/useSettings";
+import { CURRENCIES } from "../hooks/useExchangeRate";
+import { PLATFORMS, SELL_PLATFORMS } from "../utils/platforms";
+import { defaultPlatformFee } from "../utils/platformFees";
 
-// A titled panel (the site's grey frame) with one switch row per setting.
-function Group({ theme, title, children }) {
+// Markets with a seller fee worth overriding (the 0% ones have nothing to change).
+const FEE_MARKETS = ["csfloat", "youpin", "buff163", "dmarket", "csmoney"];
+
+function Group({ theme, title, intro, children }) {
   return (
     <Panel theme={theme} title={title} bodyClassName="p-0 overflow-hidden">
+      {intro && <p className={`px-4 pt-3 pb-1 text-[11px] leading-snug ${theme.subtext}`}>{intro}</p>}
       <ul>{children}</ul>
     </Panel>
   );
 }
 
-function Row({ theme, children }) {
-  return <li className={`px-4 py-2.5 border-t first:border-t-0 ${theme.cardBorder}`}>{children}</li>;
+// A switch row: the whole row is the switch.
+function SwitchRow({ theme, ...props }) {
+  return (
+    <li className={`px-4 py-2.5 border-t first:border-t-0 ${theme.cardBorder}`}>
+      <Switch theme={theme} {...props} />
+    </li>
+  );
 }
 
-export default function SettingsPage({ theme }) {
+// Label and hint on the left, a control on the right (stacked on phones).
+function Row({ theme, label, hint, children }) {
+  return (
+    <li className={`px-4 py-3 border-t first:border-t-0 flex flex-col sm:flex-row sm:items-center justify-between gap-x-6 gap-y-2 ${theme.cardBorder}`}>
+      <div className="min-w-0">
+        <p className={`text-[13px] ${theme.text}`}>{label}</p>
+        {hint && <p className={`text-[11px] leading-snug ${theme.subtext}`}>{hint}</p>}
+      </div>
+      <div className="shrink-0">{children}</div>
+    </li>
+  );
+}
+
+const pct = (fraction) => `${Math.round(fraction * 1000) / 10}%`;
+
+function FeeRow({ theme, market, value, onChange }) {
+  const meta = PLATFORMS.find((p) => p.value === market);
+  const standard = defaultPlatformFee(market);
+  const has = value !== "" && value != null;
+  const n = parseFloat(value);
+  const invalid = has && !(Number.isFinite(n) && n >= 0 && n <= 100);
+  const custom = has && !invalid;
+  return (
+    <li className={`px-4 py-2 border-t first:border-t-0 flex items-center gap-3 ${theme.cardBorder}`}>
+      {meta?.icon && <img src={meta.icon} alt="" className="w-4 h-4 rounded-sm object-contain shrink-0" />}
+      <div className="min-w-0 flex-1">
+        <p className={`text-[13px] ${theme.text}`}>{meta?.label || market}</p>
+        <p className={`text-[11px] ${invalid ? "text-loss" : theme.subtext}`}>
+          {invalid ? "Use a number from 0 to 100" : `Standard ${pct(standard)}`}
+        </p>
+      </div>
+      {custom && (
+        <button type="button" onClick={() => onChange("")} className={`text-[12px] ${theme.subtext} ${theme.textHover}`}>
+          Reset
+        </button>
+      )}
+      <div className="w-24 shrink-0">
+        <Input
+          theme={theme}
+          type="number"
+          step="0.1"
+          min="0"
+          max="100"
+          inputMode="decimal"
+          suffix="%"
+          compact
+          value={value ?? ""}
+          placeholder={String(Math.round(standard * 1000) / 10)}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={`${meta?.label || market} seller fee in percent`}
+        />
+      </div>
+    </li>
+  );
+}
+
+const outlineBtn = (theme) =>
+  `inline-flex items-center gap-2 h-8 px-3 rounded-lg border text-[12px] font-medium transition-colors ${theme.cardBorder} ${theme.textSecondary} ${theme.itemHoverBg}`;
+
+export default function SettingsPage({
+  theme, themePref, onThemePref, displayCurrency, onDisplayCurrency,
+  onExportCSV, onImportCSV, itemCount = 0,
+}) {
   const { settings, setSetting, rates } = useSettings();
+  const { toast } = useFeedback();
+  const fileRef = useRef(null);
   const cny = rates?.CNY;
+  const fees = settings.fees || {};
+
+  const setFee = (market, value) => {
+    const next = { ...fees };
+    if (value === "" || value == null) delete next[market];
+    else next[market] = value;
+    setSetting("fees", next);
+  };
+
+  const exportCsv = () => {
+    onExportCSV();
+    toast(`Exported ${itemCount} item${itemCount === 1 ? "" : "s"}`);
+  };
 
   return (
     <Page width="max-w-[720px]">
       <PageHeader theme={theme} title="Settings" hint="Changes apply right away and are saved in this browser." />
 
-      <div className="space-y-4">
-        <Group theme={theme} title="Prices">
-          <Row theme={theme}>
-            <Switch
+      {/* Fee and rate numbers here stay readable with Hide amounts on. */}
+      <div className="space-y-4" data-amounts-visible>
+        <Group theme={theme} title="Appearance">
+          <Row theme={theme} label="Theme" hint="System follows your computer's light or dark mode.">
+            <Segmented
               theme={theme}
-              checked={settings.cnyForChinaMarkets}
-              onChange={(v) => setSetting("cnyForChinaMarkets", v)}
-              label="Type YouPin and Buff163 prices in RMB"
-              hint={
-                <>
-                  Picking YouPin or Buff163 switches the price field to ¥, so you can copy the price as it is.
-                  It is saved in USD{cny ? <> at today's rate, <span className="font-mono tabular-nums">$1 = ¥{cny.toFixed(2)}</span></> : null}.
-                </>
-              }
+              ariaLabel="Theme"
+              value={themePref}
+              onChange={onThemePref}
+              options={[
+                { value: "dark", label: "Dark", icon: Moon },
+                { value: "light", label: "Light", icon: Sun },
+                { value: "system", label: "System", icon: Monitor },
+              ]}
             />
+          </Row>
+          <Row theme={theme} label="Currency" hint="Shown next to USD in price fields and the converter.">
+            <div className="w-32">
+              <Select
+                theme={theme}
+                ariaLabel="Currency"
+                value={displayCurrency}
+                onChange={onDisplayCurrency}
+                align="right"
+                options={CURRENCIES.filter((c) => c.code !== "USD").map((c) => ({ value: c.code, label: `${c.code} ${c.symbol}` }))}
+              />
+            </div>
+          </Row>
+          <SwitchRow
+            theme={theme}
+            checked={settings.hideAmounts}
+            onChange={(v) => setSetting("hideAmounts", v)}
+            label="Hide amounts"
+            hint="Blurs prices, values and profit across the site, for screenshots and streams. Fields you type in stay visible."
+          />
+        </Group>
+
+        <Group theme={theme} title="Prices">
+          <SwitchRow
+            theme={theme}
+            checked={settings.cnyForChinaMarkets}
+            onChange={(v) => setSetting("cnyForChinaMarkets", v)}
+            label="Type YouPin and Buff163 prices in RMB"
+            hint={
+              <>
+                Picking YouPin or Buff163 switches the price field to ¥, so you can copy the price as it is.
+                It is saved in USD{cny ? <> at today's rate, <span className="font-mono tabular-nums">$1 = ¥{cny.toFixed(2)}</span></> : null}.
+              </>
+            }
+          />
+        </Group>
+
+        <Group
+          theme={theme}
+          title="Seller fees"
+          intro="Set your own fee if you pay less than the standard, for example with a VIP level. It counts for new sales, Portfolio sell prices and Snipes; sales you already logged keep their profit."
+        >
+          {FEE_MARKETS.map((m) => (
+            <FeeRow key={m} theme={theme} market={m} value={fees[m]} onChange={(v) => setFee(m, v)} />
+          ))}
+        </Group>
+
+        <Group theme={theme} title="Trades and selling">
+          <SwitchRow
+            theme={theme}
+            checked={settings.csfloatAutoSync}
+            onChange={(v) => setSetting("csfloatAutoSync", v)}
+            label="Handle CSFloat trades automatically"
+            hint="CSFloat trades with a known price are added or marked sold on their own. Off: they wait on Trades for you."
+          />
+          <SwitchRow
+            theme={theme}
+            checked={settings.youpinDefaultOnTrades}
+            onChange={(v) => setSetting("youpinDefaultOnTrades", v)}
+            label="Start incoming and outgoing trades on YouPin"
+            hint="New trade cards pick YouPin instead of CSFloat. Trades with a CSFloat price still pick CSFloat."
+          />
+          <Row theme={theme} label="Sell on Portfolio starts on" hint="The market Portfolio's sell form picks first.">
+            <div className="w-40">
+              <PlatformPicker
+                theme={theme}
+                value={settings.defaultSellPlatform || "csfloat"}
+                onChange={(v) => setSetting("defaultSellPlatform", v)}
+                platforms={SELL_PLATFORMS.filter((p) => p.value !== "other")}
+                hideFee
+                ariaLabel="Default sell market"
+              />
+            </div>
           </Row>
         </Group>
 
-        <Group theme={theme} title="Trades">
-          <Row theme={theme}>
-            <Switch
-              theme={theme}
-              checked={settings.youpinDefaultOnTrades}
-              onChange={(v) => setSetting("youpinDefaultOnTrades", v)}
-              label="Start incoming and outgoing trades on YouPin"
-              hint="New trade cards pick YouPin instead of CSFloat. Trades with a CSFloat price still pick CSFloat."
+        <Group theme={theme} title="Data">
+          <Row theme={theme} label="Export CSV" hint="Every item, held and sold, as a spreadsheet file.">
+            <button type="button" onClick={exportCsv} className={outlineBtn(theme)}>
+              <Download size={13} /> Export
+            </button>
+          </Row>
+          <Row theme={theme} label="Import CSV" hint="Adds the items from a SkinROI CSV export to your portfolio.">
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".csv"
+              className="hidden"
+              onChange={(e) => { onImportCSV(e.target.files?.[0]); e.target.value = ""; }}
             />
+            <button type="button" onClick={() => fileRef.current?.click()} className={outlineBtn(theme)}>
+              <Upload size={13} /> Import
+            </button>
           </Row>
         </Group>
       </div>

@@ -4,7 +4,7 @@
 // MobileTabBar carries the pages along the bottom edge.
 import React, { useRef, useState, useEffect } from "react";
 import {
-  BarChart3, MessageSquareText, LogOut, ExternalLink, Download, Upload, User, Plus, Inbox, Info,
+  BarChart3, MessageSquareText, LogOut, ExternalLink, User, Plus, Inbox, Info,
   AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings,
 } from "lucide-react";
 import steamLogo from "../assets/platforms/steam.png";
@@ -24,7 +24,7 @@ export const NAV_ITEMS = [
 function Badge({ count }) {
   if (!count) return null;
   return (
-    <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-loss text-white text-[10px] font-semibold leading-none tabular-nums">
+    <span data-amounts-visible className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-loss text-white text-[10px] font-semibold leading-none tabular-nums">
       {count > 99 ? "99+" : count}
     </span>
   );
@@ -60,8 +60,6 @@ export default function Sidebar({
   user,
   onLogin,
   onLogout,
-  onExportCSV,
-  onImportCSV,
   // Extension status, shown as the colour of the ring around the avatar:
   // green = connected, orange = not paired yet, red = sync/backend error.
   extension = null,
@@ -74,7 +72,6 @@ export default function Sidebar({
   // { rows, state, summary } from utils/freshness.js; signed-in only.
   freshness = null,
 }) {
-  const importInputRef = useRef(null);
   const extStatus = syncError ? "error" : extension?.connected ? "connected" : "disconnected";
   const ringColor = { connected: PROFIT_COLOR, disconnected: WARN_COLOR, error: LOSS_COLOR }[extStatus];
   const ringTitle = {
@@ -291,23 +288,6 @@ export default function Sidebar({
                 >
                   <ExternalLink size={14} /> CS2 inventory
                 </a>
-                <button onClick={() => { onExportCSV(); setAccountOpen(false); }} className={menuRow}>
-                  <Download size={14} /> Export CSV
-                </button>
-                <input
-                  ref={importInputRef}
-                  type="file"
-                  accept=".csv"
-                  className="hidden"
-                  onChange={(e) => {
-                    onImportCSV(e.target.files?.[0]);
-                    e.target.value = "";
-                    setAccountOpen(false);
-                  }}
-                />
-                <button onClick={() => importInputRef.current?.click()} className={menuRow}>
-                  <Upload size={14} /> Import CSV
-                </button>
                 <div className={`border-t ${theme.panelBorder} mt-1 pt-1`}>
                   <button
                     onClick={() => { onLogout(); setAccountOpen(false); }}

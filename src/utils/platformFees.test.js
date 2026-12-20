@@ -1,4 +1,4 @@
-import { getPlatformFee, formatPlatformFee } from './platformFees';
+import { getPlatformFee, formatPlatformFee, setFeeOverrides, defaultPlatformFee } from './platformFees';
 
 test('seller fees per platform', () => {
   expect(getPlatformFee('csfloat')).toBe(0.02);
@@ -21,4 +21,14 @@ test('custom fee only for other', () => {
 test('fee labels', () => {
   expect(formatPlatformFee('buff163')).toBe('1.5%');
   expect(formatPlatformFee('skins')).toBe('0%');
+});
+
+test('own fees from Settings override the standard fee', () => {
+  setFeeOverrides({ youpin: '0.5', csfloat: '', buff163: 'x' });
+  expect(getPlatformFee('youpin')).toBeCloseTo(0.005);
+  expect(getPlatformFee('csfloat')).toBe(0.02);
+  expect(getPlatformFee('buff163')).toBe(0.015);
+  expect(defaultPlatformFee('youpin')).toBe(0.01);
+  setFeeOverrides({});
+  expect(getPlatformFee('youpin')).toBe(0.01);
 });
