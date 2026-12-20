@@ -79,11 +79,13 @@ skinroi/
 
 ## UI structure
 
-Four pages in the navigation plus Add: **Portfolio** (start page: holding
+Four pages in the navigation: **Portfolio** (start page: holding
 value, profit curve, Holding / Sold tabs), **Trades** (`HandleItemsPage`,
 called "Handle Items" in the data-flow notes below), **Snipes**, **Analytics**
-(profit curve, figures, heatmap, activity, latest sales) and **Add** (item or
-deposit / withdrawal). About opens from the ⓘ button, Connections from the
+(profit curve, figures, heatmap, activity, latest sales). **Add** (item or
+deposit / withdrawal) is not in the navigation: it opens from the filled
+"+ Add" button (`AddButton` in `components/ui.jsx`) at the right of the
+Portfolio and Trades toolbars. About opens from the ⓘ button, Connections from the
 account menu ("Marketplace connections").
 Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
 localStorage `skinroi-settings` (`hooks/useSettings.js`, shared through

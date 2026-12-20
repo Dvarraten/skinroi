@@ -2,7 +2,7 @@
 // border, focus marked on the border, selection in theme.navActive. Use these
 // instead of native <select> / checkbox so every page reads the same.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, Plus } from "lucide-react";
 
 // Label above a control, with an optional hint under it or value on the right.
 export function Field({ theme, label, hint, aside, className = "", children }) {
@@ -17,6 +17,20 @@ export function Field({ theme, label, hint, aside, className = "", children }) {
       {children}
       {hint && <p className={`mt-1.5 text-[11px] leading-snug ${theme.subtext}`}>{hint}</p>}
     </div>
+  );
+}
+
+// "+ Add" in the Portfolio and Trades toolbars: the view's one filled button,
+// 32px like the compact search beside it. Opens the Add page.
+export function AddButton({ theme, onClick, className = "" }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`shrink-0 flex items-center gap-1.5 h-8 pl-2.5 pr-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.primary} ${className}`}
+    >
+      <Plus size={14} strokeWidth={2.25} /> Add
+    </button>
   );
 }
 
