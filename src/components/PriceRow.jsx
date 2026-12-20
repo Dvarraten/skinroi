@@ -4,19 +4,20 @@
 import React, { useState } from 'react';
 import { Input } from './ui';
 import PlatformPicker from './PlatformPicker';
+import MarketPills from './MarketPills';
 import { useLocalPriceSync } from '../hooks/useLocalPriceSync';
 
 // One price field instead of a USD + local pair. It takes USD by default;
 // the currency button switches it to the local currency (YouPin prices are
 // in CNY). The other currency, converted, goes in the hint line under the row.
-function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySymbol, displayCurrency, theme, label, autoFocus }) {
+function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySymbol, displayCurrency, theme, label, autoFocus, bare }) {
   const prefix = canSwitch ? (
     <button
       type="button"
       onClick={onSwitch}
       title={isLocal ? 'Type the price in USD' : `Type the price in ${displayCurrency}`}
       aria-label={isLocal ? `Price in ${displayCurrency}, switch to USD` : `Price in USD, switch to ${displayCurrency}`}
-      className={`-ml-1 px-1 h-6 rounded-md font-mono text-xs ${theme.textSecondary} ${theme.itemHoverBg} active:!scale-100`}
+      className={`-ml-1.5 min-w-[24px] px-1 h-6 rounded-md font-mono text-xs ${theme.textSecondary} ${theme.itemHoverBg} active:!scale-100`}
     >
       {isLocal ? currencySymbol : '$'}
     </button>
@@ -24,6 +25,7 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
   return (
     <Input
       theme={theme}
+      bare={bare}
       type="number"
       step="0.01"
       min="0"
@@ -41,7 +43,9 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
 // Price and market on one row (the two things every trade needs), then one
 // quiet hint line: the converted price, where it came from, and `aside`
 // (e.g. the note link) on the right.
-export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside, stacked = false, autoFocus = false }) {
+// `joined`: Trades cards' compact form: a soft price field without an
+// outline and the market as small buttons (MarketPills).
+export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside, stacked = false, joined = false, autoFocus = false }) {
   const [mode, setMode] = useState('usd');
   const canSwitch = !!exchangeRate && !!displayCurrency && displayCurrency !== 'USD';
   const isLocal = canSwitch && mode === 'local';
@@ -50,6 +54,28 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
     : (canSwitch && price.local ? `≈ ${currencySymbol}${price.local}` : '');
   return (
     <div>
+      {joined ? (
+        // Trades cards: a soft price field (no outline) and the market as
+        // small buttons, the same vocabulary as the Analytics panels.
+        <div className="flex flex-col gap-2">
+          <div className={`flex items-center h-8 rounded-md bg-zinc-500/[0.08] focus-within:bg-zinc-500/[0.14] transition-colors`}>
+            <PriceField
+              theme={theme}
+              bare
+              label={label}
+              value={isLocal ? price.local : price.usd}
+              onChange={isLocal ? price.onLocal : price.onUsd}
+              isLocal={isLocal}
+              canSwitch={canSwitch}
+              onSwitch={() => setMode(isLocal ? 'usd' : 'local')}
+              currencySymbol={currencySymbol}
+              displayCurrency={displayCurrency}
+              autoFocus={autoFocus}
+            />
+          </div>
+          <MarketPills theme={theme} value={platform} onChange={onPlatform} platforms={platforms} />
+        </div>
+      ) : (
       <div className={stacked ? 'flex flex-col-reverse gap-2' : 'flex gap-2'}>
         <div className="flex-1 min-w-0">
           <PriceField
@@ -69,12 +95,13 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
           <PlatformPicker value={platform} onChange={onPlatform} theme={theme} platforms={platforms} hideFee ariaLabel="Market" />
         </div>
       </div>
+      )}
       {/* Always rendered (even empty) so cards in a row keep the same rhythm. */}
       <div className={`mt-1.5 h-4 flex items-center justify-between gap-2 text-[11px] ${theme.subtext}`}>
+        {/* A prefilled price says where it came from; the converted price
+            would only repeat the number that is already in the field. */}
         <span className="truncate">
-          {converted && <span className="font-mono">{converted}</span>}
-          {converted && source && ' · '}
-          {source}
+          {source || (converted && <span className="font-mono">{converted}</span>)}
         </span>
         {aside}
       </div>

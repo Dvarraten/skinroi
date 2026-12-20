@@ -102,7 +102,7 @@
   .dialog-in { animation: dialog-in 200ms var(--ease-out); }
   .backdrop-in { animation: fade-in 160ms ease-out; }
   .fade-in { animation: fade-in 200ms ease-out; }
-  /* Recently added (Trades): a new row opens, then the flown picture lands. */
+  /* Recent activity (Trades): a new row opens, then the flown picture lands. */
   .row-open { animation: row-open 220ms var(--ease-out); }
   .land-in { animation: land-in 260ms var(--ease-out); }
 
