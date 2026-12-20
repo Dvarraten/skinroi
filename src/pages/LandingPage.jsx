@@ -18,6 +18,14 @@ const TOUR_MS = 7000;
 
 const CHAPTERS = [
   {
+    id: "import",
+    title: "Import",
+    line: "Your inventory in one go",
+    text: "Pick the skins in your Steam inventory, filter by knives, gloves or rifles, type what you paid, and add them all at once.",
+    crop: [240, 810],
+    alt: "Import inventory page: Steam inventory items as cards with a price field, some selected",
+  },
+  {
     id: "snipes",
     title: "Snipes",
     line: "Deals under market price",
@@ -220,10 +228,10 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
           <div className="grid lg:grid-cols-[minmax(0,1fr)_auto] gap-6 lg:gap-12 lg:items-end">
             <div>
               <h1 id="landing-title" className={`text-[2.5rem] md:text-[3.5rem] xl:text-6xl font-semibold tracking-[-0.035em] leading-[1.04] ${theme.text}`} style={{ textWrap: "balance" }}>
-                Buy CS2 skins under market.<br className="hidden md:block" /> Know what you made.
+                Track your CS2 skin profit,<br className="hidden md:block" /> without the spreadsheet.
               </h1>
               <p className={`mt-5 max-w-[56ch] text-[15px] leading-relaxed ${theme.subtext}`}>
-                SkinROI checks new listings on CSFloat and DMarket against YouPin and Buff163 as they appear, and tracks every skin you hold and sell after fees.
+                Import your Steam inventory in one go. After that, trades add themselves, fees are deducted, and Snipes finds the cheapest skins under market price.
               </p>
             </div>
             <div className="flex flex-col gap-3 lg:items-end">

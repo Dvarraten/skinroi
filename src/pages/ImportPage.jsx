@@ -1,0 +1,283 @@
+// Import inventory: a page for new users (it sits under the four pages in the
+// menu, with a red dot, until the first import or "Hide from menu"). Reads the
+// public Steam inventory (GET /api/inventory/state?steamInventory=1, cached
+// 10 min on the server; the demo has its own example rows), lets the user
+// filter and pick items, type what each cost, and adds them in one go.
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Check, Download, RefreshCw, Search, PackageOpen, Lock, EyeOff } from "lucide-react";
+import PageHeader, { Page } from "../components/PageHeader";
+import { Input, Segmented } from "../components/ui";
+import PlatformPicker from "../components/PlatformPicker";
+import { panelFrame, panelInset } from "../components/Panel";
+import { useFeedback, Spinner, EmptyState } from "../components/feedback";
+import { PLATFORMS } from "../utils/platforms";
+import { groupInventory, itemCategory, CATEGORY_OPTIONS, buildDemoInventory, markImportDone } from "../utils/inventoryImport";
+
+const BASE = process.env.REACT_APP_STEAM_SYNC_URL || "";
+const BUY_PLATFORMS = PLATFORMS.filter((p) => p.value !== "other");
+const WEAR_SHORT = { "Factory New": "FN", "Minimal Wear": "MW", "Field-Tested": "FT", "Well-Worn": "WW", "Battle-Scarred": "BS" };
+
+// "★ Butterfly Knife | Doppler (Factory New)" → weapon, skin, "FN".
+const splitName = (name) => {
+  const m = name.match(/^(.*) \(([^)]+)\)$/);
+  const wear = m && WEAR_SHORT[m[2]] ? WEAR_SHORT[m[2]] : null;
+  const base = wear ? m[1] : name;
+  const [weapon, skin] = base.includes(" | ") ? base.split(" | ") : [null, base];
+  return { weapon, skin, wear };
+};
+
+function useSteamInventory(demo) {
+  const [state, setState] = useState(() => (demo
+    ? { loading: false, error: null, rows: buildDemoInventory() }
+    : { loading: true, error: null, rows: [] }));
+
+  const load = useCallback(async (fresh = false) => {
+    if (demo) return;
+    setState((s) => ({ ...s, loading: true, error: null }));
+    try {
+      const res = await fetch(`${BASE}/api/inventory/state?steamInventory=1${fresh ? "&fresh=1" : ""}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `Steam answered ${res.status}`);
+      setState({ loading: false, error: null, rows: data.items || [] });
+    } catch (e) {
+      setState({ loading: false, error: e.message, rows: [] });
+    }
+  }, [demo]);
+
+  useEffect(() => { load(); }, [load]);
+  return { ...state, reload: () => load(true) };
+}
+
+function ItemCard({ theme, group, picked, price, onToggle, onPrice }) {
+  const { weapon, skin, wear } = splitName(group.name);
+  const copies = group.copies.length;
+  const first = group.copies[0];
+  const toggleKey = (e) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); onToggle(); }
+  };
+  return (
+    <div
+      role="checkbox"
+      aria-checked={picked}
+      aria-label={group.name}
+      tabIndex={0}
+      onClick={onToggle}
+      onKeyDown={toggleKey}
+      className={`${panelFrame(theme)} flex flex-col cursor-pointer transition-shadow select-none focus-visible:outline-none`}
+      style={picked ? { boxShadow: `0 0 0 1.5px ${theme.accentColor}` } : undefined}
+    >
+      <div className={`${panelInset(theme)} relative aspect-[4/3] flex items-center justify-center`}>
+        {group.iconUrl
+          ? <img src={`${group.iconUrl}/256fx256f`} alt="" loading="lazy" draggable={false} className="w-[78%] h-[78%] object-contain" />
+          : <PackageOpen size={22} className={theme.subtext} />}
+        <div className="absolute top-2 left-2 flex gap-1">
+          {wear && <span className={`px-1.5 h-5 inline-flex items-center rounded-md text-[10px] font-semibold ${theme.card} ${theme.textSecondary}`}>{wear}</span>}
+          {copies > 1 && <span className={`px-1.5 h-5 inline-flex items-center rounded-md text-[10px] font-semibold font-mono ${theme.card} ${theme.textSecondary}`}>×{copies}</span>}
+        </div>
+        <span
+          aria-hidden
+          className={`absolute top-2 right-2 h-5 w-5 rounded-full inline-flex items-center justify-center transition-colors ${picked ? "" : "border border-zinc-500/50"}`}
+          style={picked ? { backgroundColor: theme.accentColor } : undefined}
+        >
+          {picked && <Check size={12} strokeWidth={3} style={{ color: theme.chartPillText }} />}
+        </span>
+      </div>
+      <div className="px-1.5 pt-2.5 pb-1 flex-1 flex flex-col gap-0.5 min-w-0">
+        <p className={`text-[11px] truncate ${theme.subtext}`}>{weapon || "\u00a0"}</p>
+        <p className={`text-[13px] font-semibold tracking-[-0.01em] truncate ${theme.text}`} title={group.name}>{skin}</p>
+        {group.maybeTracked ? (
+          <p className="text-[11px] text-warn truncate">You track one with this name</p>
+        ) : (
+          <p className={`text-[11px] font-mono truncate ${theme.subtext}`}>
+            {group.floatValue != null ? `Float ${group.floatValue.toFixed(4)}` : "\u00a0"}
+            {first?.paintSeed != null && group.floatValue != null ? ` · Seed ${first.paintSeed}` : ""}
+          </p>
+        )}
+      </div>
+      <div className="px-0.5 pb-0.5" onClick={(e) => e.stopPropagation()}>
+        <Input
+          theme={theme}
+          compact
+          type="number"
+          min="0"
+          step="0.01"
+          inputMode="decimal"
+          prefix="$"
+          placeholder={copies > 1 ? "Paid each" : "What you paid"}
+          aria-label={`What you paid for ${group.name}, in USD${copies > 1 ? ", per item" : ""}`}
+          value={price ?? ""}
+          onChange={(e) => onPrice(e.target.value)}
+        />
+      </div>
+    </div>
+  );
+}
+
+export default function ImportPage({ theme, user, demo = false, items, addItemDirect, onHide, onDone }) {
+  const { toast } = useFeedback();
+  const inv = useSteamInventory(demo);
+  const [prices, setPrices] = useState({});
+  const [picked, setPicked] = useState({});
+  const [platform, setPlatform] = useState("csfloat");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+
+  const groups = useMemo(() => groupInventory(inv.rows, items), [inv.rows, items]);
+
+  const counts = useMemo(() => {
+    const c = { all: groups.length };
+    for (const g of groups) { const k = itemCategory(g.name); c[k] = (c[k] || 0) + 1; }
+    return c;
+  }, [groups]);
+  const categoryOptions = CATEGORY_OPTIONS.filter((o) => o.value === "all" || counts[o.value]);
+
+  const visible = useMemo(() => {
+    const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
+    return groups.filter((g) =>
+      (category === "all" || itemCategory(g.name) === category) &&
+      terms.every((t) => g.name.toLowerCase().includes(t)));
+  }, [groups, search, category]);
+
+  const priceOf = (g) => {
+    const v = parseFloat(prices[g.key]);
+    return Number.isFinite(v) && v > 0 ? v : null;
+  };
+  const chosen = groups.filter((g) => picked[g.key]);
+  const ready = chosen.filter((g) => priceOf(g) != null);
+  const readyCount = ready.reduce((n, g) => n + g.copies.length, 0);
+  const missing = chosen.length - ready.length;
+  const allVisiblePicked = visible.length > 0 && visible.every((g) => picked[g.key]);
+
+  const toggleAll = () => setPicked((p) => ({ ...p, ...Object.fromEntries(visible.map((g) => [g.key, !allVisiblePicked])) }));
+
+  const addNow = () => {
+    let added = 0;
+    for (const g of ready) {
+      for (const c of g.copies) {
+        const id = addItemDirect({
+          itemName: c.name,
+          purchasePrice: priceOf(g),
+          platform,
+          iconUrl: c.iconUrl,
+          assetid: c.assetid,
+          floatValue: c.floatValue ?? null,
+          paintSeed: c.paintSeed ?? null,
+          paintIndex: c.paintIndex ?? null,
+          stickers: c.stickers ?? null,
+          keychains: c.keychains ?? null,
+        });
+        if (id != null) added++;
+      }
+    }
+    if (!added) return;
+    const keys = new Set(ready.map((g) => g.key));
+    setPicked((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.has(k))));
+    setPrices((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.has(k))));
+    if (!demo) markImportDone(user?.steamId);
+    onDone?.();
+    toast(`Added ${added} item${added === 1 ? "" : "s"} to your portfolio`);
+  };
+
+  const btn = `inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
+
+  return (
+    <Page>
+      <PageHeader
+        theme={theme}
+        title="Import inventory"
+        hint="Pick the skins in your Steam inventory you want to track and type what you paid. Items you already track are left out."
+      >
+        {!demo && (
+          <button onClick={inv.reload} disabled={inv.loading} className={btn}>
+            <RefreshCw size={13} className={inv.loading ? "motion-safe:animate-spin" : ""} /> Reload
+          </button>
+        )}
+        {onHide && (
+          <button onClick={onHide} className={btn} title="Remove this page from the menu. Import stays on the Add page.">
+            <EyeOff size={13} /> Hide from menu
+          </button>
+        )}
+      </PageHeader>
+
+      {inv.loading ? (
+        <div className={`flex items-center justify-center gap-2 py-24 text-sm ${theme.subtext}`}>
+          <Spinner /> Reading your Steam inventory…
+        </div>
+      ) : inv.error ? (
+        <EmptyState
+          theme={theme}
+          icon={Lock}
+          title="Couldn't read your Steam inventory"
+          text={`${inv.error}. Your inventory has to be public (Steam → Edit profile → Privacy settings → Inventory: Public).`}
+          action={<button onClick={inv.reload} className={`h-9 px-4 rounded-lg text-sm font-medium ${theme.primary}`}>Try again</button>}
+        />
+      ) : groups.length === 0 ? (
+        <EmptyState
+          theme={theme}
+          icon={PackageOpen}
+          title={inv.rows.length ? "Everything is tracked" : "No marketable CS2 items found"}
+          text={inv.rows.length ? "Every item in your Steam inventory is already in your portfolio." : "Only items you could sell on the Steam market can be imported."}
+        />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2 mb-4">
+            <Input theme={theme} compact className="w-full sm:w-60" prefix={<Search size={13} />} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search inventory" aria-label="Search inventory" />
+            <Segmented theme={theme} small ariaLabel="Type" value={category} onChange={setCategory} options={categoryOptions} />
+            <button onClick={toggleAll} className={`${btn} sm:ml-auto`}>
+              {allVisiblePicked ? "Clear selection" : `Select all ${visible.length}`}
+            </button>
+          </div>
+
+          {visible.length === 0 ? (
+            <p className={`py-16 text-center text-sm ${theme.subtext}`}>No items match. Try another search or type.</p>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-3 gap-y-4">
+              {visible.map((g) => (
+                <ItemCard
+                  key={g.key}
+                  theme={theme}
+                  group={g}
+                  picked={!!picked[g.key]}
+                  price={prices[g.key]}
+                  onToggle={() => setPicked((p) => ({ ...p, [g.key]: !p[g.key] }))}
+                  onPrice={(v) => {
+                    setPrices((p) => ({ ...p, [g.key]: v }));
+                    if (v) setPicked((p) => ({ ...p, [g.key]: true }));
+                  }}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* The action bar stays in view while scrolling the grid. */}
+          <div className="sticky bottom-3 md:bottom-4 mt-6 z-10">
+            <div className={`${panelFrame(theme)} shadow-xl shadow-black/20`}>
+              <div className={`${panelInset(theme)} flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5`}>
+                <p className={`text-[13px] ${theme.subtext}`} aria-live="polite">
+                  <span className={`font-mono tabular-nums ${theme.text}`}>{chosen.length}</span> selected
+                  {chosen.length > 0 && (missing > 0
+                    ? <> · <span className="text-warn">{missing} without a price</span></>
+                    : <> · all priced</>)}
+                </p>
+                <div className="flex items-center gap-2 sm:ml-auto">
+                  <span className={`text-xs ${theme.subtext}`}>Bought on</span>
+                  <div className="w-36">
+                    <PlatformPicker value={platform} onChange={setPlatform} theme={theme} platforms={BUY_PLATFORMS} compact hideFee ariaLabel="Bought on" />
+                  </div>
+                </div>
+                <button
+                  onClick={addNow}
+                  disabled={readyCount === 0}
+                  className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.primary}`}
+                >
+                  <Download size={14} /> {readyCount > 0 ? `Add ${readyCount} to portfolio` : "Add to portfolio"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </Page>
+  );
+}
