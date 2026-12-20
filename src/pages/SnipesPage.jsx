@@ -260,12 +260,11 @@ function SnipeImage({ image, name }) {
 function SnipeRow({ deal: d, theme, money, now, onLogin }) {
   const liq = d.liquidity;
   const liquidityText = liq.score != null ? `Liq ${liq.score}` : "Liq ?";
+  const pts = liq.points;
   const liquidityDetail = [
-    liq.bidCount != null && `${liq.bidCount} buy orders`,
-    liq.bidAsk != null && `best buy order ${Math.round(liq.bidAsk * 100)}% of lowest ask`,
-    liq.count != null && `${liq.count} listed`,
-    liq.sales != null && `${liq.sales} CSFloat sales`,
-    liq.steamVolume != null && `${liq.steamVolume} sold on Steam today`,
+    pts && `Listings ${pts.listings}/33${liq.listings != null ? ` (${liq.listings} on YouPin + Buff163)` : ""}`,
+    pts && `Buy/sell gap ${pts.gap}/33${liq.bidAsk != null ? ` (${Math.round(liq.bidAsk * 100)}%)` : ""}`,
+    pts && `Steam volume ${pts.volume}/34${liq.override ? " (Buff override)" : liq.steam30d != null ? ` (~${liq.steam30d} sold in 30 days)` : ""}`,
   ].filter(Boolean).join(" · ");
 
   return (
