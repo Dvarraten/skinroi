@@ -6,9 +6,11 @@ export const DEMO_DELAY_MS = 15 * 60 * 1000;
 const DEMO_MAX_DEALS = 40;
 
 // Rough gap to the best other market, before fees; only used to pick which
-// deals the preview keeps. The page does the real math.
+// deals the preview keeps. The page does the real math. Steam is left out:
+// it is a comparison, not a market deals are made against.
 function discount(d) {
-  const best = Math.max(0, ...Object.values(d.refs || {}).map((r) => Number(r?.priceUsd) || 0));
+  const refs = Object.entries(d.refs || {}).filter(([m]) => m !== 'steam');
+  const best = Math.max(0, ...refs.map(([, r]) => Number(r?.priceUsd) || 0));
   return d.priceUsd > 0 ? best / d.priceUsd - 1 : 0;
 }
 

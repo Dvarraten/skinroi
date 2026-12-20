@@ -44,6 +44,9 @@ function toListing(l) {
       // behind the appraisal: both measure how often the item actually sells.
       steamVolume: item.scm?.volume ?? null,
       quantity: l.reference?.quantity ?? null,
+      // CSFloat's copy of the Steam Community Market price (cents), shown on
+      // Snipes as a comparison and an optional sell market.
+      steamPriceUsd: item.scm?.price > 0 ? item.scm.price / 100 : null,
     },
   };
 }

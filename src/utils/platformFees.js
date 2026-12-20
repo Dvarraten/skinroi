@@ -9,6 +9,8 @@
 //   DMarket    2%    usual CS2 rate; low-price / illiquid items can be up to 10% (DMarket fee guide)
 //   Skins.com  0%    (csgoskins.gg)
 //   SkinSwap   0%    instant sell: the price you get is already what you receive
+//   Steam      15%   of what the buyer pays (5% Steam + 10% CS2), so the seller
+//                    gets price / 1.15, a 13.04% cut. Steam funds can't be cashed out.
 // Withdrawal / cash-out fees are separate and not counted here.
 const FEES = {
   buff163: 0.015,
@@ -18,6 +20,7 @@ const FEES = {
   dmarket: 0.02,
   skins: 0,
   skinswap: 0,
+  steam: 1 - 1 / 1.15,
   tradeit: 0,
   facebook: 0,
 };

@@ -11,6 +11,7 @@ import skinswapIcon from "../assets/platforms/skinswap.webp";
 import youpinIcon   from "../assets/platforms/youpin.webp";
 import dmarketIcon  from "../assets/platforms/dmarket.webp";
 import skinsIcon    from "../assets/platforms/skins.webp";
+import steamIcon    from "../assets/platforms/steam.svg";
 
 // Colors sourced from SAP Fiori Morning Horizon chart palette
 // sapChart_OrderedColor_* from SAP/theming-base-content
@@ -23,6 +24,7 @@ export const PLATFORM_CONFIG = {
   dmarket:  { label: "DMarket",  icon: dmarketIcon  },
   youpin:   { label: "Youpin",    icon: youpinIcon  },
   skins:    { label: "Skins.com", icon: skinsIcon   },
+  steam:    { label: "Steam",    icon: steamIcon    },
   tradeit:  { label: "Tradeit",   icon: null        },
   facebook: { label: "Facebook", icon: null         },
   other:    { label: "Other",    icon: null         },

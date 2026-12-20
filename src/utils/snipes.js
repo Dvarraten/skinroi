@@ -9,7 +9,10 @@ export const SNIPE_MARKETS = ["csfloat", "dmarket"];
 // Where a deal can be bought / sold. YouPin and Buff163 buys are the item's
 // lowest ask there, not a specific listing.
 export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163"];
-export const SELL_MARKETS = ["youpin", "buff163", "csfloat", "dmarket"];
+// Steam is a sell market only for comparison: every deal carries its Steam
+// Market price (refs.steam), but the server never makes a deal from it, and
+// it is off by default because Steam funds can't be cashed out.
+export const SELL_MARKETS = ["youpin", "buff163", "csfloat", "dmarket", "steam"];
 
 export const DEFAULT_SNIPE_FILTERS = {
   version: 5,

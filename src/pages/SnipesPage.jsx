@@ -9,6 +9,7 @@ import {
 import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { Field, Input, RangeSlider, Segmented, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
+import { getPlatformFee } from "../utils/platformFees";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 
@@ -16,11 +17,13 @@ const STORAGE_KEY = "skinroi-snipes-filters";
 // Snipes has its own currency (USD by default), separate from the site-wide
 // display currency, because marketplace prices are compared in dollars.
 const CURRENCY_KEY = "skinroi-snipes-currency";
-const MARKET_LABELS = { csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163" };
+const MARKET_LABELS = { csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163", steam: "Steam" };
 
 // The demo preview only has deals 15+ minutes old and no saved filters, so
 // it starts from looser defaults to have something to show.
-const DEMO_FILTERS = { ...DEFAULT_SNIPE_FILTERS, sellMarkets: SELL_MARKETS };
+// Steam pays more on paper, but takes 15 % and its money stays on Steam.
+const MARKET_TITLES = { steam: "Steam Market: 15% fee, Steam funds can't be cashed out" };
+const DEMO_FILTERS = { ...DEFAULT_SNIPE_FILTERS, sellMarkets: SELL_MARKETS.filter((m) => m !== "steam") };
 
 const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
@@ -283,6 +286,13 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
     pts && `Buy/sell gap ${pts.gap}/33${liq.bidAsk != null ? ` (${Math.round(liq.bidAsk * 100)}%)` : ""}`,
     pts && `Steam volume ${pts.volume}/34${liq.override ? " (Buff override)" : liq.steam30d != null ? ` (~${liq.steam30d} sold in 30 days)` : ""}`,
   ].filter(Boolean).join(" · ");
+  // The Steam Market price, for comparison (also a sell market in Filters).
+  const steamPrice = d.refs?.steam?.priceUsd;
+  const steamTitle = steamPrice > 0 ? [
+    `Steam Community Market ${money(steamPrice)}`,
+    `you get ${money(steamPrice * (1 - getPlatformFee("steam")))} after Steam's 15% fee`,
+    "Steam funds can't be cashed out",
+  ].join(" · ") : undefined;
 
   return (
     <div className={`flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 md:pl-8 md:pr-4 py-3 border-b ${theme.panelBorder} ${theme.itemHoverBg}`}>
@@ -304,6 +314,9 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
           )}
           {d.tradeLocked && (
             <span className="flex items-center gap-0.5 text-warn"><Lock size={11} /> Trade locked</span>
+          )}
+          {steamPrice > 0 && d.refMarket !== "steam" && (
+            <span title={steamTitle}>Steam {money(steamPrice)}</span>
           )}
           <span>Seen {ago(d.seenAt, now)}</span>
         </div>
@@ -411,7 +424,7 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
         onChange={set(key)}
         small
         columns={2}
-        options={list.map((m) => ({ value: m, label: MARKET_LABELS[m], icon: PLATFORM_CONFIG[m]?.icon }))}
+        options={list.map((m) => ({ value: m, label: MARKET_LABELS[m], icon: PLATFORM_CONFIG[m]?.icon, title: MARKET_TITLES[m] }))}
       />
     </Field>
   );
