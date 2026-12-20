@@ -1,11 +1,11 @@
 import {
-  DEFAULT_SNIPE_FILTERS, evaluateDeal, liquidityScore, migrateFilters, passesFilters, selectSnipes,
+  DEFAULT_SNIPE_FILTERS, evaluateDeal, liquidityParts, liquidityScore, migrateFilters, passesFilters, selectSnipes,
 } from "./snipes";
 
 const NOW = 1_800_000_000_000;
 
 const ref = (over = {}) => ({
-  priceUsd: 100, askUsd: 100, bidUsd: null, count: 200, liquidity: 9,
+  priceUsd: 100, askUsd: 100, bidUsd: 96, count: 300, liquidity: 9,
   change7d: 1, updatedAt: NOW, ...over,
 });
 
@@ -32,48 +32,62 @@ test("falls back to Buff163 when YouPin has no price", () => {
   expect(e.profitUsd).toBeCloseTo(90 * 0.985 - 80);
 });
 
-test("buy fee is added to cost", () => {
-  const e = evaluateDeal(deal(), f({ buyFee: 10 }));
-  expect(e.profitUsd).toBeCloseTo(99 - 88);
+// Busy market: 500+ listings (33), 96% gap (33), 60 Steam sales/day = 1800 in 30 days (28).
+const busy = (over = {}) => deal({
+  refs: {
+    youpin: ref({ count: 300, bidUsd: 96, askUsd: 100 }),
+    buff163: ref({ priceUsd: 90, count: 250 }),
+    csfloat: { steamVolume: 60 },
+    ...over,
+  },
 });
 
 test("hides illiquid items", () => {
-  expect(passes(deal())).toBe(true);
-  expect(passes(deal({ refs: { youpin: ref({ count: 3 }) } }))).toBe(false);
+  expect(passes(busy())).toBe(true);
+  expect(passes(busy({ youpin: ref({ count: 3 }), buff163: null }), f({ minLiquidity: 75 }))).toBe(false);
 });
 
-test("uses buy-order spread when listing counts are unknown", () => {
-  const buffOnly = (bidUsd) => deal({
-    refs: { buff163: ref({ count: null, liquidity: null, bidUsd, askUsd: 100, priceUsd: 100 }) },
-  });
-  expect(passes(buffOnly(95))).toBe(true);
-  expect(passes(buffOnly(90))).toBe(false); // score 68, under 75
-  expect(passes(buffOnly(60))).toBe(false);
-  expect(passes(buffOnly(null))).toBe(false);
-  expect(passes(buffOnly(null), f({ hideUnknownLiquidity: false }))).toBe(true);
+test("liquidity score follows Pricempire's steps", () => {
+  expect(liquidityScore(busy().refs)).toBe(94);
+  // Pricempire's own example: AK-47 Redline, 850 listings, 92.5% gap, 2800 sold in 30 days.
+  expect(liquidityScore({ youpin: ref({ count: 850, bidUsd: 92.5, askUsd: 100 }), csfloat: { steamVolume: 2800 / 30 } })).toBe(100);
+  // Thin item: everything on the lowest step.
+  expect(liquidityScore({ youpin: ref({ count: 2, bidUsd: 50, askUsd: 100 }), csfloat: { steamVolume: 0 } })).toBe(24);
+  // Missing parts get the lowest step, never re-weighted up.
+  expect(liquidityScore({ youpin: ref({ count: 600, bidUsd: null }) })).toBe(33 + 8 + 8);
+  expect(liquidityScore({ csfloat: { priceUsd: 100 } })).toBe(null);
 });
 
-test("liquidity score weighs buy orders, spread and listings", () => {
-  expect(liquidityScore("youpin", ref({ bidCount: 100, bidUsd: 95, askUsd: 100, count: 200 }))).toBe(96);
-  expect(liquidityScore("youpin", ref({ bidCount: 2, bidUsd: 70, askUsd: 100, count: 5 }))).toBeLessThan(25);
-  expect(liquidityScore("csfloat", { priceUsd: 100, sales: 50, steamVolume: 50 })).toBe(100);
-  expect(liquidityScore("csfloat", { priceUsd: 100 })).toBe(null);
+test("Buff override counts a tight gap as volume when Steam can't tell", () => {
+  // Over Steam's $2000 cap: Steam says 0 sold, gap 91% -> 28 instead of 8.
+  const glove = { buff163: ref({ priceUsd: 2500, askUsd: 2500, bidUsd: 2275, count: 28 }), csfloat: { steamVolume: 0 } };
+  expect(liquidityParts(glove)).toMatchObject({ override: true, points: { listings: 8, gap: 33, volume: 28 } });
+  // Gap under 85%: no override (Pricempire's Souvenir Dragon Lore example).
+  const lore = { buff163: ref({ priceUsd: 5000, askUsd: 5000, bidUsd: 3250, count: 2 }), csfloat: { steamVolume: 0 } };
+  expect(liquidityParts(lore)).toMatchObject({ override: false, score: 8 + 12 + 8 });
+  // Cheap item with known low Steam volume: Steam's number stands.
+  expect(liquidityParts({ youpin: ref({ bidUsd: 95, askUsd: 100 }), csfloat: { steamVolume: 1 } }).override).toBe(false);
+  // Unknown Steam volume: the gap stands in for it.
+  expect(liquidityParts({ youpin: ref({ count: 300, bidUsd: 95, askUsd: 100 }) }).points.volume).toBe(28);
 });
 
-test("sells where it pays most among liquid sell markets", () => {
-  const csfloat = { priceUsd: 120, sales: 40, steamVolume: 30 };
-  const d = deal({ refs: { youpin: ref(), csfloat } });
+test("hides unknown liquidity unless asked not to", () => {
+  const none = deal({ refs: { youpin: ref({ count: null, bidUsd: null }) } });
+  expect(passes(none)).toBe(false);
+  expect(passes(none, f({ hideUnknownLiquidity: false }))).toBe(true);
+});
+
+test("sells where it pays most", () => {
+  const d = busy({ csfloat: { priceUsd: 120, steamVolume: 60 } });
   expect(evaluateDeal(d, f()).refMarket).toBe("youpin");
   const both = evaluateDeal(d, f({ sellMarkets: ["youpin", "csfloat"] }));
   expect(both.refMarket).toBe("csfloat");
   expect(both.profitUsd).toBeCloseTo(120 * 0.98 - 80);
-  // A higher price on an illiquid market loses to a liquid one.
-  const thin = deal({ refs: { youpin: ref(), csfloat: { priceUsd: 120, sales: 1, steamVolume: 0 } } });
-  expect(evaluateDeal(thin, f({ sellMarkets: ["youpin", "csfloat"] })).refMarket).toBe("youpin");
+  expect(both.liquidity.score).toBe(94);
 });
 
 test("a YouPin lowest ask is never sold back on YouPin", () => {
-  const d = deal({ id: "youpin:x", market: "youpin", itemLevel: true, refs: { youpin: ref(), buff163: ref({ priceUsd: 90 }) } });
+  const d = { ...busy(), id: "youpin:x", market: "youpin", itemLevel: true };
   expect(evaluateDeal(d, f()).refMarket).toBe("buff163");
   expect(passes(d)).toBe(false); // YouPin isn't a default buy market
   expect(passes(d, f({ buyMarkets: ["youpin"] }))).toBe(true);
@@ -81,20 +95,20 @@ test("a YouPin lowest ask is never sold back on YouPin", () => {
 
 test("old saved filters keep their buy markets and lose the old liquidity fields", () => {
   const m = migrateFilters({ markets: ["dmarket"], reference: "youpin", minListings: 20, minBidAsk: 85, minLiquidity: 0, minRoi: 8 });
-  expect(m).toEqual({ buyMarkets: ["dmarket"], minRoi: 8, version: DEFAULT_SNIPE_FILTERS.version });
+  const reset = { minRoi: 2, minProfit: 0, minLiquidity: 40, maxAgeMin: 1440 };
+  expect(m).toEqual({ buyMarkets: ["dmarket"], ...reset, version: DEFAULT_SNIPE_FILTERS.version });
   expect(migrateFilters(null)).toBe(null);
 });
 
-test("version 2 filters get the 75 liquidity minimum", () => {
-  expect(migrateFilters({ version: 2, minLiquidity: 50, minRoi: 8 }))
-    .toEqual({ version: DEFAULT_SNIPE_FILTERS.version, minLiquidity: 75, minRoi: 8 });
-  expect(migrateFilters({ version: 2, minLiquidity: 90 }).minLiquidity).toBe(90);
+test("older filters get the new defaults and lose the extra buy cost", () => {
+  expect(migrateFilters({ version: 4, minLiquidity: 75, minRoi: 8, minProfit: 1, maxAgeMin: 30, buyFee: 10, hideSouvenir: false }))
+    .toEqual({ version: DEFAULT_SNIPE_FILTERS.version, minRoi: 2, minProfit: 0, minLiquidity: 40, maxAgeMin: 1440, hideSouvenir: false });
 });
 
 test("hides volatile, stale, old and unprofitable deals", () => {
   expect(passes(deal({ refs: { youpin: ref({ change7d: -30 }) } }))).toBe(false);
   expect(passes(deal({ refs: { youpin: ref({ updatedAt: NOW - 3 * 3600_000 }) } }))).toBe(false);
-  expect(passes(deal({ seenAt: NOW - 60 * 60_000 }))).toBe(false);
+  expect(passes(deal({ seenAt: NOW - 60 * 60_000 }), f({ maxAgeMin: 30 }))).toBe(false);
   expect(passes(deal({ priceUsd: 98 }))).toBe(false);
 });
 

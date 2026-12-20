@@ -11,12 +11,14 @@
 // Both paths share one Redis lock so they never overwrite each other's deals.
 
 import { getRedis } from '../redis.js';
-import { fetchDmarketListings } from './dmarket.js';
+import { fetchDmarketListings, loadDmarketRefs } from './dmarket.js';
 import { getReferencePrices, referenceProvider } from './reference.js';
 import { itemKey, needsPhase } from './normalize.js';
-import { filterLiquid, isLiquidEnough, isThinMarket } from './liquidity.js';
 import {
-  csfloatRef, loadLowest, mergeFeedListings, queueLookups, storeLookups, takeLookups,
+  filterLiquid, hasBookData, isLiquidEnough, isThinMarket, liquidityScore, loadIlliquid, markIlliquid,
+} from './liquidity.js';
+import {
+  csfloatRef, loadLowest, mergeFeedListings, needsRecheck, queueLookups, storeLookups, takeLookups,
 } from './csfloat-lowest.js';
 
 const DEALS_KEY = 'skinroi:snipes:deals';
@@ -44,8 +46,9 @@ const SOURCES = {
 const RATE_LIMIT_PAUSE_MS = 15 * 60 * 1000;
 
 // Markets an item can be sold on. CSFloat's price is the cheapest CSFloat
-// listing of the same item (see csfloat-lowest.js).
-const SELL_MARKETS = ['youpin', 'buff163', 'csfloat'];
+// listing of the same item (see csfloat-lowest.js); DMarket's is its lowest
+// ask from DMarket's aggregated prices (dmarket.js).
+const SELL_MARKETS = ['youpin', 'buff163', 'csfloat', 'dmarket'];
 // Item deals link to a search on the market (same links BetterFloat uses).
 const SEARCH_URLS = {
   youpin: (name) => `https://youpin898.com/market/csgo?gameId=730&search=${encodeURIComponent(name)}`,
@@ -100,11 +103,26 @@ export async function ensureFresh() {
 
 // Listings pushed by the extension. The answer also names items whose
 // cheapest CSFloat listing the extension should look up next.
+// When DMarket is due (last scan older than SCAN_INTERVAL_MS) it is fetched
+// in the same round, so Snipes keeps scanning DMarket while nobody has the
+// page open (the extension or the home worker pushes every few minutes),
+// and the big deal list is still written only once.
 export async function ingestListings(source, listings) {
   return withLock(async (redis, now) => {
-    const { want, ...result } = await priceAndStore(redis, listings, now, {
+    const meta = await redis.get(META_KEY);
+    let all = listings;
+    let serverSources = {};
+    let metaPatch = {};
+    if (!meta?.lastScan || now - meta.lastScan >= SCAN_INTERVAL_MS) {
+      const fetched = await fetchServerSources(meta?.sources, now);
+      all = [...listings, ...fetched.listings];
+      serverSources = fetched.sources;
+      metaPatch = { lastScan: now };
+    }
+    const { want, ...result } = await priceAndStore(redis, all, now, {
+      ...serverSources,
       [source]: { ok: true, count: listings.length, lastRun: now, via: 'extension' },
-    }, {}, { fromFeed: true });
+    }, metaPatch, { fromFeed: true });
     return { ...result, csfloatLookups: await takeLookups(redis, now, want) };
   });
 }
@@ -138,14 +156,13 @@ async function withLock(fn) {
   }
 }
 
-async function scan(redis) {
-  const now = Date.now();
-  const prevSources = (await redis.get(META_KEY))?.sources || {};
-
+// Fetches the sources the server reads itself (DMarket), skipping paused
+// ones. Returns their listings and status per source.
+async function fetchServerSources(prevSources = {}, now = Date.now()) {
   const sources = {};
   const due = [];
   for (const name of Object.keys(SOURCES)) {
-    const prev = prevSources[name] || {};
+    const prev = prevSources?.[name] || {};
     if (prev.pausedUntil && now < prev.pausedUntil) sources[name] = prev;
     else due.push(name);
   }
@@ -166,7 +183,12 @@ async function scan(redis) {
       console.warn(`[snipes] ${name} failed:`, error);
     }
   });
+  return { listings, sources };
+}
 
+async function scan(redis) {
+  const now = Date.now();
+  const { listings, sources } = await fetchServerSources((await redis.get(META_KEY))?.sources, now);
   await priceAndStore(redis, listings, now, sources, { lastScan: now }, { fromFeed: true });
 }
 
@@ -179,7 +201,11 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   // that rarely sell are dropped too, before they cost a SteamDT batch slot
   // or a CSFloat lookup (see liquidity.js).
   const { kept: liquid, skipped } = filterLiquid(listings);
-  const priceable = liquid.filter((l) => !needsPhase(l.name) || l.phase);
+  const phased = liquid.filter((l) => !needsPhase(l.name) || l.phase);
+  // Items that scored under the bar in the last 24 h cost nothing more.
+  const illiquid = await loadIlliquid(redis, [...new Set(phased.map((l) => itemKey(l.name, l.phase)))]);
+  const priceable = phased.filter((l) => !illiquid.has(itemKey(l.name, l.phase)));
+  if (phased.length > priceable.length) skipped.illiquid24h = phased.length - priceable.length;
   const wanted = priceable.map((l) => ({ name: l.name, phase: l.phase, key: itemKey(l.name, l.phase) }));
 
   let refError = null;
@@ -193,6 +219,11 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
       console.warn('[snipes] reference prices failed:', e.message);
     }
   }
+
+  // DMarket's lowest ask per item, as one more market to sell on.
+  const dmNames = [...new Set(wanted.filter((w) => !needsPhase(w.name)).map((w) => w.name))];
+  const dm = await loadDmarketRefs(redis, dmNames).catch((e) => ({ refs: new Map(), warning: `DMarket prices: ${e.message}` }));
+  if (dm.warning && !refError) refError = dm.warning;
 
   const { deals: previous, meta: prevMeta } = await readDeals(redis);
   const byId = new Map(
@@ -211,24 +242,31 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   const fresh = [];
   const items = new Map();
   const lookups = new Map();
+  const newlyIlliquid = new Map();
   for (const l of priceable) {
     const key = itemKey(l.name, l.phase);
     const base = { youpin: null, buff163: null, ...refs.get(key) };
+    base.dmarket = needsPhase(l.name) ? null : dmarketRef(dm.refs.get(l.name), base);
     // Only very liquid items are kept (liquidity.js). CSFloat's sales and
     // Steam volume come from the cached lookup, else from the feed listing.
     const csfloatStats = {
       sales: lowest.get(key)?.sales ?? l.marketInfo?.quantity ?? null,
       steamVolume: lowest.get(key)?.steamVolume ?? l.marketInfo?.steamVolume ?? null,
     };
-    if (!isLiquidEnough({ ...base, csfloat: csfloatStats })) {
+    const stats = { ...base, csfloat: csfloatStats };
+    if (!isLiquidEnough(stats)) {
       skipped.liquidity = (skipped.liquidity || 0) + 1;
+      if (hasBookData(stats)) newlyIlliquid.set(key, liquidityScore(stats));
       continue;
     }
     if (!items.has(key)) {
-      items.set(key, { name: l.name, refs: { ...base, csfloat: csfloatRef(lowest.get(key)) }, image: l.image });
+      items.set(key, { name: l.name, refs: { ...base, csfloat: withStats(csfloatRef(lowest.get(key)), csfloatStats) }, image: l.image });
     }
-    if (!lowest.has(key) && !needsPhase(l.name) && !isThinMarket(base)) addLookup(lookups, key, l, base);
-    const ref = { ...base, csfloat: csfloatRef(lowest.get(key), l.market === 'csfloat' ? l.listingId : null) };
+    // Looked up when CSFloat's cheapest is unknown, or over an hour old and
+    // this item is in play again (it may have sold); the result is kept 24 h.
+    const stale = !lowest.has(key) || needsRecheck(lowest.get(key), now);
+    if (stale && !needsPhase(l.name) && !isThinMarket(base)) addLookup(lookups, key, l, base);
+    const ref = { ...base, csfloat: withStats(csfloatRef(lowest.get(key), l.market === 'csfloat' ? l.listingId : null), csfloatStats) };
     // A deal needs a market that is both liquid and has a price to sell at.
     // One waiting on its CSFloat lookup is priced again when that answers.
     if (!isLiquidEnough(ref)) continue;
@@ -236,6 +274,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     if (!best || l.priceUsd > best * (1 - MIN_DISCOUNT)) continue;
     fresh.push({ ...l, refs: ref, seenAt: now });
   }
+  await markIlliquid(redis, newlyIlliquid);
   const { deals: found, checkedIds } = itemDeals(items, now);
   fresh.push(...found);
   // Only items that could sell above what they cost are worth a lookup.
@@ -246,7 +285,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   // the last lookup has expired.
   for (const [id, d] of byId) {
     const csfloat = csfloatRef(lowest.get(itemKey(d.name, d.phase)), d.market === 'csfloat' ? d.listingId : null);
-    byId.set(id, { ...d, refs: { ...d.refs, csfloat } });
+    byId.set(id, { ...d, refs: { ...d.refs, csfloat: withStats(csfloat, d.refs?.csfloat) } });
   }
   // An item deal re-checked this round that no longer qualifies is gone, and
   // so is any kept deal that isn't liquid enough (e.g. from before the bar).
@@ -288,6 +327,26 @@ function slimDeal(d) {
     refs[m] = r ? Object.fromEntries(Object.entries(r).filter(([, v]) => v != null)) : null;
   }
   return { ...d, refs };
+}
+
+// Keeps CSFloat's sales and Steam volume on the CSFloat ref (the liquidity
+// score needs Steam volume) even while the item has no CSFloat price yet;
+// a ref without priceUsd is never used as a sell price.
+function withStats(ref, stats) {
+  const sales = ref?.sales ?? stats?.sales ?? null;
+  const steamVolume = ref?.steamVolume ?? stats?.steamVolume ?? null;
+  if (ref) return { ...ref, sales, steamVolume };
+  return sales == null && steamVolume == null ? null : { sales, steamVolume };
+}
+
+// DMarket's aggregated prices are read as dollars. If they come back a
+// hundred times what YouPin / Buff163 ask, they were cents.
+export function dmarketRef(ref, base) {
+  if (!ref) return null;
+  const other = base.youpin?.askUsd || base.buff163?.askUsd;
+  if (!other || ref.askUsd < other * 20) return ref;
+  const c = (v) => (v == null ? v : Math.round(v) / 100);
+  return { ...ref, priceUsd: c(ref.priceUsd), askUsd: c(ref.askUsd), bidUsd: c(ref.bidUsd) };
 }
 
 function bestSellPrice(refs, except) {

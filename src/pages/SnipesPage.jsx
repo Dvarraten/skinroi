@@ -1,15 +1,16 @@
 // Snipes page — items to buy on one market and sell on another after fees,
 // filtered for liquidity so hard-to-sell items stay hidden.
 import React, { useEffect, useMemo, useState } from "react";
-import { ExternalLink, RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, ChevronDown } from "lucide-react";
+import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
 } from "../utils/snipes";
 import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
-import { Chip, Field, Input, SectionTitle, Select, Switch } from "../components/ui";
+import { Field, Input, RangeSlider, Segmented, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
 import { CURRENCIES } from "../hooks/useExchangeRate";
+import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 
 const STORAGE_KEY = "skinroi-snipes-filters";
 // Snipes has its own currency (USD by default), separate from the site-wide
@@ -19,7 +20,7 @@ const MARKET_LABELS = { csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin"
 
 // The demo preview only has deals 15+ minutes old and no saved filters, so
 // it starts from looser defaults to have something to show.
-const DEMO_FILTERS = { ...DEFAULT_SNIPE_FILTERS, sellMarkets: SELL_MARKETS, maxAgeMin: 60 };
+const DEMO_FILTERS = { ...DEFAULT_SNIPE_FILTERS, sellMarkets: SELL_MARKETS };
 
 const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
@@ -86,6 +87,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
   );
 
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
+  const setMany = (values) => setFilters((f) => ({ ...f, ...values }));
 
   return (
     <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
@@ -94,7 +96,9 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
         theme={theme}
         filters={filters}
         set={set}
+        setMany={setMany}
         symbol={symbol}
+        rate={rate}
         defaults={demo ? DEMO_FILTERS : DEFAULT_SNIPE_FILTERS}
         onClose={() => setFiltersOpen(false)}
         count={visible.length}
@@ -104,9 +108,6 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
       <div className="md:flex-1 min-w-0 flex flex-col md:overflow-hidden">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 md:px-8 pt-6 md:pt-8 pb-4">
           <h1 className={`text-xl font-semibold tracking-tight ${theme.text}`}>Snipes</h1>
-          <span className={`text-xs font-mono ${theme.subtext}`}>
-            {visible.length} of {deals.length}
-          </span>
           {demo ? (
             <span className="text-[11px] text-warn">{example ? "Example deals" : "Delayed 15+ min preview"}</span>
           ) : (
@@ -119,16 +120,26 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
           >
             <SlidersHorizontal size={13} /> Filters
           </button>
-          <Select
-            theme={theme}
-            compact
-            align="right"
-            ariaLabel="Currency"
-            className="md:ml-auto w-[76px]"
-            value={currency}
-            onChange={setCurrency}
-            options={CURRENCY_OPTIONS}
-          />
+          <div className="md:ml-auto flex items-center gap-2">
+            <Segmented
+              theme={theme}
+              small
+              ariaLabel="Sort by"
+              value={filters.sortBy}
+              onChange={set("sortBy")}
+              options={SORT_OPTIONS}
+            />
+            <Select
+              theme={theme}
+              toolbar
+              align="right"
+              ariaLabel="Currency"
+              className="w-[72px]"
+              value={currency}
+              onChange={setCurrency}
+              options={CURRENCY_OPTIONS}
+            />
+          </div>
           <button
             onClick={onRefresh}
             title="Refresh"
@@ -165,13 +176,15 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 
         {/* Column labels, lined up with the rows below */}
         {visible.length > 0 && (
-          <div className={`hidden md:flex items-center gap-x-4 px-8 pb-2 text-xs border-b [scrollbar-gutter:stable] overflow-y-hidden ${theme.panelBorder} ${theme.subtext}`}>
+          <div className={`hidden md:flex items-center gap-x-3 pl-8 pr-4 pb-2 text-xs border-b [scrollbar-gutter:stable] overflow-y-hidden ${theme.panelBorder} ${theme.subtext}`}>
             <span className="w-16 shrink-0" />
             <span className="flex-1">Listing</span>
-            <span className="w-32 shrink-0 text-right">Buy at</span>
-            <span className="w-40 shrink-0 text-right">Sell at</span>
-            <span className="w-28 shrink-0 text-right">Profit after fees</span>
-            <span className="w-[68px] shrink-0" />
+            <span className="w-24 shrink-0 text-center">Buy at</span>
+            <span className="w-24 shrink-0 text-center">Sell at</span>
+            <span className="w-16 shrink-0 text-center">Liquidity</span>
+            <span className="w-20 shrink-0 text-center">Profit</span>
+            <span className="w-14 shrink-0 text-center">ROI</span>
+            <span className="w-11 shrink-0" />
           </div>
         )}
 
@@ -199,38 +212,34 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 // The extension pushes every 5 min; two missed pushes means it has stopped.
 const EXTENSION_STALE_MS = 15 * 60 * 1000;
 
-function sourceText(name, s, now) {
+// A source only shows up in the header when something is wrong with it.
+function sourceProblem(name, s, now) {
   if (!s || (s.via === "extension" && now - s.lastRun > EXTENSION_STALE_MS)) {
-    return name === "csfloat" ? "· waiting for the SkinROI extension (is Chrome open?)" : "· not checked yet";
+    return name === "csfloat" ? "waiting for the SkinROI extension (is Chrome open?)" : null;
   }
-  if (s.ok) return `· ${s.count}`;
+  if (s.ok) return null;
   if (s.pausedUntil && s.pausedUntil > now) {
-    return `· rate limited, retrying in ${Math.ceil((s.pausedUntil - now) / 60000)}m`;
+    return `rate limited, retrying in ${Math.ceil((s.pausedUntil - now) / 60000)}m`;
   }
-  return `· failed: ${s.error}`;
+  return `failed: ${s.error}`;
 }
 
 function ScanStatus({ meta, now, theme }) {
   if (!meta) return null;
   const sources = meta.sources || {};
+  const problems = SNIPE_MARKETS
+    .map((name) => [name, sourceProblem(name, sources[name], now)])
+    .filter(([, p]) => p);
   return (
     <span className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 min-w-0 text-[11px] ${theme.subtext}`}>
       <span>Scanned {ago(meta.lastScan, now)}</span>
-      {SNIPE_MARKETS.map((name) => {
-        const s = sources[name];
-        const bad = s && !s.ok;
-        return (
-          <span
-            key={name}
-            title={s?.ok ? `${s.count} listings checked ${ago(s.lastRun, now)}` : s?.error}
-            className={`max-w-xs truncate ${bad ? "text-loss" : ""}`}
-          >
-            {MARKET_LABELS[name] || name} {sourceText(name, s, now)}
-          </span>
-        );
-      })}
+      {problems.map(([name, p]) => (
+        <span key={name} title={p} className="max-w-xs truncate text-warn">
+          {MARKET_LABELS[name] || name} · {p}
+        </span>
+      ))}
       {meta.refError && (
-        <span className="text-loss">Reference prices · {meta.refError}</span>
+        <span className="max-w-xs truncate text-loss" title={meta.refError}>Reference prices · {meta.refError}</span>
       )}
     </span>
   );
@@ -255,25 +264,32 @@ function SnipeImage({ image, name }) {
   );
 }
 
+// Liquidity bar colour: green when it sells easily, amber around the
+// middle, red when it's hard to sell.
+function liquidityColor(score) {
+  if (score == null) return LOSS_COLOR;
+  if (score >= 70) return PROFIT_COLOR;
+  if (score >= 40) return WARN_COLOR;
+  return LOSS_COLOR;
+}
+
 // onLogin is set in the demo: deals come without links, so the button asks
 // the visitor to sign in instead.
 function SnipeRow({ deal: d, theme, money, now, onLogin }) {
   const liq = d.liquidity;
-  const liquidityText = liq.score != null ? `Liq ${liq.score}` : "Liq ?";
+  const pts = liq.points;
   const liquidityDetail = [
-    liq.bidCount != null && `${liq.bidCount} buy orders`,
-    liq.bidAsk != null && `best buy order ${Math.round(liq.bidAsk * 100)}% of lowest ask`,
-    liq.count != null && `${liq.count} listed`,
-    liq.sales != null && `${liq.sales} CSFloat sales`,
-    liq.steamVolume != null && `${liq.steamVolume} sold on Steam today`,
+    pts && `Listings ${pts.listings}/33${liq.listings != null ? ` (${liq.listings} on YouPin + Buff163)` : ""}`,
+    pts && `Buy/sell gap ${pts.gap}/33${liq.bidAsk != null ? ` (${Math.round(liq.bidAsk * 100)}%)` : ""}`,
+    pts && `Steam volume ${pts.volume}/34${liq.override ? " (Buff override)" : liq.steam30d != null ? ` (~${liq.steam30d} sold in 30 days)` : ""}`,
   ].filter(Boolean).join(" · ");
 
   return (
-    <div className={`flex flex-wrap md:flex-nowrap items-center gap-x-4 gap-y-2 px-4 md:px-8 py-3 border-b ${theme.panelBorder} ${theme.itemHoverBg}`}>
+    <div className={`flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 md:pl-8 md:pr-4 py-3 border-b ${theme.panelBorder} ${theme.itemHoverBg}`}>
       <SnipeImage image={d.image} name={d.name} />
 
       <div className="flex-1 min-w-0 basis-[calc(100%-4rem)] md:basis-auto">
-        <p className={`text-sm font-medium truncate ${theme.text}`} title={d.name}>
+        <p className={`text-[13px] leading-snug font-medium break-words ${theme.text}`}>
           {d.name}
           {d.phase && <span className={`ml-1.5 ${theme.accent}`}>{d.phase}</span>}
         </p>
@@ -293,22 +309,32 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
         </div>
       </div>
 
-      <div className="w-24 md:w-32 shrink-0 md:text-right">
+      <div className="w-24 shrink-0 md:text-center">
         <p className={`text-sm font-mono leading-5 ${theme.text}`}>{money(d.priceUsd)}</p>
-        <div className="h-5 flex items-center md:justify-end"><PlatformBadge platform={d.market} size="xs" /></div>
+        <div className="h-5 flex items-center md:justify-center"><PlatformBadge platform={d.market} size="xs" /></div>
       </div>
 
-      <div className="md:w-40 shrink-0 md:text-right">
+      <div className="md:w-24 shrink-0 md:text-center">
         <p className={`text-sm font-mono leading-5 ${theme.textSecondary}`}>{money(d.ref.priceUsd)}</p>
-        <div className={`h-5 flex items-center md:justify-end gap-1.5 text-[11px] ${theme.subtext}`}>
-          <PlatformBadge platform={d.refMarket} size="xs" />
-          <span title={liquidityDetail || undefined}>{liquidityText}</span>
+        <div className="h-5 flex items-center md:justify-center"><PlatformBadge platform={d.refMarket} size="xs" /></div>
+      </div>
+
+      <div className="w-14 md:w-16 shrink-0 md:text-center" title={liquidityDetail || undefined}>
+        <p className={`text-sm font-mono leading-5 ${theme.text}`}>{liq.score ?? "?"}</p>
+        <div className="h-5 flex items-center md:justify-center">
+          <span className="w-12 h-1 rounded-full bg-zinc-500/25 overflow-hidden" aria-hidden="true">
+            <span className="block h-full rounded-full" style={{ width: `${liq.score ?? 0}%`, backgroundColor: liquidityColor(liq.score) }} />
+          </span>
         </div>
       </div>
 
-      <div className="ml-auto md:ml-0 md:w-28 shrink-0 text-right">
+      <div className="ml-auto md:ml-0 md:w-20 shrink-0 text-right md:text-center">
         <p className="text-sm font-mono font-semibold leading-5 text-profit">+{money(d.profitUsd)}</p>
-        <p className={`h-5 flex items-center justify-end text-[11px] font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}% ROI</p>
+        <p className={`md:hidden h-5 flex items-center justify-end text-[11px] font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}% ROI</p>
+      </div>
+
+      <div className="hidden md:block w-14 shrink-0 text-center">
+        <p className="text-sm font-mono leading-5 text-profit">{(d.roi * 100).toFixed(1)}%</p>
       </div>
 
       {onLogin || !d.url ? (
@@ -316,72 +342,104 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
           onClick={onLogin || undefined}
           disabled={!onLogin}
           title="Sign in with Steam to get buy links"
-          className={`shrink-0 w-[68px] flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.subtext} ${theme.itemHoverBg} disabled:opacity-40`}
+          className={`shrink-0 w-11 h-7 flex items-center justify-center gap-1 rounded-md text-[11px] font-medium border transition-colors ${theme.cardBorder} ${theme.subtext} ${theme.itemHoverBg} disabled:opacity-40`}
         >
-          <Lock size={12} /> Buy
+          Buy
         </button>
       ) : (
         <a
           href={d.url}
           target="_blank"
           rel="noreferrer"
-          className={`press shrink-0 w-[68px] flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium ${theme.primary}`}
+          className={`press shrink-0 w-11 h-7 flex items-center justify-center gap-1 rounded-md text-[11px] font-medium ${theme.primary}`}
         >
-          Buy <ExternalLink size={12} />
+          Buy
         </a>
       )}
     </div>
   );
 }
 
+// Short labels: they sit side by side in the header ("Sort by" is the
+// control's accessible name).
 const SORT_OPTIONS = [
-  { value: "roi", label: "Highest ROI" },
-  { value: "profit", label: "Highest profit" },
+  { value: "roi", label: "ROI" },
+  { value: "profit", label: "Profit" },
   { value: "newest", label: "Newest" },
-  { value: "price", label: "Lowest price" },
+  { value: "price", label: "Price" },
 ];
 
-// Keys the "More" section holds, so it opens by itself when one is changed.
-const MORE_KEYS = ["buyFee", "maxAgeMin", "maxRefAgeMin", "hideStatTrak", "hideSouvenir", "hideTradeLocked", "hideStickered"];
+// Steps for the price sliders, in USD; turned into the display currency and
+// rounded to two digits so they read as round numbers in any currency.
+const PRICE_STEPS_USD = [0, 1, 2, 3, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000, Infinity];
+const PROFIT_STEPS_USD = [0, 0.5, 1, 2, 3, 5, 10, 20, 50, 100];
+const toSteps = (usd, rate) => usd.map((v) => (v === 0 || v === Infinity ? v : Number((v * rate).toPrecision(2))));
 
-function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, onClose, count }) {
-  const changed = (keys) => keys.some((k) => JSON.stringify(f[k]) !== JSON.stringify(defaults[k]));
-  const dirty = changed(Object.keys(defaults).filter((k) => k !== "version"));
-  const [moreOpen, setMoreOpen] = useState(() => changed(MORE_KEYS));
-  const moreChanged = changed(MORE_KEYS);
+const HIDE_ITEMS = [
+  { value: "hideStatTrak", label: "StatTrak" },
+  { value: "hideSouvenir", label: "Souvenir" },
+  { value: "hideStickered", label: "Stickers" },
+  { value: "hideTradeLocked", label: "Locked", title: "Trade locked" },
+];
+const HIDE_PRICES = [
+  { value: "hideUnknownLiquidity", label: "Unknown liquidity" },
+  { value: "hideVolatile", label: "Volatile price", title: "Price moved a lot in the last 7 days" },
+];
 
-  const number = (key, props = {}) => (
-    <Input
+const LISTING_AGES = [5, 15, 30, 60, 360, 1440];
+const PRICE_AGES = [15, 30, 60, 120, 240];
+// Minute options, plus a saved value that isn't one of them.
+const ageOptions = (list, saved) =>
+  [...new Set([...list, Number(saved)].filter((n) => n > 0))].sort((a, b) => a - b)
+    .map((n) => ({ value: n, label: n >= 60 && n % 60 === 0 ? `${n / 60} h` : `${n} min` }));
+
+function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defaults, onReset, onClose, count }) {
+  const dirty = Object.keys(defaults)
+    .filter((k) => k !== "version" && k !== "sortBy")
+    .some((k) => JSON.stringify(f[k]) !== JSON.stringify(defaults[k]));
+
+  const priceSteps = useMemo(() => toSteps(PRICE_STEPS_USD, rate), [rate]);
+  const profitSteps = useMemo(() => toSteps(PROFIT_STEPS_USD, rate), [rate]);
+  const cash = (v) => `${symbol}${v}`;
+
+  const markets = (key, list, label) => (
+    <Field theme={theme} label={label}>
+      <ToggleGroup
+        theme={theme}
+        ariaLabel={label}
+        value={f[key]}
+        onChange={set(key)}
+        small
+        columns={2}
+        options={list.map((m) => ({ value: m, label: MARKET_LABELS[m], icon: PLATFORM_CONFIG[m]?.icon }))}
+      />
+    </Field>
+  );
+
+  // A row of on / off filters, each its own boolean key.
+  const hideGroup = (options, label) => (
+    <ToggleGroup
       theme={theme}
-      type="number"
-      value={f[key]}
-      onChange={(e) => set(key)(e.target.value === "" ? "" : Number(e.target.value))}
-      {...props}
+      onIcon={EyeOff}
+      ariaLabel={label}
+      value={options.filter((o) => f[o.value]).map((o) => o.value)}
+      onChange={(on) => setMany(Object.fromEntries(options.map((o) => [o.value, on.includes(o.value)])))}
+      options={options}
     />
   );
 
-  const markets = (key, list) => (
-    <div className="flex flex-wrap gap-1.5">
-      {list.map((m) => (
-        <Chip
-          key={m}
-          theme={theme}
-          icon={PLATFORM_CONFIG[m]?.icon}
-          selected={f[key].includes(m)}
-          onClick={() => set(key)(f[key].includes(m) ? f[key].filter((x) => x !== m) : [...f[key], m])}
-        >
-          {MARKET_LABELS[m]}
-        </Chip>
-      ))}
-    </div>
-  );
-
-  const section = `pt-5 border-t ${theme.panelBorder} space-y-3`;
-  const liquidity = Number(f.minLiquidity) || 0;
+  const hiddenCount = [...HIDE_ITEMS, ...HIDE_PRICES].filter((o) => f[o.value]).length;
+  const minPrice = f.minPrice === "" ? 0 : Number(f.minPrice);
+  const maxPrice = f.maxPrice === "" ? Infinity : Number(f.maxPrice);
+  const priceText = minPrice === 0 && maxPrice === Infinity
+    ? "Any"
+    : maxPrice === Infinity ? `${cash(minPrice)}+`
+    : minPrice === 0 ? `Up to ${cash(maxPrice)}`
+    : `${cash(minPrice)} – ${cash(maxPrice)}`;
 
   return (
-    <aside className={`${open ? '' : 'hidden'} md:block order-first md:order-last w-full md:w-[288px] shrink-0 md:overflow-y-auto [scrollbar-gutter:stable] border-b md:border-b-0 md:border-l ${theme.panelBorder} px-4 py-4 md:px-5 md:py-8 space-y-5`}>
-      <div className="flex items-center md:h-7">
+    <aside className={`${open ? '' : 'hidden'} md:block order-first md:order-last w-full md:w-[300px] shrink-0 md:overflow-y-auto [scrollbar-gutter:stable] border-b md:border-b-0 md:border-l ${theme.panelBorder} px-4 py-4 md:px-5 md:pt-8 md:pb-6 space-y-4`}>
+      <div className="flex items-center h-7">
         <h2 className={`text-sm font-semibold ${theme.text}`}>Filters</h2>
         <button
           onClick={onReset}
@@ -392,102 +450,77 @@ function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, 
         </button>
       </div>
 
-      <div className="space-y-3">
-        <Input
+      <Input
+        theme={theme}
+        compact
+        prefix={<Search size={13} className="translate-y-px" />}
+        placeholder="Search, e.g. ak redline"
+        aria-label="Search deals"
+        value={f.search}
+        onChange={(e) => set("search")(e.target.value)}
+      />
+
+      {markets("buyMarkets", BUY_MARKETS, "Buy on")}
+      {markets("sellMarkets", SELL_MARKETS, "Sell on")}
+
+      <div className={`pt-4 border-t ${theme.panelBorder} space-y-4`}>
+        <Slider
           theme={theme}
-          prefix={<Search size={13} className="translate-y-px" />}
-          placeholder="Search, e.g. ak redline"
-          aria-label="Search deals"
-          value={f.search}
-          onChange={(e) => set("search")(e.target.value)}
+          label="Min ROI"
+          display={`${Number(f.minRoi) || 0}%`}
+          min={0}
+          max={30}
+          value={Number(f.minRoi) || 0}
+          onChange={set("minRoi")}
         />
-        <Field theme={theme} label="Sort by">
-          <Select theme={theme} value={f.sortBy} onChange={set("sortBy")} options={SORT_OPTIONS} ariaLabel="Sort by" />
-        </Field>
+        <Slider
+          theme={theme}
+          label="Min profit"
+          display={cash(Number(f.minProfit) || 0)}
+          steps={profitSteps}
+          value={Number(f.minProfit) || 0}
+          onChange={set("minProfit")}
+        />
+        <RangeSlider
+          theme={theme}
+          label="Buy price"
+          display={priceText}
+          steps={priceSteps}
+          low={minPrice}
+          high={maxPrice}
+          onChange={(lo, hi) => setMany({ minPrice: lo === 0 ? "" : lo, maxPrice: hi === Infinity ? "" : hi })}
+        />
+        <Slider
+          theme={theme}
+          label="Min liquidity"
+          display={Number(f.minLiquidity) || 0}
+          step={5}
+          value={Number(f.minLiquidity) || 0}
+          onChange={set("minLiquidity")}
+        />
       </div>
 
-      <div className={section}>
-        <SectionTitle theme={theme}>Markets</SectionTitle>
-        <Field theme={theme} label="Buy on">{markets("buyMarkets", BUY_MARKETS)}</Field>
-        <Field theme={theme} label="Sell on" hint="Each deal uses the sell market that pays most after fees.">
-          {markets("sellMarkets", SELL_MARKETS)}
-        </Field>
-      </div>
-
-      <div className={section}>
-        <SectionTitle theme={theme}>Profit and price</SectionTitle>
-        <div className="grid grid-cols-2 gap-2">
-          <Field theme={theme} label="Min ROI">{number("minRoi", { suffix: "%" })}</Field>
-          <Field theme={theme} label="Min profit">{number("minProfit", { prefix: symbol })}</Field>
-        </div>
-        <Field theme={theme} label="Buy price">
-          <div className="flex items-center gap-2">
-            {number("minPrice", { prefix: symbol, placeholder: "Min", "aria-label": "Min buy price" })}
-            <span className={`text-xs ${theme.subtext}`}>to</span>
-            {number("maxPrice", { prefix: symbol, placeholder: "Max", "aria-label": "Max buy price" })}
-          </div>
-        </Field>
-      </div>
-
-      <div className={section}>
-        <SectionTitle theme={theme}>Liquidity</SectionTitle>
+      <div className={`pt-4 border-t ${theme.panelBorder}`}>
         <Field
           theme={theme}
-          label="Min liquidity score"
-          aside={<span className={`text-xs font-mono ${theme.text}`}>{liquidity}</span>}
-          hint="0 to 100 on the sell market. Higher sells faster."
+          label="Hide"
+          aside={<span className={`text-[11px] ${theme.subtext}`}>{hiddenCount ? `${hiddenCount} hidden` : "Nothing hidden"}</span>}
+          hint="Crossed-out eye = hidden from the list. Click to show or hide."
         >
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="5"
-            value={liquidity}
-            onChange={(e) => set("minLiquidity")(Number(e.target.value))}
-            aria-label="Min liquidity score"
-            className="slider"
-            style={{ "--fill": `${liquidity}%` }}
-          />
+          <div className="space-y-1.5">
+            {hideGroup(HIDE_ITEMS, "Hide items")}
+            {hideGroup(HIDE_PRICES, "Hide prices")}
+          </div>
         </Field>
-        <div>
-          <Switch theme={theme} label="Hide unknown liquidity" checked={f.hideUnknownLiquidity} onChange={set("hideUnknownLiquidity")} />
-          <Switch theme={theme} label="Hide volatile prices" checked={f.hideVolatile} onChange={set("hideVolatile")} />
-        </div>
-        {f.hideVolatile && (
-          <Field theme={theme} label="Volatile means a 7-day change over">{number("maxChange7d", { suffix: "%" })}</Field>
-        )}
       </div>
 
-      <div className={`pt-3 border-t ${theme.panelBorder}`}>
-        <button
-          type="button"
-          aria-expanded={moreOpen}
-          onClick={() => setMoreOpen((o) => !o)}
-          className={`w-full flex items-center justify-between h-8 text-[13px] font-medium ${theme.subtext} ${theme.textHover}`}
-        >
-          <span className="flex items-center gap-1.5">
-            More
-            {moreChanged && !moreOpen && <span title="Some of these are changed" className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.accentColor }} />}
-          </span>
-          <ChevronDown size={14} className={`transition-transform ${moreOpen ? "rotate-180" : ""}`} />
-        </button>
-        {moreOpen && (
-          <div className="pt-2 space-y-3">
-            <Field theme={theme} label="Extra buy cost" hint="Added to every buy price, for deposit fees and the like.">
-              {number("buyFee", { suffix: "%" })}
-            </Field>
-            <div className="grid grid-cols-2 gap-2">
-              <Field theme={theme} label="Listing seen within">{number("maxAgeMin", { suffix: "min" })}</Field>
-              <Field theme={theme} label="Sell price within">{number("maxRefAgeMin", { suffix: "min" })}</Field>
-            </div>
-            <Field theme={theme} label="Hide">
-              <Switch theme={theme} label="StatTrak™" checked={f.hideStatTrak} onChange={set("hideStatTrak")} />
-              <Switch theme={theme} label="Souvenir" checked={f.hideSouvenir} onChange={set("hideSouvenir")} />
-              <Switch theme={theme} label="Trade locked" checked={f.hideTradeLocked} onChange={set("hideTradeLocked")} />
-              <Switch theme={theme} label="Items with stickers" checked={f.hideStickered} onChange={set("hideStickered")} />
-            </Field>
-          </div>
-        )}
+      <div className="grid grid-cols-2 gap-2">
+        <Field theme={theme} label="Listing seen within">
+          <Select theme={theme} compact value={Number(f.maxAgeMin)} onChange={set("maxAgeMin")} options={ageOptions(LISTING_AGES, f.maxAgeMin)} ariaLabel="Listing seen within" />
+        </Field>
+        <Field theme={theme} label="Sell price within">
+          <Select theme={theme} compact align="right" value={Number(f.maxRefAgeMin)} onChange={set("maxRefAgeMin")} options={ageOptions(PRICE_AGES, f.maxRefAgeMin)} ariaLabel="Sell price within" />
+        </Field>
       </div>
 
       {/* Phones: the panel covers the list, so say how to get back to it. */}

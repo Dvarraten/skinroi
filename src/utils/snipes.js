@@ -2,25 +2,24 @@
 // Buff163 lowest ask) it found under what some other market pays; this picks
 // the best market to sell on after fees and checks the item will sell again.
 import { getPlatformFee } from "./platformFees";
-import { liquidityScore } from "../shared/liquidity.js";
+import { liquidityParts, liquidityScore } from "../shared/liquidity.js";
 
 // Sources the scanner reads listings from (shown in the scan status).
 export const SNIPE_MARKETS = ["csfloat", "dmarket"];
 // Where a deal can be bought / sold. YouPin and Buff163 buys are the item's
 // lowest ask there, not a specific listing.
 export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163"];
-export const SELL_MARKETS = ["youpin", "buff163", "csfloat"];
+export const SELL_MARKETS = ["youpin", "buff163", "csfloat", "dmarket"];
 
 export const DEFAULT_SNIPE_FILTERS = {
-  version: 3,
+  version: 5,
   buyMarkets: ["csfloat", "dmarket"],
   sellMarkets: ["youpin", "buff163"],
-  minRoi: 5,                  // %
-  minProfit: 1,               // display currency
+  minRoi: 2,                  // %
+  minProfit: 0,               // display currency
   minPrice: "",               // display currency, "" = no limit
   maxPrice: "",
-  buyFee: 0,                  // % added to the buy price (deposit fees etc.)
-  minLiquidity: 75,           // 0–100 score on the market we'd sell on
+  minLiquidity: 40,           // 0–100 item score (Pricempire's steps)
   hideUnknownLiquidity: true,
   hideVolatile: true,
   maxChange7d: 15,            // % price move over 7 days counted as volatile
@@ -28,52 +27,54 @@ export const DEFAULT_SNIPE_FILTERS = {
   hideSouvenir: true,
   hideTradeLocked: false,
   hideStickered: false,
-  maxAgeMin: 30,
+  maxAgeMin: 1440,
   maxRefAgeMin: 60,
   search: "",
   sortBy: "roi",
 };
 
-// Older saved filters. Version 1 (before buy/sell markets): keep what still
-// means the same, map the old "markets" to buy markets, drop the old
-// liquidity fields. Version 2: the server now only keeps items scoring 75+,
-// so a lower saved minimum is raised to the new default.
+// Older saved filters. Version 1 (before buy/sell markets) maps the old
+// "markets" to buy markets and drops the old liquidity fields. Version 3
+// had an "Extra buy cost" that is gone from the page. Version 5 brought new
+// defaults for min ROI, min profit, min liquidity and listing age, which
+// replace what was saved.
+const RESET_IN_V5 = ["minRoi", "minProfit", "minLiquidity", "maxAgeMin"];
+
 export function migrateFilters(saved) {
   if (!saved || saved.version === DEFAULT_SNIPE_FILTERS.version) return saved;
-  if (saved.version === 2) {
-    return {
-      ...saved,
-      minLiquidity: Math.max(Number(saved.minLiquidity) || 0, DEFAULT_SNIPE_FILTERS.minLiquidity),
-      version: DEFAULT_SNIPE_FILTERS.version,
-    };
-  }
-  const { markets, reference, minListings, minBidAsk, minLiquidity, ...rest } = saved;
+  const { markets, reference, minListings, minBidAsk, buyFee, ...rest } = saved;
   return {
     ...rest,
     ...(Array.isArray(markets) && markets.length ? { buyMarkets: markets } : {}),
+    ...Object.fromEntries(RESET_IN_V5.map((k) => [k, DEFAULT_SNIPE_FILTERS[k]])),
     version: DEFAULT_SNIPE_FILTERS.version,
   };
 }
 
 // The 0–100 liquidity score is shared with the server prefilter.
-export { liquidityScore };
+export { liquidityParts, liquidityScore };
 
-function sellOption(market, ref, cost) {
+function sellOption(market, ref, cost, liquidity) {
   const netSell = ref.priceUsd * (1 - getPlatformFee(market, undefined, ref.priceUsd));
-  const bidAsk = ref.bidUsd && ref.askUsd ? ref.bidUsd / ref.askUsd : null;
   return {
     refMarket: market,
     ref,
     netSellUsd: netSell,
     profitUsd: netSell - cost,
-    liquidity: {
-      score: liquidityScore(market, ref),
-      count: ref.count ?? null,
-      bidCount: ref.bidCount ?? null,
-      bidAsk,
-      sales: ref.sales ?? null,
-      steamVolume: ref.steamVolume ?? null,
-    },
+    liquidity,
+  };
+}
+
+// One liquidity score per item (Pricempire's formula), shown with its inputs.
+function itemLiquidity(refs) {
+  const parts = liquidityParts(refs);
+  return {
+    score: parts?.score ?? null,
+    points: parts?.points ?? null,
+    listings: parts?.listings ?? null,
+    bidAsk: parts?.gap ?? null,
+    steam30d: parts?.steam30d ?? null,
+    override: parts?.override ?? false,
   };
 }
 
@@ -81,17 +82,18 @@ const liquidEnough = (o, f) =>
   o.liquidity.score == null ? !f.hideUnknownLiquidity : o.liquidity.score >= f.minLiquidity;
 
 // Adds ref, profit, roi and liquidity for the best market to sell on: the
-// highest net price among the chosen sell markets that are liquid enough
-// (or the highest overall, which the liquidity filter then hides).
+// highest net price among the chosen sell markets. Liquidity is one score
+// for the item, which the liquidity filter then checks.
 export function evaluateDeal(deal, filters) {
-  const cost = deal.priceUsd * (1 + (Number(filters.buyFee) || 0) / 100);
+  const cost = deal.priceUsd;
+  const liquidity = itemLiquidity(deal.refs);
   const options = (filters.sellMarkets || [])
     // Buying an item's lowest ask and selling it on the same market is no deal.
     .filter((m) => deal.refs?.[m]?.priceUsd && !(deal.itemLevel && m === deal.market))
-    .map((m) => sellOption(m, deal.refs[m], cost));
+    .map((m) => sellOption(m, deal.refs[m], cost, liquidity));
   if (!options.length) return { ...deal, ref: null };
   const byNet = (a, b) => b.netSellUsd - a.netSellUsd;
-  const best = options.filter((o) => liquidEnough(o, filters)).sort(byNet)[0] || options.sort(byNet)[0];
+  const best = options.sort(byNet)[0];
   return { ...deal, ...best, roi: cost > 0 ? best.profitUsd / cost : 0 };
 }
 
