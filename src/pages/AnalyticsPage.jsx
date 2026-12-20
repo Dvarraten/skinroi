@@ -1,5 +1,5 @@
 // Analytics page: headline figures, the cumulative profit curve (7d / 30d /
-// all time), holding cost vs. market value over time, a 30-day daily heatmap, six months of buy/sell activity and the
+// all time), holding cost vs. market value over time, the CS2 market index, a 30-day daily heatmap, six months of buy/sell activity and the
 // latest sales.
 import React, { useMemo } from "react";
 import { PROFIT_COLOR, LOSS_COLOR } from "../themes/themes";
@@ -9,6 +9,7 @@ import {
 import { valueSeries, localDay } from "../utils/portfolioValue";
 import PageHeader, { Page } from "../components/PageHeader";
 import RecentSales from "../components/RecentSales";
+import MarketIndexChart from "../components/MarketIndexChart";
 import { SlideThumb, useSlideThumb } from "../components/ui";
 
 const PERIODS = [
@@ -274,6 +275,8 @@ export default function AnalyticsPage({
           </p>
         )}
       </Section>
+
+      <MarketIndexChart theme={theme} period={chartPeriod} tooltipStyle={tooltipStyle} />
 
       <div className="mt-10 grid lg:grid-cols-[1fr_340px] gap-x-12 gap-y-10">
         <div className="space-y-10 min-w-0">
