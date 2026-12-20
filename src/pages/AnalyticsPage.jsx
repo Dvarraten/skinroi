@@ -245,7 +245,7 @@ export default function AnalyticsPage({
             tone={(profitAt ? profitAt.cumulative : totalInPeriod) >= 0 ? "text-profit" : "text-loss"}
             note={hoverNote(profitAt ? profitAt.date : PERIODS.find((p) => p.key === chartPeriod)?.name.toLowerCase())}
           />
-          <div className="h-48 cursor-crosshair" {...profitHover.bind}>
+          <div className="h-48 cursor-crosshair">
             {cumulativeData.length === 0 ? (
               <ChartEmpty theme={theme}>No sales in this period yet</ChartEmpty>
             ) : (
@@ -272,7 +272,7 @@ export default function AnalyticsPage({
                     isAnimationActive={false}
                   />
                   <ChartCrosshair
-                    pointerY={profitHover.pointerY}
+                    dataKey="cumulative"
                     line={theme.chartCrosshair}
                     pill={lineColor}
                     pillText={theme.chartOnData}
@@ -296,7 +296,7 @@ export default function AnalyticsPage({
               </span>
             )}
           />
-          <div className="h-48 cursor-crosshair" {...valueHover.bind}>
+          <div className="h-48 cursor-crosshair">
             {valueRows.length < 2 ? (
               <ChartEmpty theme={theme}>
                 Market value is recorded once a day while you open Portfolio. The curve starts after two days.
@@ -326,7 +326,7 @@ export default function AnalyticsPage({
                     isAnimationActive={false}
                   />
                   <ChartCrosshair
-                    pointerY={valueHover.pointerY}
+                    dataKey="market"
                     line={theme.chartCrosshair}
                     pill={theme.chartLine}
                     pillText={theme.chartPillText}
