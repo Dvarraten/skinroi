@@ -12,24 +12,10 @@ import PageHeader, { Page } from "../components/PageHeader";
 import RecentSales from "../components/RecentSales";
 import Panel from "../components/Panel";
 import ChartCrosshair, { useChartHover } from "../components/ChartCrosshair";
+import {
+  PERIODS, PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, axisMoney,
+} from "../components/chartParts";
 
-const PERIODS = [
-  { key: "7d", label: "7d", name: "7 days" },
-  { key: "30d", label: "30d", name: "30 days" },
-  { key: "90d", label: "90d", name: "90 days" },
-  { key: "all", label: "All", name: "All time" },
-];
-const PERIOD_DAYS = { "7d": 7, "30d": 30, "90d": 90 };
-
-const money = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const signed = (n) => `${n >= 0 ? "+" : "−"}$${money(Math.abs(n))}`;
-// "2026-11-21" → "Nov 21", read as a local date.
-const shortDay = (d) => {
-  const [y, m, day] = String(d).split("-").map(Number);
-  return new Date(y, m - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-};
-// Axis label: −$75 rather than $-75.
-const axisMoney = (v) => `${v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString("en-US")}`;
 const toRgba = (hex, a) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${r},${g},${b},${a})`;
@@ -41,49 +27,6 @@ function Figure({ theme, label, value, tone = "" }) {
     <div className="min-w-0">
       <dt className={`text-xs ${theme.subtext}`}>{label}</dt>
       <dd className={`mt-1 text-lg font-mono font-medium leading-tight tabular-nums ${tone || theme.text}`}>{value}</dd>
-    </div>
-  );
-}
-
-// Small 7d / 30d / 90d / All buttons in a panel's title row.
-function PeriodPicker({ theme, value, onChange, label }) {
-  return (
-    <div role="group" aria-label={label} className="flex items-center gap-0.5">
-      {PERIODS.map((p) => {
-        const on = value === p.key;
-        return (
-          <button
-            key={p.key}
-            type="button"
-            onClick={() => onChange(p.key)}
-            aria-pressed={on}
-            title={p.name}
-            className={`h-6 min-w-[32px] px-1.5 rounded-md text-[11px] font-mono font-medium transition-colors ${
-              on ? theme.navActive : `${theme.subtext} ${theme.textHover}`
-            }`}
-          >
-            {p.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// Headline number of a chart panel, with an optional note beside it.
-function Headline({ value, tone, note }) {
-  return (
-    <div className="flex items-baseline gap-2 mb-4 min-h-[24px]">
-      <p className={`font-mono font-medium tracking-tight leading-none text-2xl tabular-nums ${tone}`}>{value}</p>
-      {note}
-    </div>
-  );
-}
-
-function ChartEmpty({ theme, children }) {
-  return (
-    <div className={`h-full flex items-center justify-center px-6 text-center text-xs rounded-lg border border-dashed ${theme.cardBorder} ${theme.subtext}`}>
-      {children}
     </div>
   );
 }

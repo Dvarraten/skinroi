@@ -344,7 +344,7 @@ export default function ItemAutoComplete({ value, onChange, placeholder, theme }
   const focusWithin = 'field';
   const wrapperClasses = `flex flex-wrap items-center gap-1.5 w-full ${
     theme?.input ?? "bg-slate-800/60 border-slate-600/50"
-  } rounded-lg pl-2 pr-9 py-1.5 min-h-[36px] border ${focusWithin} transition-colors cursor-text`;
+  } rounded-lg pl-2 pr-9 py-0.5 min-h-[36px] border ${focusWithin} transition-colors cursor-text`;
 
   return (
     <div ref={wrapperRef} className="relative">

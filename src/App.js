@@ -207,7 +207,7 @@ export default function CS2TradingTracker() {
   const openPage = (name) => setActivePage(name || null);
 
   const themeStyles = themes[theme];
-  const { profitChartData, allTimeProfitChartData } = useChartData(items, chartPeriod);
+  const { profitChartData } = useChartData(items, chartPeriod);
 
   useEffect(() => {
     localStorage.setItem('cs2-theme', theme);
@@ -300,7 +300,6 @@ export default function CS2TradingTracker() {
           loading={homeLoading}
           items={items}
           stats={stats}
-          profitChartData={allTimeProfitChartData}
           marketValue={valueSnapshot}
           sellPrices={sellPrices}
           extension={steamSync.extension}
