@@ -27,7 +27,7 @@ const PENDING_PER_ITEM = 2;
 
 const lowestKey = (key) => `skinroi:snipes:csfl:${key}`;
 
-// Map(itemKey → { listings: [{ id, priceUsd }] cheapest first, sales, steamVolume, at })
+// Map(itemKey → { listings: [{ id, priceUsd }] cheapest first, sales, steamVolume, steamPriceUsd, at })
 export async function loadLowest(redis, keys) {
   const out = new Map();
   if (!keys.length) return out;
@@ -73,6 +73,7 @@ export async function mergeFeedListings(redis, lowest, listings) {
       listings,
       sales: entry.sales ?? l.marketInfo?.quantity ?? null,
       steamVolume: entry.steamVolume ?? l.marketInfo?.steamVolume ?? null,
+      steamPriceUsd: l.marketInfo?.steamPriceUsd ?? entry.steamPriceUsd ?? null,
     });
   }
   if (changed.size) {
@@ -102,6 +103,7 @@ export async function storeLookups(redis, entries, now) {
         .slice(0, KEEP_LISTINGS),
       sales: first?.marketInfo?.quantity ?? null,
       steamVolume: first?.marketInfo?.steamVolume ?? null,
+      steamPriceUsd: first?.marketInfo?.steamPriceUsd ?? null,
       at: now,
     }, { ex: LOWEST_TTL_S });
     names.push(name);

@@ -255,6 +255,12 @@ uncovered ones fall back to csgotrader), `CSPRICEAPI_KEY` (paid, wins if set;
 with neither, the free csgotrader.app Buff163 dump is used) and
 `SNIPES_MIN_PRICE_CENTS` (default 200). A source that answers 429 pauses 15 min. Dopplers without a known phase
 are skipped so phases never get mixed.
+Every deal also carries the Steam Community Market price (`refs.steam`):
+from CSFloat's feed (`item.scm.price`, kept on the `csfl:` lookup entry),
+else SteamDT's `STEAM` platform row. It is shown under the name as a
+comparison and is an optional sell market on the page (off by default, fee
+`1 - 1/1.15`, Steam funds can't be cashed out), but the server never makes a
+deal from it (`SELL_MARKETS` in `scan.js` leaves it out) and skips Dopplers.
 
 **Liquidity prefilter** (`snipes/liquidity.js`): Snipes only keeps very
 liquid items (Ludvig's Pricempire habit: liquidity >75 %, no cases, capsules,

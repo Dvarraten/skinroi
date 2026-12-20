@@ -31,7 +31,10 @@ const STEAMDT_GAP_S = 75;
 // After "limit reached" / "quota" answers: 5 min, 10, 20, 40, then 60 at most.
 const STEAMDT_PAUSE_MIN_S = 5 * 60;
 const STEAMDT_PAUSE_MAX_S = 60 * 60;
-const STEAMDT_PLATFORMS = { YOUPIN: 'youpin', BUFF: 'buff163' };
+// SteamDT's batch also lists the Steam Community Market. Snipes shows it as
+// a comparison (Steam funds can't be cashed out); YouPin/Buff163 stay the
+// reference markets.
+const STEAMDT_PLATFORMS = { YOUPIN: 'youpin', BUFF: 'buff163', STEAM: 'steam' };
 const REF_TTL_S = 5 * 60;
 const CSGOTRADER_TTL_MS = 30 * 60 * 1000;
 const BATCH = 100;
@@ -147,13 +150,14 @@ async function fromSteamDt(redis, items) {
     out.set(key, {
       youpin: steamDtRef(entry?.youpin, entry?.at, cnyPerUsd),
       buff163: steamDtRef(entry?.buff163, entry?.at, cnyPerUsd) || fallback.get(key)?.buff163 || null,
+      steam: steamDtRef(entry?.steam, entry?.at, cnyPerUsd),
     });
   }
   if (warning) out.warning = warning;
   return out;
 }
 
-// Raw SteamDT rows for names: Map(name → { youpin, buff163, at }) with CNY
+// Raw SteamDT rows for names: Map(name → { youpin, buff163, steam, at }) with CNY
 // prices, from the 30 min Redis cache, plus one batch call for missing names
 // when the shared one-call-a-minute gate is free. Also used by Home's sell
 // prices (_lib/sell-prices.js). Returns { raw, warning }.
@@ -210,7 +214,7 @@ export function isSteamDtRateLimit(reason) {
   return /上限|配额|频繁|限流/.test(String(reason || ''));
 }
 
-// → Map(name → { youpin, buff163, at }) with raw CNY rows. Names SteamDT
+// → Map(name → { youpin, buff163, steam, at }) with raw CNY rows. Names SteamDT
 // doesn't know get empty entries so they aren't asked for again right away.
 async function fetchSteamDtBatch(names) {
   const json = await fetchJson(STEAMDT_BATCH_URL, {
@@ -236,7 +240,7 @@ async function fetchSteamDtBatch(names) {
   }
 
   const at = Date.now();
-  const out = new Map(names.map((n) => [n, { youpin: null, buff163: null, at }]));
+  const out = new Map(names.map((n) => [n, { youpin: null, buff163: null, steam: null, at }]));
   for (const item of json.data) {
     const entry = out.get(item?.marketHashName);
     if (!entry) continue;
