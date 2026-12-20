@@ -65,13 +65,13 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
             currencySymbol={currencySymbol}
             displayCurrency={displayCurrency}
             joined
-            source={fromCsfloat ? 'from CSFloat trade' : null}
+            source={fromCsfloat ? 'Filled in automatically from CSFloat' : null}
             // The note, which most trades never need, is a text link.
             aside={!notesOpen && (
               <button
                 type="button"
                 onClick={() => setNotesOpen(true)}
-                className={`shrink-0 inline-flex items-center gap-0.5 font-sans ${theme.textHover}`}
+                className={`shrink-0 h-6 -my-1 px-1 -mr-1 inline-flex items-center gap-0.5 rounded-md font-sans ${theme.textHover}`}
               >
                 <Plus size={11} /> Note
               </button>

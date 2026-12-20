@@ -73,7 +73,7 @@ function Market({ platform }) {
       {cfg.icon ? (
         <img src={cfg.icon} alt="" className="h-3.5 w-3.5 rounded-[3px] object-contain" />
       ) : (
-        <span className="h-3.5 w-3.5 rounded-[3px] bg-zinc-500/20 inline-flex items-center justify-center text-[8px] font-semibold">
+        <span className="h-3.5 w-3.5 rounded-[3px] bg-zinc-500/20 inline-flex items-center justify-center text-[10px] font-semibold">
           {cfg.label[0]}
         </span>
       )}
@@ -134,17 +134,20 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
   const rows = allRows.slice(0, SHOW);
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   return (
-    <section aria-labelledby="recent-activity" className={`min-w-0 ${className}`}>
-      <div className={`flex items-baseline justify-between h-[41px] pt-2.5 border-b ${theme.cardBorder}`}>
-        <h2 id="recent-activity" className={`text-[13px] font-medium ${theme.text}`}>Recent activity</h2>
+    // Same frame as the cards and the Analytics panels: title row on the grey
+    // frame, the list in the darker inset.
+    <section aria-labelledby="recent-activity" className={`min-w-0 rounded-xl border p-1.5 ${theme.card} ${theme.cardBorder} ${className}`}>
+      <div className="flex items-center justify-between min-h-[30px] pl-2 pr-1.5 pb-1">
+        <h2 id="recent-activity" className={`text-[13px] font-semibold ${theme.text}`}>Recent activity</h2>
         {rows.length > 0 && <span className={`text-[11px] ${theme.subtext}`}>last {rows.length}</span>}
       </div>
+      <div className={`rounded-lg border px-3 ${theme.bg} ${theme.cardBorder}`}>
       {rows.length === 0 ? (
-        <p className={`py-6 text-[12px] leading-relaxed ${theme.subtext}`}>
+        <p className={`py-5 text-[12px] leading-relaxed ${theme.subtext}`}>
           Items you add or mark as sold here, and CSFloat trades SkinROI handles for you, show up in this list.
         </p>
       ) : (
-        <ul className="pt-1">
+        <ul>
           {rows.map((r) => {
             const p = rowProfit(r, itemsById);
             const tone = rowTone(r, p, theme);
@@ -163,21 +166,15 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
                     {r.count > 1 && <span className={theme.subtext}>{r.count}× </span>}
                     {base}
                   </p>
-                  {(wear || hasFloat) && (
-                    <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>
-                      {wear}
-                      {wear && hasFloat && ' · '}
-                      {hasFloat && <span className="font-mono tabular-nums">{r.floatValue.toFixed(4)}</span>}
-                    </p>
-                  )}
+                  <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>
+                    {wear && <>{wear} · </>}
+                    {hasFloat && <><span className="font-mono tabular-nums">{r.floatValue.toFixed(4)}</span> · </>}
+                    <span title={new Date(r.at).toLocaleString()}>{timeAgo(r.at, now)}</span>
+                  </p>
                   <div className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] ${theme.subtext}`}>
                     <span className="font-medium" style={{ color: tone }}>{sold ? 'Sold' : 'Added'}</span>
                     {r.price != null && <span className={`font-mono tabular-nums ${theme.textSecondary}`}>{fmtUsd(r.price)}</span>}
                     {r.platform && <><span>on</span><Market platform={r.platform} /></>}
-                  </div>
-                </div>
-                <div className="shrink-0 flex flex-col items-end gap-1">
-                  <span className={`inline-flex items-center gap-1 text-[11px] ${theme.subtext}`} title={new Date(r.at).toLocaleString()}>
                     {r.auto && (
                       <span
                         className={`inline-flex ${theme.textSecondary}`}
@@ -187,15 +184,16 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
                         <span className="sr-only">Automatic</span>
                       </span>
                     )}
-                    {timeAgo(r.at, now)}
-                  </span>
-                  {sold && <ProfitCell theme={theme} p={p} />}
+                  </div>
                 </div>
+                {/* Only sold rows have a right column: profit and ROI. */}
+                {sold && <ProfitCell theme={theme} p={p} />}
               </li>
             );
           })}
         </ul>
       )}
+      </div>
     </section>
   );
 }
