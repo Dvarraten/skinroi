@@ -14,3 +14,6 @@ scripts/*
 .claude/
 PRODUCT.md
 DESIGN.md
+
+# Home worker (runs on the user's own machine, see worker/README.md)
+worker/
