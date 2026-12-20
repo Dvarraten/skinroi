@@ -21,5 +21,6 @@ export const PLATFORMS = [
   { value: "other",    label: "Other",     icon: null, emoji: "🔧" },
 ];
 
+// `fee` is a getter so an own fee set in Settings shows up straight away.
 export const SELL_PLATFORMS = PLATFORMS.map((p) =>
-  p.value === "other" ? p : { ...p, fee: formatPlatformFee(p.value) });
+  p.value === "other" ? p : { ...p, get fee() { return formatPlatformFee(p.value); } });
