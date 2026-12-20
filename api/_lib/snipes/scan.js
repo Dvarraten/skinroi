@@ -102,11 +102,26 @@ export async function ensureFresh() {
 
 // Listings pushed by the extension. The answer also names items whose
 // cheapest CSFloat listing the extension should look up next.
+// When DMarket is due (last scan older than SCAN_INTERVAL_MS) it is fetched
+// in the same round, so Snipes keeps scanning DMarket while nobody has the
+// page open (the extension or the home worker pushes every few minutes),
+// and the big deal list is still written only once.
 export async function ingestListings(source, listings) {
   return withLock(async (redis, now) => {
-    const { want, ...result } = await priceAndStore(redis, listings, now, {
+    const meta = await redis.get(META_KEY);
+    let all = listings;
+    let serverSources = {};
+    let metaPatch = {};
+    if (!meta?.lastScan || now - meta.lastScan >= SCAN_INTERVAL_MS) {
+      const fetched = await fetchServerSources(meta?.sources, now);
+      all = [...listings, ...fetched.listings];
+      serverSources = fetched.sources;
+      metaPatch = { lastScan: now };
+    }
+    const { want, ...result } = await priceAndStore(redis, all, now, {
+      ...serverSources,
       [source]: { ok: true, count: listings.length, lastRun: now, via: 'extension' },
-    }, {}, { fromFeed: true });
+    }, metaPatch, { fromFeed: true });
     return { ...result, csfloatLookups: await takeLookups(redis, now, want) };
   });
 }
@@ -140,14 +155,13 @@ async function withLock(fn) {
   }
 }
 
-async function scan(redis) {
-  const now = Date.now();
-  const prevSources = (await redis.get(META_KEY))?.sources || {};
-
+// Fetches the sources the server reads itself (DMarket), skipping paused
+// ones. Returns their listings and status per source.
+async function fetchServerSources(prevSources = {}, now = Date.now()) {
   const sources = {};
   const due = [];
   for (const name of Object.keys(SOURCES)) {
-    const prev = prevSources[name] || {};
+    const prev = prevSources?.[name] || {};
     if (prev.pausedUntil && now < prev.pausedUntil) sources[name] = prev;
     else due.push(name);
   }
@@ -168,7 +182,12 @@ async function scan(redis) {
       console.warn(`[snipes] ${name} failed:`, error);
     }
   });
+  return { listings, sources };
+}
 
+async function scan(redis) {
+  const now = Date.now();
+  const { listings, sources } = await fetchServerSources((await redis.get(META_KEY))?.sources, now);
   await priceAndStore(redis, listings, now, sources, { lastScan: now }, { fromFeed: true });
 }
 
