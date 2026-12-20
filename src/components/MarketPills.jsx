@@ -8,7 +8,7 @@ const MAIN = ['csfloat', 'youpin', 'buff163'];
 
 function Logo({ p }) {
   if (p.icon) return <img src={p.icon} alt="" className="h-3 w-3 rounded-[3px] object-contain shrink-0" />;
-  return <span className="h-3 w-3 rounded-[3px] bg-zinc-500/25 inline-flex items-center justify-center text-[8px] font-semibold shrink-0">{p.label[0]}</span>;
+  return <span className="h-3 w-3 rounded-[3px] bg-zinc-500/25 inline-flex items-center justify-center text-[10px] font-semibold shrink-0">{p.label[0]}</span>;
 }
 
 export default function MarketPills({ theme, value, onChange, platforms, label = 'Market' }) {

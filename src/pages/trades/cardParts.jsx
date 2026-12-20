@@ -8,12 +8,10 @@ import { displayPhase } from '../../shared/dopplerPhase';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
 
 export const SORT_OPTIONS = [
-  { value: 'date-new', label: 'Newest first' },
-  { value: 'date-old', label: 'Oldest first' },
-  { value: 'name-az', label: 'Name A–Z' },
-  { value: 'name-za', label: 'Name Z–A' },
+  { value: 'date-new', label: 'Newest' },
+  { value: 'date-old', label: 'Oldest' },
+  { value: 'name-az', label: 'A–Z' },
 ];
-
 export const STEAM_IMG_BASE = 'https://community.akamai.steamstatic.com/economy/image/';
 
 export const WEAR_SHORT = {

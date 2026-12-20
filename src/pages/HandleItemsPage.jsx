@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, ArrowDownLeft, ArrowUpRight, Puzzle, Check } from 'lucide-react';
 import { TabButton } from '../components/TabsAndSearchbar';
 import { Page } from '../components/PageHeader';
-import { Input, Select } from '../components/ui';
+import { Input, Segmented } from '../components/ui';
 import ExtensionPairPanel from '../components/ExtensionPairPanel';
 import { EmptyState, useFeedback } from '../components/feedback';
 import { SORT_OPTIONS, detectedMs, fmtUsd } from './trades/cardParts';
@@ -118,7 +118,6 @@ export default function HandleItemsPage({
     switch (sortBy) {
       case 'date-old': return detectedMs(x) - detectedMs(y);
       case 'name-az': return (x.marketHashName || '').localeCompare(y.marketHashName || '') || detectedMs(y) - detectedMs(x);
-      case 'name-za': return (y.marketHashName || '').localeCompare(x.marketHashName || '') || detectedMs(y) - detectedMs(x);
       case 'date-new':
       default: return detectedMs(y) - detectedMs(x);
     }
@@ -206,7 +205,7 @@ export default function HandleItemsPage({
       <h1 className="sr-only">Trades</h1>
 
       {/* Cards left, Recent activity right (under the cards on smaller screens). */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-10">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
         <div className="min-w-0">
         {/* Tabs left, search + sort right, on one line above the cards. */}
         <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
@@ -224,15 +223,19 @@ export default function HandleItemsPage({
                   Waiting <span className={`font-mono tabular-nums font-medium ${theme.text}`}>≈ {fmtUsd(pendingValue.value)}</span>
                 </p>
               )}
+              {/* Same toolbar parts as Portfolio and Snipes: compact search and
+                  a small segmented sort instead of a dropdown. */}
               <Input
                 theme={theme}
+                compact
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Search"
-                prefix={<Search size={13} />}
-                className="flex-1 sm:flex-none sm:w-56 !h-8"
+                aria-label="Search trades"
+                prefix={<Search size={13} className="translate-y-px" />}
+                className="flex-1 sm:flex-none sm:w-48"
               />
-              <Select theme={theme} compact value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} ariaLabel="Sort" align="right" className="w-36 shrink-0" />
+              <Segmented theme={theme} small ariaLabel="Sort" value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} />
             </div>
           )}
         </div>

@@ -27,7 +27,7 @@ export function Field({ theme, label, hint, aside, className = "", children }) {
 export function Input({ theme, prefix, suffix, mono = false, compact = false, bare = false, className = "", disabled = false, type = "text", ...props }) {
   return (
     <div className={`flex items-center ${bare ? "h-full w-full" : `field ${compact ? "h-8" : "h-9"} rounded-lg border ${theme.input}`} ${disabled ? "opacity-50" : ""} ${className}`}>
-      {prefix != null && <span className={`pl-3 -mr-1.5 text-xs select-none ${theme.subtext}`}>{prefix}</span>}
+      {prefix != null && <span className={`pl-3 -mr-1.5 text-xs select-none ${bare ? theme.textSecondary : theme.subtext}`}>{prefix}</span>}
       <input
         type={type}
         disabled={disabled}

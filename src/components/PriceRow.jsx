@@ -17,7 +17,7 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
       onClick={onSwitch}
       title={isLocal ? 'Type the price in USD' : `Type the price in ${displayCurrency}`}
       aria-label={isLocal ? `Price in ${displayCurrency}, switch to USD` : `Price in USD, switch to ${displayCurrency}`}
-      className={`-ml-1 px-1 h-6 rounded-md font-mono text-xs ${theme.textSecondary} ${theme.itemHoverBg} active:!scale-100`}
+      className={`-ml-1.5 min-w-[24px] px-1 h-6 rounded-md font-mono text-xs ${theme.textSecondary} ${theme.itemHoverBg} active:!scale-100`}
     >
       {isLocal ? currencySymbol : '$'}
     </button>
@@ -98,10 +98,10 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
       )}
       {/* Always rendered (even empty) so cards in a row keep the same rhythm. */}
       <div className={`mt-1.5 h-4 flex items-center justify-between gap-2 text-[11px] ${theme.subtext}`}>
+        {/* A prefilled price says where it came from; the converted price
+            would only repeat the number that is already in the field. */}
         <span className="truncate">
-          {converted && <span className="font-mono">{converted}</span>}
-          {converted && source && ' · '}
-          {source}
+          {source || (converted && <span className="font-mono">{converted}</span>)}
         </span>
         {aside}
       </div>
