@@ -1,51 +1,28 @@
-// Beside the Trades cards: "Recently added" on the Incoming tab and
-// "Recently sold" on the Outgoing tab, what was added to or sold from the
-// portfolio on this page lately (8 of each). Cards fly their image into the top row
-// (hooks/useFlyTo.js). The list is a per-browser convenience (localStorage,
-// sessionStorage in the demo), not portfolio data.
-import React, { useCallback, useMemo, useState } from 'react';
-import { ArrowDownLeft } from 'lucide-react';
-import { fmtUsd, timeAgo } from './cardParts';
+// Beside the Trades cards: "Recent activity", what was added to or sold from
+// the portfolio on this page or by CSFloat auto-sync lately, newest first,
+// both kinds in one list. Cards fly their image into the top row
+// (hooks/useFlyTo.js). The log itself lives in utils/recentActivity.js.
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowDownLeft, ArrowUpRight, Zap } from 'lucide-react';
+import { fmtUsd, splitName, timeAgo } from './cardParts';
+import { PLATFORM_CONFIG } from '../../components/PlatformBadge';
+import { ADDED_COLOR, LOSS_COLOR, PROFIT_COLOR } from '../../themes/themes';
+import { loadRecent, logRecent, onRecentChange } from '../../utils/recentActivity';
+import { panelFrame, panelInset } from '../../components/Panel';
 
-const MAX = 8; // per kind
-const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+const SHOW = 12;
 
-function store() {
-  try {
-    return sessionStorage.getItem('skinroi-demo') === '1' ? sessionStorage : localStorage;
-  } catch { return null; }
-}
-const KEY = 'skinroi-trades-recent';
-
-// Newest first, at most MAX of each kind.
-function keepPerKind(rows) {
-  const n = { added: 0, sold: 0 };
-  return rows.filter((r) => (n[r.kind] = (n[r.kind] || 0) + 1) <= MAX);
-}
-
-function load() {
-  try {
-    const rows = JSON.parse(store()?.getItem(KEY) || '[]');
-    const cutoff = Date.now() - KEEP_MS;
-    return Array.isArray(rows) ? keepPerKind(rows.filter((r) => r && r.at > cutoff)) : [];
-  } catch { return []; }
-}
-
-// rows: [{ key, kind: 'added' | 'sold', name, iconUrl, price, count, at }]
-// Sold rows also carry itemId and a snapshot of profit / profitPercent (null
-// when the item's cost is unknown).
 // A new row starts `landing` (its picture hidden) until land(key) is called.
 export function useRecentLog() {
-  const [rows, setRows] = useState(load);
+  const [rows, setRows] = useState(loadRecent);
   const [landing, setLanding] = useState(() => new Set());
 
+  // Rows logged elsewhere (CSFloat auto-sync in App) show up straight away.
+  useEffect(() => onRecentChange(() => setRows(loadRecent())), []);
+
   const push = useCallback((row, { arriving = false } = {}) => {
-    setRows((prev) => {
-      const next = keepPerKind([{ ...row, at: Date.now() }, ...prev.filter((r) => r.key !== row.key)]);
-      try { store()?.setItem(KEY, JSON.stringify(next)); } catch { /* ignore */ }
-      return next;
-    });
     if (arriving) setLanding((s) => new Set(s).add(row.key));
+    setRows(logRecent(row));
   }, []);
 
   const land = useCallback((key) => {
@@ -60,16 +37,48 @@ export function useRecentLog() {
   return { rows, landing, push, land };
 }
 
-function Thumb({ row, hidden, landed }) {
+// Picture of the item with a small badge in its corner: blue arrow in for
+// an added item, green or red arrow out for a sold one (grey when its profit
+// is unknown or even). The badge is the row's only colour besides the profit.
+function Thumb({ row, hidden, landed, tone, ring }) {
+  const Icon = row.kind === 'sold' ? ArrowUpRight : ArrowDownLeft;
   return (
-    <span
-      data-fly-target={row.key}
-      className={`w-12 h-9 shrink-0 inline-flex items-center justify-center rounded-md bg-zinc-500/10 ${landed ? 'land-in' : ''}`}
-      style={hidden ? { visibility: 'hidden' } : undefined}
-    >
-      {row.iconUrl ? (
-        <img src={row.iconUrl} alt="" className="max-w-full max-h-full object-contain" />
-      ) : null}
+    <span className="relative shrink-0 mt-0.5">
+      <span
+        data-fly-target={row.key}
+        className={`w-12 h-9 inline-flex items-center justify-center rounded-md bg-zinc-500/10 ${landed ? 'land-in' : ''}`}
+        style={hidden ? { visibility: 'hidden' } : undefined}
+      >
+        {row.iconUrl ? (
+          <img src={row.iconUrl} alt="" className="max-w-full max-h-full object-contain" />
+        ) : null}
+      </span>
+      <span
+        aria-hidden="true"
+        className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full inline-flex items-center justify-center text-white"
+        style={{ backgroundColor: tone, boxShadow: `0 0 0 2px ${ring}` }}
+      >
+        <Icon size={10} strokeWidth={2.75} />
+      </span>
+    </span>
+  );
+}
+
+// Small market logo (or its first letter); the name is in the tooltip and
+// for screen readers.
+function Market({ platform }) {
+  if (!platform) return null;
+  const cfg = PLATFORM_CONFIG[String(platform).toLowerCase()] || { label: String(platform) };
+  return (
+    <span className="inline-flex items-center" title={cfg.label}>
+      {cfg.icon ? (
+        <img src={cfg.icon} alt="" className="h-3.5 w-3.5 rounded-[3px] object-contain" />
+      ) : (
+        <span className="h-3.5 w-3.5 rounded-[3px] bg-zinc-500/20 inline-flex items-center justify-center text-[10px] font-semibold">
+          {cfg.label[0]}
+        </span>
+      )}
+      <span className="sr-only">{cfg.label}</span>
     </span>
   );
 }
@@ -89,9 +98,6 @@ export function rowProfit(row, itemsById) {
 }
 
 const fmtPct = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v) < 10 ? Math.abs(v).toFixed(1) : Math.round(Math.abs(v))}%`;
-
-// Right-hand figures on a sold row: net profit after the sell fee, with ROI
-// under it. Colour is data (profit / loss); an unknown cost stays grey.
 function ProfitCell({ theme, p }) {
   if (!p) return null;
   if (p.unknown) {
@@ -116,60 +122,79 @@ function ProfitCell({ theme, p }) {
   );
 }
 
-// kind: 'added' (Incoming tab) or 'sold' (Outgoing tab).
-export default function RecentPanel({ theme, kind = 'added', rows: allRows, landing, justLanded, items = [] }) {
+// Colour of a row: blue for added, green / red for a sold item's profit or
+// loss, grey when that isn't known.
+function rowTone(row, p, theme) {
+  if (row.kind !== 'sold') return ADDED_COLOR;
+  if (!p || p.unknown || Math.abs(p.profit) < 0.005) return theme.chartAxis;
+  return p.profit > 0 ? PROFIT_COLOR : LOSS_COLOR;
+}
+
+export default function RecentPanel({ theme, rows: allRows, landing, justLanded, items = [], className = '' }) {
   const now = Date.now();
-  const rows = allRows.filter((r) => r.kind === kind);
+  const rows = allRows.slice(0, SHOW);
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
-  const title = kind === 'sold' ? 'Recently sold' : 'Recently added';
   return (
-    <section aria-label={title} className="min-w-0">
-      <div className={`flex items-baseline justify-between h-[41px] pt-2.5 border-b ${theme.cardBorder}`}>
-        <h2 key={title} className={`fade-in text-[13px] font-medium ${theme.text}`}>{title}</h2>
+    // Same frame as the cards and the Analytics panels: title row on the grey
+    // frame, the list in the darker inset.
+    <section aria-labelledby="recent-activity" className={`min-w-0 ${panelFrame(theme)} ${className}`}>
+      <div className="flex items-center justify-between min-h-[30px] pl-2 pr-1.5 pb-1">
+        <h2 id="recent-activity" className={`text-[13px] font-semibold ${theme.text}`}>Recent activity</h2>
         {rows.length > 0 && <span className={`text-[11px] ${theme.subtext}`}>last {rows.length}</span>}
       </div>
+      <div className={`px-3 ${panelInset(theme)}`}>
       {rows.length === 0 ? (
-        <p className={`py-6 text-[12px] leading-relaxed ${theme.subtext}`}>
-          {kind === 'sold'
-            ? 'Items you mark as sold here land in this list, so you can see where they went.'
-            : 'Items you add to your portfolio here land in this list, so you can see where they went.'}
+        <p className={`py-5 text-[12px] leading-relaxed ${theme.subtext}`}>
+          Items you add or mark as sold here, and CSFloat trades SkinROI handles for you, show up in this list.
         </p>
       ) : (
-        <ul className="pt-1">
+        <ul>
           {rows.map((r) => {
-            const Icon = ArrowDownLeft;
+            const p = rowProfit(r, itemsById);
+            const tone = rowTone(r, p, theme);
+            const sold = r.kind === 'sold';
+            const { base, wear } = splitName(r.name);
+            const hasFloat = typeof r.floatValue === 'number';
             return (
               <li
                 key={r.key}
-                className={`flex items-center gap-3 py-2 border-b last:border-b-0 ${theme.cardBorder} ${landing.has(r.key) ? 'row-open' : ''}`}
+                className={`flex items-start gap-3 py-3 border-b last:border-b-0 ${theme.cardBorder} ${landing.has(r.key) ? 'row-open' : ''}`}
               >
-                <Thumb row={r} hidden={landing.has(r.key)} landed={justLanded === r.key} />
+                <Thumb row={r} hidden={landing.has(r.key)} landed={justLanded === r.key} tone={tone} ring={theme.dotColor} />
                 <div className="min-w-0 flex-1">
-                  <p className={`text-[12px] font-medium truncate ${theme.text}`} title={r.name}>
+                  {/* The whole name, wrapped, never cut off. */}
+                  <p className={`text-[12px] font-medium leading-snug break-words ${theme.text}`}>
                     {r.count > 1 && <span className={theme.subtext}>{r.count}× </span>}
-                    {r.name}
+                    {base}
                   </p>
-                  {r.kind === 'sold' ? (
-                    // The heading already says Sold: sale price and when, on one line.
-                    <p className={`text-[11px] truncate ${theme.subtext}`}>
-                      {r.price != null && <span className="font-mono tabular-nums">{fmtUsd(r.price)} · </span>}
-                      {timeAgo(r.at, now)}
-                    </p>
-                  ) : (
-                    <p className={`flex items-center gap-1 text-[11px] ${theme.subtext}`}>
-                      <Icon size={11} />
-                      Added
-                      {r.price != null && <span className="font-mono tabular-nums"> · {fmtUsd(r.price)}</span>}
-                      <span className="ml-auto">{timeAgo(r.at, now)}</span>
-                    </p>
-                  )}
+                  <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>
+                    {wear && <>{wear} · </>}
+                    {hasFloat && <><span className="font-mono tabular-nums">{r.floatValue.toFixed(4)}</span> · </>}
+                    <span title={new Date(r.at).toLocaleString()}>{timeAgo(r.at, now)}</span>
+                  </p>
+                  <div className={`mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] ${theme.subtext}`}>
+                    <span className="font-medium" style={{ color: tone }}>{sold ? 'Sold' : 'Added'}</span>
+                    {r.price != null && <span className={`font-mono tabular-nums ${theme.textSecondary}`}>{fmtUsd(r.price)}</span>}
+                    {r.platform && <><span>on</span><Market platform={r.platform} /></>}
+                    {r.auto && (
+                      <span
+                        className={`inline-flex ${theme.textSecondary}`}
+                        title={sold ? 'Marked sold by SkinROI from your CSFloat trade history' : 'Added by SkinROI from your CSFloat trade history'}
+                      >
+                        <Zap size={11} aria-hidden="true" />
+                        <span className="sr-only">Automatic</span>
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <ProfitCell theme={theme} p={rowProfit(r, itemsById)} />
+                {/* Only sold rows have a right column: profit and ROI. */}
+                {sold && <ProfitCell theme={theme} p={p} />}
               </li>
             );
           })}
         </ul>
       )}
+      </div>
     </section>
   );
 }

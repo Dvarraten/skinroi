@@ -50,9 +50,9 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
 
   return (
     <Card theme={theme}>
+      <CardTitle entry={rep} theme={theme} />
       <CardMedia theme={theme} entry={rep} count={count} hold={hold} onDismiss={() => onDismissGroup(entries.map((e) => e.assetid))} />
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-3.5 pb-4">
-        <CardTitle entry={rep} theme={theme} />
+      <div className="flex-1 flex flex-col gap-3 px-1.5 pt-3 pb-1">
 
         <div>
           <PriceRow
@@ -64,13 +64,14 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
             exchangeRate={exchangeRate}
             currencySymbol={currencySymbol}
             displayCurrency={displayCurrency}
-            source={fromCsfloat ? 'from CSFloat trade' : null}
+            joined
+            source={fromCsfloat ? 'Auto-filled from CSFloat' : null}
             // The note, which most trades never need, is a text link.
             aside={!notesOpen && (
               <button
                 type="button"
                 onClick={() => setNotesOpen(true)}
-                className={`shrink-0 inline-flex items-center gap-0.5 font-sans ${theme.textHover}`}
+                className={`shrink-0 h-6 -my-1 px-1 -mr-1 inline-flex items-center gap-0.5 rounded-md font-sans ${theme.textHover}`}
               >
                 <Plus size={11} /> Note
               </button>
