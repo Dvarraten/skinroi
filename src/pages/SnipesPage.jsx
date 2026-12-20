@@ -179,11 +179,11 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
           <div className={`hidden md:flex items-center gap-x-3 pl-8 pr-4 pb-2 text-xs border-b [scrollbar-gutter:stable] overflow-y-hidden ${theme.panelBorder} ${theme.subtext}`}>
             <span className="w-16 shrink-0" />
             <span className="flex-1">Listing</span>
-            <span className="w-24 shrink-0 text-right">Buy at</span>
-            <span className="w-24 shrink-0 text-right">Sell at</span>
-            <span className="w-16 shrink-0 text-right">Liquidity</span>
-            <span className="w-20 shrink-0 text-right">Profit</span>
-            <span className="w-14 shrink-0 text-right">ROI</span>
+            <span className="w-24 shrink-0 text-center">Buy at</span>
+            <span className="w-24 shrink-0 text-center">Sell at</span>
+            <span className="w-16 shrink-0 text-center">Liquidity</span>
+            <span className="w-20 shrink-0 text-center">Profit</span>
+            <span className="w-14 shrink-0 text-center">ROI</span>
             <span className="w-11 shrink-0" />
           </div>
         )}
@@ -309,31 +309,31 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
         </div>
       </div>
 
-      <div className="w-24 shrink-0 md:text-right">
+      <div className="w-24 shrink-0 md:text-center">
         <p className={`text-sm font-mono leading-5 ${theme.text}`}>{money(d.priceUsd)}</p>
-        <div className="h-5 flex items-center md:justify-end"><PlatformBadge platform={d.market} size="xs" /></div>
+        <div className="h-5 flex items-center md:justify-center"><PlatformBadge platform={d.market} size="xs" /></div>
       </div>
 
-      <div className="md:w-24 shrink-0 md:text-right">
+      <div className="md:w-24 shrink-0 md:text-center">
         <p className={`text-sm font-mono leading-5 ${theme.textSecondary}`}>{money(d.ref.priceUsd)}</p>
-        <div className="h-5 flex items-center md:justify-end"><PlatformBadge platform={d.refMarket} size="xs" /></div>
+        <div className="h-5 flex items-center md:justify-center"><PlatformBadge platform={d.refMarket} size="xs" /></div>
       </div>
 
-      <div className="w-14 md:w-16 shrink-0 md:text-right" title={liquidityDetail || undefined}>
+      <div className="w-14 md:w-16 shrink-0 md:text-center" title={liquidityDetail || undefined}>
         <p className={`text-sm font-mono leading-5 ${theme.text}`}>{liq.score ?? "?"}</p>
-        <div className="h-5 flex items-center md:justify-end">
+        <div className="h-5 flex items-center md:justify-center">
           <span className="w-12 h-1 rounded-full bg-zinc-500/25 overflow-hidden" aria-hidden="true">
             <span className="block h-full rounded-full" style={{ width: `${liq.score ?? 0}%`, backgroundColor: liquidityColor(liq.score) }} />
           </span>
         </div>
       </div>
 
-      <div className="ml-auto md:ml-0 md:w-20 shrink-0 text-right">
+      <div className="ml-auto md:ml-0 md:w-20 shrink-0 text-right md:text-center">
         <p className="text-sm font-mono font-semibold leading-5 text-profit">+{money(d.profitUsd)}</p>
         <p className={`md:hidden h-5 flex items-center justify-end text-[11px] font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}% ROI</p>
       </div>
 
-      <div className="hidden md:block w-14 shrink-0 text-right">
+      <div className="hidden md:block w-14 shrink-0 text-center">
         <p className="text-sm font-mono leading-5 text-profit">{(d.roi * 100).toFixed(1)}%</p>
       </div>
 
