@@ -12,10 +12,10 @@
 // - By volume, when the listing says it (CSFloat's feed carries the item's
 //   Steam Community Market daily volume): fewer than SNIPES_MIN_STEAM_VOLUME
 //   sales a day (default 10) is too slow.
-// After pricing, a deal is only kept when its liquidity score (0-100, the
-// same formula the Snipes page shows) reaches SNIPES_MIN_LIQUIDITY (default
-// 75) on at least one market it can be sold on. Items with no liquidity data
-// at all are dropped too. Items below the bar are never looked up on CSFloat.
+// After pricing, a deal is only kept when its liquidity score (0-100,
+// Pricempire's formula, the same the Snipes page shows; see
+// src/shared/liquidity.js) reaches SNIPES_MIN_LIQUIDITY (default 75). Items
+// with no liquidity data at all are dropped too. Items below the bar are never looked up on CSFloat.
 
 import { liquidityScore } from '../../../src/shared/liquidity.js';
 
@@ -85,16 +85,41 @@ export function isThinMarket(refs) {
 // The 0–100 score is shared with the Snipes page (src/shared/liquidity.js).
 export { liquidityScore };
 
-// Best score over the markets the item can be sold on, or null if none is known.
-export function bestLiquidity(refs) {
-  const scores = ['youpin', 'buff163', 'csfloat']
-    .map((m) => liquidityScore(m, refs?.[m]))
-    .filter((s) => s != null);
-  return scores.length ? Math.max(...scores) : null;
+// True when the item reaches SNIPES_MIN_LIQUIDITY.
+export function isLiquidEnough(refs) {
+  const score = liquidityScore(refs);
+  return score != null && score >= minLiquidity();
 }
 
-// True when at least one sell market reaches SNIPES_MIN_LIQUIDITY.
-export function isLiquidEnough(refs) {
-  const score = bestLiquidity(refs);
-  return score != null && score >= minLiquidity();
+// ── 24 h memory of items under the bar ──────────────────────────────────────
+
+const ILLIQUID_TTL_S = 24 * 60 * 60;
+const illiquidKey = (key) => `skinroi:snipes:illiq:${key}`;
+
+// Item keys known to score under SNIPES_MIN_LIQUIDITY, from one MGET.
+export async function loadIlliquid(redis, keys) {
+  const out = new Set();
+  if (!keys.length) return out;
+  const rows = await redis.mget(...keys.map(illiquidKey));
+  const min = minLiquidity();
+  keys.forEach((k, i) => {
+    const score = rows[i]?.score;
+    if (typeof score === 'number' && score < min) out.add(k);
+  });
+  return out;
+}
+
+// scores: Map(itemKey → score) of items that just scored under the bar.
+export async function markIlliquid(redis, scores) {
+  if (!scores.size) return;
+  const pipe = redis.pipeline();
+  for (const [key, score] of scores) pipe.set(illiquidKey(key), { score }, { ex: ILLIQUID_TTL_S });
+  await pipe.exec();
+}
+
+// Only a verdict based on real order-book data is worth remembering: when
+// SteamDT was skipped this round (its gate) the item has no listing counts
+// and would score low for lack of data, not for lack of trading.
+export function hasBookData(refs) {
+  return [refs?.youpin, refs?.buff163].some((r) => typeof r?.count === 'number');
 }
