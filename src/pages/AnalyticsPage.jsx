@@ -1,6 +1,7 @@
-// Analytics page: headline figures, the cumulative profit curve (7d / 30d /
-// all time), holding cost vs. market value over time, a 30-day daily heatmap, six months of buy/sell activity and the
-// latest sales.
+// Analytics page: all-time figures, then panels side by side: the
+// cumulative profit curve and the portfolio's market value (7d / 30d / 90d /
+// all time), a 13-week daily profit calendar, six months of buy/sell
+// activity and the latest sales.
 import React, { useMemo } from "react";
 import { PROFIT_COLOR, LOSS_COLOR } from "../themes/themes";
 import {
@@ -14,8 +15,10 @@ import { SlideThumb, useSlideThumb } from "../components/ui";
 const PERIODS = [
   { key: "7d", label: "7 days" },
   { key: "30d", label: "30 days" },
+  { key: "90d", label: "90 days" },
   { key: "all", label: "All time" },
 ];
+const PERIOD_DAYS = { "7d": 7, "30d": 30, "90d": 90 };
 
 const money = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const signed = (n) => `${n >= 0 ? "+" : "−"}$${money(Math.abs(n))}`;
@@ -25,32 +28,57 @@ const shortDay = (d) => {
   return new Date(y, m - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 };
 // Axis label: −$75 rather than $-75.
-const axisMoney = (v) => `${v < 0 ? "−" : ""}$${Math.abs(v)}`;
+const axisMoney = (v) => `${v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString("en-US")}`;
 const toRgba = (hex, a) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   return `rgba(${r},${g},${b},${a})`;
 };
 
+// One all-time figure in the strip under the title.
 function Figure({ theme, label, value, tone = "" }) {
   return (
-    <div className={`py-3 pr-4 sm:pl-5 sm:first:pl-0 sm:border-l sm:first:border-l-0 ${theme.cardBorder}`}>
-      <p className={`text-xs ${theme.subtext}`}>{label}</p>
-      <p className={`mt-1 text-lg font-mono font-medium leading-tight ${tone || theme.text}`}>{value}</p>
+    <div className="min-w-0">
+      <dt className={`text-xs ${theme.subtext}`}>{label}</dt>
+      <dd className={`mt-1 text-lg font-mono font-medium leading-tight tabular-nums ${tone || theme.text}`}>{value}</dd>
     </div>
   );
 }
 
-function Section({ theme, title, aside, children, className = "" }) {
+// A dashboard panel: title row (with an optional note on the right), then
+// the content. Panels sit side by side in grids, so none spans the page.
+function Panel({ theme, title, aside, children, className = "" }) {
   return (
-    <section className={className}>
+    <section className={`min-w-0 flex flex-col rounded-xl border p-4 sm:p-5 ${theme.card} ${theme.cardBorder} ${className}`}>
       <div className="flex items-baseline justify-between gap-3 mb-3">
-        <h2 className={`text-sm font-semibold ${theme.text}`}>{title}</h2>
+        <h2 className={`text-[13px] font-semibold ${theme.text}`}>{title}</h2>
         {aside}
       </div>
       {children}
     </section>
   );
 }
+
+// Headline number of a chart panel, with an optional note beside it.
+function Headline({ value, tone, note, theme }) {
+  return (
+    <div className="flex items-baseline gap-2 mb-4">
+      <p className={`font-mono font-medium tracking-tight leading-none text-2xl tabular-nums ${tone}`}>{value}</p>
+      {note}
+    </div>
+  );
+}
+
+function ChartEmpty({ theme, children }) {
+  return (
+    <div className={`h-full flex items-center justify-center px-6 text-center text-xs rounded-lg border border-dashed ${theme.cardBorder} ${theme.subtext}`}>
+      {children}
+    </div>
+  );
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const HEAT_WEEKS = 13;
+const WEEKDAY_LABELS = ["Mon", "", "Wed", "", "Fri", "", ""];
 
 export default function AnalyticsPage({
   profitChartData,
@@ -84,22 +112,39 @@ export default function AnalyticsPage({
     ? signed(sales.reduce((s, i) => s + (i.profit ?? 0), 0) / sales.length)
     : "—";
 
-  // Profit per day for the last 30 days.
-  const heatmapDays = useMemo(() => {
+  // Profit per day for the last 13 weeks, as a calendar: one column per week
+  // (Monday first), the current week last and cut off after today.
+  const heat = useMemo(() => {
     const map = new Map();
     for (const it of items) {
-      if (!it.sold || !it.dateSold) continue;
-      const key = it.dateSold.slice(0, 10);
+      if (!it.sold || !it.dateSold || it.isTransaction) continue;
+      const key = String(it.dateSold).slice(0, 10);
       map.set(key, (map.get(key) ?? 0) + (it.profit ?? 0));
     }
-    return Array.from({ length: 30 }, (_, i) => {
-      const d = new Date();
-      d.setDate(d.getDate() - (29 - i));
-      const key = d.toISOString().split("T")[0];
-      return { date: key, profit: map.get(key) ?? 0 };
-    });
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const mondayOffset = (today.getDay() + 6) % 7;
+    const start = today.getTime() - (mondayOffset + (HEAT_WEEKS - 1) * 7) * DAY_MS;
+    const todayKey = localDay(today.getTime());
+    const weeks = [];
+    let best = null;
+    let tradingDays = 0;
+    for (let w = 0; w < HEAT_WEEKS; w++) {
+      const days = [];
+      for (let d = 0; d < 7; d++) {
+        const ts = start + (w * 7 + d) * DAY_MS;
+        const key = localDay(ts);
+        if (key > todayKey) { days.push(null); continue; }
+        const profit = Math.round((map.get(key) ?? 0) * 100) / 100;
+        if (map.has(key)) tradingDays += 1;
+        if (profit > 0 && (!best || profit > best.profit)) best = { date: key, profit };
+        days.push({ date: key, profit, month: new Date(ts).getDate() <= 7 && d === 0 ? new Date(ts).toLocaleDateString("en-US", { month: "short" }) : null });
+      }
+      weeks.push(days);
+    }
+    const maxAbs = Math.max(...weeks.flat().filter(Boolean).map((d) => Math.abs(d.profit)), 0.01);
+    return { weeks, best, tradingDays, maxAbs };
   }, [items]);
-  const maxAbs = Math.max(...heatmapDays.map((d) => Math.abs(d.profit)), 0.01);
 
   // Items bought and sold per month, last six months.
   const activity = useMemo(() => {
@@ -124,15 +169,19 @@ export default function AnalyticsPage({
     return months;
   }, [items]);
 
-  // Holding cost per day vs. the daily market value snapshots.
+  // Daily market value snapshots in the chosen period (days without one are
+  // left out, so a short history isn't squeezed into one corner).
   const valueRows = useMemo(() => {
-    const days = chartPeriod === "7d" ? 6 : chartPeriod === "30d" ? 29 : null;
-    const fromDay = days == null ? null : localDay(Date.now() - days * 24 * 60 * 60 * 1000);
-    return valueSeries(items, valueHistory || [], { fromDay });
+    const days = PERIOD_DAYS[chartPeriod] ?? null;
+    const fromDay = days == null ? null : localDay(Date.now() - (days - 1) * DAY_MS);
+    return valueSeries(items, valueHistory || [], { fromDay }).filter((r) => r.market != null);
   }, [items, valueHistory, chartPeriod]);
-  const hasMarket = valueRows.some((r) => r.market != null);
+  const lastValue = valueRows[valueRows.length - 1]?.market ?? null;
+  const valueChange = valueRows.length >= 2 ? lastValue - valueRows[0].market : null;
 
   const [periodRef, periodThumb] = useSlideThumb(chartPeriod);
+  const periodLabel = PERIODS.find((p) => p.key === chartPeriod)?.label ?? "";
+  const periodNote = <span className={`text-xs ${theme.subtext}`}>{periodLabel.toLowerCase()}</span>;
 
   const tooltipStyle = {
     background: theme.chartTooltipBg,
@@ -140,6 +189,7 @@ export default function AnalyticsPage({
     borderRadius: 8,
     fontSize: 12,
   };
+  const axisTick = { fill: theme.chartAxis, fontSize: 11 };
 
   return (
     <Page>
@@ -162,175 +212,187 @@ export default function AnalyticsPage({
         </div>
       </PageHeader>
 
-      {/* Profit in the chosen period */}
-      <div>
-        <p className={`text-[13px] ${theme.subtext}`}>
-          Profit, {PERIODS.find((p) => p.key === chartPeriod)?.label.toLowerCase()}
-        </p>
-        <p className={`mt-2 font-mono font-medium tracking-tight leading-none text-[40px] ${totalInPeriod >= 0 ? "text-profit" : "text-loss"}`}>
-          {signed(totalInPeriod)}
-        </p>
-      </div>
-
-      <div className="h-64 mt-6">
-        {cumulativeData.length === 0 ? (
-          <div className={`h-full flex items-center justify-center text-sm rounded-xl border border-dashed ${theme.cardBorder} ${theme.subtext}`}>
-            No sales in this period yet
-          </div>
-        ) : (
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={cumulativeData} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
-              <defs>
-                <linearGradient id="analyticsGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={lineColor} stopOpacity={0.18} />
-                  <stop offset="100%" stopColor={lineColor} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke={theme.chartGrid} vertical={false} />
-              <XAxis
-                dataKey="date"
-                tick={{ fill: theme.chartAxis, fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                interval="preserveStartEnd"
-                minTickGap={40}
-              />
-              <YAxis
-                tick={{ fill: theme.chartAxis, fontSize: 11 }}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={axisMoney}
-                width={52}
-              />
-              <Tooltip
-                contentStyle={tooltipStyle}
-                labelStyle={{ color: theme.chartAxis, fontSize: 12 }}
-                itemStyle={{ color: lineColor }}
-                formatter={(v) => [`$${parseFloat(v).toFixed(2)}`, "Cumulative"]}
-              />
-              <Area
-                type="monotone"
-                dataKey="cumulative"
-                stroke={lineColor}
-                strokeWidth={1.75}
-                fill="url(#analyticsGrad)"
-                dot={false}
-                activeDot={{ r: 4, fill: lineColor }}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        )}
-      </div>
-
-      {/* All-time figures */}
-      {/* Invested is on Portfolio; Analytics keeps what the trading returned. */}
-      <div className={`mt-6 grid grid-cols-2 sm:grid-cols-4 border-y ${theme.cardBorder}`}>
+      {/* All-time figures. Invested is on Portfolio; Analytics keeps what the trading returned. */}
+      <dl className="grid grid-cols-2 sm:flex sm:flex-wrap gap-x-12 gap-y-4">
         <Figure theme={theme} label="Total profit" value={signed(totalProfit)} tone={totalProfit >= 0 ? "text-profit" : "text-loss"} />
         <Figure theme={theme} label="Return" value={`${roi >= 0 ? "+" : "−"}${Math.abs(roi).toFixed(1)}%`} tone={roi >= 0 ? "text-profit" : "text-loss"} />
         <Figure theme={theme} label="Profitable sales" value={winRate} />
         <Figure theme={theme} label="Average per sale" value={avgProfit} />
-      </div>
+      </dl>
 
-      <Section
-        theme={theme}
-        className="mt-10"
-        title="Portfolio value"
-        aside={
-          <span className={`flex items-center gap-3 text-xs ${theme.subtext}`}>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-0.5 rounded" style={{ backgroundColor: theme.chartLine }} />Market value</span>
-            <span className="flex items-center gap-1.5"><span className="w-3 h-0.5 rounded" style={{ backgroundColor: theme.chartMuted }} />Cost</span>
-          </span>
-        }
-      >
-        <div className="h-56">
-          {valueRows.length < 2 ? (
-            <div className={`h-full flex items-center justify-center text-sm rounded-xl border border-dashed ${theme.cardBorder} ${theme.subtext}`}>
-              Your value curve appears here once you hold items.
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={valueRows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
-                <CartesianGrid stroke={theme.chartGrid} vertical={false} />
-                <XAxis dataKey="d" tickFormatter={shortDay} tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={40} />
-                <YAxis tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={axisMoney} width={56} />
-                <Tooltip
-                  contentStyle={tooltipStyle}
-                  labelStyle={{ color: theme.chartAxis, fontSize: 12 }}
-                  labelFormatter={shortDay}
-                  formatter={(v, name, { payload }) => [
-                    `$${money(Number(v))}${name === "Market value" && payload.priced < payload.count ? ` (${payload.priced} of ${payload.count} priced)` : ""}`,
-                    name,
-                  ]}
-                />
-                <Line type="stepAfter" dataKey="cost" name="Cost" stroke={theme.chartMuted} strokeWidth={1.5} dot={false} isAnimationActive={false} />
-                <Line type="monotone" dataKey="market" name="Market value" stroke={theme.chartLine} strokeWidth={1.75} connectNulls dot={{ r: 2, fill: theme.chartLine, strokeWidth: 0 }} activeDot={{ r: 4 }} isAnimationActive={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          )}
-        </div>
-        {!hasMarket && valueRows.length >= 2 && (
-          <p className={`mt-2 text-xs ${theme.subtext}`}>
-            Market value is recorded once a day while you open Portfolio, starting today. Cost reaches back to your first purchase.
-          </p>
-        )}
-      </Section>
-
-      <div className="mt-10 grid lg:grid-cols-[1fr_340px] gap-x-12 gap-y-10">
-        <div className="space-y-10 min-w-0">
-          <Section theme={theme} title="Daily profit" aside={<span className={`text-xs ${theme.subtext}`}>last 30 days</span>}>
-            <div className="grid grid-cols-[repeat(15,minmax(0,1fr))] sm:grid-cols-[repeat(30,minmax(0,1fr))] gap-1 max-w-[720px]">
-              {heatmapDays.map((d) => {
-                const intensity = d.profit === 0 ? 0 : Math.min(Math.abs(d.profit) / maxAbs, 1);
-                const bg = d.profit === 0
-                  ? theme.chartGrid
-                  : toRgba(d.profit > 0 ? PROFIT_COLOR : LOSS_COLOR, 0.2 + intensity * 0.8);
-                return (
-                  <div key={d.date} className="relative group">
-                    <div className="aspect-square rounded-[4px] cursor-default" style={{ backgroundColor: bg }} />
-                    <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1.5 rounded-lg text-[10px] whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-20 ${theme.panel} border ${theme.cardBorder} shadow-lg`}>
-                      <div className={`${theme.subtext} mb-0.5`}>{d.date}</div>
-                      <div className={`font-mono font-semibold ${d.profit === 0 ? theme.subtext : d.profit > 0 ? "text-profit" : "text-loss"}`}>
-                        {d.profit === 0 ? "—" : signed(d.profit)}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </Section>
-
-          <Section
-            theme={theme}
-            title="Activity"
-            aside={
-              <span className={`flex items-center gap-3 text-xs ${theme.subtext}`}>
-                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: theme.chartLine }} />Bought</span>
-                <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: theme.chartMuted }} />Sold</span>
-              </span>
-            }
-          >
-            <div className="h-40">
+      {/* The two curves of the chosen period, side by side */}
+      <div className="mt-8 grid gap-4 lg:grid-cols-2">
+        <Panel theme={theme} title="Profit" aside={periodNote}>
+          <Headline theme={theme} value={signed(totalInPeriod)} tone={totalInPeriod >= 0 ? "text-profit" : "text-loss"} />
+          <div className="h-48">
+            {cumulativeData.length === 0 ? (
+              <ChartEmpty theme={theme}>No sales in this period yet</ChartEmpty>
+            ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={activity} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barGap={3}>
+                <AreaChart data={cumulativeData} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
+                  <defs>
+                    <linearGradient id="analyticsGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={lineColor} stopOpacity={0.18} />
+                      <stop offset="100%" stopColor={lineColor} stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid stroke={theme.chartGrid} vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: theme.chartAxis }} axisLine={false} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: theme.chartAxis }} axisLine={false} tickLine={false} width={28} />
+                  <XAxis dataKey="date" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={32} />
+                  <YAxis tick={axisTick} axisLine={false} tickLine={false} tickFormatter={axisMoney} width={52} />
                   <Tooltip
                     contentStyle={tooltipStyle}
                     labelStyle={{ color: theme.chartAxis, fontSize: 12 }}
-                    cursor={{ fill: toRgba(theme.chartAxis, 0.12) }}
+                    itemStyle={{ color: lineColor }}
+                    formatter={(v) => [`$${parseFloat(v).toFixed(2)}`, "Cumulative"]}
                   />
-                  <Bar dataKey="bought" name="Bought" fill={theme.chartLine} radius={[3, 3, 0, 0]} maxBarSize={18} />
-                  <Bar dataKey="sold" name="Sold" fill={theme.chartMuted} radius={[3, 3, 0, 0]} maxBarSize={18} />
-                </BarChart>
+                  <Area
+                    type="monotone"
+                    dataKey="cumulative"
+                    stroke={lineColor}
+                    strokeWidth={1.75}
+                    fill="url(#analyticsGrad)"
+                    dot={false}
+                    activeDot={{ r: 4, fill: lineColor }}
+                  />
+                </AreaChart>
               </ResponsiveContainer>
-            </div>
-          </Section>
-        </div>
+            )}
+          </div>
+        </Panel>
 
-        <Section theme={theme} title="Latest sales">
-          <RecentSales items={items} theme={theme} />
-        </Section>
+        <Panel theme={theme} title="Portfolio value" aside={periodNote}>
+          <Headline
+            theme={theme}
+            value={lastValue == null ? "—" : `$${money(lastValue)}`}
+            tone={lastValue == null ? theme.subtext : theme.text}
+            note={valueChange != null && (
+              <span className={`text-xs font-mono tabular-nums ${valueChange >= 0 ? "text-profit" : "text-loss"}`}>
+                {signed(valueChange)}
+              </span>
+            )}
+          />
+          <div className="h-48">
+            {valueRows.length < 2 ? (
+              <ChartEmpty theme={theme}>
+                Market value is recorded once a day while you open Portfolio. The curve starts after two days.
+              </ChartEmpty>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={valueRows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
+                  <CartesianGrid stroke={theme.chartGrid} vertical={false} />
+                  <XAxis dataKey="d" tickFormatter={shortDay} tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={32} />
+                  <YAxis
+                    tick={axisTick}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={axisMoney}
+                    width={60}
+                    domain={["auto", "auto"]}
+                  />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    labelStyle={{ color: theme.chartAxis, fontSize: 12 }}
+                    itemStyle={{ color: theme.chartLine }}
+                    labelFormatter={shortDay}
+                    formatter={(v, name, { payload }) => [
+                      `$${money(Number(v))}${payload.priced != null && payload.priced < payload.count ? ` (${payload.priced} of ${payload.count} priced)` : ""}`,
+                      name,
+                    ]}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="market"
+                    name="Market value"
+                    stroke={theme.chartLine}
+                    strokeWidth={1.75}
+                    dot={valueRows.length <= 14 ? { r: 2, fill: theme.chartLine, strokeWidth: 0 } : false}
+                    activeDot={{ r: 4 }}
+                    isAnimationActive={false}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </Panel>
+      </div>
+
+      {/* When and how much was traded, and the latest sales */}
+      <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <Panel theme={theme} title="Daily profit" aside={<span className={`text-xs ${theme.subtext}`}>last 13 weeks</span>}>
+          <div className="flex gap-2">
+            <div className="grid grid-rows-[12px_repeat(7,minmax(0,1fr))] gap-1 shrink-0">
+              <span />
+              {WEEKDAY_LABELS.map((l, i) => (
+                <span key={i} className={`flex items-center text-[10px] ${theme.subtext}`}>{l}</span>
+              ))}
+            </div>
+            <div className="flex-1 max-w-[340px] grid grid-flow-col auto-cols-fr grid-rows-[12px_repeat(7,auto)] gap-1">
+              {heat.weeks.map((week, w) => (
+                <React.Fragment key={w}>
+                  <span className={`text-[10px] leading-3 whitespace-nowrap ${theme.subtext}`}>{week[0]?.month ?? ""}</span>
+                  {week.map((d, i) => {
+                    if (!d) return <span key={i} />;
+                    const intensity = d.profit === 0 ? 0 : Math.min(Math.abs(d.profit) / heat.maxAbs, 1);
+                    const bg = d.profit === 0
+                      ? theme.chartGrid
+                      : toRgba(d.profit > 0 ? PROFIT_COLOR : LOSS_COLOR, 0.25 + intensity * 0.75);
+                    return (
+                      <div key={i} className="relative group">
+                        <div className="aspect-square rounded-[3px] cursor-default" style={{ backgroundColor: bg }} />
+                        <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1.5 rounded-lg text-[10px] whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-20 ${theme.panel} border ${theme.cardBorder} shadow-lg`}>
+                          <div className={`${theme.subtext} mb-0.5`}>{shortDay(d.date)}</div>
+                          <div className={`font-mono font-semibold ${d.profit === 0 ? theme.subtext : d.profit > 0 ? "text-profit" : "text-loss"}`}>
+                            {d.profit === 0 ? "—" : signed(d.profit)}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+          <p className={`mt-auto pt-4 text-xs ${theme.subtext}`}>
+            {heat.tradingDays === 0
+              ? "No sales in the last 13 weeks."
+              : <>
+                  Sold on <span className={`font-mono ${theme.textSecondary}`}>{heat.tradingDays}</span> {heat.tradingDays === 1 ? "day" : "days"}
+                  {heat.best && <>, best <span className="font-mono text-profit">{signed(heat.best.profit)}</span> on {shortDay(heat.best.date)}</>}
+                </>}
+          </p>
+        </Panel>
+
+        <Panel
+          theme={theme}
+          title="Activity"
+          aside={
+            <span className={`flex items-center gap-3 text-xs ${theme.subtext}`}>
+              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: theme.chartLine }} />Bought</span>
+              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: theme.chartMuted }} />Sold</span>
+            </span>
+          }
+        >
+          <div className="flex-1 min-h-[176px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={activity} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barGap={3}>
+                <CartesianGrid stroke={theme.chartGrid} vertical={false} />
+                <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
+                <YAxis allowDecimals={false} tick={axisTick} axisLine={false} tickLine={false} width={28} />
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  labelStyle={{ color: theme.chartAxis, fontSize: 12 }}
+                  cursor={{ fill: toRgba(theme.chartAxis, 0.12) }}
+                />
+                <Bar dataKey="bought" name="Bought" fill={theme.chartLine} radius={[3, 3, 0, 0]} maxBarSize={14} />
+                <Bar dataKey="sold" name="Sold" fill={theme.chartMuted} radius={[3, 3, 0, 0]} maxBarSize={14} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
+
+        <Panel theme={theme} title="Latest sales" className="lg:col-span-2 xl:col-span-1">
+          <RecentSales items={items} theme={theme} limit={5} />
+        </Panel>
       </div>
     </Page>
   );

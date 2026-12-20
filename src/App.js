@@ -16,7 +16,7 @@ import { portfolioSnapshot } from './utils/portfolioValue';
 import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
 import { portfolioStats } from './utils/portfolioStats';
-import { buildDemoSellPrices } from './utils/demoPortfolio';
+import { buildDemoSellPrices, buildDemoValueHistory } from './utils/demoPortfolio';
 import { trackStat } from './utils/siteStats';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
@@ -189,7 +189,10 @@ export default function CS2TradingTracker() {
     () => (portfolioReady && sellPrices ? portfolioSnapshot(items, sellPrices.prices) : null),
     [portfolioReady, sellPrices, items]
   );
-  const valueHistory = useValueHistory(user?.steamId, valueSnapshot);
+  const liveValueHistory = useValueHistory(user?.steamId, valueSnapshot);
+  // The demo draws its value curve from made-up snapshots.
+  const demoValueHistory = useMemo(() => (demo ? buildDemoValueHistory(items) : null), [demo, items]);
+  const valueHistory = demo ? demoValueHistory : liveValueHistory;
   // Auth or portfolio still on its way: Home shows skeletons, not empty states.
   // The demo is all local data, so it never waits.
   const homeLoading = !demo && (authLoading || itemsLoading);
