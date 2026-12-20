@@ -197,7 +197,10 @@ cards fly their picture into it
 (`hooks/useFlyTo.js`).
 
 **Snipes**: `GET /api/snipes` (logged-in only) rescans server-fetched sources
-(DMarket) when the last scan is older than 90s, guarded by a Redis lock. The page polls with
+(DMarket) when the last scan is older than 90s, guarded by a Redis lock.
+A CSFloat listings push does the same DMarket fetch when it is due, inside
+the push's own round (one deal-list write), so DMarket keeps being scanned
+while nobody has the page open. The page polls with
 `?since=<meta.updatedAt>` and gets `{ unchanged: true }` without the deal list
 when nothing changed (the deal list is several hundred KB; see Redis budget).
 Only extensions paired to `SNIPES_FEEDER_STEAM_IDS` (default `ADMIN_STEAM_IDS`)
