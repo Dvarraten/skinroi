@@ -560,7 +560,7 @@ function ItemCard({
   return (
     <div
       className={`relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl border ${
-        selectMode && isSelected ? 'border-red-500 ring-2 ring-red-500/40' : `${theme.cardBorder} ${theme.cardHover}`
+        selectMode && isSelected ? 'border-red-500 ring-2 ring-red-500/40' : 'border-transparent'
       } transition duration-200 overflow-hidden
         ${exiting ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}
         ${soldFeedback && !item.sold ? 'ring-2 ring-profit/60' : ''}
@@ -792,7 +792,7 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
 
   return (
     <div
-      className={`relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl border ${theme.cardBorder} ${theme.cardHover} overflow-hidden transition-colors`}
+      className={`relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl overflow-hidden transition-colors`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       {menuActions && (

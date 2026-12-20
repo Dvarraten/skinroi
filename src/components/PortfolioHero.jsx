@@ -1,4 +1,4 @@
-// Top of the Portfolio page, in the same panels as Analytics: the holding
+// Top of the Portfolio page, in the same panels as Analytics: the inventory
 // value over time (what the items you hold cost, day by day) beside a panel
 // of the figures that go with it.
 import React, { useMemo, useState } from "react";
@@ -14,11 +14,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function Figure({ theme, label, value, sub, tone = "", loading }) {
   return (
     <div className="min-w-0">
-      <dt className={`text-xs ${theme.subtext}`}>{label}</dt>
+      <dt className={`text-[11px] ${theme.subtext}`}>{label}</dt>
       {loading ? (
         <dd className="motion-safe:animate-pulse mt-1.5"><Bone theme={theme} className="h-4 w-20" /></dd>
       ) : (
-        <dd className={`mt-1 text-[15px] font-mono font-medium leading-tight tabular-nums ${tone || theme.text}`}>
+        <dd className={`mt-1 text-[13px] font-mono font-medium leading-tight tabular-nums ${tone || theme.text}`}>
           {value}
           {sub && <span className={`block mt-0.5 text-[11px] font-sans font-normal ${theme.subtext}`}>{sub}</span>}
         </dd>
@@ -44,20 +44,22 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
   const unrealised = marketValue?.priced > 0 ? marketValue.market - marketValue.cost : null;
 
   return (
-    <section aria-label="Portfolio summary" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <section aria-label="Portfolio summary" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <Panel
         theme={theme}
-        title="Holding value"
-        aside={<PeriodPicker theme={theme} label="Holding value period" value={period} onChange={setPeriod} />}
+        title="Inventory value"
+        aside={<PeriodPicker theme={theme} label="Inventory value period" value={period} onChange={setPeriod} />}
+        bodyClassName="px-4 py-3"
       >
         {loading ? (
           <div className="motion-safe:animate-pulse space-y-4">
             <Bone theme={theme} className="h-6 w-40" />
-            <Bone theme={theme} className="h-40 w-full" />
+            <Bone theme={theme} className="h-28 w-full" />
           </div>
         ) : (
           <>
             <Headline
+              compact
               value={`$${money(at ? at.cost : stats.totalActive)}`}
               tone={theme.text}
               note={at
@@ -66,9 +68,9 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
                   <span className={`text-xs font-mono tabular-nums ${theme.subtext}`}>{signed(change)}</span>
                 )}
             />
-            <div className="flex-1 min-h-[160px] cursor-crosshair">
+            <div className="flex-1 min-h-[112px] max-h-[136px] cursor-crosshair">
               {rows.length < 2 ? (
-                <ChartEmpty theme={theme}>Your holding value over time appears here once you hold items.</ChartEmpty>
+                <ChartEmpty theme={theme}>Your inventory value over time appears here once you hold items.</ChartEmpty>
               ) : (
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={rows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }} {...hover.onChart}>
@@ -108,9 +110,9 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
         )}
       </Panel>
 
-      <Panel theme={theme} title="Overview">
+      <Panel theme={theme} title="Overview" bodyClassName="px-4 py-3 justify-center">
         {/* The item count is on the Holding tab below, so it isn't repeated here. */}
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+        <dl className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-x-5 gap-y-3">
           <Figure theme={theme} loading={loading} label="Realised profit" value={signed(profit)} tone={profit >= 0 ? "text-profit" : "text-loss"} />
           <Figure
             theme={theme} loading={loading} label="Return"
