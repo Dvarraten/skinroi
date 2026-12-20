@@ -21,7 +21,7 @@ function SaleRow({ item, theme }) {
         <div className="w-8 h-8 rounded shrink-0 bg-white/5" />
       )}
       <div className="flex-1 min-w-0">
-        <p className={`text-xs ${theme.textSecondary} truncate font-medium`}>{item.itemName}</p>
+        <p className={`text-xs ${theme.textSecondary} font-medium leading-snug break-words`}>{item.itemName}</p>
         {item.isTransaction ? (
           <p className={`text-[11px] ${theme.subtext} mt-0.5 font-mono capitalize`}>
             ${item.transactionAmount?.toFixed(2)} · fee {item.transactionFeePercent}%

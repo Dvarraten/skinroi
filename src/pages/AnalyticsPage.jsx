@@ -2,7 +2,7 @@
 // cumulative profit curve and the portfolio's market value (7d / 30d / 90d /
 // all time), a 13-week daily profit calendar, six months of buy/sell
 // activity and the latest sales.
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { PROFIT_COLOR, LOSS_COLOR } from "../themes/themes";
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -10,13 +10,13 @@ import {
 import { valueSeries, localDay } from "../utils/portfolioValue";
 import PageHeader, { Page } from "../components/PageHeader";
 import RecentSales from "../components/RecentSales";
-import { SlideThumb, useSlideThumb } from "../components/ui";
+import ChartCrosshair, { useChartHover } from "../components/ChartCrosshair";
 
 const PERIODS = [
-  { key: "7d", label: "7 days" },
-  { key: "30d", label: "30 days" },
-  { key: "90d", label: "90 days" },
-  { key: "all", label: "All time" },
+  { key: "7d", label: "7d", name: "7 days" },
+  { key: "30d", label: "30d", name: "30 days" },
+  { key: "90d", label: "90d", name: "90 days" },
+  { key: "all", label: "All", name: "All time" },
 ];
 const PERIOD_DAYS = { "7d": 7, "30d": 30, "90d": 90 };
 
@@ -44,24 +44,52 @@ function Figure({ theme, label, value, tone = "" }) {
   );
 }
 
-// A dashboard panel: title row (with an optional note on the right), then
-// the content. Panels sit side by side in grids, so none spans the page.
+// A dashboard panel: a grey frame with the title row (and controls on the
+// right), around a darker inset that holds the content. Panels sit side by
+// side in grids, so none spans the page.
 function Panel({ theme, title, aside, children, className = "" }) {
   return (
-    <section className={`min-w-0 flex flex-col rounded-xl border p-4 sm:p-5 ${theme.card} ${theme.cardBorder} ${className}`}>
-      <div className="flex items-baseline justify-between gap-3 mb-3">
+    <section className={`min-w-0 flex flex-col rounded-xl border p-1.5 ${theme.card} ${theme.cardBorder} ${className}`}>
+      <div className="flex items-center justify-between gap-3 min-h-[36px] pl-3 pr-1.5 pb-1.5 pt-0.5">
         <h2 className={`text-[13px] font-semibold ${theme.text}`}>{title}</h2>
         {aside}
       </div>
-      {children}
+      <div className={`flex-1 flex flex-col min-w-0 rounded-lg border p-4 ${theme.bg} ${theme.cardBorder}`}>
+        {children}
+      </div>
     </section>
   );
 }
 
-// Headline number of a chart panel, with an optional note beside it.
-function Headline({ value, tone, note, theme }) {
+// Small 7d / 30d / 90d / All buttons in a panel's title row.
+function PeriodPicker({ theme, value, onChange, label }) {
   return (
-    <div className="flex items-baseline gap-2 mb-4">
+    <div role="group" aria-label={label} className="flex items-center gap-0.5">
+      {PERIODS.map((p) => {
+        const on = value === p.key;
+        return (
+          <button
+            key={p.key}
+            type="button"
+            onClick={() => onChange(p.key)}
+            aria-pressed={on}
+            title={p.name}
+            className={`h-6 min-w-[32px] px-1.5 rounded-md text-[11px] font-mono font-medium transition-colors ${
+              on ? theme.navActive : `${theme.subtext} ${theme.textHover}`
+            }`}
+          >
+            {p.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Headline number of a chart panel, with an optional note beside it.
+function Headline({ value, tone, note }) {
+  return (
+    <div className="flex items-baseline gap-2 mb-4 min-h-[24px]">
       <p className={`font-mono font-medium tracking-tight leading-none text-2xl tabular-nums ${tone}`}>{value}</p>
       {note}
     </div>
@@ -102,6 +130,9 @@ export default function AnalyticsPage({
     [profitChartData],
   );
   const totalInPeriod = profitChartData.reduce((s, d) => s + d.profit, 0);
+  const [valuePeriod, setValuePeriod] = useState("30d");
+  const profitHover = useChartHover();
+  const valueHover = useChartHover();
   const lineColor = totalInPeriod >= 0 ? PROFIT_COLOR : LOSS_COLOR;
 
   const sales = useMemo(() => items.filter((i) => i.sold && !i.isTransaction), [items]);
@@ -172,16 +203,17 @@ export default function AnalyticsPage({
   // Daily market value snapshots in the chosen period (days without one are
   // left out, so a short history isn't squeezed into one corner).
   const valueRows = useMemo(() => {
-    const days = PERIOD_DAYS[chartPeriod] ?? null;
+    const days = PERIOD_DAYS[valuePeriod] ?? null;
     const fromDay = days == null ? null : localDay(Date.now() - (days - 1) * DAY_MS);
     return valueSeries(items, valueHistory || [], { fromDay }).filter((r) => r.market != null);
-  }, [items, valueHistory, chartPeriod]);
+  }, [items, valueHistory, valuePeriod]);
   const lastValue = valueRows[valueRows.length - 1]?.market ?? null;
   const valueChange = valueRows.length >= 2 ? lastValue - valueRows[0].market : null;
 
-  const [periodRef, periodThumb] = useSlideThumb(chartPeriod);
-  const periodLabel = PERIODS.find((p) => p.key === chartPeriod)?.label ?? "";
-  const periodNote = <span className={`text-xs ${theme.subtext}`}>{periodLabel.toLowerCase()}</span>;
+  // While a chart is hovered its headline shows the hovered point.
+  const profitAt = profitHover.index != null ? cumulativeData[profitHover.index] : null;
+  const valueAt = valueHover.index != null ? valueRows[valueHover.index] : null;
+  const hoverNote = (text) => <span className={`text-xs ${theme.subtext}`}>{text}</span>;
 
   const tooltipStyle = {
     background: theme.chartTooltipBg,
@@ -190,27 +222,12 @@ export default function AnalyticsPage({
     fontSize: 12,
   };
   const axisTick = { fill: theme.chartAxis, fontSize: 11 };
+  // Tooltip only drives the active point; the crosshair and headline show it.
+  const silentTooltip = <Tooltip content={() => null} cursor={false} isAnimationActive={false} />;
 
   return (
     <Page>
-      <PageHeader theme={theme} title="Analytics" hint="What your trading has returned, after fees.">
-        <div ref={periodRef} className={`relative flex rounded-lg border p-0.5 ${theme.cardBorder}`}>
-          <SlideThumb theme={theme} style={periodThumb} />
-          {PERIODS.map((p) => (
-            <button
-              key={p.key}
-              onClick={() => setChartPeriod(p.key)}
-              aria-pressed={chartPeriod === p.key}
-              data-on={chartPeriod === p.key}
-              className={`relative px-3 h-8 rounded-md text-[13px] font-medium transition-colors ${
-                chartPeriod === p.key ? theme.text : `${theme.subtext} ${theme.textHover}`
-              }`}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-      </PageHeader>
+      <PageHeader theme={theme} title="Analytics" />
 
       {/* All-time figures. Invested is on Portfolio; Analytics keeps what the trading returned. */}
       <dl className="grid grid-cols-2 sm:flex sm:flex-wrap gap-x-12 gap-y-4">
@@ -222,14 +239,18 @@ export default function AnalyticsPage({
 
       {/* The two curves of the chosen period, side by side */}
       <div className="mt-8 grid gap-4 lg:grid-cols-2">
-        <Panel theme={theme} title="Profit" aside={periodNote}>
-          <Headline theme={theme} value={signed(totalInPeriod)} tone={totalInPeriod >= 0 ? "text-profit" : "text-loss"} />
-          <div className="h-48">
+        <Panel theme={theme} title="Profit" aside={<PeriodPicker theme={theme} label="Profit period" value={chartPeriod} onChange={setChartPeriod} />}>
+          <Headline
+            value={signed(profitAt ? profitAt.cumulative : totalInPeriod)}
+            tone={(profitAt ? profitAt.cumulative : totalInPeriod) >= 0 ? "text-profit" : "text-loss"}
+            note={hoverNote(profitAt ? profitAt.date : PERIODS.find((p) => p.key === chartPeriod)?.name.toLowerCase())}
+          />
+          <div className="h-48 cursor-crosshair" {...profitHover.bind}>
             {cumulativeData.length === 0 ? (
               <ChartEmpty theme={theme}>No sales in this period yet</ChartEmpty>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={cumulativeData} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
+                <AreaChart data={cumulativeData} margin={{ top: 6, right: 4, bottom: 0, left: 0 }} {...profitHover.onChart}>
                   <defs>
                     <linearGradient id="analyticsGrad" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="0%" stopColor={lineColor} stopOpacity={0.18} />
@@ -239,20 +260,23 @@ export default function AnalyticsPage({
                   <CartesianGrid stroke={theme.chartGrid} vertical={false} />
                   <XAxis dataKey="date" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={32} />
                   <YAxis tick={axisTick} axisLine={false} tickLine={false} tickFormatter={axisMoney} width={52} />
-                  <Tooltip
-                    contentStyle={tooltipStyle}
-                    labelStyle={{ color: theme.chartAxis, fontSize: 12 }}
-                    itemStyle={{ color: lineColor }}
-                    formatter={(v) => [`$${parseFloat(v).toFixed(2)}`, "Cumulative"]}
-                  />
+                  {silentTooltip}
                   <Area
-                    type="monotone"
+                    type="linear"
                     dataKey="cumulative"
                     stroke={lineColor}
                     strokeWidth={1.75}
                     fill="url(#analyticsGrad)"
                     dot={false}
-                    activeDot={{ r: 4, fill: lineColor }}
+                    activeDot={{ r: 4, fill: lineColor, strokeWidth: 0 }}
+                    isAnimationActive={false}
+                  />
+                  <ChartCrosshair
+                    pointerY={profitHover.pointerY}
+                    line={theme.chartCrosshair}
+                    pill={lineColor}
+                    pillText={theme.chartOnData}
+                    formatY={(v) => signed(v)}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -260,25 +284,26 @@ export default function AnalyticsPage({
           </div>
         </Panel>
 
-        <Panel theme={theme} title="Portfolio value" aside={periodNote}>
+        <Panel theme={theme} title="Portfolio value" aside={<PeriodPicker theme={theme} label="Portfolio value period" value={valuePeriod} onChange={setValuePeriod} />}>
           <Headline
-            theme={theme}
-            value={lastValue == null ? "—" : `$${money(lastValue)}`}
+            value={valueAt ? `$${money(valueAt.market)}` : lastValue == null ? "—" : `$${money(lastValue)}`}
             tone={lastValue == null ? theme.subtext : theme.text}
-            note={valueChange != null && (
+            note={valueAt ? hoverNote(
+              `${shortDay(valueAt.d)}${valueAt.priced != null && valueAt.priced < valueAt.count ? ` · ${valueAt.priced} of ${valueAt.count} priced` : ""}`,
+            ) : valueChange != null && (
               <span className={`text-xs font-mono tabular-nums ${valueChange >= 0 ? "text-profit" : "text-loss"}`}>
                 {signed(valueChange)}
               </span>
             )}
           />
-          <div className="h-48">
+          <div className="h-48 cursor-crosshair" {...valueHover.bind}>
             {valueRows.length < 2 ? (
               <ChartEmpty theme={theme}>
                 Market value is recorded once a day while you open Portfolio. The curve starts after two days.
               </ChartEmpty>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={valueRows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
+                <LineChart data={valueRows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }} {...valueHover.onChart}>
                   <CartesianGrid stroke={theme.chartGrid} vertical={false} />
                   <XAxis dataKey="d" tickFormatter={shortDay} tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={32} />
                   <YAxis
@@ -289,25 +314,24 @@ export default function AnalyticsPage({
                     width={60}
                     domain={["auto", "auto"]}
                   />
-                  <Tooltip
-                    contentStyle={tooltipStyle}
-                    labelStyle={{ color: theme.chartAxis, fontSize: 12 }}
-                    itemStyle={{ color: theme.chartLine }}
-                    labelFormatter={shortDay}
-                    formatter={(v, name, { payload }) => [
-                      `$${money(Number(v))}${payload.priced != null && payload.priced < payload.count ? ` (${payload.priced} of ${payload.count} priced)` : ""}`,
-                      name,
-                    ]}
-                  />
+                  {silentTooltip}
                   <Line
-                    type="monotone"
+                    type="linear"
                     dataKey="market"
                     name="Market value"
                     stroke={theme.chartLine}
                     strokeWidth={1.75}
                     dot={valueRows.length <= 14 ? { r: 2, fill: theme.chartLine, strokeWidth: 0 } : false}
-                    activeDot={{ r: 4 }}
+                    activeDot={{ r: 4, fill: theme.chartLine, strokeWidth: 0 }}
                     isAnimationActive={false}
+                  />
+                  <ChartCrosshair
+                    pointerY={valueHover.pointerY}
+                    line={theme.chartCrosshair}
+                    pill={theme.chartLine}
+                    pillText={theme.chartPillText}
+                    formatX={shortDay}
+                    formatY={(v) => `$${money(v)}`}
                   />
                 </LineChart>
               </ResponsiveContainer>

@@ -65,6 +65,10 @@ export const themes = {
     chartTooltipBorder: "#34343b",
     chartLine: "#e4e4e7",
     chartMuted: "#52525b",
+    // Crosshair lines, and the text on its pills (pill = chartLine or data colour).
+    chartCrosshair: "#71717a",
+    chartPillText: "#09090b",
+    chartOnData: "#09090b",
     chartColors: ["#e4e4e7", PROFIT_COLOR, WARN_COLOR, LOSS_COLOR, SAP_CHART_COLORS[5], SAP_CHART_COLORS[6]],
   },
 
@@ -104,6 +108,9 @@ export const themes = {
     chartTooltipBorder: "#d4d4d8",
     chartLine: "#18181b",
     chartMuted: "#a1a1aa",
+    chartCrosshair: "#a1a1aa",
+    chartPillText: "#ffffff",
+    chartOnData: "#09090b",
     chartColors: ["#18181b", PROFIT_COLOR, WARN_COLOR, LOSS_COLOR, SAP_CHART_COLORS[5], SAP_CHART_COLORS[6]],
   },
 };
