@@ -51,7 +51,7 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
   return (
     <Card theme={theme}>
       <CardMedia theme={theme} entry={rep} count={count} hold={hold} onDismiss={() => onDismissGroup(entries.map((e) => e.assetid))} />
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-3.5 pb-4">
+      <div className="flex-1 flex flex-col gap-3 pt-3">
         <CardTitle entry={rep} theme={theme} />
 
         <div>
@@ -64,6 +64,7 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
             exchangeRate={exchangeRate}
             currencySymbol={currencySymbol}
             displayCurrency={displayCurrency}
+            joined
             source={fromCsfloat ? 'from CSFloat trade' : null}
             // The note, which most trades never need, is a text link.
             aside={!notesOpen && (

@@ -146,7 +146,10 @@ Pages use `Page` and `PageHeader` (`components/PageHeader.jsx`). Left sidebar
 on desktop, top bar + bottom tab bar on phones (16px gutters). Cards in
 responsive grids; image first on item cards.
 
-Card grids (Trades): every card fills its grid cell (`h-full`) so a row has
+Card grids (Trades): no card frame. The picture tile (12px radius, faint
+grey) is the card's one surface; name, fields and button sit on the page
+under it, and price + market are one joined field (`PriceRow joined`) so the
+card isn't boxes in boxes. Every card fills its grid cell (`h-full`) so a row has
 one height and the action buttons line up at the bottom (`mt-auto`). Inside a
 card: tight within a group (4–6px: name and its facts, field and its hint
 line), generous between groups (16px: title, form, action). Optional hint

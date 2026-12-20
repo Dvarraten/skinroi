@@ -169,7 +169,7 @@ export default function HandleItemsPage({
 
   const list = tab === 'incoming' ? incoming : outgoing;
   const shown = tab === 'incoming' ? visibleIncomingGroups : visibleOutgoing;
-  const gridCls = 'grid gap-x-4 gap-y-5 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]';
+  const gridCls = 'grid gap-x-6 gap-y-10 [grid-template-columns:repeat(auto-fill,minmax(224px,1fr))]';
 
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing]);
@@ -264,6 +264,8 @@ export default function HandleItemsPage({
                   iconUrl: group[0].iconUrl ? `${STEAM_IMG_BASE}${group[0].iconUrl}/96fx96f` : null,
                   price: payloads.reduce((sum, p) => sum + (parseFloat(p.purchasePrice) || 0), 0),
                   count: payloads.length,
+                  platform: payloads[0]?.platform,
+                  floatValue: payloads.length === 1 ? payloads[0].floatValue : undefined,
                 }, () => {
                   let added = 0;
                   for (const p of payloads) if (addItemDirect(p) != null) added++;
@@ -302,6 +304,8 @@ export default function HandleItemsPage({
                     iconUrl: entry.iconUrl ? `${STEAM_IMG_BASE}${entry.iconUrl}/96fx96f` : null,
                     price: parseFloat(salePrice),
                     count: 1,
+                    platform,
+                    floatValue: entry.floatValue,
                     itemId: trackedId,
                     ...sold,
                   }, () => {

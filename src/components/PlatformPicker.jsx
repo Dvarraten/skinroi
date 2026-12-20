@@ -32,7 +32,8 @@ function PlatformIcon({ platform, size = 14 }) {
 
 // `hideFee` drops the "fee 2%" text from the trigger (narrow spots); the menu
 // still lists fees. The menu is at least 200px wide and stays on screen.
-export default function PlatformPicker({ value, onChange, theme, platforms, compact = false, hideFee = false, ariaLabel }) {
+// `bare`: no frame of its own, inside a joined group (see PriceRow).
+export default function PlatformPicker({ value, onChange, theme, platforms, compact = false, hideFee = false, bare = false, ariaLabel }) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0, openUpward: false });
   const triggerRef = useRef(null);
@@ -95,8 +96,8 @@ export default function PlatformPicker({ value, onChange, theme, platforms, comp
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
-        className={`field w-full ${compact ? 'h-7 px-2 text-xs' : 'h-9 pl-3 pr-2.5 text-sm'} flex items-center justify-between gap-2 rounded-lg border
-          ${theme.input} ${theme.text}`}
+        className={`w-full ${compact ? 'h-7 px-2 text-xs' : bare ? 'h-8 pl-2.5 pr-2 text-sm' : 'h-9 pl-3 pr-2.5 text-sm'} flex items-center justify-between gap-2 rounded-lg
+          ${bare ? `${theme.itemHoverBg} focus-visible:outline-none` : `field border ${theme.input}`} ${theme.text}`}
       >
         <span className="flex items-center gap-2 min-w-0">
           <PlatformIcon platform={selected} size={compact ? 12 : 14} />
