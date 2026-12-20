@@ -3,23 +3,21 @@
 // Stored in this browser (hooks/useSettings.js).
 import React from "react";
 import PageHeader, { Page } from "../components/PageHeader";
+import Panel from "../components/Panel";
 import { Switch } from "../components/ui";
 import { useSettings } from "../hooks/useSettings";
 
-function Group({ theme, title, hint, children }) {
+// A titled panel (the site's grey frame) with one switch row per setting.
+function Group({ theme, title, children }) {
   return (
-    <section className="space-y-2.5">
-      <div>
-        <h2 className={`text-[13px] font-medium ${theme.text}`}>{title}</h2>
-        {hint && <p className={`mt-0.5 text-[12px] ${theme.subtext}`}>{hint}</p>}
-      </div>
-      <ul className={`rounded-xl border ${theme.panel} ${theme.panelBorder}`}>{children}</ul>
-    </section>
+    <Panel theme={theme} title={title} bodyClassName="p-0 overflow-hidden">
+      <ul>{children}</ul>
+    </Panel>
   );
 }
 
 function Row({ theme, children }) {
-  return <li className={`px-4 py-2.5 border-t first:border-t-0 ${theme.panelBorder}`}>{children}</li>;
+  return <li className={`px-4 py-2.5 border-t first:border-t-0 ${theme.cardBorder}`}>{children}</li>;
 }
 
 export default function SettingsPage({ theme }) {
@@ -30,7 +28,7 @@ export default function SettingsPage({ theme }) {
     <Page width="max-w-[720px]">
       <PageHeader theme={theme} title="Settings" hint="Changes apply right away and are saved in this browser." />
 
-      <div className="space-y-8">
+      <div className="space-y-4">
         <Group theme={theme} title="Prices">
           <Row theme={theme}>
             <Switch
