@@ -18,6 +18,7 @@ colors:
   profit: "#22c55e"
   loss: "#ef4444"
   warn: "#f59e0b"
+  added: "#3b82f6"
 typography:
   body:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -123,7 +124,9 @@ and card hover.
 
 ### Data colours (the only colour)
 `profit`, `loss`, `warn`, imported in components as `PROFIT_COLOR`,
-`LOSS_COLOR`, `WARN_COLOR`. Never use them for decoration, selection or
+`LOSS_COLOR`, `WARN_COLOR`. `added` (`ADDED_COLOR`, blue) marks an item
+added to the portfolio in Trades' Recent activity: an event, not a gain, so it
+isn't green. Never use them for decoration, selection or
 buttons (a destructive confirm button is the one exception).
 
 ### Named rules
@@ -143,7 +146,14 @@ Pages use `Page` and `PageHeader` (`components/PageHeader.jsx`). Left sidebar
 on desktop, top bar + bottom tab bar on phones (16px gutters). Cards in
 responsive grids; image first on item cards.
 
-Card grids (Trades): every card fills its grid cell (`h-full`) so a row has
+Panels (`components/Panel.jsx`, every page) and Trades cards share one shape:
+a grey frame (`theme.card`, 12px radius, 6px padding) with a 13px semibold
+title row, the main content in a darker inset (`theme.bg`, 8px radius). No
+outlines on either: the two greys carry the shape (`panelFrame`, `panelInset`).
+Small choices in a frame are 24px buttons at 11px, the selected one filled
+with `theme.navActive` (Analytics periods, Trades markets via `MarketPills`);
+a field on a frame is soft (faint grey fill, no outline) so the card isn't
+boxes in boxes. Every card fills its grid cell (`h-full`) so a row has
 one height and the action buttons line up at the bottom (`mt-auto`). Inside a
 card: tight within a group (4–6px: name and its facts, field and its hint
 line), generous between groups (16px: title, form, action). Optional hint
@@ -231,7 +241,7 @@ hairline border; a check icon for success, a red alert icon for errors.
   dismissed = quick fade and shrink (200 ms). The other cards glide into place
   (FLIP, 260 ms) instead of jumping.
 - On Trades, an added or sold item's picture flies into the top row of
-  Recently added (Incoming) or Recently sold (Outgoing) (`hooks/useFlyTo.js`: a fixed copy on a slight arc, 480 ms,
+  Recent activity (`hooks/useFlyTo.js`: a fixed copy on a slight arc, 480 ms,
   then a small landing pop) while the card fades. When the list isn't on
   screen (phones, scrolled away) or motion is reduced, the card plays the
   check-and-lift exit instead.
