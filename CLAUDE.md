@@ -190,9 +190,11 @@ trade's `detectedAt` (`utils/tradeHold.js`), shown as a chip, and is added as
 passes). Outgoing entries match a portfolio item by `assetid` first
 (`utils/tradeMatch.js`, Steam import and Trades both store it); only without
 an id match does the user pick from same-name items (no-assetid ones first),
-then near names, or search. A "Recently added" column (Incoming tab) / "Recently sold"
-(Outgoing tab) (`pages/trades/RecentPanel.jsx`, last 8 of each from this page,
-localStorage, sessionStorage in the demo) sits beside the cards; added or sold
+then near names, or search. The page has no title row; a "Recent activity"
+column (`pages/trades/RecentPanel.jsx`, newest 12 of what was added or sold on
+this page, both tabs in one list, localStorage, sessionStorage in the demo)
+sits beside the cards: added rows carry a blue badge (`ADDED_COLOR`), sold
+rows green or red by profit (grey when the cost is unknown). Added or sold
 cards fly their picture into it
 (`hooks/useFlyTo.js`).
 

@@ -1,10 +1,10 @@
-// Beside the Trades cards: "Recently added" on the Incoming tab and
-// "Recently sold" on the Outgoing tab, what was added to or sold from the
-// portfolio on this page lately (8 of each). Cards fly their image into the top row
+// Beside the Trades cards: "Recent activity", what was added to or sold from
+// the portfolio on this page lately (8 of each kind kept, newest 12 shown). Cards fly their image into the top row
 // (hooks/useFlyTo.js). The list is a per-browser convenience (localStorage,
 // sessionStorage in the demo), not portfolio data.
 import React, { useCallback, useMemo, useState } from 'react';
-import { ArrowDownLeft } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { ADDED_COLOR, LOSS_COLOR, PROFIT_COLOR } from '../../themes/themes';
 import { fmtUsd, timeAgo } from './cardParts';
 
 const MAX = 8; // per kind
@@ -60,16 +60,29 @@ export function useRecentLog() {
   return { rows, landing, push, land };
 }
 
-function Thumb({ row, hidden, landed }) {
+// Picture of the item with a small badge in its corner: blue arrow in for
+// an added item, green or red arrow out for a sold one (grey when its profit
+// is unknown or even). The badge is the row's only colour besides the profit.
+function Thumb({ row, hidden, landed, tone, ring }) {
+  const Icon = row.kind === 'sold' ? ArrowUpRight : ArrowDownLeft;
   return (
-    <span
-      data-fly-target={row.key}
-      className={`w-12 h-9 shrink-0 inline-flex items-center justify-center rounded-md bg-zinc-500/10 ${landed ? 'land-in' : ''}`}
-      style={hidden ? { visibility: 'hidden' } : undefined}
-    >
-      {row.iconUrl ? (
-        <img src={row.iconUrl} alt="" className="max-w-full max-h-full object-contain" />
-      ) : null}
+    <span className="relative shrink-0">
+      <span
+        data-fly-target={row.key}
+        className={`w-12 h-9 inline-flex items-center justify-center rounded-md bg-zinc-500/10 ${landed ? 'land-in' : ''}`}
+        style={hidden ? { visibility: 'hidden' } : undefined}
+      >
+        {row.iconUrl ? (
+          <img src={row.iconUrl} alt="" className="max-w-full max-h-full object-contain" />
+        ) : null}
+      </span>
+      <span
+        aria-hidden="true"
+        className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full inline-flex items-center justify-center text-white"
+        style={{ backgroundColor: tone, boxShadow: `0 0 0 2px ${ring}` }}
+      >
+        <Icon size={10} strokeWidth={2.75} />
+      </span>
     </span>
   );
 }
@@ -116,55 +129,56 @@ function ProfitCell({ theme, p }) {
   );
 }
 
-// kind: 'added' (Incoming tab) or 'sold' (Outgoing tab).
-export default function RecentPanel({ theme, kind = 'added', rows: allRows, landing, justLanded, items = [] }) {
+const SHOW = 12;
+
+// Colour of a row: blue for added, green / red for a sold item's profit or
+// loss, grey when that isn't known.
+function rowTone(row, p, theme) {
+  if (row.kind !== 'sold') return ADDED_COLOR;
+  if (!p || p.unknown || Math.abs(p.profit) < 0.005) return theme.chartAxis;
+  return p.profit > 0 ? PROFIT_COLOR : LOSS_COLOR;
+}
+
+// Recent activity beside the Trades cards: what was added to or sold from
+// the portfolio on this page lately, newest first, both kinds in one list.
+export default function RecentPanel({ theme, rows: allRows, landing, justLanded, items = [], className = '' }) {
   const now = Date.now();
-  const rows = allRows.filter((r) => r.kind === kind);
+  const rows = allRows.slice(0, SHOW);
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
-  const title = kind === 'sold' ? 'Recently sold' : 'Recently added';
   return (
-    <section aria-label={title} className="min-w-0">
+    <section aria-labelledby="recent-activity" className={`min-w-0 ${className}`}>
       <div className={`flex items-baseline justify-between h-[41px] pt-2.5 border-b ${theme.cardBorder}`}>
-        <h2 key={title} className={`fade-in text-[13px] font-medium ${theme.text}`}>{title}</h2>
+        <h2 id="recent-activity" className={`text-[13px] font-medium ${theme.text}`}>Recent activity</h2>
         {rows.length > 0 && <span className={`text-[11px] ${theme.subtext}`}>last {rows.length}</span>}
       </div>
       {rows.length === 0 ? (
         <p className={`py-6 text-[12px] leading-relaxed ${theme.subtext}`}>
-          {kind === 'sold'
-            ? 'Items you mark as sold here land in this list, so you can see where they went.'
-            : 'Items you add to your portfolio here land in this list, so you can see where they went.'}
+          Items you add or mark as sold here show up in this list.
         </p>
       ) : (
         <ul className="pt-1">
           {rows.map((r) => {
-            const Icon = ArrowDownLeft;
+            const p = rowProfit(r, itemsById);
+            const tone = rowTone(r, p, theme);
+            const sold = r.kind === 'sold';
             return (
               <li
                 key={r.key}
-                className={`flex items-center gap-3 py-2 border-b last:border-b-0 ${theme.cardBorder} ${landing.has(r.key) ? 'row-open' : ''}`}
+                className={`flex items-center gap-3 py-2.5 border-b last:border-b-0 ${theme.cardBorder} ${landing.has(r.key) ? 'row-open' : ''}`}
               >
-                <Thumb row={r} hidden={landing.has(r.key)} landed={justLanded === r.key} />
+                <Thumb row={r} hidden={landing.has(r.key)} landed={justLanded === r.key} tone={tone} ring={theme.dotColor} />
                 <div className="min-w-0 flex-1">
                   <p className={`text-[12px] font-medium truncate ${theme.text}`} title={r.name}>
                     {r.count > 1 && <span className={theme.subtext}>{r.count}× </span>}
                     {r.name}
                   </p>
-                  {r.kind === 'sold' ? (
-                    // The heading already says Sold: sale price and when, on one line.
-                    <p className={`text-[11px] truncate ${theme.subtext}`}>
-                      {r.price != null && <span className="font-mono tabular-nums">{fmtUsd(r.price)} · </span>}
-                      {timeAgo(r.at, now)}
-                    </p>
-                  ) : (
-                    <p className={`flex items-center gap-1 text-[11px] ${theme.subtext}`}>
-                      <Icon size={11} />
-                      Added
-                      {r.price != null && <span className="font-mono tabular-nums"> · {fmtUsd(r.price)}</span>}
-                      <span className="ml-auto">{timeAgo(r.at, now)}</span>
-                    </p>
-                  )}
+                  <p className={`text-[11px] truncate ${theme.subtext}`}>
+                    <span className="font-medium" style={{ color: tone }}>{sold ? 'Sold' : 'Added'}</span>
+                    {r.price != null && <>{' · '}<span className="font-mono tabular-nums">{fmtUsd(r.price)}</span></>}
+                    {' · '}{timeAgo(r.at, now)}
+                  </p>
                 </div>
-                <ProfitCell theme={theme} p={rowProfit(r, itemsById)} />
+                {sold && <ProfitCell theme={theme} p={p} />}
               </li>
             );
           })}

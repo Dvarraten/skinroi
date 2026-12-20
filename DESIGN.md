@@ -18,6 +18,7 @@ colors:
   profit: "#22c55e"
   loss: "#ef4444"
   warn: "#f59e0b"
+  added: "#3b82f6"
 typography:
   body:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -123,7 +124,9 @@ and card hover.
 
 ### Data colours (the only colour)
 `profit`, `loss`, `warn`, imported in components as `PROFIT_COLOR`,
-`LOSS_COLOR`, `WARN_COLOR`. Never use them for decoration, selection or
+`LOSS_COLOR`, `WARN_COLOR`. `added` (`ADDED_COLOR`, blue) marks an item
+added to the portfolio in Trades' Recent activity: an event, not a gain, so it
+isn't green. Never use them for decoration, selection or
 buttons (a destructive confirm button is the one exception).
 
 ### Named rules
@@ -231,7 +234,7 @@ hairline border; a check icon for success, a red alert icon for errors.
   dismissed = quick fade and shrink (200 ms). The other cards glide into place
   (FLIP, 260 ms) instead of jumping.
 - On Trades, an added or sold item's picture flies into the top row of
-  Recently added (Incoming) or Recently sold (Outgoing) (`hooks/useFlyTo.js`: a fixed copy on a slight arc, 480 ms,
+  Recent activity (`hooks/useFlyTo.js`: a fixed copy on a slight arc, 480 ms,
   then a small landing pop) while the card fades. When the list isn't on
   screen (phones, scrolled away) or motion is reduced, the card plays the
   check-and-lift exit instead.
