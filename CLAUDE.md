@@ -217,9 +217,12 @@ the extension (`lib/snipelookups.js`) fetches each one's 3 cheapest listings and
 are cached 30 min, the listings that waited on them are priced again, and a
 cheaper listing in the feed updates the cache straight away. "Item deals" add an
 item's lowest YouPin / Buff163 ask when another market pays more; the page
-picks buy and sell markets and the best net sell price, and scores liquidity
-0–100 on the sell market (buy orders, spread and listings on YouPin / Buff163;
-CSFloat sales and Steam volume on CSFloat). Fees, ROI and liquidity filters
+picks buy and sell markets and the best net sell price, and scores the item's
+liquidity 0–100 with Pricempire's published steps (`src/shared/liquidity.js`):
+YouPin + Buff163 listings (33), best buy order / lowest ask (33) and Steam
+sales in 30 days, daily volume × 30 (34); a Buff override counts a 85 %+ gap
+as volume over $2000 or when Steam volume is unknown; missing parts get the
+lowest step. Fees, ROI and liquidity filters
 run in the browser (`src/utils/snipes.js`). DMarket is read from
 `/marketplace-api/v2/offers`, which needs `DMARKET_PUBLIC_KEY`/
 `DMARKET_SECRET_KEY` (requests are Ed25519-signed). Other env vars:
@@ -239,7 +242,7 @@ without " | " that isn't a ★ item) and items with a Steam daily volume under
 10 (from CSFloat's feed) are dropped, so they never cost a SteamDT batch slot
 or a CSFloat lookup. After pricing, an item must score at least 75 on the
 page's 0–100 liquidity score (`liquidityScore` in `src/shared/liquidity.js`,
-used by both the page and the server) on a market it can be sold on, or it is dropped and
+used by both the page and the server), or it is dropped and
 never looked up; items with no liquidity data are dropped too. The page's
 "Min liquidity" defaults to 75 as well. CSFloat lookups also skip items with
 under 20 YouPin/Buff163 listings and items that can't sell above their buy

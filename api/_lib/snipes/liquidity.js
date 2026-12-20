@@ -12,10 +12,10 @@
 // - By volume, when the listing says it (CSFloat's feed carries the item's
 //   Steam Community Market daily volume): fewer than SNIPES_MIN_STEAM_VOLUME
 //   sales a day (default 10) is too slow.
-// After pricing, a deal is only kept when its liquidity score (0-100, the
-// same formula the Snipes page shows) reaches SNIPES_MIN_LIQUIDITY (default
-// 75) on at least one market it can be sold on. Items with no liquidity data
-// at all are dropped too. Items below the bar are never looked up on CSFloat.
+// After pricing, a deal is only kept when its liquidity score (0-100,
+// Pricempire's formula, the same the Snipes page shows; see
+// src/shared/liquidity.js) reaches SNIPES_MIN_LIQUIDITY (default 75). Items
+// with no liquidity data at all are dropped too. Items below the bar are never looked up on CSFloat.
 
 import { liquidityScore } from '../../../src/shared/liquidity.js';
 
@@ -85,16 +85,8 @@ export function isThinMarket(refs) {
 // The 0–100 score is shared with the Snipes page (src/shared/liquidity.js).
 export { liquidityScore };
 
-// Best score over the markets the item can be sold on, or null if none is known.
-export function bestLiquidity(refs) {
-  const scores = ['youpin', 'buff163', 'csfloat']
-    .map((m) => liquidityScore(m, refs?.[m]))
-    .filter((s) => s != null);
-  return scores.length ? Math.max(...scores) : null;
-}
-
-// True when at least one sell market reaches SNIPES_MIN_LIQUIDITY.
+// True when the item reaches SNIPES_MIN_LIQUIDITY.
 export function isLiquidEnough(refs) {
-  const score = bestLiquidity(refs);
+  const score = liquidityScore(refs);
   return score != null && score >= minLiquidity();
 }

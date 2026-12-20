@@ -225,10 +225,10 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
       continue;
     }
     if (!items.has(key)) {
-      items.set(key, { name: l.name, refs: { ...base, csfloat: csfloatRef(lowest.get(key)) }, image: l.image });
+      items.set(key, { name: l.name, refs: { ...base, csfloat: withStats(csfloatRef(lowest.get(key)), csfloatStats) }, image: l.image });
     }
     if (!lowest.has(key) && !needsPhase(l.name) && !isThinMarket(base)) addLookup(lookups, key, l, base);
-    const ref = { ...base, csfloat: csfloatRef(lowest.get(key), l.market === 'csfloat' ? l.listingId : null) };
+    const ref = { ...base, csfloat: withStats(csfloatRef(lowest.get(key), l.market === 'csfloat' ? l.listingId : null), csfloatStats) };
     // A deal needs a market that is both liquid and has a price to sell at.
     // One waiting on its CSFloat lookup is priced again when that answers.
     if (!isLiquidEnough(ref)) continue;
@@ -246,7 +246,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   // the last lookup has expired.
   for (const [id, d] of byId) {
     const csfloat = csfloatRef(lowest.get(itemKey(d.name, d.phase)), d.market === 'csfloat' ? d.listingId : null);
-    byId.set(id, { ...d, refs: { ...d.refs, csfloat } });
+    byId.set(id, { ...d, refs: { ...d.refs, csfloat: withStats(csfloat, d.refs?.csfloat) } });
   }
   // An item deal re-checked this round that no longer qualifies is gone, and
   // so is any kept deal that isn't liquid enough (e.g. from before the bar).
@@ -288,6 +288,16 @@ function slimDeal(d) {
     refs[m] = r ? Object.fromEntries(Object.entries(r).filter(([, v]) => v != null)) : null;
   }
   return { ...d, refs };
+}
+
+// Keeps CSFloat's sales and Steam volume on the CSFloat ref (the liquidity
+// score needs Steam volume) even while the item has no CSFloat price yet;
+// a ref without priceUsd is never used as a sell price.
+function withStats(ref, stats) {
+  const sales = ref?.sales ?? stats?.sales ?? null;
+  const steamVolume = ref?.steamVolume ?? stats?.steamVolume ?? null;
+  if (ref) return { ...ref, sales, steamVolume };
+  return sales == null && steamVolume == null ? null : { sales, steamVolume };
 }
 
 function bestSellPrice(refs, except) {
