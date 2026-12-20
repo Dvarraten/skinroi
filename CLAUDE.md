@@ -315,8 +315,9 @@ fee label for sell pickers. CS.MONEY is 3% above $1000 (pass the sale price).
 fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
 `utils/portfolioValue.js`) and `useValueHistory` posts it to
 `/api/items?history=1` (`api/_lib/value-history.js`) the first time each day,
-then at most every 6 h if it moved. Analytics draws it against holding cost,
-which comes from the items so it reaches back before the first snapshot.
+then at most every 6 h if it moved. Analytics draws the market value alone
+(7 / 30 / 90 days or all time; the demo makes snapshots up with
+`buildDemoValueHistory`).
 
 **Site statistics and privacy**: an owner-only page (account menu → "Site
 statistics", `src/pages/AdminPage.jsx`, shown when `/api/auth/me` returns
