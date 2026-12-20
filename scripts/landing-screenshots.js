@@ -90,8 +90,18 @@ async function toWebp(page, png) {
         await page.waitForTimeout(400);
       }
     }
-    // The demo strip says "Demo"; the landing page shouldn't.
-    await page.evaluate(() => document.querySelector('[data-demo-banner]')?.remove());
+    // The shots should look signed in: no demo strip, no "Example deals"
+    // notes, and an account row instead of the sidebar's Sign in button.
+    await page.evaluate(() => {
+      document.querySelector('[data-demo-banner]')?.remove();
+      const byText = (sel, re) => [...document.querySelectorAll(sel)].filter((e) => re.test(e.textContent.trim()));
+      byText('span', /^(Example deals|Delayed 15\+ min preview)$/).forEach((e) => e.remove());
+      byText('button', /^Sign in for real time$/).forEach((e) => e.parentElement?.remove());
+      byText('nav button, aside button, button', /^Sign in with Steam$/).forEach((b) => {
+        b.className = 'flex items-center gap-2.5 p-1.5 rounded-lg w-full text-[13px] font-medium';
+        b.innerHTML = '<span style="width:28px;height:28px;border-radius:9999px;background:rgba(127,127,127,.28)"></span><span>Trader</span>';
+      });
+    });
     await page.mouse.move(0, VIEWPORT.height - 1);
     await waitForImages(page);
     const png = await page.screenshot();
