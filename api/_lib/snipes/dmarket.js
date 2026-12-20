@@ -151,3 +151,97 @@ function toListing(o) {
     marketInfo: {},
   };
 }
+
+// ── DMarket as a sell market ───────────────────────────────────────────────
+//
+// An item's lowest DMarket ask (and best buy order) from
+// POST /marketplace-api/v1/aggregated-prices, up to 100 titles a call, signed
+// like the offers call. DMarket doesn't publish the response format; field
+// names follow the bots that use it (aggregatedPrices[].title,
+// offerBestPrice, offerCount, orderBestPrice, orderCount). Prices are read as
+// USD; scan.js checks them against the other markets in case they turn out
+// to be cents. Dopplers are left out: the price is per title, not per phase.
+
+const AGG_PATH = '/marketplace-api/v1/aggregated-prices';
+const DMP_TTL_S = 30 * 60;
+const DMP_GAP_S = 30;
+const DMP_PAUSE_S = 5 * 60;
+const DMP_429_PAUSE_S = 15 * 60;
+const dmpKey = (name) => `skinroi:snipes:dmp:${name}`;
+const DMP_GATE_KEY = 'skinroi:snipes:dmp:gate';
+
+// names → { refs: Map(name → ref | null), warning }. Cached 30 min per name
+// (also names DMarket has nothing for), one call at most every 30 s.
+export async function loadDmarketRefs(redis, names) {
+  const refs = new Map();
+  let keys;
+  try {
+    keys = readKeys();
+  } catch {
+    return { refs, warning: null };
+  }
+  if (!keys || !names.length) return { refs, warning: null };
+
+  const cached = await redis.mget(...names.map(dmpKey));
+  const missing = [];
+  names.forEach((name, i) => {
+    if (cached[i]) refs.set(name, cached[i].none ? null : cached[i]);
+    else missing.push(name);
+  });
+  if (!missing.length) return { refs, warning: null };
+
+  const gate = await redis.set(DMP_GATE_KEY, { at: Date.now() }, { nx: true, ex: DMP_GAP_S });
+  if (!gate) return { refs, warning: (await redis.get(DMP_GATE_KEY))?.error || null };
+
+  try {
+    const fetched = await fetchAggregated(keys, missing.slice(0, 100));
+    const pipe = redis.pipeline();
+    for (const name of missing.slice(0, 100)) {
+      const ref = fetched.get(name) || null;
+      refs.set(name, ref);
+      pipe.set(dmpKey(name), ref || { none: 1 }, { ex: DMP_TTL_S });
+    }
+    await pipe.exec();
+    return { refs, warning: null };
+  } catch (e) {
+    const warning = `DMarket prices: ${e.message}`;
+    console.warn('[snipes]', warning);
+    await redis.set(DMP_GATE_KEY, { at: Date.now(), error: warning }, { ex: e.status === 429 ? DMP_429_PAUSE_S : DMP_PAUSE_S });
+    return { refs, warning };
+  }
+}
+
+async function fetchAggregated(keys, titles) {
+  const body = JSON.stringify({ filter: { game: CS2_GAME_ID, titles }, limit: String(titles.length) });
+  const json = await fetchJson(API + AGG_PATH, {
+    method: 'POST',
+    headers: { ...signHeaders(keys, 'POST', AGG_PATH, body), 'Content-Type': 'application/json' },
+    body,
+  }, 15000);
+  const rows = json?.aggregatedPrices || json?.AggregatedTitles || json?.items;
+  if (!Array.isArray(rows)) throw new Error(`unexpected answer, keys: ${Object.keys(json || {}).join(',')}`);
+  const at = Date.now();
+  const out = new Map();
+  for (const r of rows) {
+    const ref = parseAggregated(r, at);
+    if (ref) out.set(r.title || r.MarketHashName, ref);
+  }
+  return out;
+}
+
+// One aggregated row → a sell-market ref like the YouPin / Buff163 ones.
+export function parseAggregated(r, at = Date.now()) {
+  if (!r || typeof r !== 'object') return null;
+  const amount = (v) => toNumber(v && typeof v === 'object' ? v.Amount ?? v.amount ?? v.USD : v);
+  const ask = amount(r.offerBestPrice ?? r.Offers?.BestPrice);
+  if (!ask) return null;
+  const bid = amount(r.orderBestPrice ?? r.Orders?.BestPrice);
+  return {
+    priceUsd: Math.round(ask * 100) / 100,
+    askUsd: Math.round(ask * 100) / 100,
+    bidUsd: bid ? Math.round(bid * 100) / 100 : null,
+    count: toNumber(r.offerCount ?? r.Offers?.Count),
+    bidCount: toNumber(r.orderCount ?? r.Orders?.Count),
+    updatedAt: at,
+  };
+}

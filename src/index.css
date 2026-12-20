@@ -75,6 +75,15 @@
   .slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
   .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 999px; background: var(--accent); border: 0; }
   .slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 999px; background: var(--accent); border: 0; }
+  /* Two-thumb range: two sliders stacked on one track, only the thumbs take
+     the pointer, the filled part runs between --from and --to. */
+  .range-dual::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 2px;
+    background: linear-gradient(to right, color-mix(in srgb, var(--accent) 18%, transparent) var(--from), var(--accent) var(--from), var(--accent) var(--to), color-mix(in srgb, var(--accent) 18%, transparent) var(--to)); }
+  .range-dual input { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 18px; margin: 0; background: transparent; pointer-events: none; }
+  .range-dual input::-webkit-slider-runnable-track { height: 4px; background: transparent; }
+  .range-dual input::-moz-range-track { background: transparent; }
+  .range-dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: pointer; width: 14px; height: 14px; margin-top: -5px; border-radius: 999px; background: var(--accent); border: 0; }
+  .range-dual input::-moz-range-thumb { pointer-events: auto; cursor: pointer; width: 14px; height: 14px; border-radius: 999px; background: var(--accent); border: 0; }
   .glass {
     background: rgba(17, 19, 24, 0.8);
     backdrop-filter: blur(12px);

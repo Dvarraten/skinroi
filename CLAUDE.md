@@ -223,7 +223,11 @@ no known price, ranked by appraisal or YouPin/Buff price over the buy price);
 the extension (`lib/snipelookups.js`) fetches each one's 3 cheapest listings and POSTs `{ market: 'csfloat', lowest: [{ name, rows }] }`. Results
 are cached 24 h (an item seen again in a feed is looked up anew once its
 entry is an hour old, in case the cheapest sold), the listings that waited on them are priced again, and a
-cheaper listing in the feed updates the cache straight away. "Item deals" add an
+cheaper listing in the feed updates the cache straight away. DMarket is a sell
+market too: its lowest ask and best buy order per item come from
+`POST /marketplace-api/v1/aggregated-prices` (`loadDmarketRefs` in
+`snipes/dmarket.js`, 100 titles a call, at most every 30 s, cached 30 min
+in `skinroi:snipes:dmp:{name}`; no Dopplers, the price isn't per phase). "Item deals" add an
 item's lowest YouPin / Buff163 ask when another market pays more; the page
 picks buy and sell markets and the best net sell price, and scores the item's
 liquidity 0–100 with Pricempire's published steps (`src/shared/liquidity.js`):
@@ -255,7 +259,8 @@ never looked up; items with no liquidity data are dropped too. An item that
 scores under the bar (with real listing counts) is remembered 24 h
 (`skinroi:snipes:illiq:{key}`, stores the score so a lower env bar lets it
 back in) and skips SteamDT and CSFloat until then. The page's
-"Min liquidity" defaults to 75 as well. CSFloat lookups also skip items with
+"Min liquidity" defaults to 40, so the server's bar decides (lower
+`SNIPES_MIN_LIQUIDITY` to see more). CSFloat lookups also skip items with
 under 20 YouPin/Buff163 listings and items that can't sell above their buy
 price. Tune with `SNIPES_MIN_LIQUIDITY`, `SNIPES_SKIP_WEARS` (comma list),
 `SNIPES_KEEP_SOUVENIRS=1` and `SNIPES_MIN_STEAM_VOLUME`.
@@ -503,6 +508,8 @@ npm run items:update
 | `skinroi:snipes:csfl:{key}`      | Cheapest CSFloat listings per item (24 h TTL, rechecked after 1 h) |
 | `skinroi:snipes:illiq:{key}`     | Score of an item under the liquidity bar (24 h TTL) |
 | `skinroi:snipes:csfwant`         | Items waiting for an extension CSFloat lookup     |
+| `skinroi:snipes:dmp:{name}`      | DMarket lowest ask + best buy order (30 min TTL)  |
+| `skinroi:snipes:dmp:gate`        | DMarket price call gate (30 s, 5–15 min after an error) |
 
 ## Redis budget
 
