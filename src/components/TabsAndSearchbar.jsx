@@ -37,7 +37,7 @@ export function TabButton({ label, count, isActive, onClick, theme, accentColor,
       }`}
     >
       <span>{label}</span>
-      <span className={`text-[11px] font-mono ${badgeClass}`}>{count}</span>
+      <span data-amounts-visible className={`text-[11px] font-mono ${badgeClass}`}>{count}</span>
       <span
         className={`absolute -bottom-px left-0 h-[2px] w-full rounded-full origin-left transition-transform duration-200 ${isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}
         style={{ backgroundColor: accentColor }}

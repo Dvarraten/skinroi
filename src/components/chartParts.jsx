@@ -33,6 +33,7 @@ export function PeriodPicker({ theme, value, onChange, label }) {
             onClick={() => onChange(p.key)}
             aria-pressed={on}
             title={p.name}
+            data-amounts-visible
             className={`h-6 min-w-[32px] px-1.5 rounded-md text-[11px] font-mono font-medium transition-colors ${
               on ? theme.navActive : `${theme.subtext} ${theme.textHover}`
             }`}

@@ -22,6 +22,21 @@ const FEES = {
   facebook: 0,
 };
 
+// The user's own fees from Settings (fractions, { youpin: 0.005 }). Set by
+// useSettingsState on every render, so it always matches the saved settings.
+let overrides = {};
+export const setFeeOverrides = (pctByPlatform) => {
+  const next = {};
+  for (const [k, v] of Object.entries(pctByPlatform || {})) {
+    const n = parseFloat(v);
+    if (Number.isFinite(n) && n >= 0 && n <= 100) next[k] = n / 100;
+  }
+  overrides = next;
+};
+
+// The standard fee, ignoring the user's own (Settings shows it as a hint).
+export const defaultPlatformFee = (platform) => FEES[platform] ?? 0;
+
 // CS.MONEY charges 3% instead of 5% on listings above $1000.
 const CSMONEY_HIGH_TIER_USD = 1000;
 const CSMONEY_HIGH_TIER_FEE = 0.03;
@@ -33,6 +48,7 @@ export const getPlatformFee = (platform, customFee, salePrice) => {
   if (platform === 'other') {
     return customFee != null ? parseFloat(customFee) / 100 || 0 : 0;
   }
+  if (overrides[platform] != null) return overrides[platform];
   if (platform === 'csmoney' && Number(salePrice) > CSMONEY_HIGH_TIER_USD) {
     return CSMONEY_HIGH_TIER_FEE;
   }

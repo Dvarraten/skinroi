@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { X, Check, Search } from 'lucide-react';
 import { PlatformBadge } from '../../components/PlatformBadge';
 import { Input, Select } from '../../components/ui';
+import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
 import { SELL_PLATFORMS } from '../../utils/platforms';
 import { getPlatformFee } from '../../utils/platformFees';
 import { matchOutgoing } from '../../utils/tradeMatch';
@@ -105,11 +106,14 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
 export default function OutgoingCard({ entry, items, allActiveItems, onMatch, onDismiss, theme, exchangeRate, currencySymbol, displayCurrency }) {
   const match = useMemo(() => matchOutgoing(entry, items), [entry, items]);
   const [selectedId, setSelectedId] = useState(match.exact ? String(match.exact.id) : '');
-  const [platform, setPlatform] = useState('csfloat');
+  const defaultPlatform = useDefaultTradePlatform();
+  const [platform, setPlatform] = useState(defaultPlatform);
+  // With the RMB setting on, YouPin / Buff163 switch the price field to ¥.
+  const fx = usePriceCurrency(platform, { exchangeRate, currencySymbol, displayCurrency });
   const [customFee, setCustomFee] = useState('');
   const [confirming, setConfirming] = useState(false);
-  const price = usePricePair(exchangeRate, setPlatform);
-  const fromCsfloat = useCsfloatPrefill(entry.csfloatPrice, exchangeRate, price.usd, price.setUsd, price.setLocal, setPlatform);
+  const price = usePricePair(fx.exchangeRate, setPlatform, { pickYoupinOnLocal: fx.pickYoupinOnLocal });
+  const fromCsfloat = useCsfloatPrefill(entry.csfloatPrice, fx.exchangeRate, price.usd, price.setUsd, price.setLocal, setPlatform);
 
   const selected = match.exact || items.find((it) => String(it.id) === selectedId) || null;
   const saleAmt = parseFloat(price.usd);
@@ -140,9 +144,10 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
             platform={platform}
             onPlatform={(val) => { setPlatform(val); setCustomFee(val === 'other' ? '0' : ''); }}
             platforms={SELL_PLATFORMS}
-            exchangeRate={exchangeRate}
-            currencySymbol={currencySymbol}
-            displayCurrency={displayCurrency}
+            exchangeRate={fx.exchangeRate}
+            currencySymbol={fx.currencySymbol}
+            displayCurrency={fx.displayCurrency}
+            localFirst={fx.localFirst}
             joined
             source={fromCsfloat ? 'Auto-filled from CSFloat' : null}
           />
