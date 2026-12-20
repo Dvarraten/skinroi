@@ -54,7 +54,7 @@ function Panel({ theme, title, aside, children, className = "" }) {
         <h2 className={`text-[13px] font-semibold ${theme.text}`}>{title}</h2>
         {aside}
       </div>
-      <div className={`flex-1 flex flex-col min-w-0 rounded-lg border p-4 ${theme.bg} ${theme.cardBorder}`}>
+      <div className={`flex-1 flex flex-col min-w-0 rounded-lg p-4 ${theme.bg}`}>
         {children}
       </div>
     </section>
