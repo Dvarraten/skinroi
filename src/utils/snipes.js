@@ -12,14 +12,13 @@ export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163"];
 export const SELL_MARKETS = ["youpin", "buff163", "csfloat"];
 
 export const DEFAULT_SNIPE_FILTERS = {
-  version: 3,
+  version: 4,
   buyMarkets: ["csfloat", "dmarket"],
   sellMarkets: ["youpin", "buff163"],
   minRoi: 5,                  // %
   minProfit: 1,               // display currency
   minPrice: "",               // display currency, "" = no limit
   maxPrice: "",
-  buyFee: 0,                  // % added to the buy price (deposit fees etc.)
   minLiquidity: 75,           // 0–100 score on the market we'd sell on
   hideUnknownLiquidity: true,
   hideVolatile: true,
@@ -37,22 +36,22 @@ export const DEFAULT_SNIPE_FILTERS = {
 // Older saved filters. Version 1 (before buy/sell markets): keep what still
 // means the same, map the old "markets" to buy markets, drop the old
 // liquidity fields. Version 2: the server now only keeps items scoring 75+,
-// so a lower saved minimum is raised to the new default.
+// so a lower saved minimum is raised to the new default. Version 3 had an
+// "Extra buy cost" % that is gone from the page, so it is dropped.
 export function migrateFilters(saved) {
   if (!saved || saved.version === DEFAULT_SNIPE_FILTERS.version) return saved;
+  let next = saved;
   if (saved.version === 2) {
-    return {
+    next = {
       ...saved,
       minLiquidity: Math.max(Number(saved.minLiquidity) || 0, DEFAULT_SNIPE_FILTERS.minLiquidity),
-      version: DEFAULT_SNIPE_FILTERS.version,
     };
+  } else if (saved.version !== 3) {
+    const { markets, reference, minListings, minBidAsk, minLiquidity, ...rest } = saved;
+    next = { ...rest, ...(Array.isArray(markets) && markets.length ? { buyMarkets: markets } : {}) };
   }
-  const { markets, reference, minListings, minBidAsk, minLiquidity, ...rest } = saved;
-  return {
-    ...rest,
-    ...(Array.isArray(markets) && markets.length ? { buyMarkets: markets } : {}),
-    version: DEFAULT_SNIPE_FILTERS.version,
-  };
+  const { buyFee, ...rest } = next;
+  return { ...rest, version: DEFAULT_SNIPE_FILTERS.version };
 }
 
 // The 0–100 liquidity score is shared with the server prefilter.
@@ -89,7 +88,7 @@ const liquidEnough = (o, f) =>
 // highest net price among the chosen sell markets. Liquidity is one score
 // for the item, which the liquidity filter then checks.
 export function evaluateDeal(deal, filters) {
-  const cost = deal.priceUsd * (1 + (Number(filters.buyFee) || 0) / 100);
+  const cost = deal.priceUsd;
   const liquidity = itemLiquidity(deal.refs);
   const options = (filters.sellMarkets || [])
     // Buying an item's lowest ask and selling it on the same market is no deal.

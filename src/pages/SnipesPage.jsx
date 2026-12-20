@@ -1,13 +1,13 @@
 // Snipes page — items to buy on one market and sell on another after fees,
 // filtered for liquidity so hard-to-sell items stay hidden.
 import React, { useEffect, useMemo, useState } from "react";
-import { ExternalLink, RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, ChevronDown } from "lucide-react";
+import { ExternalLink, RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
 } from "../utils/snipes";
-import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
-import { Chip, Field, Input, SectionTitle, Select, Switch } from "../components/ui";
+import { PlatformBadge } from "../components/PlatformBadge";
+import { Field, Input, RangeSlider, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 
@@ -86,6 +86,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
   );
 
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
+  const setMany = (values) => setFilters((f) => ({ ...f, ...values }));
 
   return (
     <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
@@ -94,7 +95,9 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
         theme={theme}
         filters={filters}
         set={set}
+        setMany={setMany}
         symbol={symbol}
+        rate={rate}
         defaults={demo ? DEMO_FILTERS : DEFAULT_SNIPE_FILTERS}
         onClose={() => setFiltersOpen(false)}
         count={visible.length}
@@ -104,9 +107,6 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
       <div className="md:flex-1 min-w-0 flex flex-col md:overflow-hidden">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 md:px-8 pt-6 md:pt-8 pb-4">
           <h1 className={`text-xl font-semibold tracking-tight ${theme.text}`}>Snipes</h1>
-          <span className={`text-xs font-mono ${theme.subtext}`}>
-            {visible.length} of {deals.length}
-          </span>
           {demo ? (
             <span className="text-[11px] text-warn">{example ? "Example deals" : "Delayed 15+ min preview"}</span>
           ) : (
@@ -123,8 +123,18 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             theme={theme}
             compact
             align="right"
+            ariaLabel="Sort by"
+            className="md:ml-auto w-[136px]"
+            value={filters.sortBy}
+            onChange={set("sortBy")}
+            options={SORT_OPTIONS}
+          />
+          <Select
+            theme={theme}
+            compact
+            align="right"
             ariaLabel="Currency"
-            className="md:ml-auto w-[76px]"
+            className="w-[76px]"
             value={currency}
             onChange={setCurrency}
             options={CURRENCY_OPTIONS}
@@ -199,38 +209,34 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 // The extension pushes every 5 min; two missed pushes means it has stopped.
 const EXTENSION_STALE_MS = 15 * 60 * 1000;
 
-function sourceText(name, s, now) {
+// A source only shows up in the header when something is wrong with it.
+function sourceProblem(name, s, now) {
   if (!s || (s.via === "extension" && now - s.lastRun > EXTENSION_STALE_MS)) {
-    return name === "csfloat" ? "· waiting for the SkinROI extension (is Chrome open?)" : "· not checked yet";
+    return name === "csfloat" ? "waiting for the SkinROI extension (is Chrome open?)" : null;
   }
-  if (s.ok) return `· ${s.count}`;
+  if (s.ok) return null;
   if (s.pausedUntil && s.pausedUntil > now) {
-    return `· rate limited, retrying in ${Math.ceil((s.pausedUntil - now) / 60000)}m`;
+    return `rate limited, retrying in ${Math.ceil((s.pausedUntil - now) / 60000)}m`;
   }
-  return `· failed: ${s.error}`;
+  return `failed: ${s.error}`;
 }
 
 function ScanStatus({ meta, now, theme }) {
   if (!meta) return null;
   const sources = meta.sources || {};
+  const problems = SNIPE_MARKETS
+    .map((name) => [name, sourceProblem(name, sources[name], now)])
+    .filter(([, p]) => p);
   return (
     <span className={`flex flex-wrap items-center gap-x-3 gap-y-0.5 min-w-0 text-[11px] ${theme.subtext}`}>
       <span>Scanned {ago(meta.lastScan, now)}</span>
-      {SNIPE_MARKETS.map((name) => {
-        const s = sources[name];
-        const bad = s && !s.ok;
-        return (
-          <span
-            key={name}
-            title={s?.ok ? `${s.count} listings checked ${ago(s.lastRun, now)}` : s?.error}
-            className={`max-w-xs truncate ${bad ? "text-loss" : ""}`}
-          >
-            {MARKET_LABELS[name] || name} {sourceText(name, s, now)}
-          </span>
-        );
-      })}
+      {problems.map(([name, p]) => (
+        <span key={name} title={p} className="max-w-xs truncate text-warn">
+          {MARKET_LABELS[name] || name} · {p}
+        </span>
+      ))}
       {meta.refError && (
-        <span className="text-loss">Reference prices · {meta.refError}</span>
+        <span className="max-w-xs truncate text-loss" title={meta.refError}>Reference prices · {meta.refError}</span>
       )}
     </span>
   );
@@ -340,47 +346,73 @@ const SORT_OPTIONS = [
   { value: "price", label: "Lowest price" },
 ];
 
-// Keys the "More" section holds, so it opens by itself when one is changed.
-const MORE_KEYS = ["buyFee", "maxAgeMin", "maxRefAgeMin", "hideStatTrak", "hideSouvenir", "hideTradeLocked", "hideStickered"];
+// Steps for the price sliders, in USD; turned into the display currency and
+// rounded to two digits so they read as round numbers in any currency.
+const PRICE_STEPS_USD = [0, 1, 2, 3, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000, Infinity];
+const PROFIT_STEPS_USD = [0, 0.5, 1, 2, 3, 5, 10, 20, 50, 100];
+const toSteps = (usd, rate) => usd.map((v) => (v === 0 || v === Infinity ? v : Number((v * rate).toPrecision(2))));
 
-function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, onClose, count }) {
-  const changed = (keys) => keys.some((k) => JSON.stringify(f[k]) !== JSON.stringify(defaults[k]));
-  const dirty = changed(Object.keys(defaults).filter((k) => k !== "version"));
-  const [moreOpen, setMoreOpen] = useState(() => changed(MORE_KEYS));
-  const moreChanged = changed(MORE_KEYS);
+const HIDE_ITEMS = [
+  { value: "hideStatTrak", label: "StatTrak" },
+  { value: "hideSouvenir", label: "Souvenir" },
+  { value: "hideStickered", label: "Stickers" },
+  { value: "hideTradeLocked", label: "Locked", title: "Trade locked" },
+];
+const HIDE_PRICES = [
+  { value: "hideUnknownLiquidity", label: "Unknown liquidity" },
+  { value: "hideVolatile", label: "Volatile price", title: "Price moved a lot in the last 7 days" },
+];
 
-  const number = (key, props = {}) => (
-    <Input
+const LISTING_AGES = [5, 10, 15, 30, 60];
+const PRICE_AGES = [15, 30, 60, 120, 240];
+// Minute options, plus a saved value that isn't one of them.
+const ageOptions = (list, saved) =>
+  [...new Set([...list, Number(saved)].filter((n) => n > 0))].sort((a, b) => a - b)
+    .map((n) => ({ value: n, label: n >= 60 && n % 60 === 0 ? `${n / 60} h` : `${n} min` }));
+
+function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defaults, onReset, onClose, count }) {
+  const dirty = Object.keys(defaults)
+    .filter((k) => k !== "version" && k !== "sortBy")
+    .some((k) => JSON.stringify(f[k]) !== JSON.stringify(defaults[k]));
+
+  const priceSteps = useMemo(() => toSteps(PRICE_STEPS_USD, rate), [rate]);
+  const profitSteps = useMemo(() => toSteps(PROFIT_STEPS_USD, rate), [rate]);
+  const cash = (v) => `${symbol}${v}`;
+
+  const markets = (key, list, label) => (
+    <Field theme={theme} label={label}>
+      <ToggleGroup
+        theme={theme}
+        ariaLabel={label}
+        value={f[key]}
+        onChange={set(key)}
+        options={list.map((m) => ({ value: m, label: MARKET_LABELS[m] }))}
+      />
+    </Field>
+  );
+
+  // A row of on / off filters, each its own boolean key.
+  const hideGroup = (options, label) => (
+    <ToggleGroup
       theme={theme}
-      type="number"
-      value={f[key]}
-      onChange={(e) => set(key)(e.target.value === "" ? "" : Number(e.target.value))}
-      {...props}
+      ariaLabel={label}
+      value={options.filter((o) => f[o.value]).map((o) => o.value)}
+      onChange={(on) => setMany(Object.fromEntries(options.map((o) => [o.value, on.includes(o.value)])))}
+      options={options}
     />
   );
 
-  const markets = (key, list) => (
-    <div className="flex flex-wrap gap-1.5">
-      {list.map((m) => (
-        <Chip
-          key={m}
-          theme={theme}
-          icon={PLATFORM_CONFIG[m]?.icon}
-          selected={f[key].includes(m)}
-          onClick={() => set(key)(f[key].includes(m) ? f[key].filter((x) => x !== m) : [...f[key], m])}
-        >
-          {MARKET_LABELS[m]}
-        </Chip>
-      ))}
-    </div>
-  );
-
-  const section = `pt-5 border-t ${theme.panelBorder} space-y-3`;
-  const liquidity = Number(f.minLiquidity) || 0;
+  const minPrice = f.minPrice === "" ? 0 : Number(f.minPrice);
+  const maxPrice = f.maxPrice === "" ? Infinity : Number(f.maxPrice);
+  const priceText = minPrice === 0 && maxPrice === Infinity
+    ? "Any"
+    : maxPrice === Infinity ? `${cash(minPrice)}+`
+    : minPrice === 0 ? `Up to ${cash(maxPrice)}`
+    : `${cash(minPrice)} – ${cash(maxPrice)}`;
 
   return (
-    <aside className={`${open ? '' : 'hidden'} md:block order-first md:order-last w-full md:w-[288px] shrink-0 md:overflow-y-auto [scrollbar-gutter:stable] border-b md:border-b-0 md:border-l ${theme.panelBorder} px-4 py-4 md:px-5 md:py-8 space-y-5`}>
-      <div className="flex items-center md:h-7">
+    <aside className={`${open ? '' : 'hidden'} md:block order-first md:order-last w-full md:w-[300px] shrink-0 md:overflow-y-auto [scrollbar-gutter:stable] border-b md:border-b-0 md:border-l ${theme.panelBorder} px-4 py-4 md:px-5 md:pt-8 md:pb-6 space-y-4`}>
+      <div className="flex items-center h-7">
         <h2 className={`text-sm font-semibold ${theme.text}`}>Filters</h2>
         <button
           onClick={onReset}
@@ -391,102 +423,72 @@ function FilterPanel({ open, theme, filters: f, set, symbol, defaults, onReset, 
         </button>
       </div>
 
-      <div className="space-y-3">
-        <Input
+      <Input
+        theme={theme}
+        compact
+        prefix={<Search size={13} className="translate-y-px" />}
+        placeholder="Search, e.g. ak redline"
+        aria-label="Search deals"
+        value={f.search}
+        onChange={(e) => set("search")(e.target.value)}
+      />
+
+      {markets("buyMarkets", BUY_MARKETS, "Buy on")}
+      {markets("sellMarkets", SELL_MARKETS, "Sell on")}
+
+      <div className={`pt-4 border-t ${theme.panelBorder} space-y-4`}>
+        <Slider
           theme={theme}
-          prefix={<Search size={13} className="translate-y-px" />}
-          placeholder="Search, e.g. ak redline"
-          aria-label="Search deals"
-          value={f.search}
-          onChange={(e) => set("search")(e.target.value)}
+          label="Min ROI"
+          display={`${Number(f.minRoi) || 0}%`}
+          min={0}
+          max={30}
+          value={Number(f.minRoi) || 0}
+          onChange={set("minRoi")}
         />
-        <Field theme={theme} label="Sort by">
-          <Select theme={theme} value={f.sortBy} onChange={set("sortBy")} options={SORT_OPTIONS} ariaLabel="Sort by" />
-        </Field>
-      </div>
-
-      <div className={section}>
-        <SectionTitle theme={theme}>Markets</SectionTitle>
-        <Field theme={theme} label="Buy on">{markets("buyMarkets", BUY_MARKETS)}</Field>
-        <Field theme={theme} label="Sell on" hint="Each deal uses the sell market that pays most after fees.">
-          {markets("sellMarkets", SELL_MARKETS)}
-        </Field>
-      </div>
-
-      <div className={section}>
-        <SectionTitle theme={theme}>Profit and price</SectionTitle>
-        <div className="grid grid-cols-2 gap-2">
-          <Field theme={theme} label="Min ROI">{number("minRoi", { suffix: "%" })}</Field>
-          <Field theme={theme} label="Min profit">{number("minProfit", { prefix: symbol })}</Field>
-        </div>
-        <Field theme={theme} label="Buy price">
-          <div className="flex items-center gap-2">
-            {number("minPrice", { prefix: symbol, placeholder: "Min", "aria-label": "Min buy price" })}
-            <span className={`text-xs ${theme.subtext}`}>to</span>
-            {number("maxPrice", { prefix: symbol, placeholder: "Max", "aria-label": "Max buy price" })}
-          </div>
-        </Field>
-      </div>
-
-      <div className={section}>
-        <SectionTitle theme={theme}>Liquidity</SectionTitle>
-        <Field
+        <Slider
           theme={theme}
-          label="Min liquidity score"
-          aside={<span className={`text-xs font-mono ${theme.text}`}>{liquidity}</span>}
-          hint="0 to 100 on the sell market. Higher sells faster."
-        >
-          <input
-            type="range"
-            min="0"
-            max="100"
-            step="5"
-            value={liquidity}
-            onChange={(e) => set("minLiquidity")(Number(e.target.value))}
-            aria-label="Min liquidity score"
-            className="slider"
-            style={{ "--fill": `${liquidity}%` }}
-          />
-        </Field>
-        <div>
-          <Switch theme={theme} label="Hide unknown liquidity" checked={f.hideUnknownLiquidity} onChange={set("hideUnknownLiquidity")} />
-          <Switch theme={theme} label="Hide volatile prices" checked={f.hideVolatile} onChange={set("hideVolatile")} />
-        </div>
-        {f.hideVolatile && (
-          <Field theme={theme} label="Volatile means a 7-day change over">{number("maxChange7d", { suffix: "%" })}</Field>
-        )}
+          label="Min profit"
+          display={cash(Number(f.minProfit) || 0)}
+          steps={profitSteps}
+          value={Number(f.minProfit) || 0}
+          onChange={set("minProfit")}
+        />
+        <RangeSlider
+          theme={theme}
+          label="Buy price"
+          display={priceText}
+          steps={priceSteps}
+          low={minPrice}
+          high={maxPrice}
+          onChange={(lo, hi) => setMany({ minPrice: lo === 0 ? "" : lo, maxPrice: hi === Infinity ? "" : hi })}
+        />
+        <Slider
+          theme={theme}
+          label="Min liquidity"
+          display={Number(f.minLiquidity) || 0}
+          step={5}
+          value={Number(f.minLiquidity) || 0}
+          onChange={set("minLiquidity")}
+        />
       </div>
 
-      <div className={`pt-3 border-t ${theme.panelBorder}`}>
-        <button
-          type="button"
-          aria-expanded={moreOpen}
-          onClick={() => setMoreOpen((o) => !o)}
-          className={`w-full flex items-center justify-between h-8 text-[13px] font-medium ${theme.subtext} ${theme.textHover}`}
-        >
-          <span className="flex items-center gap-1.5">
-            More
-            {moreChanged && !moreOpen && <span title="Some of these are changed" className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: theme.accentColor }} />}
-          </span>
-          <ChevronDown size={14} className={`transition-transform ${moreOpen ? "rotate-180" : ""}`} />
-        </button>
-        {moreOpen && (
-          <div className="pt-2 space-y-3">
-            <Field theme={theme} label="Extra buy cost" hint="Added to every buy price, for deposit fees and the like.">
-              {number("buyFee", { suffix: "%" })}
-            </Field>
-            <div className="grid grid-cols-2 gap-2">
-              <Field theme={theme} label="Listing seen within">{number("maxAgeMin", { suffix: "min" })}</Field>
-              <Field theme={theme} label="Sell price within">{number("maxRefAgeMin", { suffix: "min" })}</Field>
-            </div>
-            <Field theme={theme} label="Hide">
-              <Switch theme={theme} label="StatTrak™" checked={f.hideStatTrak} onChange={set("hideStatTrak")} />
-              <Switch theme={theme} label="Souvenir" checked={f.hideSouvenir} onChange={set("hideSouvenir")} />
-              <Switch theme={theme} label="Trade locked" checked={f.hideTradeLocked} onChange={set("hideTradeLocked")} />
-              <Switch theme={theme} label="Items with stickers" checked={f.hideStickered} onChange={set("hideStickered")} />
-            </Field>
+      <div className={`pt-4 border-t ${theme.panelBorder}`}>
+        <Field theme={theme} label="Hide">
+          <div className="space-y-1.5">
+            {hideGroup(HIDE_ITEMS, "Hide items")}
+            {hideGroup(HIDE_PRICES, "Hide prices")}
           </div>
-        )}
+        </Field>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Field theme={theme} label="Listing seen within">
+          <Select theme={theme} compact value={Number(f.maxAgeMin)} onChange={set("maxAgeMin")} options={ageOptions(LISTING_AGES, f.maxAgeMin)} ariaLabel="Listing seen within" />
+        </Field>
+        <Field theme={theme} label="Sell price within">
+          <Select theme={theme} compact align="right" value={Number(f.maxRefAgeMin)} onChange={set("maxRefAgeMin")} options={ageOptions(PRICE_AGES, f.maxRefAgeMin)} ariaLabel="Sell price within" />
+        </Field>
       </div>
 
       {/* Phones: the panel covers the list, so say how to get back to it. */}
