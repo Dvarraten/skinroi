@@ -1,7 +1,7 @@
 // Snipes page — items to buy on one market and sell on another after fees,
 // filtered for liquidity so hard-to-sell items stay hidden.
 import React, { useEffect, useMemo, useState } from "react";
-import { ExternalLink, RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff } from "lucide-react";
+import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
@@ -10,6 +10,7 @@ import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { Field, Input, RangeSlider, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
 import { CURRENCIES } from "../hooks/useExchangeRate";
+import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 
 const STORAGE_KEY = "skinroi-snipes-filters";
 // Snipes has its own currency (USD by default), separate from the site-wide
@@ -175,14 +176,15 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 
         {/* Column labels, lined up with the rows below */}
         {visible.length > 0 && (
-          <div className={`hidden md:flex items-center gap-x-3 px-8 pb-2 text-xs border-b [scrollbar-gutter:stable] overflow-y-hidden ${theme.panelBorder} ${theme.subtext}`}>
+          <div className={`hidden md:flex items-center gap-x-3 pl-8 pr-4 pb-2 text-xs border-b [scrollbar-gutter:stable] overflow-y-hidden ${theme.panelBorder} ${theme.subtext}`}>
             <span className="w-16 shrink-0" />
             <span className="flex-1">Listing</span>
             <span className="w-24 shrink-0 text-right">Buy at</span>
             <span className="w-24 shrink-0 text-right">Sell at</span>
             <span className="w-16 shrink-0 text-right">Liquidity</span>
-            <span className="w-24 shrink-0 text-right">Profit</span>
-            <span className="w-[68px] shrink-0" />
+            <span className="w-20 shrink-0 text-right">Profit</span>
+            <span className="w-14 shrink-0 text-right">ROI</span>
+            <span className="w-11 shrink-0" />
           </div>
         )}
 
@@ -262,6 +264,15 @@ function SnipeImage({ image, name }) {
   );
 }
 
+// Liquidity bar colour: green when it sells easily, amber around the
+// middle, red when it's hard to sell.
+function liquidityColor(score) {
+  if (score == null) return LOSS_COLOR;
+  if (score >= 70) return PROFIT_COLOR;
+  if (score >= 40) return WARN_COLOR;
+  return LOSS_COLOR;
+}
+
 // onLogin is set in the demo: deals come without links, so the button asks
 // the visitor to sign in instead.
 function SnipeRow({ deal: d, theme, money, now, onLogin }) {
@@ -274,7 +285,7 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
   ].filter(Boolean).join(" · ");
 
   return (
-    <div className={`flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 md:px-8 py-3 border-b ${theme.panelBorder} ${theme.itemHoverBg}`}>
+    <div className={`flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 md:pl-8 md:pr-4 py-3 border-b ${theme.panelBorder} ${theme.itemHoverBg}`}>
       <SnipeImage image={d.image} name={d.name} />
 
       <div className="flex-1 min-w-0 basis-[calc(100%-4rem)] md:basis-auto">
@@ -312,14 +323,18 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
         <p className={`text-sm font-mono leading-5 ${theme.text}`}>{liq.score ?? "?"}</p>
         <div className="h-5 flex items-center md:justify-end">
           <span className="w-12 h-1 rounded-full bg-zinc-500/25 overflow-hidden" aria-hidden="true">
-            <span className="block h-full rounded-full" style={{ width: `${liq.score ?? 0}%`, backgroundColor: theme.accentColor }} />
+            <span className="block h-full rounded-full" style={{ width: `${liq.score ?? 0}%`, backgroundColor: liquidityColor(liq.score) }} />
           </span>
         </div>
       </div>
 
-      <div className="ml-auto md:ml-0 md:w-24 shrink-0 text-right">
+      <div className="ml-auto md:ml-0 md:w-20 shrink-0 text-right">
         <p className="text-sm font-mono font-semibold leading-5 text-profit">+{money(d.profitUsd)}</p>
-        <p className={`h-5 flex items-center justify-end text-[11px] font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}% ROI</p>
+        <p className={`md:hidden h-5 flex items-center justify-end text-[11px] font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}% ROI</p>
+      </div>
+
+      <div className="hidden md:block w-14 shrink-0 text-right">
+        <p className="text-sm font-mono leading-5 text-profit">{(d.roi * 100).toFixed(1)}%</p>
       </div>
 
       {onLogin || !d.url ? (
@@ -327,18 +342,18 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
           onClick={onLogin || undefined}
           disabled={!onLogin}
           title="Sign in with Steam to get buy links"
-          className={`shrink-0 w-[68px] flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.subtext} ${theme.itemHoverBg} disabled:opacity-40`}
+          className={`shrink-0 w-11 h-7 flex items-center justify-center gap-1 rounded-md text-[11px] font-medium border transition-colors ${theme.cardBorder} ${theme.subtext} ${theme.itemHoverBg} disabled:opacity-40`}
         >
-          <Lock size={12} /> Buy
+          Buy
         </button>
       ) : (
         <a
           href={d.url}
           target="_blank"
           rel="noreferrer"
-          className={`press shrink-0 w-[68px] flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-medium ${theme.primary}`}
+          className={`press shrink-0 w-11 h-7 flex items-center justify-center gap-1 rounded-md text-[11px] font-medium ${theme.primary}`}
         >
-          Buy <ExternalLink size={12} />
+          Buy
         </a>
       )}
     </div>
