@@ -11,7 +11,7 @@ import OnboardingChecklist from '../components/OnboardingChecklist';
 import { usePortfolioView } from '../hooks/usePortfolioView';
 
 export default function PortfolioPage({
-  theme, user, loading, items, stats, profitChartData, marketValue, sellPrices,
+  theme, user, loading, items, stats, marketValue, sellPrices,
   extension, onExtensionChange, onImportSteam, onAddManually,
   portfolioTab, setPortfolioTab, itemActions,
   exchangeRate, currencySymbol, displayCurrency,
@@ -46,7 +46,7 @@ export default function PortfolioPage({
 
       <PortfolioHero
         stats={stats}
-        profitChartData={profitChartData}
+        items={items}
         theme={theme}
         loading={loading}
         marketValue={marketValue}

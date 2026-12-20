@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import AddItemForm from "../components/AddItemForm";
+import Panel from "../components/Panel";
 import { PlatformBadge } from "../components/PlatformBadge";
 import { useItemImage } from "../utils/itemImages";
 import { PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
@@ -46,18 +47,17 @@ export default function AddItemPage({
   return (
     <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
       <div className="md:col-span-2 space-y-4">
-        <div className={`${theme.panel} border ${theme.panelBorder} rounded-xl p-5`}>
+        <Panel theme={theme} title="Add item" bodyClassName="p-5">
           <AddItemForm
             formData={formData} setFormData={setFormData}
             handleAddItem={handleAddItem} theme={theme}
             exchangeRate={exchangeRate} currencySymbol={currencySymbol} displayCurrency={displayCurrency}
           />
-        </div>
+        </Panel>
 
         {/* Steam inventory import */}
-        <div className={`border ${theme.panelBorder} rounded-xl p-5`}>
-          <p className={`text-[13px] font-medium ${theme.text}`}>Have many items already?</p>
-          <p className={`text-xs mt-1 ${theme.subtext}`}>
+        <Panel theme={theme} title="Have many items already?">
+          <p className={`text-xs ${theme.subtext}`}>
             {canImport
               ? "Pick items from your CS2 inventory and add them all at once. Your inventory needs to be public on Steam."
               : demo
@@ -66,22 +66,24 @@ export default function AddItemPage({
           </p>
           <button
             onClick={canImport ? onImportSteam : onLogin}
-            className={`mt-3 flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium border ${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}
+            className={`mt-3 self-start flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium border ${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}
           >
             <Download size={14} />
             {canImport ? "Import from Steam" : "Sign in with Steam"}
           </button>
-        </div>
+        </Panel>
       </div>
 
       {/* Recently added */}
-      <div className={`md:col-span-3 ${theme.panel} border ${theme.panelBorder} rounded-xl overflow-hidden`}>
-        <div className={`flex items-baseline justify-between px-5 py-4 border-b ${theme.panelBorder}`}>
-          <h2 className={`text-sm font-semibold ${theme.text}`}>Recently added</h2>
-          {trackedItems.length > 0 && (
-            <span className={`text-xs ${theme.subtext}`}>{recent.length} of {trackedItems.length}</span>
-          )}
-        </div>
+      <Panel
+        theme={theme}
+        className="md:col-span-3"
+        bodyClassName="p-0 overflow-hidden"
+        title="Recently added"
+        aside={trackedItems.length > 0 && (
+          <span className={`text-xs ${theme.subtext}`}>{recent.length} of {trackedItems.length}</span>
+        )}
+      >
 
         {recent.length === 0 ? (
           <p className={`px-5 py-10 text-center text-[13px] ${theme.subtext}`}>
@@ -109,7 +111,7 @@ export default function AddItemPage({
             ))}
           </ul>
         )}
-      </div>
+      </Panel>
     </div>
   );
 }
