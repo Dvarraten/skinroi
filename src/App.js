@@ -9,6 +9,7 @@ import { useChartData } from './hooks/useChartData';
 import { useSteamSync } from './hooks/useSteamSync';
 import { useCsfloatAutoSync } from './hooks/useCsfloatAutoSync';
 import { useInventoryDetails } from './hooks/useInventoryDetails';
+import { useCsfloatDetails } from './hooks/useCsfloatDetails';
 import { useSellPrices } from './hooks/useSellPrices';
 import { freshnessRows } from './utils/freshness';
 import { useValueHistory } from './hooks/useValueHistory';
@@ -230,6 +231,8 @@ export default function CS2TradingTracker() {
   });
   // Float, seed, Doppler phase and stickers for items added without them.
   useInventoryDetails({ steamId: user?.steamId, enabled: portfolioReady && !demo, items, setItems });
+  // The same for CSFloat buys, from CSFloat's trade record (works during trade protection).
+  useCsfloatDetails({ steamId: user?.steamId, enabled: portfolioReady && !demo, items, setItems });
   // Red dot on "Import inventory": only while Steam has items not yet imported or dismissed.
   const { dismissed: importDismissed } = useImportDismissed(user?.steamId, demo);
   const importPending = useImportBadge({ steamId: user?.steamId, demo, enabled: portfolioReady && !demo, items, dismissed: importDismissed });

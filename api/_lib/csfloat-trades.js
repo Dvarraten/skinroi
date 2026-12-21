@@ -62,7 +62,63 @@ function slimTrade(t, steamId) {
     assetId: item.asset_id != null ? String(item.asset_id) : '',
     marketHashName: typeof item.market_hash_name === 'string' ? item.market_hash_name : '',
     csfloatTradeId: String(t.id),
+    ...itemDetails(item),
   };
+}
+
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+// CSFloat's listing item carries the same float, seed and stickers the
+// extension's inspect call would find. Kept so a trade's item has them even
+// when the inspect hasn't run yet (at most 5 a poll, and it often fails),
+// which is what left auto-added CSFloat buys without float and pattern.
+function slimStickers(raw, charms) {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((s) => {
+      const stickerId = Number(s?.stickerId ?? s?.sticker_id);
+      if (!Number.isFinite(stickerId)) return null;
+      const out = { slot: Number.isFinite(Number(s.slot)) ? Number(s.slot) : null, stickerId };
+      if (charms) out.pattern = Number.isFinite(Number(s.pattern)) ? Number(s.pattern) : null;
+      else {
+        out.name = typeof s.name === 'string' ? s.name.slice(0, 200) : null;
+        out.wear = num(s.wear);
+      }
+      return out;
+    })
+    .filter(Boolean)
+    .slice(0, 6);
+}
+
+export function itemDetails(item) {
+  const out = {};
+  const floatValue = num(item?.float_value);
+  if (floatValue != null) out.floatValue = floatValue;
+  const paintSeed = num(item?.paint_seed);
+  if (paintSeed != null) out.paintSeed = paintSeed;
+  const paintIndex = num(item?.paint_index);
+  if (paintIndex != null && paintIndex > 0) out.paintIndex = paintIndex;
+  const defIndex = num(item?.def_index);
+  if (defIndex != null) out.defIndex = defIndex;
+  const stickers = slimStickers(item?.stickers, false);
+  if (stickers.length) out.stickers = stickers;
+  const keychains = slimStickers(item?.keychains, true);
+  if (keychains.length) out.keychains = keychains;
+  return out;
+}
+
+const DETAIL_KEYS = ['floatValue', 'paintSeed', 'paintIndex', 'defIndex'];
+
+// Fields the pending entry is missing, taken from the matched CSFloat trade.
+function detailsFor(entry, trade) {
+  const patch = {};
+  for (const k of DETAIL_KEYS) {
+    if (entry[k] == null && trade[k] != null) patch[k] = trade[k];
+  }
+  for (const k of ['stickers', 'keychains']) {
+    if (!entry[k]?.length && trade[k]?.length) patch[k] = trade[k];
+  }
+  return patch;
 }
 
 async function fetchAllTrades(apiKey, steamId) {
@@ -126,8 +182,9 @@ export async function loadCsfloatTrades(steamId) {
 }
 
 // Adds `csfloatPrice` (USD) to each pending item whose Steam trade offer was
-// a CSFloat trade on the matching side. Returns a new array; the stored state
-// is left untouched.
+// a CSFloat trade on the matching side, plus the float, paint seed, phase and
+// stickers CSFloat knows when the entry doesn't have them yet. Returns a new
+// array; the stored state is left untouched.
 //
 // One Steam offer can settle several CSFloat trades (bulk buys/sells), so
 // within an offer we match on assetid first — stable for outgoing items — and
@@ -146,19 +203,37 @@ export function attachCsfloatPrices(pending, trades) {
   // Two passes so an exact assetid match always wins over a name match that
   // an earlier pending item could otherwise have claimed.
   const used = new Set();
-  const prices = new Array(pending.length).fill(null);
+  const hits = new Array(pending.length).fill(null);
   const matchPass = (predicate) => {
     pending.forEach((p, i) => {
-      if (prices[i] != null || !p?.tradeid) return;
+      if (hits[i] != null || !p?.tradeid) return;
       const candidates = byOffer.get(`${p.type}:${p.tradeid}`);
       const hit = candidates?.find((t) => !used.has(t.csfloatTradeId) && predicate(t, p));
       if (!hit) return;
       used.add(hit.csfloatTradeId);
-      prices[i] = hit.priceUsd;
+      hits[i] = hit;
     });
   };
   matchPass((t, p) => t.assetId && t.assetId === String(p.assetid));
   matchPass((t, p) => t.marketHashName && t.marketHashName === p.marketHashName);
 
-  return pending.map((p, i) => (prices[i] != null ? { ...p, csfloatPrice: prices[i] } : p));
+  return pending.map((p, i) => {
+    const hit = hits[i];
+    return hit ? { ...p, ...detailsFor(p, hit), csfloatPrice: hit.priceUsd } : p;
+  });
+}
+
+// Incoming CSFloat buys with their item details, for filling in portfolio
+// items that were added before the details were known (see
+// src/utils/csfloatDetails.js). Only trades that have a float are listed.
+export function boughtItemDetails(trades) {
+  if (!Array.isArray(trades)) return [];
+  return trades
+    .filter((t) => t.side === 'incoming' && t.floatValue != null && t.marketHashName)
+    .map((t) => ({
+      offerId: t.offerId,
+      name: t.marketHashName,
+      price: t.priceUsd,
+      ...detailsFor({}, t),
+    }));
 }

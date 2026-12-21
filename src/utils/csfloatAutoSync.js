@@ -80,5 +80,8 @@ export function addPayloadFor(entry) {
     stickers: entry.stickers,
     keychains: entry.keychains,
     assetid: entry.assetid,
+    // The Steam trade offer, so the item can still be tied to its CSFloat
+    // trade later (utils/csfloatDetails.js).
+    tradeid: entry.tradeid,
   };
 }
