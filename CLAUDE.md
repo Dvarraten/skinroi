@@ -478,7 +478,9 @@ for new users until their first import or "Hide from menu",
 `skinroi-import-done-{steamId}`; the demo shows example rows from
 `buildDemoInventory` in `utils/inventoryImport.js`; the Add page also shows a
 red "Import your Steam inventory" notice until then, `utils/steamImport.js`,
-and imports set `addedVia: 'steam-import'`) reads
+and imports set `addedVia: 'steam-import'`; Dismiss hides picked Steam items
+from the list by assetid, per account in this browser, `hooks/useImportDismissed.js`,
+also left out of Update inventory's "Import N new") reads
 `GET /api/inventory/state?steamInventory=1`: Steam's public
 inventory endpoint (inventory must be public), marketable items only, cached
 10 min per user (`api/_lib/steam-inventory.js`). Steam answers Vercel's
