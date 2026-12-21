@@ -202,6 +202,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           stickers: c.stickers ?? null,
           keychains: c.keychains ?? null,
           acquiredAt: c.acquiredAt ?? null,
+          addedVia: 'steam-import',
         });
         if (id != null) added++;
       }

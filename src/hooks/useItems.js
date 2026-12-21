@@ -303,8 +303,8 @@ export const useItems = (steamId, { demo = false } = {}) => {
     // sits in this inventory, so a later sale can be matched to exactly this
     // copy (see useCsfloatAutoSync).
     assetid = null,
-    // Who added it: 'trades' (a Trades card) or 'csfloat-auto'
-    // (useCsfloatAutoSync). Trades' Recent activity reads it from the item,
+    // Who added it: 'trades' (a Trades card), 'csfloat-auto'
+    // (useCsfloatAutoSync) or 'steam-import' (ImportPage). Trades' Recent activity reads it from the item,
     // so the list is the same in every browser.
     addedVia = null,
   }) => {
