@@ -3,7 +3,7 @@
 // Trash icon revealed on card hover. Wear chip top-left, notes chip top-right on the image.
 import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { Trash2, CheckCircle, ChevronDown, PackageCheck, ChevronRight, X, Lock, Unlock, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Scale } from "lucide-react";
+import { Trash2, CheckCircle, ChevronDown, PackageCheck, ChevronRight, X, Lock, Unlock, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale } from "lucide-react";
 import { EmptyState } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
@@ -1204,6 +1204,7 @@ export default function ItemGrid({
   viewMode = 'grid',
   menuActions = false,
   sellPrices = null,
+  onImport = null,
 }) {
   const accentHex = theme.dotColor;
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
@@ -1262,10 +1263,20 @@ export default function ItemGrid({
 
   const emptyText =
     searchTerm ? { title: `Nothing matches "${searchTerm}"`, text: 'Try another name, or clear the search.' }
+    : activeTab === 'active' && onImport ? { title: 'Your portfolio is empty', text: 'Import the skins in your Steam inventory and type what you paid for them.' }
     : activeTab === 'active' ? { title: 'No items yet', text: 'Add a purchase from the Add page, or import your Steam inventory.' }
     : activeTab === 'pending' ? { title: 'No pending purchases', text: 'Items on trade hold show up here until they arrive.' }
     : { title: 'Nothing sold yet', text: 'Items you sell move here with their profit.' };
   const emptyIcon = searchTerm ? Search : activeTab === 'sold' ? Receipt : Package;
+  const emptyAction = !searchTerm && activeTab === 'active' && onImport ? (
+    <button
+      type="button"
+      onClick={onImport}
+      className={`press inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-[13px] font-medium ${theme.primary}`}
+    >
+      <Download size={15} strokeWidth={2} /> Import inventory
+    </button>
+  ) : null;
 
   const commonProps = {
     theme, sellData, setSellData, sellPlatform, setSellPlatform,
@@ -1321,7 +1332,7 @@ export default function ItemGrid({
             {flatRows.length === 0 && (
               <tr>
                 <td colSpan={sellPrices ? 7 : 6}>
-                  <EmptyState theme={theme} icon={emptyIcon} title={emptyText.title} text={emptyText.text} className="py-14" />
+                  <EmptyState theme={theme} icon={emptyIcon} title={emptyText.title} text={emptyText.text} action={emptyAction} className="py-14" />
                 </td>
               </tr>
             )}
@@ -1368,7 +1379,7 @@ export default function ItemGrid({
 
         {flatRows.length === 0 && (
           <div className="col-span-full">
-            <EmptyState theme={theme} icon={emptyIcon} title={emptyText.title} text={emptyText.text} className="py-14" />
+            <EmptyState theme={theme} icon={emptyIcon} title={emptyText.title} text={emptyText.text} action={emptyAction} className="py-14" />
           </div>
         )}
       </div>

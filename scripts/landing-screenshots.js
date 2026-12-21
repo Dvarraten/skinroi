@@ -8,9 +8,8 @@
 //   npm run landing:shots                       (in another terminal)
 //
 // Options (environment variables): SKINROI_URL (default http://localhost:3000),
-// SHOTS_THEME=light for Light mode, SHOTS_SCALE (default 2: sharp on
-// high-DPI screens). Writes overview, portfolio (Analytics), handle (Trades)
-// and snipes .webp: a 1440x820 layout saved at 2880x1640.
+// SHOTS_THEME=light for Light mode (files end in -light), SHOTS_SCALE (default 2: sharp on
+// high-DPI screens). Writes import, snipes, portfolio, trades and analytics .webp: a 1440x820 layout saved at 2880x1640.
 const path = require('path');
 const fs = require('fs');
 
@@ -30,11 +29,14 @@ const SCALE = Number(process.env.SHOTS_SCALE) || 2;
 
 // [file, sidebar button to open the page]
 const SHOTS = [
-  ['overview', 'Portfolio'],
-  ['portfolio', 'Analytics'],
-  ['handle', 'Trades'],
+  ['import', 'Import inventory'],
   ['snipes', 'Snipes'],
+  ['portfolio', 'Portfolio'],
+  ['trades', 'Trades'],
+  ['analytics', 'Analytics'],
 ];
+// Light shots get their own files so the landing page can match the theme.
+const SUFFIX = THEME === 'light' ? '-light' : '';
 
 async function waitForImages(page) {
   // Every <img> on screen loaded (or failed), then a moment for fades.
@@ -75,19 +77,69 @@ async function toWebp(page, png) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   const nav = page.getByRole('navigation', { name: 'Main' }).first();
 
+  const shots = [];
   for (const [file, label] of SHOTS) {
     await nav.getByRole('button', { name: label, exact: false }).first().click();
-    // The demo strip says "Demo"; the landing page shouldn't.
-    await page.evaluate(() => document.querySelector('[data-demo-banner]')?.remove());
+    // Import: the demo starts with an empty portfolio and five skins already
+    // picked and priced; type the price of three more, as a new user would.
+    if (label === 'Import inventory') {
+      const fields = page.locator('input[type=number]');
+      const typed = ['168.25', '412.75', '4.12'];
+      for (let i = 0; i < typed.length; i++) await fields.nth(5 + i).fill(typed[i]);
+      await page.mouse.move(0, VIEWPORT.height - 1);
+    }
+    // Add one incoming trade so Recent activity isn't empty in the shot.
+    if (label === 'Trades') {
+      const add = page.getByRole('button', { name: 'Add to portfolio' }).first();
+      if (await add.isEnabled().catch(() => false)) {
+        await add.click();
+        await page.waitForTimeout(1500);
+        // Close the "Added" toast (its Dismiss is the last one; cards have their own).
+        await page.getByText('Added to your portfolio').locator('..')
+          .getByRole('button', { name: 'Dismiss' }).click({ timeout: 3000 }).catch(() => {});
+        await page.waitForTimeout(400);
+      }
+    }
+    // The shots should look signed in: no demo strip, no "Example deals"
+    // notes, and an account row instead of the sidebar's Sign in button.
+    await page.evaluate(() => {
+      document.querySelector('[data-demo-banner]')?.remove();
+      const byText = (sel, re) => [...document.querySelectorAll(sel)].filter((e) => re.test(e.textContent.trim()));
+      byText('span', /^(Example deals|Delayed 15\+ min preview)$/).forEach((e) => e.remove());
+      byText('button', /^Sign in for real time$/).forEach((e) => e.parentElement?.remove());
+      // Hide React's button and put a stand-in beside it (rewriting the button
+      // itself breaks React's next render of the sidebar).
+      byText('nav button, aside button, button', /^Sign in with Steam$/).forEach((b) => {
+        if (b.previousElementSibling?.dataset.shotAccount) return;
+        const row = document.createElement('div');
+        row.dataset.shotAccount = '1';
+        row.className = 'flex items-center gap-2.5 p-1.5 rounded-lg w-full text-[13px] font-medium';
+        row.innerHTML = '<span style="width:28px;height:28px;border-radius:9999px;background:rgba(127,127,127,.28)"></span><span>Trader</span>';
+        b.style.display = 'none';
+        b.before(row);
+      });
+    });
     await page.mouse.move(0, VIEWPORT.height - 1);
     await waitForImages(page);
     const png = await page.screenshot();
-    const out = path.join(OUT, `${file}.webp`);
-    fs.writeFileSync(out, await toWebp(page, png));
-    console.log(`saved ${path.relative(process.cwd(), out)}`);
+    // Written at the end: a new file in public/ makes the dev server reload
+    // the page, which would reset the demo halfway through.
+    shots.push([path.join(OUT, `${file}${SUFFIX}.webp`), await toWebp(page, png)]);
+    // Then add them, so the other pages show a full portfolio.
+    if (label === 'Import inventory') {
+      await page.locator('button', { hasText: /Add \d+ to portfolio/ }).evaluate((b) => b.click());
+      await page.waitForTimeout(1500);
+      await page.getByText(/^Added \d+ items to your portfolio$/).locator('..')
+        .getByRole('button', { name: 'Dismiss' }).click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(400);
+    }
   }
 
   await browser.close();
+  for (const [out, data] of shots) {
+    fs.writeFileSync(out, data);
+    console.log(`saved ${path.relative(process.cwd(), out)}`);
+  }
 })().catch((err) => {
   console.error(err);
   process.exit(1);
