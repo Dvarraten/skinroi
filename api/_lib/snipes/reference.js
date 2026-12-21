@@ -31,6 +31,10 @@ const STEAMDT_GAP_S = 75;
 // After "limit reached" / "quota" answers: 5 min, 10, 20, 40, then 60 at most.
 const STEAMDT_PAUSE_MIN_S = 5 * 60;
 const STEAMDT_PAUSE_MAX_S = 60 * 60;
+// When SteamDT can't be reached at all (DNS, refused, timeout): one retry
+// after a short wait, then the next try after 5 min.
+const STEAMDT_RETRY_MS = 2000;
+const STEAMDT_NETWORK_PAUSE_S = 5 * 60;
 // SteamDT's batch also lists the Steam Community Market. Snipes shows it as
 // a comparison (Steam funds can't be cashed out); YouPin/Buff163 stay the
 // reference markets.
@@ -190,7 +194,7 @@ export async function loadSteamDtRows(redis, names) {
       await pipe.exec();
     } catch (e) {
       console.warn('[snipes] SteamDT failed:', e.message);
-      let pause = STEAMDT_GAP_S;
+      let pause = e.network ? STEAMDT_NETWORK_PAUSE_S : STEAMDT_GAP_S;
       if (e.rateLimited) {
         const strikes = (Number(await redis.get(STEAMDT_STRIKES_KEY)) || 0) + 1;
         await redis.set(STEAMDT_STRIKES_KEY, strikes, { ex: 6 * 60 * 60 });
@@ -217,17 +221,26 @@ export function isSteamDtRateLimit(reason) {
 // → Map(name → { youpin, buff163, steam, at }) with raw CNY rows. Names SteamDT
 // doesn't know get empty entries so they aren't asked for again right away.
 async function fetchSteamDtBatch(names) {
-  const json = await fetchJson(STEAMDT_BATCH_URL, {
+  const call = () => fetchJson(STEAMDT_BATCH_URL, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${process.env.STEAMDT_API_KEY.trim()}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ marketHashNames: names }),
-  }, 20000).catch((e) => {
-    if (e.status === 429) e.rateLimited = true;
-    throw e;
-  });
+  }, 20000);
+  // A failed connection never reached SteamDT, so one retry doesn't count
+  // against its one-call-a-minute limit. A timeout may have, and is slow.
+  const json = await call()
+    .catch(async (e) => {
+      if (!e.network || e.timeout) throw e;
+      await new Promise((r) => setTimeout(r, STEAMDT_RETRY_MS));
+      return call();
+    })
+    .catch((e) => {
+      if (e.status === 429) e.rateLimited = true;
+      throw e;
+    });
   if (json?.success === false || !Array.isArray(json?.data)) {
     const reason = String(json?.errorMsg || json?.errorCodeStr || json?.errorCode || '');
     if (reason.includes('凭证')) throw new Error(`key rejected, check STEAMDT_API_KEY (${reason})`);

@@ -1,0 +1,78 @@
+// Steam inventory for Import / Update inventory: Steam often answers our
+// server with 429, so the extension's copy is used first while fresh and as
+// the fallback when Steam refuses.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { FakeRedis } from './helpers.js';
+import { setRedisForTests } from '../redis.js';
+import { loadSteamInventory, saveExtensionInventory } from '../steam-inventory.js';
+import { networkError } from '../snipes/normalize.js';
+
+const STEAM_ID = '76561198000000001';
+
+// One page as the extension's slimInventoryPage sends it.
+const slimPage = {
+  total_inventory_count: 1,
+  assets: [{ assetid: '111', classid: '1', instanceid: '0' }],
+  descriptions: [{
+    classid: '1', instanceid: '0', market_hash_name: 'AK-47 | Slate (Field-Tested)',
+    icon_url: 'abc', marketable: 1, tradable: 1, type: 'Rifle', descriptions: [],
+  }],
+  asset_properties: [{ assetid: '111', asset_properties: [{ propertyid: 2, float_value: '0.25' }] }],
+};
+
+function withFetch(fn, impl) {
+  const real = global.fetch;
+  global.fetch = impl;
+  return fn().finally(() => { global.fetch = real; });
+}
+
+test('the extension copy is normalized and stored 7 days', async () => {
+  const redis = new FakeRedis();
+  setRedisForTests(redis);
+  assert.equal(await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true }), 1);
+  const [, key, value, opts] = redis.writes()[0];
+  assert.equal(key, `skinroi:steaminv-ext:${STEAM_ID}`);
+  assert.equal(opts.ex, 7 * 24 * 60 * 60);
+  assert.equal(value.items[0].name, 'AK-47 | Slate (Field-Tested)');
+  assert.equal(value.items[0].floatValue, 0.25);
+  assert.equal(value.complete, true);
+});
+
+test('a fresh extension copy is served without asking Steam', async () => {
+  const redis = new FakeRedis();
+  setRedisForTests(redis);
+  await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true });
+  let calls = 0;
+  const out = await withFetch(() => loadSteamInventory(STEAM_ID), async () => { calls += 1; return new Response('', { status: 429 }); });
+  assert.equal(calls, 0);
+  assert.equal(out.source, 'extension');
+  assert.equal(out.items.length, 1);
+});
+
+test('Steam 429: an older extension copy answers, but not as complete', async () => {
+  const redis = new FakeRedis();
+  setRedisForTests(redis);
+  await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true });
+  const stored = redis.data.get(`skinroi:steaminv-ext:${STEAM_ID}`);
+  stored.fetchedAt = Date.now() - 3 * 60 * 60 * 1000;
+  const out = await withFetch(() => loadSteamInventory(STEAM_ID), async () => new Response('', { status: 429 }));
+  assert.equal(out.source, 'extension');
+  assert.equal(out.complete, false);
+});
+
+test('Steam 429 without an extension copy says how to get past it', async () => {
+  setRedisForTests(new FakeRedis());
+  await assert.rejects(
+    withFetch(() => loadSteamInventory(STEAM_ID), async () => new Response('', { status: 429 })),
+    (err) => err.code === 'rate_limited' && /extension/.test(err.message),
+  );
+});
+
+test('networkError names the cause behind "fetch failed"', () => {
+  const err = new TypeError('fetch failed');
+  err.cause = { code: 'ECONNRESET', message: 'socket hang up' };
+  const out = networkError(err, 'https://open.steamdt.com/open/cs2/v1/price/batch');
+  assert.equal(out.message, 'could not reach open.steamdt.com (ECONNRESET socket hang up)');
+  assert.equal(out.network, true);
+});
