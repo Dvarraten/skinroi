@@ -79,11 +79,16 @@ skinroi/
 
 ## UI structure
 
-Four pages in the navigation plus Add: **Portfolio** (start page: holding
+Four pages in the navigation: **Portfolio** (start page: holding
 value, profit curve, Holding / Sold tabs), **Trades** (`HandleItemsPage`,
 called "Handle Items" in the data-flow notes below), **Snipes**, **Analytics**
-(profit curve, figures, heatmap, activity, latest sales) and **Add** (item or
-deposit / withdrawal). About opens from the ⓘ button, Connections from the
+(profit curve, figures, heatmap, activity, latest sales). **Add** (item or
+deposit / withdrawal) is not in the navigation: it opens from the lighter grey
+"+ Add" button (`theme.soft`, `AddButton` in `components/ui.jsx`) at the right of the
+Portfolio and Trades toolbars. Every button that adds to the portfolio (+ Add,
+Add to portfolio on Trades and Import, Add item, Record, Import inventory /
+Import from Steam) uses that same `theme.soft`; `theme.primary` (white) is
+left for other actions. About opens from the ⓘ button, Connections from the
 account menu ("Marketplace connections").
 Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
 localStorage `skinroi-settings` (`hooks/useSettings.js`, shared through
@@ -221,11 +226,14 @@ or red by profit (grey when the cost is unknown). Cards look like the
 Analytics panels: grey frame with a title row (name, time), the picture and
 float / seed in a darker inset, then a soft price field without an outline and
 the market as small buttons (`components/MarketPills.jsx`: CSFloat, Youpin,
-Buff163 and a ⋯ menu; `PriceRow joined`). A prefilled CSFloat price says
+Buff163 and a ⋯ menu; `PriceRow joined`). The action (Add to portfolio /
+Mark sold, `ActionButton`) is full width, faint until the card is ready, then
+the lighter grey `theme.soft` (white is too much contrast in a grid). A prefilled CSFloat price says
 "Auto-filled from CSFloat" instead of the converted amount. The
 toolbar is a compact search and a small segmented sort, as on Portfolio and
-Snipes. Added or sold
-cards fly their picture into it
+Snipes. Added cards fly their picture to Portfolio in the navigation
+(`data-fly-target="nav-portfolio"` on the sidebar and tab bar icons, which
+bump on landing), sold cards into their Recent activity row
 (`hooks/useFlyTo.js`).
 
 **Snipes**: `GET /api/snipes` (logged-in only) rescans server-fetched sources

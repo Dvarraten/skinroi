@@ -439,6 +439,7 @@ export default function CS2TradingTracker() {
           handleRmbChange={handleRmbChange}
           {...steamSync}
           onDismiss={steamSync.dismiss}
+          onAdd={() => openPage('add')}
         />
       )}
       </main>

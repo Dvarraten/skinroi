@@ -168,9 +168,10 @@ export function useCsfloatPrefill(csfloatPrice, exchangeRate, usdValue, setUsd, 
   return csfloatPrice != null && usdValue !== '' && usdValue === autoRef.current;
 }
 
-// The card's one action. Outline until the card has what it needs, then
-// filled (theme.primary), so a glance shows which trades are ready.
-export function ActionButton({ theme, done, doneLabel, disabled, onClick, title, children }) {
+// The card's one action. Faint until the card has what it needs, then a
+// lighter grey (theme.soft, not the white primary: a grid of white buttons is
+// too much contrast), so a glance shows which trades are ready.
+export function ActionButton({ theme, done, doneLabel, disabled, onClick, title, className = '', children }) {
   const ready = !disabled && !done;
   return (
     <button
@@ -178,9 +179,9 @@ export function ActionButton({ theme, done, doneLabel, disabled, onClick, title,
       disabled={disabled}
       onClick={onClick}
       title={title}
-      className={`w-full h-8 rounded-lg border text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition
-        ${done ? 'border-transparent bg-profit/15 text-profit' : ready ? `border-transparent ${theme.primary}` : `border-transparent bg-zinc-500/[0.08] ${theme.subtext}`}
-        disabled:cursor-not-allowed`}
+      className={`w-full h-8 rounded-lg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition
+        ${done ? 'bg-profit/15 text-profit' : ready ? theme.soft : `bg-zinc-500/[0.08] ${theme.subtext}`}
+        disabled:cursor-not-allowed ${className}`}
     >
       {done ? <><Check size={14} /> {doneLabel}</> : children}
     </button>

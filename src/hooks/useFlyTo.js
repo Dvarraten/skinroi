@@ -1,5 +1,6 @@
 // Flies a copy of an element (an item image) to another element on the page,
-// e.g. from a Trades card to its row in "Recent activity". The copy is fixed
+// e.g. from a Trades card to Portfolio in the navigation (added items) or to
+// its row in "Recent activity" (sold items). The copy is fixed
 // to the viewport, follows a slight arc and shrinks to the target's size.
 // Resolves true when it flew, false when it couldn't (no target, target off
 // screen, reduced motion): the caller then plays its usual exit instead.
@@ -63,4 +64,19 @@ export function flyTo(fromEl, toEl, { duration = FLY_MS, delay = 0 } = {}) {
   );
   const done = () => { ghost.remove(); };
   return anim.finished.then(() => { done(); return true; }, () => { done(); return false; });
+}
+
+// The first element matching `selector` that is on screen: the sidebar and the
+// phone tab bar both carry a Portfolio target, only one of them shows.
+export function visibleTarget(selector) {
+  return [...document.querySelectorAll(selector)].find((el) => onScreen(el.getBoundingClientRect())) || null;
+}
+
+// A short bump on the element the picture landed in.
+export function pulse(el) {
+  if (!el || reducedMotion() || typeof el.animate !== 'function') return;
+  el.animate(
+    [{ transform: 'scale(1)' }, { transform: 'scale(1.25)', offset: 0.4 }, { transform: 'scale(1)' }],
+    { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+  );
 }

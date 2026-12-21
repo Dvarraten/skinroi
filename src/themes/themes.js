@@ -51,6 +51,9 @@ export const themes = {
     accentBg: "bg-[#3f3f46] hover:bg-[#52525b]",
     // Primary button: the one filled control on a page.
     primary: "bg-white text-black hover:bg-zinc-200",
+    // Soft button: a lighter grey that stands out a little without the full
+    // contrast of primary (toolbar "+ Add", Trades card actions).
+    soft: "bg-zinc-700/70 text-white hover:bg-zinc-600/80",
     // The Steam logo is a white PNG: flip it where it sits on a light surface.
     iconOnPrimary: "invert",
     iconOnSurface: "",
@@ -95,6 +98,7 @@ export const themes = {
     accent: "text-zinc-900",
     accentBg: "bg-zinc-600 hover:bg-zinc-500",
     primary: "bg-zinc-900 text-white hover:bg-zinc-700",
+    soft: "bg-zinc-200 text-zinc-900 hover:bg-zinc-300",
     iconOnPrimary: "",
     iconOnSurface: "invert",
     navActive: "bg-black/[0.06] text-zinc-900",
