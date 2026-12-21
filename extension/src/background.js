@@ -13,6 +13,7 @@ import { POLL_INTERVAL_MIN, CSFLOAT_LISTINGS_URL } from './lib/config.js';
 import {
   getPairing,
   pushActivity,
+  addRecentTrades,
   saveLastPoll,
   getDescCache,
   saveDescCache,
@@ -416,6 +417,7 @@ async function runPoll({ manual = false } = {}) {
     dbg('[skinroi] backend: accepted:', accepted, 'historical:', historical);
     if (accepted > 0) {
       await pushActivity({ kind: 'push', accepted, total: allOffers.length, items: result.newItems || [] });
+      await addRecentTrades(result.newItems);
     } else if (historical > 0) {
       await pushActivity({
         kind: 'info',
