@@ -322,6 +322,19 @@ phase is unknown (or CSFloat has nothing for it), and always for YouPin
 (SteamDT has no per-phase prices), the price is the lowest of any phase,
 flagged `anyPhase` and shown with a `*`; no "best" dot then.
 
+**Compare markets** (Portfolio card / list ⋯ menu, shown when the server has
+`CSMARKETAPI_KEY`; `compareMarkets` in the sell-prices answer): one item's lowest
+listing on 12 markets from CSMarketAPI (`api/_lib/market-prices.js`,
+`GET /api/items?marketPrices=1&name=&phase=`, `src/components/MarketCompareModal.jsx`,
+`utils/marketCompare.js`): price, after-fee price and profit where
+`platformFees.js` knows the fee, listings, and a link to the item on that
+market (CSMarketAPI's `market_link`, else our own search link). It costs 1
+credit per market per lookup (free plan 20,000 a month, no card, 429 when used
+up), so it only looks up when the user opens it, caches each item 30 min,
+stops at `CSMARKETAPI_DAILY_CREDITS` (default 600) and pauses 1 h after a 429.
+`CSMARKETAPI_MARKETS` (comma list of their codes) picks the markets. The demo
+shows made-up rows (`buildDemoMarketRows`).
+
 **Stickers and charms on cards**: Trades and Portfolio cards show the
 actual sticker / charm images (`components/StickerRow.jsx`). Stickers from
 the extension (CSFloat inspect) carry `stickerId` = def_index; their images
@@ -535,6 +548,9 @@ npm run items:update
 | `skinroi:snipes:csfwant`         | Items waiting for an extension CSFloat lookup     |
 | `skinroi:snipes:dmp:{name}`      | DMarket lowest ask + best buy order (30 min TTL)  |
 | `skinroi:snipes:dmp:gate`        | DMarket price call gate (30 s, 5–15 min after an error) |
+| `skinroi:csm:{name}`             | CSMarketAPI prices per item (Dopplers add the phase) for Compare markets (30 min TTL) |
+| `skinroi:csm:credits:{day}`      | CSMarketAPI credits used today (2 d TTL)          |
+| `skinroi:csm:pause`              | CSMarketAPI paused after a 429 (1 h TTL)          |
 
 ## Redis budget
 

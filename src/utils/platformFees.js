@@ -9,6 +9,10 @@
 //   DMarket    2%    usual CS2 rate; low-price / illiquid items can be up to 10% (DMarket fee guide)
 //   Skins.com  0%    (csgoskins.gg)
 //   SkinSwap   0%    instant sell: the price you get is already what you receive
+//   Skinport   8%    cut from 12% in July 2025; 6% above EUR 1000 not modelled (csdb.gg fee tracker)
+//   Steam      13%   Steam + CS2 fee: the seller gets price / 1.15 of what the buyer pays
+// Compare markets (CSMarketAPI) shows more markets; those without a fee here
+// show no after-fee price unless the user sets one in Settings.
 // Withdrawal / cash-out fees are separate and not counted here.
 const FEES = {
   buff163: 0.015,
@@ -19,6 +23,8 @@ const FEES = {
   skins: 0,
   skinswap: 0,
   tradeit: 0,
+  skinport: 0.08,
+  steam: 0.13,
   facebook: 0,
 };
 
@@ -33,6 +39,10 @@ export const setFeeOverrides = (pctByPlatform) => {
   }
   overrides = next;
 };
+
+// Whether we know this market's seller fee (built in or set in Settings).
+// Compare markets only works out an after-fee price for these.
+export const hasKnownFee = (platform) => platform in FEES || overrides[platform] != null;
 
 // The standard fee, ignoring the user's own (Settings shows it as a hint).
 export const defaultPlatformFee = (platform) => FEES[platform] ?? 0;

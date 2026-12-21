@@ -18,7 +18,7 @@ export function useSellPrices(enabled) {
       const res = await fetch(`${BASE}/api/items?sellPrices=1`, { credentials: "include" });
       if (!res.ok) return;
       const json = await res.json();
-      setData({ prices: json.prices || {}, status: json.status || {} });
+      setData({ prices: json.prices || {}, status: json.status || {}, compareMarkets: !!json.compareMarkets });
     } catch {
       // Offline or backend hiccup: keep what we have; prices age out on their own.
     }

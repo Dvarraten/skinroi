@@ -3,6 +3,8 @@
 // /api/items?sellPrices=1 — YouPin/CSFloat sell prices for owned items
 //                           (see _lib/sell-prices.js)
 // /api/items?connections=1 — marketplace API keys (see _lib/connections.js)
+// /api/items?marketPrices=1&name=… — one item's price on many markets via
+//                           CSMarketAPI, for Compare markets (see _lib/market-prices.js)
 // GET /api/items?v=1 — only the portfolio's version number (cheap check)
 //
 // Versioning: every save bumps skinroi:items-ver:{steamId}. GET returns
@@ -16,6 +18,7 @@
 import { getSessionSteamId } from '../_lib/auth.js';
 import { handleSellPrices } from '../_lib/sell-prices.js';
 import { handleConnections } from '../_lib/connections.js';
+import { handleMarketPrices } from '../_lib/market-prices.js';
 import { handleValueHistory } from '../_lib/value-history.js';
 import { handleBackup } from '../_lib/backup.js';
 import { getRedis } from '../_lib/redis.js';
@@ -39,6 +42,7 @@ function legacyItemsKey(steamId) {
 async function handler(req, res) {
   if (req.query?.sellPrices) return handleSellPrices(req, res);
   if (req.query?.connections) return handleConnections(req, res);
+  if (req.query?.marketPrices) return handleMarketPrices(req, res);
   if (req.query?.history) return handleValueHistory(req, res);
   if (req.query?.backup) return handleBackup(req, res);
 

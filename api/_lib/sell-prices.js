@@ -136,7 +136,8 @@ export async function handleSellPrices(req, res) {
       }
       status.youpin = youpin.status;
     }
-    return res.json({ names, targets, prices, status });
+    // compareMarkets tells the site to offer Compare markets (market-prices.js).
+    return res.json({ names, targets, prices, status, compareMarkets: !!process.env.CSMARKETAPI_KEY });
   }
 
   if (req.method === 'POST') {
