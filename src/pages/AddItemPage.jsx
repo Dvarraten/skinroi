@@ -1,12 +1,58 @@
 // Manual item entry: the form, the Steam import shortcut and what was added
 // lately. Rendered as a tab of the Add page.
 import React, { useMemo, useState } from "react";
-import { Download } from "lucide-react";
+import { Download, X } from "lucide-react";
 import AddItemForm from "../components/AddItemForm";
 import Panel from "../components/Panel";
 import { PlatformBadge } from "../components/PlatformBadge";
 import { useItemImage } from "../utils/itemImages";
-import { PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
+import { hasImportedInventory } from "../utils/steamImport";
+import { importDone } from "../utils/inventoryImport";
+import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
+
+const readFlag = (key) => { try { return !!localStorage.getItem(key); } catch { return false; } };
+const writeFlag = (key) => { try { localStorage.setItem(key, "1"); } catch { /* ignore */ } };
+
+// Red notice for signed-in users who haven't imported their Steam inventory
+// yet. Gone once an import has added items (or ImportPage marked it done),
+// or when closed (per account).
+function ImportNotice({ theme, onImport, onClose }) {
+  return (
+    <div
+      role="status"
+      className="relative rounded-xl border p-4 pr-10"
+      style={{ borderColor: `${LOSS_COLOR}59`, backgroundColor: `${LOSS_COLOR}14` }}
+    >
+      <div className="flex items-start gap-3">
+        <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: LOSS_COLOR }} />
+        <div className="min-w-0">
+          <p className={`text-[13px] font-semibold ${theme.text}`}>Import your Steam inventory</p>
+          <p className={`mt-1 text-xs leading-relaxed ${theme.textSecondary}`}>
+            You haven't imported your inventory yet. Add every skin you own in one go
+            instead of typing them in one by one. Your Steam inventory needs to be public.
+          </p>
+          <button
+            type="button"
+            onClick={onImport}
+            className="mt-3 inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-medium text-white hover:opacity-90"
+            style={{ backgroundColor: LOSS_COLOR }}
+          >
+            <Download size={14} />
+            Import inventory
+          </button>
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Hide this notice"
+        className={`absolute top-2.5 right-2.5 p-1 rounded-md ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+      >
+        <X size={14} />
+      </button>
+    </div>
+  );
+}
 
 function HistoryThumb({ item }) {
   const url = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
@@ -36,8 +82,14 @@ export default function AddItemPage({
   formData, setFormData, handleAddItem, theme,
   exchangeRate, currencySymbol, displayCurrency,
   items,
-  canImport = false, onImportSteam, onLogin, demo = false,
+  canImport = false, onImportSteam, onLogin, demo = false, steamId = null, itemsReady = true,
 }) {
+  const hideKey = `skinroi-import-notice-hidden-${steamId}`;
+  // The demo shows the notice too (its portfolio starts empty) but never
+  // writes the closed state to localStorage.
+  const [noticeHidden, setNoticeHidden] = useState(() => !demo && readFlag(hideKey));
+  const showNotice = canImport && itemsReady && !noticeHidden
+    && !importDone(steamId) && !hasImportedInventory(items);
   const trackedItems = useMemo(() => items.filter(i => !i.isTransaction), [items]);
   const recent = useMemo(
     () => [...trackedItems].sort((a, b) => (b.id || 0) - (a.id || 0)).slice(0, 30),
@@ -47,6 +99,13 @@ export default function AddItemPage({
   return (
     <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
       <div className="md:col-span-2 space-y-4">
+        {showNotice && (
+          <ImportNotice
+            theme={theme}
+            onImport={onImportSteam}
+            onClose={() => { if (!demo) writeFlag(hideKey); setNoticeHidden(true); }}
+          />
+        )}
         <Panel theme={theme} title="Add item" bodyClassName="p-5">
           <AddItemForm
             formData={formData} setFormData={setFormData}
@@ -55,23 +114,26 @@ export default function AddItemPage({
           />
         </Panel>
 
-        {/* Steam inventory import */}
-        <Panel theme={theme} title="Have many items already?">
-          <p className={`text-xs ${theme.subtext}`}>
-            {canImport
-              ? "Pick items from your CS2 inventory and add them all at once. Your inventory needs to be public on Steam."
-              : demo
-                ? "Not available in the demo. Sign in with Steam to import your own inventory."
-                : "Sign in with Steam to import your whole CS2 inventory at once."}
-          </p>
-          <button
-            onClick={canImport ? onImportSteam : onLogin}
-            className={`mt-3 self-start flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium transition-colors ${canImport ? theme.soft : `border ${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}`}
-          >
-            <Download size={14} />
-            {canImport ? "Import from Steam" : "Sign in with Steam"}
-          </button>
-        </Panel>
+        {/* Steam inventory import (the red notice above takes its place
+            until the first import) */}
+        {!showNotice && (
+          <Panel theme={theme} title="Have many items already?">
+            <p className={`text-xs ${theme.subtext}`}>
+              {canImport
+                ? "Pick items from your CS2 inventory and add them all at once. Your inventory needs to be public on Steam."
+                : demo
+                  ? "Not available in the demo. Sign in with Steam to import your own inventory."
+                  : "Sign in with Steam to import your whole CS2 inventory at once."}
+            </p>
+            <button
+              onClick={canImport ? onImportSteam : onLogin}
+              className={`mt-3 self-start flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium transition-colors ${canImport ? theme.soft : `border ${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}`}
+            >
+              <Download size={14} />
+              {canImport ? "Import from Steam" : "Sign in with Steam"}
+            </button>
+          </Panel>
+        )}
       </div>
 
       {/* Recently added */}

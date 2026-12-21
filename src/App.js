@@ -368,6 +368,8 @@ export default function CS2TradingTracker() {
           onImportSteam={() => openPage('import')}
           onLogin={signIn}
           demo={demo}
+          steamId={user?.steamId}
+          itemsReady={portfolioReady}
           onAddTransaction={addTransaction}
         />
       )}

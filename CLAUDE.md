@@ -102,6 +102,10 @@ Trades cards, Portfolio sell and Add item), own seller fees per market
 uses them), CSFloat auto-sync on/off, YouPin as the Trades cards' default
 market, Portfolio's default sell market, and CSV export / import. Pages use `Page` and
 `PageHeader` from `components/PageHeader.jsx` for the same gutters and title row.
+Add item's name field (`components/ItemAutoComplete.jsx`) is one plain input;
+the ranking is `utils/itemSearch.js` (every query word must match a name word,
+any order; fn / st / p2 / bfk style short forms; Doppler phases are own
+results; StatTrak™ / Souvenir only first when asked for).
 Form controls come from `components/ui.jsx` (`Field`, `Input`, `Select`,
 `Segmented`, `Switch`, `Chip`): 36px high, one border, focus on the border.
 Use them instead of native `<select>` and checkboxes; platform dropdowns use
@@ -442,7 +446,9 @@ Chrome Web Store link once published. "Import inventory" (`pages/ImportPage.jsx`
 the checklist, and listed under the four pages in the sidebar with a red dot
 for new users until their first import or "Hide from menu",
 `skinroi-import-done-{steamId}`; the demo shows example rows from
-`buildDemoInventory` in `utils/inventoryImport.js`) reads
+`buildDemoInventory` in `utils/inventoryImport.js`; the Add page also shows a
+red "Import your Steam inventory" notice until then, `utils/steamImport.js`,
+and imports set `addedVia: 'steam-import'`) reads
 `GET /api/inventory/state?steamInventory=1`: Steam's public
 inventory endpoint (inventory must be public), marketable items only, cached
 10 min per user (`api/_lib/steam-inventory.js`).
