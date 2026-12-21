@@ -26,6 +26,7 @@ import { extractBearer, resolveSecret } from './extension-store.js';
 import { getCnyPerUsd } from './snipes/fx.js';
 import { loadSteamDtRows } from './snipes/reference.js';
 import { sellPriceTarget, needsPhase } from './doppler-phase.js';
+import { csmarketKey } from './market-prices.js';
 
 // Markets the extension pushes. YouPin is added server-side on GET.
 export const MARKETS = ['csfloat'];
@@ -137,7 +138,7 @@ export async function handleSellPrices(req, res) {
       status.youpin = youpin.status;
     }
     // compareMarkets tells the site to offer Compare markets (market-prices.js).
-    return res.json({ names, targets, prices, status, compareMarkets: !!process.env.CSMARKETAPI_KEY });
+    return res.json({ names, targets, prices, status, compareMarkets: !!csmarketKey() });
   }
 
   if (req.method === 'POST') {

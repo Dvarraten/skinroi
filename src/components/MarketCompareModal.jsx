@@ -11,14 +11,13 @@ import { compareRows } from "../utils/marketCompare";
 import { formatAge } from "../utils/sellPrices";
 import { sellPriceTarget, displayPhase } from "../shared/dopplerPhase";
 import { buildDemoMarketRows } from "../utils/demoPortfolio";
-import steamIcon from "../assets/platforms/steam.png";
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || "";
 
 const usd = (n) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function MarketName({ market, label, theme }) {
-  const icon = market === "steam" ? steamIcon : PLATFORM_CONFIG[market]?.icon;
+  const icon = PLATFORM_CONFIG[market]?.icon;
   return (
     <span className={`flex items-center gap-2 min-w-0 ${theme.text}`}>
       {icon ? (

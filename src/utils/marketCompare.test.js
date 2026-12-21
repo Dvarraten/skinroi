@@ -6,14 +6,14 @@ afterEach(() => setFeeOverrides({}));
 
 test('after-fee price and profit only where the fee is known; best by net', () => {
   const rows = [
-    { market: 'waxpeer', label: 'Waxpeer', askUsd: 100, available: true },
+    { market: 'lisskins', label: 'LIS-SKINS', askUsd: 100, available: true },
     { market: 'csfloat', label: 'CSFloat', askUsd: 99, available: true },
     { market: 'youpin', label: 'Youpin', askUsd: 98.5, available: true },
     { market: 'skinbaron', label: 'SkinBaron', askUsd: null, available: true },
   ];
   const { rows: out, best } = compareRows(rows, 90, 'AK-47 | Redline (Field-Tested)');
   expect(out[0].net).toBeNull();
-  expect(out[0].link).toContain('waxpeer.com');
+  expect(out[0].link).toBeNull();
   expect(out[1].net).toBeCloseTo(97.02);
   expect(out[2].net).toBeCloseTo(97.52);
   expect(out[2].profit).toBeCloseTo(7.52);

@@ -1,6 +1,7 @@
-// "Compare markets" on Portfolio: the lowest listing of one item on many
-// marketplaces at once, from CSMarketAPI (csmarketapi.com, spec at
-// csmarketapi.com/openapi.json). Off unless CSMARKETAPI_KEY is set.
+// CSMarketAPI (csmarketapi.com, spec at csmarketapi.com/openapi.json): one
+// item's lowest listing on many marketplaces per call. Used by "Compare
+// markets" on Portfolio (this file) and as extra Snipes markets
+// (snipes/csmarket.js). Off unless CSMARKETAPI_KEY (or CSMARKET_API_KEY) is set.
 //
 // Served from /api/items?marketPrices=1 (the Hobby plan allows 12 functions):
 //   GET ?marketPrices=1&name=<market_hash_name>[&phase=Phase 2]
@@ -15,8 +16,9 @@
 //   - only look up when the user opens Compare markets (never in the background),
 //   - ask for CSMARKETAPI_MARKETS only (12 by default = 12 credits a lookup),
 //   - cache each item 30 min (their prices refresh every 4 to 15 min),
-//   - stop for the day at CSMARKETAPI_DAILY_CREDITS (default 600, about
-//     18,000 a month) and pause 1 h after a 429 from them.
+//   - stop for the day at CSMARKETAPI_DAILY_CREDITS (default 640, about
+//     19,000 a month; Snipes may use up to CSMARKETAPI_SNIPES_DAILY_CREDITS
+//     of it, default 480) and pause 1 h after a 429 from them.
 
 import { getRedis } from './redis.js';
 import { getSessionSteamId } from './auth.js';
@@ -24,7 +26,7 @@ import { getSessionSteamId } from './auth.js';
 const API = 'https://api.csmarketapi.com/v2/listings/latest/aggregate';
 const CACHE_TTL_S = 30 * 60;
 const PAUSE_S = 60 * 60;
-const DEFAULT_DAILY_CREDITS = 600;
+const DEFAULT_DAILY_CREDITS = 640;
 const MAX_NAME = 200;
 
 // CSMarketAPI code → our id (matches platformFees.js / PLATFORM_CONFIG where
@@ -59,6 +61,11 @@ const DEFAULT_MARKETS = [
 
 const PHASES = ['Phase 1', 'Phase 2', 'Phase 3', 'Phase 4', 'Ruby', 'Sapphire', 'Black Pearl', 'Emerald'];
 
+// The key may be saved under either name.
+export function csmarketKey(env = process.env) {
+  return env.CSMARKETAPI_KEY || env.CSMARKET_API_KEY || null;
+}
+
 export function configuredMarkets(env = process.env) {
   const list = String(env.CSMARKETAPI_MARKETS || '')
     .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
@@ -66,7 +73,7 @@ export function configuredMarkets(env = process.env) {
   return [...new Set(picked)];
 }
 
-function dailyBudget(env = process.env) {
+export function dailyBudget(env = process.env) {
   const n = Number(env.CSMARKETAPI_DAILY_CREDITS);
   return Number.isFinite(n) && n >= 0 ? n : DEFAULT_DAILY_CREDITS;
 }
@@ -125,26 +132,29 @@ function fail(status, message) {
   return err;
 }
 
-// One lookup: cache, then the daily budget, then CSMarketAPI.
-export async function loadMarketPrices(redis, { name, phase }, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
-  const ck = cacheKey(name, phase);
-  const cached = await redis.get(ck);
-  if (cached && Array.isArray(cached.rows)) return { ...cached, cached: true };
+// Reserves `credits` from today's budget. False (and nothing spent) when
+// that would go over `cap` or CSMarketAPI is paused after a 429.
+export async function spendCredits(redis, credits, cap, now = Date.now()) {
+  if (await redis.get(PAUSE_KEY)) return false;
+  const k = creditsKey(now);
+  const used = await redis.incrby(k, credits);
+  if (used === credits) await redis.expire(k, 2 * 24 * 60 * 60);
+  if (used > cap) {
+    await redis.incrby(k, -credits);
+    return false;
+  }
+  return true;
+}
 
-  if (await redis.get(PAUSE_KEY)) throw fail(429, 'CSMarketAPI is paused for an hour after a limit answer');
-
-  const markets = configuredMarkets(env);
-  const budget = dailyBudget(env);
-  const used = await redis.incrby(creditsKey(now), markets.length);
-  if (used === markets.length) await redis.expire(creditsKey(now), 2 * 24 * 60 * 60);
-  if (used > budget) throw fail(429, `Today's CSMarketAPI budget (${budget} credits) is used up; it resets at midnight UTC`);
-
+// One latest-listings call. Throws an exposed error with a status on failure;
+// a 429 also pauses every CSMarketAPI call for an hour. 404 = no rows.
+export async function fetchLatest(redis, { name, phase, markets }, { env = process.env, fetchImpl = fetch } = {}) {
   const url = new URL(API);
   url.searchParams.set('market_hash_name', name);
   for (const m of markets) url.searchParams.append('markets', m);
   url.searchParams.set('currency', 'USD');
   if (phase) url.searchParams.set('phase', phase);
-  url.searchParams.set('key', env.CSMARKETAPI_KEY);
+  url.searchParams.set('key', csmarketKey(env));
 
   let r;
   try {
@@ -157,15 +167,27 @@ export async function loadMarketPrices(redis, { name, phase }, { env = process.e
     throw fail(429, 'CSMarketAPI limit reached (free plan: 20,000 credits a month); paused for an hour');
   }
   if (r.status === 401 || r.status === 403) throw fail(502, 'CSMarketAPI rejected the API key');
-  if (r.status === 404) {
-    const empty = { name, phase: phase || null, rows: [], fetchedAt: now };
-    await redis.set(ck, empty, { ex: CACHE_TTL_S });
-    return { ...empty, cached: false };
-  }
+  if (r.status === 404) return [];
   if (!r.ok) throw fail(502, `CSMarketAPI answered ${r.status}`);
-
   const body = await r.json().catch(() => null);
-  const result = { name, phase: phase || null, rows: normalizeListings(body), fetchedAt: now };
+  return normalizeListings(body);
+}
+
+// One Compare markets lookup: cache, then the daily budget, then CSMarketAPI.
+export async function loadMarketPrices(redis, { name, phase }, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
+  const ck = cacheKey(name, phase);
+  const cached = await redis.get(ck);
+  if (cached && Array.isArray(cached.rows)) return { ...cached, cached: true };
+
+  if (await redis.get(PAUSE_KEY)) throw fail(429, 'CSMarketAPI is paused for an hour after a limit answer');
+  const markets = configuredMarkets(env);
+  const budget = dailyBudget(env);
+  if (!(await spendCredits(redis, markets.length, budget, now))) {
+    throw fail(429, `Today's CSMarketAPI budget (${budget} credits) is used up; it resets at midnight UTC`);
+  }
+
+  const rows = await fetchLatest(redis, { name, phase, markets }, { env, fetchImpl });
+  const result = { name, phase: phase || null, rows, fetchedAt: now };
   await redis.set(ck, result, { ex: CACHE_TTL_S });
   return { ...result, cached: false };
 }
@@ -179,7 +201,7 @@ export async function handleMarketPrices(req, res) {
   const steamId = await getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });
 
-  const enabled = !!process.env.CSMARKETAPI_KEY;
+  const enabled = !!csmarketKey();
   const name = typeof req.query?.name === 'string' ? req.query.name.trim() : '';
   if (!name) return res.json({ enabled, markets: enabled ? configuredMarkets().length : 0, budget: dailyBudget() });
   if (!enabled) return res.status(404).json({ error: 'Compare markets is off (no CSMARKETAPI_KEY)' });

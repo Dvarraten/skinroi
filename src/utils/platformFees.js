@@ -11,6 +11,9 @@
 //   SkinSwap   0%    instant sell: the price you get is already what you receive
 //   Skinport   8%    cut from 12% in July 2025; 6% above EUR 1000 not modelled (csdb.gg fee tracker)
 //   Steam      13%   Steam + CS2 fee: the seller gets price / 1.15 of what the buyer pays
+//   Market.CSGO 5%   (csmarketcap.com fee comparison, 2026)
+//   Waxpeer    6%    (csdb.gg; other guides say 2-3%, so set your own in Settings)
+//   White.market 5%  (csdb.gg)
 // Compare markets (CSMarketAPI) shows more markets; those without a fee here
 // show no after-fee price unless the user sets one in Settings.
 // Withdrawal / cash-out fees are separate and not counted here.
@@ -25,6 +28,9 @@ const FEES = {
   tradeit: 0,
   skinport: 0.08,
   steam: 0.13,
+  marketcsgo: 0.05,
+  waxpeer: 0.06,
+  whitemarket: 0.05,
   facebook: 0,
 };
 

@@ -322,6 +322,21 @@ phase is unknown (or CSFloat has nothing for it), and always for YouPin
 (SteamDT has no per-phase prices), the price is the lowest of any phase,
 flagged `anyPhase` and shown with a `*`; no "best" dot then.
 
+**CSMarketAPI markets in Snipes** (`api/_lib/snipes/csmarket.js`, key in
+`CSMARKETAPI_KEY` or `CSMARKET_API_KEY`): Skinport, Market.CSGO, Waxpeer and
+White.market (`CSMARKETAPI_SNIPES_MARKETS`, their codes) are extra buy and sell
+markets, like DMarket's aggregated prices: a sell price for every deal and an
+item deal when buying at their lowest ask pays. 1 credit per market per item
+and no bulk call, so each push/scan looks up at most
+`CSMARKETAPI_SNIPES_PER_ROUND` (default 4) uncached items, the ones whose
+cheapest listing is closest under what they sell for, caches them 1 h
+(`skinroi:snipes:csm:{name}`) and stops at `CSMARKETAPI_SNIPES_DAILY_CREDITS`
+(default 480 of the day's 640). Dopplers are skipped. Page filters v6 add
+them as buy markets (`CSMARKET_MARKETS` in `src/utils/snipes.js`); fees in
+`platformFees.js` (Market.CSGO 5 %, Waxpeer 6 %, White.market 5 %, editable in
+Settings). Icons in `src/assets/platforms/` (CSMarketAPI's icon set; Waxpeer's
+from its site; LIS-SKINS has none yet).
+
 **Compare markets** (Portfolio card / list ⋯ menu, shown when the server has
 `CSMARKETAPI_KEY`; `compareMarkets` in the sell-prices answer): one item's lowest
 listing on 12 markets from CSMarketAPI (`api/_lib/market-prices.js`,
@@ -331,7 +346,7 @@ listing on 12 markets from CSMarketAPI (`api/_lib/market-prices.js`,
 market (CSMarketAPI's `market_link`, else our own search link). It costs 1
 credit per market per lookup (free plan 20,000 a month, no card, 429 when used
 up), so it only looks up when the user opens it, caches each item 30 min,
-stops at `CSMARKETAPI_DAILY_CREDITS` (default 600) and pauses 1 h after a 429.
+stops at `CSMARKETAPI_DAILY_CREDITS` (default 640, shared with Snipes) and pauses 1 h after a 429.
 `CSMARKETAPI_MARKETS` (comma list of their codes) picks the markets. The demo
 shows made-up rows (`buildDemoMarketRows`).
 
@@ -561,6 +576,7 @@ npm run items:update
 | `skinroi:csm:{name}`             | CSMarketAPI prices per item (Dopplers add the phase) for Compare markets (30 min TTL) |
 | `skinroi:csm:credits:{day}`      | CSMarketAPI credits used today (2 d TTL)          |
 | `skinroi:csm:pause`              | CSMarketAPI paused after a 429 (1 h TTL)          |
+| `skinroi:snipes:csm:{name}`      | Skinport / Market.CSGO / Waxpeer / White.market refs for Snipes (1 h TTL) |
 
 ## Redis budget
 

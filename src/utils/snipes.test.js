@@ -1,5 +1,5 @@
 import {
-  DEFAULT_SNIPE_FILTERS, evaluateDeal, liquidityParts, liquidityScore, migrateFilters, passesFilters, selectSnipes,
+  CSMARKET_MARKETS, DEFAULT_SNIPE_FILTERS, evaluateDeal, liquidityParts, liquidityScore, migrateFilters, passesFilters, selectSnipes,
 } from "./snipes";
 
 const NOW = 1_800_000_000_000;
@@ -96,13 +96,18 @@ test("a YouPin lowest ask is never sold back on YouPin", () => {
 test("old saved filters keep their buy markets and lose the old liquidity fields", () => {
   const m = migrateFilters({ markets: ["dmarket"], reference: "youpin", minListings: 20, minBidAsk: 85, minLiquidity: 0, minRoi: 8 });
   const reset = { minRoi: 2, minProfit: 0, minLiquidity: 40, maxAgeMin: 1440 };
-  expect(m).toEqual({ buyMarkets: ["dmarket"], ...reset, version: DEFAULT_SNIPE_FILTERS.version });
+  expect(m).toEqual({ buyMarkets: ["dmarket", ...CSMARKET_MARKETS], ...reset, version: DEFAULT_SNIPE_FILTERS.version });
   expect(migrateFilters(null)).toBe(null);
 });
 
 test("older filters get the new defaults and lose the extra buy cost", () => {
   expect(migrateFilters({ version: 4, minLiquidity: 75, minRoi: 8, minProfit: 1, maxAgeMin: 30, buyFee: 10, hideSouvenir: false }))
-    .toEqual({ version: DEFAULT_SNIPE_FILTERS.version, minRoi: 2, minProfit: 0, minLiquidity: 40, maxAgeMin: 1440, hideSouvenir: false });
+    .toEqual({ version: DEFAULT_SNIPE_FILTERS.version, buyMarkets: DEFAULT_SNIPE_FILTERS.buyMarkets, minRoi: 2, minProfit: 0, minLiquidity: 40, maxAgeMin: 1440, hideSouvenir: false });
+});
+
+test("version 5 filters keep their choices and get the new buy markets", () => {
+  expect(migrateFilters({ version: 5, buyMarkets: ["csfloat"], sellMarkets: ["youpin"], minRoi: 8 }))
+    .toEqual({ version: DEFAULT_SNIPE_FILTERS.version, buyMarkets: ["csfloat", ...CSMARKET_MARKETS], sellMarkets: ["youpin"], minRoi: 8 });
 });
 
 test("hides volatile, stale, old and unprofitable deals", () => {
