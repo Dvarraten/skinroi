@@ -122,7 +122,7 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`relative z-40 shrink-0 flex items-center gap-2 h-14 px-3 border-b md:h-auto md:w-[224px] md:flex-col md:items-stretch md:gap-0 md:px-3 md:py-4 md:border-b-0 md:border-r ${theme.bg} ${theme.panelBorder}`}
+      className={`relative z-40 shrink-0 flex items-center gap-2 h-14 px-3 border-b md:h-auto md:w-[224px] md:flex-col md:items-stretch md:gap-0 md:px-3 md:py-4 md:border-b-0 md:border-r ${theme.sidebar} ${theme.panelBorder}`}
     >
       <button
         type="button"
@@ -342,7 +342,7 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
   };
   const [portfolio, trades, snipes, analytics] = NAV_ITEMS;
   return (
-    <nav aria-label="Main" className={`md:hidden shrink-0 flex items-stretch border-t ${theme.bg} ${theme.panelBorder}`}>
+    <nav aria-label="Main" className={`md:hidden shrink-0 flex items-stretch border-t ${theme.sidebar} ${theme.panelBorder}`}>
       {tab(portfolio.key, portfolio.label, portfolio.icon)}
       {tab(trades.key, trades.label, trades.icon, pendingCount > 0 && (
         <span className="absolute top-1.5 left-1/2 ml-1.5"><Badge count={pendingCount} /></span>
