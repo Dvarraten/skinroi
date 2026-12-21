@@ -39,9 +39,17 @@ test('a lost assetid with the same name and float counts as found', () => {
   expect(ids(r)).toEqual([]);
 });
 
-test('a lost assetid with a different float is missing', () => {
-  const items = [item(1, 'A', { assetid: 'old', floatValue: 0.2 })];
-  const r = planMissing(items, [row('new', 'A', { floatValue: 0.3 })], { now: NOW });
+test('a lost assetid with a slightly different float still counts as found', () => {
+  // e.g. a Talon Knife whose assetid changed after trade protection and whose
+  // float was typed with 4 decimals
+  const items = [item(1, '★ Talon Knife | Boreal Forest (Field-Tested)', { assetid: 'old', floatValue: 0.2345 })];
+  const r = planMissing(items, [row('new', '★ Talon Knife | Boreal Forest (Field-Tested)', { floatValue: 0.234519 })], { now: NOW });
+  expect(ids(r)).toEqual([]);
+});
+
+test('with fewer copies in Steam, the one whose float is gone is missing', () => {
+  const items = [item(1, 'A', { floatValue: 0.2 }), item(2, 'A', { floatValue: 0.31 })];
+  const r = planMissing(items, [row('x', 'A', { floatValue: 0.3101 })], { now: NOW });
   expect(ids(r)).toEqual([1]);
 });
 
