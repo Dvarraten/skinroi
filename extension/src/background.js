@@ -19,12 +19,15 @@ import {
   getInspectCache,
   saveInspectCache,
   getVerboseLogging,
+  getInventoryPush,
+  saveInventoryPush,
 } from './lib/storage.js';
 import {
   getSteamIdFromCookie,
   fetchSessionAccessToken,
   fetchAcceptedTradeOffers,
   fetchInventoryDescriptions,
+  inventoryFingerprint,
   fetchTradeHistory,
   normalizeAcceptedOffers,
   normalizeTradeHistoryOffers,
@@ -35,11 +38,30 @@ import {
 } from './lib/steam.js';
 import { enrichOffersWithInspect } from './lib/inspect.js';
 import { runSellPrices } from './lib/sellprices.js';
-import { pushOffers, pushSnipeListings } from './lib/skinroi.js';
+import { pushOffers, pushSnipeListings, pushInventory } from './lib/skinroi.js';
 import { runSnipeLookups } from './lib/snipelookups.js';
 import { csfloatFetch, csfloatPausedUntil } from './lib/csfloat.js';
 
 const ALARM_NAME = 'skinroi-poll';
+// The inventory goes to SkinROI when it changed, else at most this often (so
+// the site knows the copy is still current).
+const INVENTORY_PUSH_EVERY_MS = 60 * 60 * 1000;
+
+// Sends the inventory this poll read from Steam anyway, for the site's
+// Import / Update inventory (Steam rate limits SkinROI's server). Never fails
+// the poll.
+async function maybePushInventory(inventory) {
+  if (!inventory?.pages?.length) return;
+  try {
+    const fp = inventoryFingerprint(inventory);
+    const last = await getInventoryPush();
+    if (last?.fp === fp && Date.now() - (last.at || 0) < INVENTORY_PUSH_EVERY_MS) return;
+    await pushInventory(inventory);
+    await saveInventoryPush(fp);
+  } catch (err) {
+    console.debug('[skinroi] inventory push failed', err?.message || err);
+  }
+}
 
 // Prevent overlapping polls if one runs long. Alarms can fire again while a
 // previous invocation is still awaiting fetch responses.
@@ -229,10 +251,11 @@ async function runPoll({ manual = false } = {}) {
       console.debug('[skinroi] desc cache load failed', err?.message || err);
     }
     try {
-      const invDesc = await fetchInventoryDescriptions(cookieSteamId);
+      const { descByKey: invDesc, inventory } = await fetchInventoryDescriptions(cookieSteamId);
       for (const [k, v] of invDesc) {
         if (!raw.descByKey.has(k)) raw.descByKey.set(k, v);
       }
+      await maybePushInventory(inventory);
     } catch (err) {
       console.debug('[skinroi] inventory desc lookup failed', err?.message || err);
     }
