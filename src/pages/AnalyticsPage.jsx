@@ -1,7 +1,8 @@
 // Analytics page: all-time figures, then panels side by side: the
 // cumulative profit curve and the portfolio's market value (7d / 30d / 90d /
-// all time), a 13-week daily profit calendar, six months of buy/sell
-// activity and the latest sales.
+// all time), a daily profit calendar (last 13 weeks, or any year / month),
+// buy/sell activity per month (last 6 / 12 months or a year) and the latest
+// sales.
 import React, { useMemo, useState } from "react";
 import { PROFIT_COLOR, LOSS_COLOR } from "../themes/themes";
 import {
@@ -11,6 +12,8 @@ import { valueSeries, localDay } from "../utils/portfolioValue";
 import PageHeader, { Page } from "../components/PageHeader";
 import RecentSales from "../components/RecentSales";
 import Panel from "../components/Panel";
+import { Select } from "../components/ui";
+import DailyProfitPanel from "../components/DailyProfitPanel";
 import ChartCrosshair, { useChartHover } from "../components/ChartCrosshair";
 import {
   PERIODS, PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, axisMoney,
@@ -31,9 +34,8 @@ function Figure({ theme, label, value, tone = "" }) {
   );
 }
 
+
 const DAY_MS = 24 * 60 * 60 * 1000;
-const HEAT_WEEKS = 13;
-const WEEKDAY_LABELS = ["Mon", "", "Wed", "", "Fri", "", ""];
 
 export default function AnalyticsPage({
   profitChartData,
@@ -70,49 +72,37 @@ export default function AnalyticsPage({
     ? signed(sales.reduce((s, i) => s + (i.profit ?? 0), 0) / sales.length)
     : "—";
 
-  // Profit per day for the last 13 weeks, as a calendar: one column per week
-  // (Monday first), the current week last and cut off after today.
-  const heat = useMemo(() => {
-    const map = new Map();
+  // Items bought and sold per month: the last 6 or 12 months, or one year.
+  const [activityRange, setActivityRange] = useState("6m");
+  const activityYears = useMemo(() => {
+    const thisYear = new Date().getFullYear();
+    let first = thisYear;
     for (const it of items) {
-      if (!it.sold || !it.dateSold || it.isTransaction) continue;
-      const key = String(it.dateSold).slice(0, 10);
-      map.set(key, (map.get(key) ?? 0) + (it.profit ?? 0));
-    }
-    const today = new Date();
-    today.setHours(12, 0, 0, 0);
-    const mondayOffset = (today.getDay() + 6) % 7;
-    const start = today.getTime() - (mondayOffset + (HEAT_WEEKS - 1) * 7) * DAY_MS;
-    const todayKey = localDay(today.getTime());
-    const weeks = [];
-    let best = null;
-    let tradingDays = 0;
-    for (let w = 0; w < HEAT_WEEKS; w++) {
-      const days = [];
-      for (let d = 0; d < 7; d++) {
-        const ts = start + (w * 7 + d) * DAY_MS;
-        const key = localDay(ts);
-        if (key > todayKey) { days.push(null); continue; }
-        const profit = Math.round((map.get(key) ?? 0) * 100) / 100;
-        if (map.has(key)) tradingDays += 1;
-        if (profit > 0 && (!best || profit > best.profit)) best = { date: key, profit };
-        days.push({ date: key, profit, month: new Date(ts).getDate() <= 7 && d === 0 ? new Date(ts).toLocaleDateString("en-US", { month: "short" }) : null });
+      if (it.isTransaction) continue;
+      for (const d of [it.datePurchased, it.sold && it.dateSold]) {
+        const y = Number(String(d || "").slice(0, 4));
+        if (y > 2000 && y < first) first = y;
       }
-      weeks.push(days);
     }
-    const maxAbs = Math.max(...weeks.flat().filter(Boolean).map((d) => Math.abs(d.profit)), 0.01);
-    return { weeks, best, tradingDays, maxAbs };
+    return Array.from({ length: thisYear - first + 1 }, (_, i) => thisYear - i);
   }, [items]);
-
-  // Items bought and sold per month, last six months.
+  const activityOptions = [
+    { value: "6m", label: "Last 6 months" },
+    { value: "12m", label: "Last 12 months" },
+    ...activityYears.map((y) => ({ value: y, label: String(y) })),
+  ];
   const activity = useMemo(() => {
     const months = [];
     const now = new Date();
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const count = activityRange === "12m" ? 12 : 6;
+    const firsts = typeof activityRange === "number"
+      ? Array.from({ length: 12 }, (_, m) => new Date(activityRange, m, 1))
+      : Array.from({ length: count }, (_, i) => new Date(now.getFullYear(), now.getMonth() - (count - 1 - i), 1));
+    for (const d of firsts) {
       months.push({
         key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`,
         label: d.toLocaleDateString("en-US", { month: "short" }),
+        name: d.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
         bought: 0,
         sold: 0,
       });
@@ -125,7 +115,7 @@ export default function AnalyticsPage({
       if (sold) sold.sold += 1;
     }
     return months;
-  }, [items]);
+  }, [items, activityRange]);
 
   // Daily market value snapshots in the chosen period (days without one are
   // left out, so a short history isn't squeezed into one corner).
@@ -269,69 +259,37 @@ export default function AnalyticsPage({
 
       {/* When and how much was traded, and the latest sales */}
       <div className="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <Panel theme={theme} title="Daily profit" aside={<span className={`text-xs ${theme.subtext}`}>last 13 weeks</span>}>
-          <div className="flex gap-2">
-            <div className="grid grid-rows-[12px_repeat(7,minmax(0,1fr))] gap-1 shrink-0">
-              <span />
-              {WEEKDAY_LABELS.map((l, i) => (
-                <span key={i} className={`flex items-center text-[10px] ${theme.subtext}`}>{l}</span>
-              ))}
-            </div>
-            <div className="flex-1 max-w-[340px] grid grid-flow-col auto-cols-fr grid-rows-[12px_repeat(7,auto)] gap-1">
-              {heat.weeks.map((week, w) => (
-                <React.Fragment key={w}>
-                  <span className={`text-[10px] leading-3 whitespace-nowrap ${theme.subtext}`}>{week[0]?.month ?? ""}</span>
-                  {week.map((d, i) => {
-                    if (!d) return <span key={i} />;
-                    const intensity = d.profit === 0 ? 0 : Math.min(Math.abs(d.profit) / heat.maxAbs, 1);
-                    const bg = d.profit === 0
-                      ? theme.chartGrid
-                      : toRgba(d.profit > 0 ? PROFIT_COLOR : LOSS_COLOR, 0.25 + intensity * 0.75);
-                    return (
-                      <div key={i} className="relative group">
-                        <div className="aspect-square rounded-[3px] cursor-default" style={{ backgroundColor: bg }} />
-                        <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1.5 rounded-lg text-[10px] whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-20 ${theme.panel} border ${theme.cardBorder} shadow-lg`}>
-                          <div className={`${theme.subtext} mb-0.5`}>{shortDay(d.date)}</div>
-                          <div className={`font-mono font-semibold ${d.profit === 0 ? theme.subtext : d.profit > 0 ? "text-profit" : "text-loss"}`}>
-                            {d.profit === 0 ? "—" : signed(d.profit)}
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </React.Fragment>
-              ))}
-            </div>
-          </div>
-          <p className={`mt-auto pt-4 text-xs ${theme.subtext}`}>
-            {heat.tradingDays === 0
-              ? "No sales in the last 13 weeks."
-              : <>
-                  Sold on <span className={`font-mono ${theme.textSecondary}`}>{heat.tradingDays}</span> {heat.tradingDays === 1 ? "day" : "days"}
-                  {heat.best && <>, best <span className="font-mono text-profit">{signed(heat.best.profit)}</span> on {shortDay(heat.best.date)}</>}
-                </>}
-          </p>
-        </Panel>
+        <DailyProfitPanel theme={theme} items={items} />
 
         <Panel
           theme={theme}
           title="Activity"
           aside={
-            <span className={`flex items-center gap-3 text-xs ${theme.subtext}`}>
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: theme.chartLine }} />Bought</span>
-              <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: theme.chartMuted }} />Sold</span>
-            </span>
+            <Select
+              theme={theme}
+              compact
+              align="right"
+              value={activityRange}
+              onChange={setActivityRange}
+              options={activityOptions}
+              ariaLabel="Activity period"
+            />
           }
         >
+          <div className={`flex items-center gap-3 mb-2 text-xs ${theme.subtext}`}>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: theme.chartLine }} />Bought</span>
+            <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm" style={{ backgroundColor: theme.chartMuted }} />Sold</span>
+          </div>
           <div className="flex-1 min-h-[176px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={activity} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barGap={3}>
                 <CartesianGrid stroke={theme.chartGrid} vertical={false} />
-                <XAxis dataKey="label" tick={axisTick} axisLine={false} tickLine={false} />
+                <XAxis dataKey="label" tick={activity.length > 6 ? { ...axisTick, fontSize: 10 } : axisTick} interval={0} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={axisTick} axisLine={false} tickLine={false} width={28} />
                 <Tooltip
                   contentStyle={tooltipStyle}
                   labelStyle={{ color: theme.chartAxis, fontSize: 12 }}
+                  labelFormatter={(label, payload) => payload?.[0]?.payload?.name ?? label}
                   cursor={{ fill: toRgba(theme.chartAxis, 0.12) }}
                 />
                 <Bar dataKey="bought" name="Bought" fill={theme.chartLine} radius={[3, 3, 0, 0]} maxBarSize={14} />
