@@ -44,10 +44,9 @@ function StickerPreview({ row, theme }) {
   const { title, event } = splitStickerName(row.name);
   const kind = row.kind === 'charm' ? 'Charm' : 'Sticker';
   const scrapedPct = Math.round(row.wear * 100);
-  const light = theme.name === 'Light';
   return (
     <div className="w-[188px] p-1.5">
-      <div className={`h-[120px] flex items-center justify-center rounded-lg ${light ? 'bg-black/[0.05]' : 'bg-black/35'}`}>
+      <div className={`h-[120px] flex items-center justify-center rounded-lg ${theme.inset}`}>
         {row.srcLarge && !failed ? (
           <img
             src={row.srcLarge}
