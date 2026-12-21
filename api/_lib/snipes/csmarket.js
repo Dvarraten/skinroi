@@ -1,0 +1,95 @@
+// Extra Snipes markets from CSMarketAPI: an item's lowest ask (and best buy
+// order, listings, 24 h sales) on Skinport, Market.CSGO, Waxpeer and
+// White.market by default (CSMARKETAPI_SNIPES_MARKETS, their codes). They
+// work like DMarket's aggregated prices: one more market to sell on, and an
+// item deal when buying there at the lowest ask and selling elsewhere pays.
+//
+// CSMarketAPI has no bulk call and charges 1 credit per market per item, and
+// the free plan has 20,000 credits a month. So per round only the
+// CSMARKETAPI_SNIPES_PER_ROUND (default 4) uncached items most likely to be
+// deals are looked up, each answer is cached 1 h (the page hides sell prices
+// older than its "price age" filter, 60 min by default), and Snipes stops
+// for the day at CSMARKETAPI_SNIPES_DAILY_CREDITS (default 480), leaving the
+// rest of the day's budget for Compare markets (market-prices.js).
+
+import {
+  csmarketKey, dailyBudget, fetchLatest, spendCredits, MARKET_INFO,
+} from '../market-prices.js';
+
+const TTL_S = 60 * 60;
+const DEFAULT_MARKETS = ['SKINPORT', 'MARKETCSGO', 'WAXPEER', 'WHITEMARKET'];
+const key = (name) => `skinroi:snipes:csm:${name}`;
+
+export function snipeMarkets(env = process.env) {
+  const list = String(env.CSMARKETAPI_SNIPES_MARKETS || '')
+    .split(',').map((s) => s.trim().toUpperCase()).filter((m) => /^[A-Z0-9]{2,20}$/.test(m));
+  const codes = list.length ? [...new Set(list)] : DEFAULT_MARKETS;
+  return codes.map((code) => ({ code, id: MARKET_INFO[code]?.id || code.toLowerCase() }));
+}
+
+// Our market ids, for scan.js's list of sell markets.
+export function snipeMarketIds(env = process.env) {
+  return csmarketKey(env) ? snipeMarkets(env).map((m) => m.id) : [];
+}
+
+const intEnv = (v, d) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d);
+
+// A normalized CSMarketAPI row → a sell-market ref like DMarket's.
+export function rowToRef(row, at) {
+  if (!row || row.available === false || row.askUsd == null) return null;
+  return {
+    priceUsd: row.askUsd,
+    askUsd: row.askUsd,
+    bidUsd: row.bidUsd ?? null,
+    count: row.listings ?? null,
+    bidCount: row.bidVolume ?? null,
+    volume24h: row.volume24h ?? null,
+    url: row.link || null,
+    updatedAt: at,
+  };
+}
+
+// items: [{ name, priority }] (higher priority first). Returns
+// { refs: Map(name → { [marketId]: ref | null }), warning }.
+export async function loadCsmarketRefs(redis, items, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
+  const refs = new Map();
+  if (!csmarketKey(env) || !items.length) return { refs, warning: null };
+  const markets = snipeMarkets(env);
+  const names = [...new Set(items.map((i) => i.name))];
+  const cached = await redis.mget(...names.map(key));
+  names.forEach((n, i) => { if (cached[i]) refs.set(n, cached[i]); });
+
+  const perRound = intEnv(env.CSMARKETAPI_SNIPES_PER_ROUND, 4);
+  const cap = Math.min(intEnv(env.CSMARKETAPI_SNIPES_DAILY_CREDITS, 480), dailyBudget(env));
+  const missing = [...items]
+    .filter((i) => !refs.has(i.name))
+    .sort((a, b) => b.priority - a.priority)
+    .map((i) => i.name)
+    .filter((n, i, all) => all.indexOf(n) === i)
+    .slice(0, perRound);
+
+  let warning = null;
+  const due = [];
+  for (const name of missing) {
+    if (!(await spendCredits(redis, markets.length, cap, now))) break;
+    due.push(name);
+  }
+  const results = await Promise.allSettled(
+    due.map((name) => fetchLatest(redis, { name, markets: markets.map((m) => m.code) }, { env, fetchImpl })),
+  );
+  const pipe = redis.pipeline();
+  results.forEach((r, i) => {
+    const name = due[i];
+    if (r.status !== 'fulfilled') {
+      warning = `CSMarketAPI: ${r.reason?.message || r.reason}`;
+      return;
+    }
+    const entry = {};
+    for (const m of markets) entry[m.id] = rowToRef(r.value.find((row) => row.market === m.id), now);
+    refs.set(name, entry);
+    pipe.set(key(name), entry, { ex: TTL_S });
+  });
+  if (results.some((r) => r.status === 'fulfilled')) await pipe.exec();
+  if (warning) console.warn('[snipes]', warning);
+  return { refs, warning };
+}

@@ -6,17 +6,20 @@ import { liquidityParts, liquidityScore } from "../shared/liquidity.js";
 
 // Sources the scanner reads listings from (shown in the scan status).
 export const SNIPE_MARKETS = ["csfloat", "dmarket"];
-// Where a deal can be bought / sold. YouPin and Buff163 buys are the item's
-// lowest ask there, not a specific listing.
-export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163"];
+// Markets the server adds from CSMarketAPI when it has a key (lowest ask,
+// buy order and listings per item; api/_lib/snipes/csmarket.js).
+export const CSMARKET_MARKETS = ["skinport", "marketcsgo", "waxpeer", "whitemarket"];
+// Where a deal can be bought / sold. YouPin, Buff163 and the CSMarketAPI
+// markets' buys are the item's lowest ask there, not a specific listing.
+export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163", ...CSMARKET_MARKETS];
 // Steam is a sell market only for comparison: every deal carries its Steam
 // Market price (refs.steam), but the server never makes a deal from it, and
 // it is off by default because Steam funds can't be cashed out.
-export const SELL_MARKETS = ["youpin", "buff163", "csfloat", "dmarket", "steam"];
+export const SELL_MARKETS = ["youpin", "buff163", "csfloat", "dmarket", "steam", ...CSMARKET_MARKETS];
 
 export const DEFAULT_SNIPE_FILTERS = {
-  version: 5,
-  buyMarkets: ["csfloat", "dmarket"],
+  version: 6,
+  buyMarkets: ["csfloat", "dmarket", ...CSMARKET_MARKETS],
   sellMarkets: ["youpin", "buff163"],
   minRoi: 2,                  // %
   minProfit: 0,               // display currency
@@ -40,16 +43,25 @@ export const DEFAULT_SNIPE_FILTERS = {
 // "markets" to buy markets and drops the old liquidity fields. Version 3
 // had an "Extra buy cost" that is gone from the page. Version 5 brought new
 // defaults for min ROI, min profit, min liquidity and listing age, which
-// replace what was saved.
+// replace what was saved. Version 6 added the CSMarketAPI markets, which are
+// switched on as buy markets for everyone.
 const RESET_IN_V5 = ["minRoi", "minProfit", "minLiquidity", "maxAgeMin"];
 
 export function migrateFilters(saved) {
   if (!saved || saved.version === DEFAULT_SNIPE_FILTERS.version) return saved;
-  const { markets, reference, minListings, minBidAsk, buyFee, ...rest } = saved;
+  let next = saved;
+  if (!(saved.version >= 5)) {
+    const { markets, reference, minListings, minBidAsk, buyFee, ...rest } = saved;
+    next = {
+      ...rest,
+      ...(Array.isArray(markets) && markets.length ? { buyMarkets: markets } : {}),
+      ...Object.fromEntries(RESET_IN_V5.map((k) => [k, DEFAULT_SNIPE_FILTERS[k]])),
+    };
+  }
+  const buy = Array.isArray(next.buyMarkets) ? next.buyMarkets : DEFAULT_SNIPE_FILTERS.buyMarkets;
   return {
-    ...rest,
-    ...(Array.isArray(markets) && markets.length ? { buyMarkets: markets } : {}),
-    ...Object.fromEntries(RESET_IN_V5.map((k) => [k, DEFAULT_SNIPE_FILTERS[k]])),
+    ...next,
+    buyMarkets: [...new Set([...buy, ...CSMARKET_MARKETS])],
     version: DEFAULT_SNIPE_FILTERS.version,
   };
 }

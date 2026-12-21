@@ -36,7 +36,7 @@ const askRef = (priceUsd, i, now) => ({
 });
 
 export function buildDemoSnipes(now = Date.now()) {
-  return DEALS.map(([name, market, priceUsd, float, minutesAgo, youpin, buff, csfloat], i) => ({
+  const deals = DEALS.map(([name, market, priceUsd, float, minutesAgo, youpin, buff, csfloat], i) => ({
     id: `demo-${i + 1}`,
     name,
     market,
@@ -50,7 +50,51 @@ export function buildDemoSnipes(now = Date.now()) {
       csfloat: { priceUsd: csfloat, sales: 60 + i * 7, steamVolume: 70 + i * 11, updatedAt: now - 9 * MIN },
       // Steam usually asks a good deal more than the other markets.
       steam: { priceUsd: Math.round(youpin * (1.24 + (i % 4) * 0.04) * 100) / 100, volume: 70 + i * 11, updatedAt: now - 9 * MIN },
+      ...extraRefs(youpin, i, now),
     },
     example: true,
   }));
+  return [...deals, ...extraMarketDeals(now)];
+}
+
+// Skinport, Waxpeer, Market.CSGO and White.market (CSMarketAPI on the real
+// page): asks a little above YouPin, as they usually are.
+function extraRefs(youpin, i, now) {
+  const ref = (k) => {
+    const p = Math.round(youpin * k * 100) / 100;
+    return { priceUsd: p, askUsd: p, count: 20 + ((i * 7) % 40), updatedAt: now - (6 + (i % 5)) * MIN };
+  };
+  return { skinport: ref(1.04 + (i % 3) * 0.01), waxpeer: ref(1.02), marketcsgo: ref(1.0 + (i % 4) * 0.012), whitemarket: ref(1.03) };
+}
+
+// Item deals bought at the lowest ask on one of those markets.
+// [name, market, ask USD, minutes ago, YouPin ask, Buff163 ask, CSFloat lowest]
+const EXTRA_DEALS = [
+  ['AK-47 | Slate (Field-Tested)', 'skinport', 4.02, 14, 4.48, 4.41, 4.61],
+  ['USP-S | Kill Confirmed (Minimal Wear)', 'marketcsgo', 53.4, 22, 59.8, 58.7, 58.9],
+  ['AWP | Asiimov (Field-Tested)', 'waxpeer', 106.9, 29, 118.4, 116.9, 121.9],
+];
+
+function extraMarketDeals(now) {
+  return EXTRA_DEALS.map(([name, market, priceUsd, minutesAgo, youpin, buff, csfloat], j) => {
+    const i = DEALS.length + j;
+    return {
+      id: `demo-${i + 1}`,
+      name,
+      market,
+      itemLevel: true,
+      priceUsd,
+      float: null,
+      image: demoImage(name),
+      seenAt: now - minutesAgo * MIN,
+      refs: {
+        youpin: askRef(youpin, i, now),
+        buff163: askRef(buff, i + 2, now),
+        csfloat: { priceUsd: csfloat, sales: 80, steamVolume: 120, updatedAt: now - 9 * MIN },
+        ...extraRefs(youpin, i, now),
+        [market]: { priceUsd, askUsd: priceUsd, count: 18, updatedAt: now - 5 * MIN },
+      },
+      example: true,
+    };
+  });
 }

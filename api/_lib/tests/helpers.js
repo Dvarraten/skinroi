@@ -13,7 +13,7 @@ export class FakeRedis {
     this.calls = [];
   }
   log(cmd, ...args) { this.calls.push([cmd, ...args]); }
-  writes() { return this.calls.filter(([c]) => ['set', 'mset', 'del', 'incr', 'hincrby', 'pfadd', 'sadd', 'expire'].includes(c)); }
+  writes() { return this.calls.filter(([c]) => ['set', 'mset', 'del', 'incr', 'incrby', 'hincrby', 'pfadd', 'sadd', 'expire'].includes(c)); }
   async get(k) { this.log('get', k); return this.data.has(k) ? this.data.get(k) : null; }
   async set(k, v, opts = {}) {
     this.log('set', k, v, opts);
@@ -25,6 +25,7 @@ export class FakeRedis {
   async mset(obj) { this.log('mset', obj); for (const [k, v] of Object.entries(obj)) this.data.set(k, v); return 'OK'; }
   async mget(...keys) { this.log('mget', ...keys); return keys.map((k) => (this.data.has(k) ? this.data.get(k) : null)); }
   async incr(k) { this.log('incr', k); const v = Number(this.data.get(k) || 0) + 1; this.data.set(k, v); return v; }
+  async incrby(k, n) { this.log('incrby', k, n); const v = Number(this.data.get(k) || 0) + n; this.data.set(k, v); return v; }
   async exists(k) { this.log('exists', k); return this.data.has(k) ? 1 : 0; }
   async hincrby(k, f, n) { this.log('hincrby', k, f, n); const h = this.data.get(k) || {}; h[f] = (h[f] || 0) + n; this.data.set(k, h); return h[f]; }
   async pfadd(k, v) { this.log('pfadd', k, v); const s = this.data.get(k) || new Set(); const had = s.has(v); s.add(v); this.data.set(k, s); return had ? 0 : 1; }

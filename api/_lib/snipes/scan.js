@@ -12,6 +12,7 @@
 
 import { getRedis } from '../redis.js';
 import { fetchDmarketListings, loadDmarketRefs } from './dmarket.js';
+import { loadCsmarketRefs, snipeMarketIds } from './csmarket.js';
 import { getReferencePrices, referenceProvider } from './reference.js';
 import { itemKey, needsPhase } from './normalize.js';
 import {
@@ -47,12 +48,15 @@ const RATE_LIMIT_PAUSE_MS = 15 * 60 * 1000;
 
 // Markets an item can be sold on. CSFloat's price is the cheapest CSFloat
 // listing of the same item (see csfloat-lowest.js); DMarket's is its lowest
-// ask from DMarket's aggregated prices (dmarket.js). The Steam Market price
-// rides along on every deal (refs.steam) for the page to compare with and
-// offer as a sell market, but never makes a deal by itself: Steam is almost
-// always 20-40 % over the other markets, and its money can't be cashed out,
-// so counting it would fill the 250-deal list with Steam-only "deals".
-const SELL_MARKETS = ['youpin', 'buff163', 'csfloat', 'dmarket'];
+// ask from DMarket's aggregated prices (dmarket.js). With a CSMarketAPI key,
+// Skinport, Market.CSGO, Waxpeer and White.market are added (csmarket.js).
+// The Steam Market price rides along on every deal (refs.steam) for the page
+// to compare with and offer as a sell market, but never makes a deal by
+// itself: Steam is almost always 20-40 % over the other markets, and its
+// money can't be cashed out, so counting it would fill the 250-deal list
+// with Steam-only "deals".
+const BASE_SELL_MARKETS = ['youpin', 'buff163', 'csfloat', 'dmarket'];
+const sellMarkets = () => [...BASE_SELL_MARKETS, ...snipeMarketIds()];
 // Item deals link to a search on the market (same links BetterFloat uses).
 const SEARCH_URLS = {
   youpin: (name) => `https://youpin898.com/market/csgo?gameId=730&search=${encodeURIComponent(name)}`,
@@ -229,6 +233,22 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   const dm = await loadDmarketRefs(redis, dmNames).catch((e) => ({ refs: new Map(), warning: `DMarket prices: ${e.message}` }));
   if (dm.warning && !refError) refError = dm.warning;
 
+  // More markets from CSMarketAPI. It costs credits per item, so only the
+  // items whose cheapest listing here is closest to what they sell for are
+  // looked up (csmarket.js caps the number per round and per day).
+  const csmItems = new Map();
+  for (const l of priceable) {
+    if (needsPhase(l.name) || !(l.priceUsd > 0)) continue;
+    const key = itemKey(l.name, l.phase);
+    const base = { ...refs.get(key), dmarket: dmarketRef(dm.refs.get(l.name), refs.get(key) || {}) };
+    const priority = bestSellPrice(base) / l.priceUsd;
+    if (!(priority >= (csmItems.get(l.name) || 0))) continue;
+    csmItems.set(l.name, priority);
+  }
+  const csm = await loadCsmarketRefs(redis, [...csmItems].map(([name, priority]) => ({ name, priority })))
+    .catch((e) => ({ refs: new Map(), warning: `CSMarketAPI: ${e.message}` }));
+  if (csm.warning && !refError) refError = csm.warning;
+
   const { deals: previous, meta: prevMeta } = await readDeals(redis);
   const byId = new Map(
     (Array.isArray(previous) ? previous : [])
@@ -252,6 +272,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     const base = { youpin: null, buff163: null, ...refs.get(key) };
     base.dmarket = needsPhase(l.name) ? null : dmarketRef(dm.refs.get(l.name), base);
     base.steam = needsPhase(l.name) ? null : steamRef(l, lowest.get(key), base.steam, now);
+    if (!needsPhase(l.name)) Object.assign(base, csm.refs.get(l.name) || {});
     // Only very liquid items are kept (liquidity.js). CSFloat's sales and
     // Steam volume come from the cached lookup, else from the feed listing.
     const csfloatStats = {
@@ -367,7 +388,7 @@ export function steamRef(listing, lowest, steamDt, now) {
 }
 
 function bestSellPrice(refs, except) {
-  return Math.max(0, ...SELL_MARKETS.filter((m) => m !== except).map((m) => refs[m]?.priceUsd || 0));
+  return Math.max(0, ...sellMarkets().filter((m) => m !== except).map((m) => refs[m]?.priceUsd || 0));
 }
 
 // Collects, per item with no known CSFloat price, its cheapest listings and
@@ -391,17 +412,19 @@ function lookupCandidate({ name, appraisal, base, listings }) {
   return { name, priority: value / cheapest, listings };
 }
 
-// YouPin and Buff163 have no listing feed here, so buying there means paying
-// the item's lowest ask. One deal per item and market when another market
-// pays enough more. Dopplers are skipped: SteamDT doesn't split phases.
+// YouPin, Buff163 and the CSMarketAPI markets have no listing feed here, so
+// buying there means paying the item's lowest ask. One deal per item and
+// market when another market pays enough more. Dopplers are skipped: SteamDT
+// doesn't split phases.
 function itemDeals(items, now) {
   const deals = [];
   const checkedIds = [];
   for (const { name, refs, image } of items.values()) {
     if (needsPhase(name) || !isLiquidEnough(refs)) continue;
-    for (const market of ['youpin', 'buff163']) {
+    for (const market of ['youpin', 'buff163', ...snipeMarketIds()]) {
       const ask = refs[market]?.askUsd;
-      if (!ask) continue;
+      const url = SEARCH_URLS[market]?.(name) || refs[market]?.url;
+      if (!ask || !url) continue;
       const id = `${market}:${name}`;
       checkedIds.push(id);
       if (ask > bestSellPrice(refs, market) * (1 - MIN_DISCOUNT)) continue;
@@ -418,7 +441,7 @@ function itemDeals(items, now) {
         stickerValueUsd: 0,
         tradeLocked: false,
         image,
-        url: SEARCH_URLS[market](name),
+        url,
         listedAt: null,
         marketInfo: {},
         itemLevel: true,

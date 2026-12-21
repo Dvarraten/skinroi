@@ -143,7 +143,33 @@ export function buildDemoSellPrices(now = Date.now()) {
       csfloat: { priceUsd: csfloat, at: now - 5 * 60 * 60 * 1000 },
     };
   }
-  return { prices, status: {} };
+  // compareMarkets: the demo offers Compare markets too (buildDemoMarketRows).
+  return { prices, status: {}, compareMarkets: true, demo: true };
+}
+
+// Made-up Compare markets rows for a demo item, spread around its demo
+// YouPin / CSFloat prices so the list looks like a real market.
+const DEMO_MARKETS = [
+  ['csfloat', 'CSFloat', 1, 0.6], ['youpin', 'Youpin', 0, 1], ['buff163', 'Buff163', 0, 0.99],
+  ['skinport', 'Skinport', 1, 1.04], ['steam', 'Steam', 1, 1.21], ['marketcsgo', 'Market.CSGO', 1, 0.98],
+  ['waxpeer', 'Waxpeer', 1, 1.01], ['dmarket', 'DMarket', 1, 1.03], ['csmoney', 'CS.MONEY', 1, 1.09],
+  ['whitemarket', 'White.market', 1, 1.02], ['lisskins', 'LIS-SKINS', 0, 0.97], ['buffmarket', 'Buff.market', 1, 1.0],
+];
+
+export function buildDemoMarketRows(name, now = Date.now()) {
+  const pair = SELL_PRICES[name];
+  if (!pair) return [];
+  const [youpin, csfloat] = pair;
+  return DEMO_MARKETS.map(([market, label, base, k], i) => {
+    const ask = Math.round((base ? csfloat : youpin) * (market === 'csfloat' || market === 'youpin' ? 1 : k) * 100) / 100;
+    return {
+      market, label,
+      askUsd: market === 'lisskins' ? null : ask, // one market with nothing listed
+      listings: market === 'lisskins' ? 0 : Math.max(1, Math.round((ask < 50 ? 400 : 40) * k * (12 - i) / 6)),
+      at: now - ((i * 3) % 14) * 60 * 1000,
+      available: true,
+    };
+  }).sort((a, b) => (a.askUsd ?? Infinity) - (b.askUsd ?? Infinity));
 }
 
 // Made-up daily market value snapshots for the demo's Analytics "Portfolio

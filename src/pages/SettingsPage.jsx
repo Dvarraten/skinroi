@@ -15,7 +15,7 @@ import { PLATFORMS, SELL_PLATFORMS } from "../utils/platforms";
 import { defaultPlatformFee } from "../utils/platformFees";
 
 // Markets with a seller fee worth overriding (the 0% ones have nothing to change).
-const FEE_MARKETS = ["csfloat", "youpin", "buff163", "dmarket", "csmoney"];
+const FEE_MARKETS = ["csfloat", "youpin", "buff163", "dmarket", "csmoney", "skinport", "marketcsgo", "waxpeer", "whitemarket", "steam"];
 
 function Group({ theme, title, intro, children }) {
   return (
