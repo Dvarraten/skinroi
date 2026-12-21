@@ -14,6 +14,9 @@
 // Items bought in the last 8 days are never listed: Steam leaves items under
 // trade protection out of the marketable inventory, so they'd look gone.
 // Pending items (still on trade hold) are skipped for the same reason.
+//
+// Items the user dismissed on the page (`syncDismissed`, e.g. ones in a
+// storage unit) are returned apart in `dismissed`, not in `missing`.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const RECENT_DAYS = 8;
@@ -29,8 +32,8 @@ function boughtAt(it) {
 
 const sameFloat = (a, b) => Math.abs(a - b) < 1e-6;
 
-// Returns { missing: [item], skipped: number } where skipped counts held
-// items not found but too new (or pending) to call gone.
+// Returns { missing: [item], dismissed: [item], skipped: number } where
+// skipped counts held items not found but too new (or pending) to call gone.
 export function planMissing(items = [], rows = [], { now = Date.now() } = {}) {
   const held = items.filter(isHeld);
   const byAsset = new Set(rows.map((r) => String(r.assetid)));
@@ -62,11 +65,13 @@ export function planMissing(items = [], rows = [], { now = Date.now() } = {}) {
   open = open.filter((it) => !(!hasFloat(it.floatValue) && take(it, () => true)));
 
   const missing = [];
+  const dismissed = [];
   let skipped = 0;
   for (const it of open) {
     const at = boughtAt(it);
     if (it.pending || (at != null && now - at < RECENT_DAYS * DAY_MS)) skipped++;
+    else if (it.syncDismissed) dismissed.push(it);
     else missing.push(it);
   }
-  return { missing, skipped };
+  return { missing, dismissed, skipped };
 }
