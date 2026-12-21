@@ -54,9 +54,12 @@ test('a kept deal takes the newest cached price and goes when it is no longer a 
   // SteamDT now says YouPin/Buff sell at ¥106.56 = $16 (fallback rate 6.66).
   const row = { sell: 106.56, sellCount: 900, bid: 100, bidCount: 50 };
   redis.data.set(`skinroi:snipes:sdt:${NAME}`, { youpin: row, buff163: row, steam: null, at: Date.now() });
-  await withEnv({ STEAMDT_API_KEY: 'k', CSPRICEAPI_KEY: null }, () => ingestListings('csfloat', []));
+  // Default bar: 2 % under, so $15.50 under $16 (3 %) is still a deal.
+  await withEnv({ STEAMDT_API_KEY: 'k', CSPRICEAPI_KEY: null, SNIPES_MIN_DISCOUNT_PCT: null }, () => ingestListings('csfloat', []));
+  assert.deepEqual(redis.data.get('skinroi:snipes:deals').map((d) => d.id).sort(), ['cheap', 'close']);
+  await withEnv({ STEAMDT_API_KEY: 'k', CSPRICEAPI_KEY: null, SNIPES_MIN_DISCOUNT_PCT: '5' }, () => ingestListings('csfloat', []));
   const deals = redis.data.get('skinroi:snipes:deals');
-  assert.deepEqual(deals.map((d) => d.id), ['cheap'], '$15.50 is no longer 5 % under $16');
+  assert.deepEqual(deals.map((d) => d.id), ['cheap'], '$15.50 is no longer 5 % under $16 with SNIPES_MIN_DISCOUNT_PCT=5');
   assert.ok(Math.abs(deals[0].refs.youpin.askUsd - 16) < 0.01);
 });
 
