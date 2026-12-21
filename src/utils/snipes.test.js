@@ -128,3 +128,12 @@ test("sorts by ROI by default", () => {
   );
   expect(list.map((d) => d.id)).toEqual(["b", "a"]);
 });
+
+test("Steam is off by default and nets out its 15% fee when picked", () => {
+  const d = deal({ refs: { youpin: ref(), steam: { priceUsd: 130, updatedAt: NOW } } });
+  expect(evaluateDeal(d, f()).refMarket).toBe("youpin");
+  const e = evaluateDeal(d, f({ sellMarkets: ["youpin", "steam"] }));
+  expect(e.refMarket).toBe("steam");
+  // 130 / 1.15 - 80 ≈ 33.04
+  expect(e.profitUsd).toBeCloseTo(130 / 1.15 - 80);
+});

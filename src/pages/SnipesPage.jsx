@@ -16,11 +16,13 @@ const STORAGE_KEY = "skinroi-snipes-filters";
 // Snipes has its own currency (USD by default), separate from the site-wide
 // display currency, because marketplace prices are compared in dollars.
 const CURRENCY_KEY = "skinroi-snipes-currency";
-const MARKET_LABELS = { csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163" };
+const MARKET_LABELS = { csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163", steam: "Steam" };
 
 // The demo preview only has deals 15+ minutes old and no saved filters, so
 // it starts from looser defaults to have something to show.
-const DEMO_FILTERS = { ...DEFAULT_SNIPE_FILTERS, sellMarkets: SELL_MARKETS };
+// Steam pays more on paper, but takes 15 % and its money stays on Steam.
+const MARKET_TITLES = { steam: "Steam Market: 15% fee, Steam funds can't be cashed out" };
+const DEMO_FILTERS = { ...DEFAULT_SNIPE_FILTERS, sellMarkets: SELL_MARKETS.filter((m) => m !== "steam") };
 
 const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
@@ -375,15 +377,14 @@ const PRICE_STEPS_USD = [0, 1, 2, 3, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 
 const PROFIT_STEPS_USD = [0, 0.5, 1, 2, 3, 5, 10, 20, 50, 100];
 const toSteps = (usd, rate) => usd.map((v) => (v === 0 || v === Infinity ? v : Number((v * rate).toPrecision(2))));
 
-const HIDE_ITEMS = [
-  { value: "hideStatTrak", label: "StatTrak" },
-  { value: "hideSouvenir", label: "Souvenir" },
-  { value: "hideStickered", label: "Stickers" },
-  { value: "hideTradeLocked", label: "Locked", title: "Trade locked" },
-];
-const HIDE_PRICES = [
-  { value: "hideUnknownLiquidity", label: "Unknown liquidity" },
-  { value: "hideVolatile", label: "Volatile price", title: "Price moved a lot in the last 7 days" },
+// Shown two to a row so every label fits in full next to its eye icon.
+const HIDE_OPTIONS = [
+  { value: "hideStatTrak", label: "StatTrak", title: "Hide StatTrak™ items" },
+  { value: "hideSouvenir", label: "Souvenir", title: "Hide Souvenir items" },
+  { value: "hideStickered", label: "Stickers", title: "Hide items with stickers" },
+  { value: "hideTradeLocked", label: "Trade locked", title: "Hide items that can't be traded yet" },
+  { value: "hideUnknownLiquidity", label: "No liquidity", title: "Hide items without liquidity data" },
+  { value: "hideVolatile", label: "Volatile price", title: "Hide items whose price moved a lot in the last 7 days" },
 ];
 
 const LISTING_AGES = [5, 15, 30, 60, 360, 1440];
@@ -411,24 +412,12 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
         onChange={set(key)}
         small
         columns={2}
-        options={list.map((m) => ({ value: m, label: MARKET_LABELS[m], icon: PLATFORM_CONFIG[m]?.icon }))}
+        options={list.map((m) => ({ value: m, label: MARKET_LABELS[m], icon: PLATFORM_CONFIG[m]?.icon, title: MARKET_TITLES[m] }))}
       />
     </Field>
   );
 
-  // A row of on / off filters, each its own boolean key.
-  const hideGroup = (options, label) => (
-    <ToggleGroup
-      theme={theme}
-      onIcon={EyeOff}
-      ariaLabel={label}
-      value={options.filter((o) => f[o.value]).map((o) => o.value)}
-      onChange={(on) => setMany(Object.fromEntries(options.map((o) => [o.value, on.includes(o.value)])))}
-      options={options}
-    />
-  );
-
-  const hiddenCount = [...HIDE_ITEMS, ...HIDE_PRICES].filter((o) => f[o.value]).length;
+  const hiddenCount = HIDE_OPTIONS.filter((o) => f[o.value]).length;
   const minPrice = f.minPrice === "" ? 0 : Number(f.minPrice);
   const maxPrice = f.maxPrice === "" ? Infinity : Number(f.maxPrice);
   const priceText = minPrice === 0 && maxPrice === Infinity
@@ -507,10 +496,15 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
           aside={<span className={`text-[11px] ${theme.subtext}`}>{hiddenCount ? `${hiddenCount} hidden` : "Nothing hidden"}</span>}
           hint="Crossed-out eye = hidden from the list. Click to show or hide."
         >
-          <div className="space-y-1.5">
-            {hideGroup(HIDE_ITEMS, "Hide items")}
-            {hideGroup(HIDE_PRICES, "Hide prices")}
-          </div>
+          <ToggleGroup
+            theme={theme}
+            onIcon={EyeOff}
+            ariaLabel="Hide"
+            columns={2}
+            value={HIDE_OPTIONS.filter((o) => f[o.value]).map((o) => o.value)}
+            onChange={(on) => setMany(Object.fromEntries(HIDE_OPTIONS.map((o) => [o.value, on.includes(o.value)])))}
+            options={HIDE_OPTIONS}
+          />
         </Field>
       </div>
 
