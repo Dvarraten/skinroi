@@ -6,6 +6,7 @@ import React, { useEffect, useState } from "react";
 import { X, ExternalLink, AlertTriangle } from "lucide-react";
 import { PLATFORM_CONFIG } from "./PlatformBadge";
 import { Spinner } from "./feedback";
+import { panelFrame, panelInset } from "./Panel";
 import { PROFIT_COLOR } from "../themes/themes";
 import { compareRows } from "../utils/marketCompare";
 import { formatAge } from "../utils/sellPrices";
@@ -65,95 +66,102 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 backdrop-in" onMouseDown={onClose}>
+      {/* The site's box (components/Panel.jsx): a grey frame with the title
+          row, around a darker inset that holds the list. No outlines. */}
       <div
         role="dialog"
         aria-label="Compare markets"
         onMouseDown={(e) => e.stopPropagation()}
-        className={`pop-in w-full max-w-xl max-h-[90vh] flex flex-col ${theme.panel} border ${theme.panelBorder} rounded-2xl shadow-2xl overflow-hidden`}
+        className={`pop-in w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl ${panelFrame(theme)}`}
       >
-        <div className={`flex items-start gap-3 px-5 py-4 border-b ${theme.panelBorder}`}>
+        <div className="flex items-start gap-3 pl-3 pr-1.5 pt-1.5 pb-2.5">
           <div className="min-w-0">
-            <h2 className={`font-semibold truncate ${theme.text}`}>{item.itemName}{phaseText ? ` · ${phaseText}` : ""}</h2>
-            <p className={`text-xs mt-0.5 ${theme.subtext}`}>
-              Lowest listing on each market. After fee is what you get when it sells; profit is against your cost of <span className="font-mono">{usd(item.purchasePrice)}</span>.
+            <h2 className={`text-[13px] font-semibold truncate ${theme.text}`}>{item.itemName}{phaseText ? ` · ${phaseText}` : ""}</h2>
+            <p className={`text-[12px] mt-0.5 ${theme.subtext}`}>
+              Lowest listing on each market, after fee and profit on your cost of <span className="font-mono">{usd(item.purchasePrice)}</span>.
             </p>
           </div>
-          <button onClick={onClose} className={`ml-auto p-1 rounded-lg ${theme.subtext} ${theme.textHover}`} aria-label="Close">
-            <X size={18} />
+          <button onClick={onClose} className={`ml-auto p-1 rounded-md ${theme.subtext} ${theme.textHover}`} aria-label="Close">
+            <X size={16} />
           </button>
         </div>
 
-        {state.loading ? (
-          <div className={`p-10 flex items-center justify-center gap-2 text-sm ${theme.subtext}`}>
-            <Spinner size={14} /> Checking markets…
-          </div>
-        ) : state.error ? (
-          <p className="p-8 text-sm text-loss flex items-start justify-center gap-2">
-            <AlertTriangle size={16} className="shrink-0 mt-0.5" /> {state.error}
-          </p>
-        ) : rows.length === 0 ? (
-          <p className={`p-8 text-sm text-center ${theme.subtext}`}>No market lists this item right now.</p>
-        ) : (
-          <div className="overflow-y-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className={`text-[11px] ${theme.subtext}`}>
-                  <th className="text-left font-medium pl-4 sm:pl-5 pr-2 py-2">Market</th>
-                  <th className="text-right font-medium px-2 py-2">Lowest</th>
-                  <th className="text-right font-medium px-2 py-2 hidden sm:table-cell">After fee</th>
-                  <th className="text-right font-medium px-2 py-2">Profit</th>
-                  <th className="text-right font-medium px-2 py-2 hidden sm:table-cell">Listed</th>
-                  <th className="w-8 pr-3 sm:pr-4" aria-label="Open" />
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.market} className={`border-t ${theme.panelBorder} ${r.priced ? "" : "opacity-50"}`}>
-                    <td className="pl-4 sm:pl-5 pr-2 py-2">
-                      <span className="flex items-center gap-2">
-                        <MarketName market={r.market} label={r.label} theme={theme} />
-                        {best === r.market && (
-                          <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: PROFIT_COLOR }} title="Pays the most after fees" />
-                        )}
-                      </span>
-                    </td>
-                    <td className={`px-2 py-2 text-right font-mono ${theme.text}`}>{r.priced ? usd(r.askUsd) : "—"}</td>
-                    <td
-                      className={`px-2 py-2 text-right font-mono hidden sm:table-cell ${theme.textSecondary}`}
-                      title={r.fee != null ? `${Math.round(r.fee * 1000) / 10}% seller fee` : r.priced ? "Fee not known for this market" : undefined}
-                    >
-                      {r.net != null ? usd(r.net) : r.priced ? <span className={theme.subtext}>?</span> : "—"}
-                    </td>
-                    <td title={r.net != null ? `${usd(r.net)} after fee` : undefined} className={`px-2 py-2 text-right font-mono ${r.profit == null ? theme.subtext : r.profit >= 0 ? "text-profit" : "text-loss"}`}>
-                      {r.profit == null ? "—" : `${r.profit >= 0 ? "+" : "−"}${usd(Math.abs(r.profit))}`}
-                    </td>
-                    <td className={`px-2 py-2 text-right font-mono hidden sm:table-cell ${theme.subtext}`}>
-                      {r.listings != null ? r.listings.toLocaleString("en-US") : "—"}
-                    </td>
-                    <td className="pr-3 sm:pr-4 py-2 text-right">
-                      {r.link && (
-                        <a
-                          href={r.link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title={`Open on ${r.label}`}
-                          className={`inline-flex p-1 rounded-md ${theme.subtext} ${theme.textHover}`}
-                        >
-                          <ExternalLink size={13} />
-                        </a>
-                      )}
-                    </td>
+        <div className={`min-h-0 flex flex-col overflow-hidden ${panelInset(theme)}`}>
+          {state.loading ? (
+            <div className={`p-10 flex items-center justify-center gap-2 text-sm ${theme.subtext}`}>
+              <Spinner size={14} /> Checking markets…
+            </div>
+          ) : state.error ? (
+            <p className="p-8 text-sm text-loss flex items-start justify-center gap-2">
+              <AlertTriangle size={16} className="shrink-0 mt-0.5" /> {state.error}
+            </p>
+          ) : rows.length === 0 ? (
+            <p className={`p-8 text-sm text-center ${theme.subtext}`}>No market lists this item right now.</p>
+          ) : (
+            <div className="overflow-y-auto p-1.5">
+              <table className="w-full text-[13px] border-separate border-spacing-0">
+                <thead>
+                  <tr className={`text-[11px] ${theme.subtext}`}>
+                    <th className="text-left font-medium pl-2.5 pr-2 py-1.5">Market</th>
+                    <th className="text-right font-medium px-2 py-1.5">Lowest</th>
+                    <th className="text-right font-medium px-2 py-1.5 hidden sm:table-cell">After fee</th>
+                    <th className="text-right font-medium px-2 py-1.5">Profit</th>
+                    <th className="text-right font-medium px-2 py-1.5 hidden sm:table-cell">Listed</th>
+                    <th className="w-8 pr-1.5" aria-label="Open" />
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.market} className={`group/row ${r.priced ? "" : "opacity-50"}`}>
+                      <td className="pl-2.5 pr-2 py-2 rounded-l-md group-hover/row:bg-zinc-500/10">
+                        <span className="flex items-center gap-2">
+                          <MarketName market={r.market} label={r.label} theme={theme} />
+                          {best === r.market && (
+                            <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: PROFIT_COLOR }} title="Pays the most after fees" />
+                          )}
+                        </span>
+                      </td>
+                      <td className={`px-2 py-2 text-right font-mono group-hover/row:bg-zinc-500/10 ${theme.text}`}>{r.priced ? usd(r.askUsd) : "—"}</td>
+                      <td
+                        className={`px-2 py-2 text-right font-mono hidden sm:table-cell group-hover/row:bg-zinc-500/10 ${theme.textSecondary}`}
+                        title={r.fee != null ? `${Math.round(r.fee * 1000) / 10}% seller fee` : r.priced ? "Fee not known for this market (set it in Settings)" : undefined}
+                      >
+                        {r.net != null ? usd(r.net) : r.priced ? <span className={theme.subtext}>?</span> : "—"}
+                      </td>
+                      <td
+                        title={r.net != null ? `${usd(r.net)} after fee` : undefined}
+                        className={`px-2 py-2 text-right font-mono group-hover/row:bg-zinc-500/10 ${r.profit == null ? theme.subtext : r.profit >= 0 ? "text-profit" : "text-loss"}`}
+                      >
+                        {r.profit == null ? "—" : `${r.profit >= 0 ? "+" : "−"}${usd(Math.abs(r.profit))}`}
+                      </td>
+                      <td className={`px-2 py-2 text-right font-mono hidden sm:table-cell group-hover/row:bg-zinc-500/10 ${theme.subtext}`}>
+                        {r.listings != null ? r.listings.toLocaleString("en-US") : "—"}
+                      </td>
+                      <td className="pr-1.5 py-2 text-right rounded-r-md group-hover/row:bg-zinc-500/10">
+                        {r.link && (
+                          <a
+                            href={r.link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={`Open on ${r.label}`}
+                            className={`inline-flex p-1 rounded-md ${theme.subtext} ${theme.textHover}`}
+                          >
+                            <ExternalLink size={13} />
+                          </a>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
 
-        <p className={`px-5 py-3 text-[11px] border-t ${theme.panelBorder} ${theme.subtext}`}>
+        <p className={`px-3 pt-2 pb-1 text-[11px] ${theme.subtext}`}>
           {demo ? "Example prices. " : ""}
-          {state.fetchedAt ? `Prices from CSMarketAPI, checked ${formatAge(Date.now() - state.fetchedAt)}. ` : "Prices from CSMarketAPI. "}
-          Markets without a known fee show no after-fee price.
+          {state.fetchedAt ? `From CSMarketAPI, checked ${formatAge(Date.now() - state.fetchedAt)}.` : "From CSMarketAPI."}
+          {" "}Markets without a known fee show no after-fee price.
         </p>
       </div>
     </div>
