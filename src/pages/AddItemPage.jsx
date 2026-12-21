@@ -7,13 +7,15 @@ import Panel from "../components/Panel";
 import { PlatformBadge } from "../components/PlatformBadge";
 import { useItemImage } from "../utils/itemImages";
 import { hasImportedInventory } from "../utils/steamImport";
+import { importDone } from "../utils/inventoryImport";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 
 const readFlag = (key) => { try { return !!localStorage.getItem(key); } catch { return false; } };
 const writeFlag = (key) => { try { localStorage.setItem(key, "1"); } catch { /* ignore */ } };
 
 // Red notice for signed-in users who haven't imported their Steam inventory
-// yet. Gone once an import has added items, or when closed (per account).
+// yet. Gone once an import has added items (or ImportPage marked it done),
+// or when closed (per account).
 function ImportNotice({ theme, onImport, onClose }) {
   return (
     <div
@@ -83,8 +85,11 @@ export default function AddItemPage({
   canImport = false, onImportSteam, onLogin, demo = false, steamId = null, itemsReady = true,
 }) {
   const hideKey = `skinroi-import-notice-hidden-${steamId}`;
-  const [noticeHidden, setNoticeHidden] = useState(() => readFlag(hideKey));
-  const showNotice = canImport && itemsReady && !demo && !noticeHidden && !hasImportedInventory(items);
+  // The demo shows the notice too (its portfolio starts empty) but never
+  // writes the closed state to localStorage.
+  const [noticeHidden, setNoticeHidden] = useState(() => !demo && readFlag(hideKey));
+  const showNotice = canImport && itemsReady && !noticeHidden
+    && !importDone(steamId) && !hasImportedInventory(items);
   const trackedItems = useMemo(() => items.filter(i => !i.isTransaction), [items]);
   const recent = useMemo(
     () => [...trackedItems].sort((a, b) => (b.id || 0) - (a.id || 0)).slice(0, 30),
@@ -98,7 +103,7 @@ export default function AddItemPage({
           <ImportNotice
             theme={theme}
             onImport={onImportSteam}
-            onClose={() => { writeFlag(hideKey); setNoticeHidden(true); }}
+            onClose={() => { if (!demo) writeFlag(hideKey); setNoticeHidden(true); }}
           />
         )}
         <Panel theme={theme} title="Add item" bodyClassName="p-5">

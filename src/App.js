@@ -34,7 +34,8 @@ import AddPage from './pages/AddPage';
 import SnipesPage from './pages/SnipesPage';
 import LandingPage from './pages/LandingPage';
 import DemoBanner from './components/DemoBanner';
-import SteamImportModal from './components/SteamImportModal';
+import ImportPage from './pages/ImportPage';
+import { importDone, markImportDone } from './utils/inventoryImport';
 import { FeedbackContext, useFeedbackRoot } from './components/feedback';
 
 // Demo mode lasts for the browser tab, so a reload keeps the visitor in it.
@@ -87,7 +88,8 @@ export default function CS2TradingTracker() {
     tracked.current = true;
     if (!user?.isAdmin) trackStat('view', { landing: showLanding });
   }, [authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [importOpen, setImportOpen] = useState(false);
+  // "Import inventory" sits in the menu for new users until they import or hide it.
+  const [importHidden, setImportHidden] = useState(false);
   const feedback = useFeedbackRoot();
   const { toast } = feedback.api;
 
@@ -210,10 +212,11 @@ export default function CS2TradingTracker() {
   useEffect(() => { if (sellPrices) setLastSellPrices(sellPrices); }, [sellPrices]);
   useEffect(() => { setLastSellPrices(null); }, [user?.steamId]);
   // Today's holding cost vs. market value, from the sell prices Portfolio
-  // shows; stored once a day for the Analytics value chart.
+  // shows; stored once a day for the Analytics value chart. The demo has no
+  // steamId (so nothing is posted) but still shows At market / Unrealised.
   const valueSnapshot = useMemo(
-    () => (portfolioReady && sellPrices ? portfolioSnapshot(items, sellPrices.prices) : null),
-    [portfolioReady, sellPrices, items]
+    () => ((portfolioReady || demo) && sellPrices ? portfolioSnapshot(items, sellPrices.prices) : null),
+    [portfolioReady, demo, sellPrices, items]
   );
   const liveValueHistory = useValueHistory(user?.steamId, valueSnapshot);
   // The demo draws its value curve from made-up snapshots.
@@ -232,6 +235,14 @@ export default function CS2TradingTracker() {
   const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
   const openPage = (name) => setActivePage(name || null);
+  const isImportPage       = activePage === 'import' && (!!user || demo);
+  const showImportNav = (!!user || demo) && (isImportPage || (!importHidden && !(user && importDone(user.steamId))));
+  const hideImportNav = () => {
+    if (user) markImportDone(user.steamId);
+    setImportHidden(true);
+    openPage(null);
+    toast('Import inventory is hidden from the menu. You can still import from the Add page.');
+  };
 
   const themeStyles = themes[theme];
   const { profitChartData } = useChartData(items, chartPeriod);
@@ -281,6 +292,7 @@ export default function CS2TradingTracker() {
         activePage={activePage}
         onNavigate={openPage}
         pendingCount={steamSync.pendingCount}
+        showImport={showImportNav}
         user={user}
         onLogin={signIn}
         onLogout={logout}
@@ -330,7 +342,8 @@ export default function CS2TradingTracker() {
           sellPrices={sellPrices}
           extension={steamSync.extension}
           onExtensionChange={steamSync.refreshState}
-          onImportSteam={() => setImportOpen(true)}
+          onImportSteam={() => openPage('import')}
+          canImport={!!user || demo}
           onAddManually={() => openPage('add')}
           portfolioTab={portfolioTab}
           setPortfolioTab={setPortfolioTab}
@@ -351,8 +364,8 @@ export default function CS2TradingTracker() {
           handleAddItem={addItem} theme={themeStyles}
           exchangeRate={exchangeRate} currencySymbol={currencySymbol} displayCurrency={displayCurrency}
           items={items}
-          canImport={!!user}
-          onImportSteam={() => setImportOpen(true)}
+          canImport={!!user || demo}
+          onImportSteam={() => openPage('import')}
           onLogin={signIn}
           demo={demo}
           steamId={user?.steamId}
@@ -365,6 +378,17 @@ export default function CS2TradingTracker() {
 
       {isAdminPage && <AdminPage theme={themeStyles} />}
 
+      {isImportPage && (
+        <ImportPage
+          theme={themeStyles}
+          user={user}
+          demo={demo}
+          items={items}
+          addItemDirect={addItemDirect}
+          onHide={hideImportNav}
+          onOpenPortfolio={() => openPage(null)}
+        />
+      )}
       {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
@@ -428,14 +452,6 @@ export default function CS2TradingTracker() {
       <SaveStatusChip theme={themeStyles} status={saveStatus} onRetry={retrySave} onDismiss={dismissConflict} />
       </>)}
 
-      {importOpen && user && (
-        <SteamImportModal
-          theme={themeStyles}
-          items={items}
-          addItemDirect={addItemDirect}
-          onClose={() => setImportOpen(false)}
-        />
-      )}
       {feedback.layer(themeStyles)}
     </div>
     </SettingsContext.Provider>
