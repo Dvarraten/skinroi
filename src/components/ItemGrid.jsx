@@ -186,8 +186,8 @@ function BestDot({ show }) {
 }
 
 // The card's sell prices as one compact button: the best price after fees
-// and what it makes over cost. Hover (or tap) shows each market's lowest
-// listing, its after-fee price, profit and age, plus Compare markets.
+// and what it makes over cost. A click (or tap) shows each market's lowest
+// listing, its after-fee price and profit, best first.
 function MarketIcon({ id, size = 14, className = "" }) {
   const icon = PLATFORM_CONFIG[id]?.icon;
   if (!icon) return null;
@@ -294,6 +294,7 @@ function SellPriceRow({ item, sellPrices, theme }) {
   return (
     <HoverCard
       theme={theme}
+      trigger="click"
       label={top ? `Sell prices: best ${top.label} $${top.priceUsd.toFixed(2)}` : 'Sell prices'}
       className={`relative z-10 w-full flex items-center gap-2 h-8 px-2 rounded-lg text-left transition-colors ${
         light ? 'bg-black/[0.04] hover:bg-black/[0.08]' : 'bg-white/[0.04] hover:bg-white/[0.08]'
@@ -314,6 +315,7 @@ function SellPriceRow({ item, sellPrices, theme }) {
       ) : (
         <span className={`text-[11px] ${theme.subtext}`}>No sell price yet</span>
       )}
+      <ChevronDown size={12} className={`shrink-0 ${top ? '' : 'ml-auto'} ${theme.subtext}`} />
     </HoverCard>
   );
 }
