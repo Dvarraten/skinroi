@@ -5,6 +5,7 @@ import React, { useEffect, useRef } from 'react';
 import { X, Check, Lock, Unlock } from 'lucide-react';
 import StickerRow from '../../components/StickerRow';
 import { displayPhase } from '../../shared/dopplerPhase';
+import { CARD_IMAGE_SIZE } from '../../utils/itemImages';
 import { panelFrame, panelInset } from '../../components/Panel';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
 
@@ -77,7 +78,7 @@ export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
         {entry.iconUrl ? (
           <img
             data-fly-source
-            src={`${STEAM_IMG_BASE}${entry.iconUrl}/256fx256f`}
+            src={`${STEAM_IMG_BASE}${entry.iconUrl}/${CARD_IMAGE_SIZE}`}
             alt={entry.marketHashName || ''}
             loading="lazy"
             className="max-h-24 w-auto max-w-full object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.3)] transition-transform duration-300 group-hover:scale-[1.04]"
