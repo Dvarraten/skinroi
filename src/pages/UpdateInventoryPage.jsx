@@ -8,16 +8,18 @@ import { Download, Lock, RefreshCw } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import { Spinner, EmptyState } from "../components/feedback";
 import { useSteamInventory } from "../hooks/useSteamInventory";
+import { useImportDismissed } from "../hooks/useImportDismissed";
 import { planMissing } from "../utils/inventorySync";
 import { groupInventory } from "../utils/inventoryImport";
 import GoneFromSteam from "./GoneFromSteam";
 
-export default function UpdateInventoryPage({ theme, demo = false, items, onResolveMissing, onDismissMissing, onOpenImport }) {
+export default function UpdateInventoryPage({ theme, user, demo = false, items, onResolveMissing, onDismissMissing, onOpenImport }) {
   const inv = useSteamInventory(demo);
+  const { dismissed: importDismissed } = useImportDismissed(user?.steamId, demo);
   const gone = useMemo(() => planMissing(items, inv.rows), [items, inv.rows]);
   const newCount = useMemo(
-    () => groupInventory(inv.rows, items).reduce((n, g) => n + g.copies.length, 0),
-    [inv.rows, items],
+    () => groupInventory(inv.rows, items, { dismissed: importDismissed }).reduce((n, g) => n + g.copies.length, 0),
+    [inv.rows, items, importDismissed],
   );
 
   const btn = `inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;

@@ -8,12 +8,14 @@ import { demoApplied } from './demoPortfolio';
 // Items already tracked by assetid are left out; items with the same name as
 // an unsold tracked item are flagged, since they may be the same copy.
 // `keepOrder` keeps the rows' order (the demo lists its picked items first).
-export function groupInventory(rows, items, { keepOrder = false } = {}) {
+// `dismissed` (Set of asset ids) leaves out copies the user dismissed.
+export function groupInventory(rows, items, { keepOrder = false, dismissed = null } = {}) {
   const tracked = new Set(items.filter((i) => i.assetid).map((i) => String(i.assetid)));
   const unsoldNames = new Set(items.filter((i) => !i.sold && !i.isTransaction).map((i) => i.itemName));
   const groups = new Map();
   for (const r of rows) {
     if (tracked.has(r.assetid)) continue;
+    if (dismissed && dismissed.has(String(r.assetid))) continue;
     const key = r.floatValue != null ? `${r.name}#${r.assetid}` : r.name;
     const g = groups.get(key);
     if (g) g.copies.push(r);
