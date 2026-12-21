@@ -44,6 +44,8 @@ export async function clearPairing() {
     STORAGE_KEYS.STEAM_ID,
     STORAGE_KEYS.PAIRED_AT,
     STORAGE_KEYS.INV_PUSH,
+    STORAGE_KEYS.TRADE_STATUS,
+    STORAGE_KEYS.RECENT_TRADES,
   ]);
 }
 
@@ -110,6 +112,38 @@ export async function pushActivity(entry) {
 export async function getActivity() {
   const data = await get([STORAGE_KEYS.ACTIVITY_LOG]);
   return Array.isArray(data[STORAGE_KEYS.ACTIVITY_LOG]) ? data[STORAGE_KEYS.ACTIVITY_LOG] : [];
+}
+
+// Items from the latest trades the backend took in (push answer's newItems),
+// newest first, for the popup's Recent trades. Kept apart from the activity
+// log so errors and notes don't push them out.
+const RECENT_TRADES_MAX = 30;
+const tradeKey = (i) => `${i.type}:${i.assetid}`;
+
+export async function addRecentTrades(newItems) {
+  const fresh = (Array.isArray(newItems) ? newItems : []).filter((i) => i && i.assetid && i.type);
+  if (fresh.length === 0) return;
+  const now = Date.now();
+  const rows = fresh.map((i) => ({ ...i, at: now }));
+  const keys = new Set(rows.map(tradeKey));
+  const old = await getRecentTrades();
+  const next = [...rows, ...old.filter((r) => !keys.has(tradeKey(r)))].slice(0, RECENT_TRADES_MAX);
+  await set({ [STORAGE_KEYS.RECENT_TRADES]: next });
+}
+
+export async function getRecentTrades() {
+  const data = await get([STORAGE_KEYS.RECENT_TRADES]);
+  return Array.isArray(data[STORAGE_KEYS.RECENT_TRADES]) ? data[STORAGE_KEYS.RECENT_TRADES] : [];
+}
+
+// Last answer about what became of those items: { at, results, summary }.
+export async function getTradeStatusCache() {
+  const data = await get([STORAGE_KEYS.TRADE_STATUS]);
+  return data[STORAGE_KEYS.TRADE_STATUS] || null;
+}
+
+export async function saveTradeStatusCache(value) {
+  await set({ [STORAGE_KEYS.TRADE_STATUS]: { ...value, at: Date.now() } });
 }
 
 export async function getVerboseLogging() {
