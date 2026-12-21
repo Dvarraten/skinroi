@@ -3,6 +3,8 @@
 // public Steam inventory (GET /api/inventory/state?steamInventory=1, cached
 // 10 min on the server; the demo has its own example rows), lets the user
 // filter and pick items, type what each cost, and adds them in one go.
+// The "Gone from Steam" tab is the other half of the diff: held portfolio
+// items no longer in the inventory, to mark sold or remove (GonePanel).
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowRight, Check, Download, RefreshCw, Search, PackageOpen, Lock, EyeOff } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
@@ -12,6 +14,8 @@ import { panelFrame, panelInset } from "../components/Panel";
 import { useFeedback, Spinner, EmptyState } from "../components/feedback";
 import { PLATFORMS } from "../utils/platforms";
 import { flyTo } from "../hooks/useFlyTo";
+import GonePanel from "./import/GonePanel";
+import { planMissing } from "../utils/inventorySync";
 import { groupInventory, itemCategory, CATEGORY_OPTIONS, buildDemoInventory, markImportDone } from "../utils/inventoryImport";
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || "";
@@ -29,8 +33,8 @@ const splitName = (name) => {
 
 function useSteamInventory(demo) {
   const [state, setState] = useState(() => (demo
-    ? { loading: false, error: null, rows: buildDemoInventory() }
-    : { loading: true, error: null, rows: [] }));
+    ? { loading: false, error: null, rows: buildDemoInventory(), complete: true }
+    : { loading: true, error: null, rows: [], complete: false }));
 
   const load = useCallback(async (fresh = false) => {
     if (demo) return;
@@ -39,9 +43,10 @@ function useSteamInventory(demo) {
       const res = await fetch(`${BASE}/api/inventory/state?steamInventory=1${fresh ? "&fresh=1" : ""}`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || `Steam answered ${res.status}`);
-      setState({ loading: false, error: null, rows: data.items || [] });
+      // Older cached answers have no `complete`; they were read the same way.
+      setState({ loading: false, error: null, rows: data.items || [], complete: data.complete !== false });
     } catch (e) {
-      setState({ loading: false, error: e.message, rows: [] });
+      setState({ loading: false, error: e.message, rows: [], complete: false });
     }
   }, [demo]);
 
@@ -127,7 +132,7 @@ function demoStart(rows, items) {
   return { prices, picked };
 }
 
-export default function ImportPage({ theme, user, demo = false, items, addItemDirect, onHide, onDone, onOpenPortfolio }) {
+export default function ImportPage({ theme, user, demo = false, items, addItemDirect, onResolveMissing, initialView = "new", onHide, onDone, onOpenPortfolio }) {
   const { toast } = useFeedback();
   const inv = useSteamInventory(demo);
   const [start] = useState(() => (demo ? demoStart(inv.rows, items) : { prices: {}, picked: {} }));
@@ -137,6 +142,9 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
   const [platform, setPlatform] = useState("csfloat");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
+  const [view, setView] = useState(initialView);
+
+  const gone = useMemo(() => planMissing(items, inv.rows), [items, inv.rows]);
 
   const groups = useMemo(() => groupInventory(inv.rows, items, { keepOrder: demo }), [inv.rows, items, demo]);
 
@@ -224,7 +232,9 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
       <PageHeader
         theme={theme}
         title="Import inventory"
-        hint="Pick the skins in your Steam inventory you want to track and type what you paid. Items you already track are left out."
+        hint={view === "gone"
+          ? "Items in your portfolio that are no longer in your Steam inventory."
+          : "Pick the skins in your Steam inventory you want to track and type what you paid. Items you already track are left out."}
       >
         {!demo && (
           <button onClick={inv.reload} disabled={inv.loading} className={btn}>
@@ -250,85 +260,111 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           text={`${inv.error}. Your inventory has to be public (Steam → Edit profile → Privacy settings → Inventory: Public).`}
           action={<button onClick={inv.reload} className={`h-9 px-4 rounded-lg text-sm font-medium ${theme.primary}`}>Try again</button>}
         />
-      ) : groups.length === 0 ? (
-        <EmptyState
-          theme={theme}
-          icon={PackageOpen}
-          title={inv.rows.length ? "Everything is tracked" : "No marketable CS2 items found"}
-          text={inv.rows.length ? "Every item in your Steam inventory is already in your portfolio." : "Only items you could sell on the Steam market can be imported."}
-        />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2 mb-4">
-            <Input theme={theme} compact className="w-full sm:w-60" prefix={<Search size={13} />} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search inventory" aria-label="Search inventory" />
-            <Segmented theme={theme} small ariaLabel="Type" value={category} onChange={setCategory} options={categoryOptions} />
-            <button onClick={toggleAll} className={`${btn} sm:ml-auto`}>
-              {allVisiblePicked ? "Clear selection" : `Select all ${visible.length}`}
-            </button>
+          <div className="mb-5">
+            <Segmented
+              theme={theme}
+              small
+              ariaLabel="Compare with Steam"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: "new", label: `New in Steam · ${groups.length}` },
+                { value: "gone", label: `Gone from Steam · ${inv.complete ? gone.missing.length : "?"}` },
+              ]}
+            />
           </div>
-
-          {visible.length === 0 ? (
-            <p className={`py-16 text-center text-sm ${theme.subtext}`}>No items match. Try another search or type.</p>
+          {view === "gone" ? (
+            <GonePanel
+              theme={theme}
+              btn={btn}
+              missing={gone.missing}
+              skipped={gone.skipped}
+              complete={inv.complete}
+              onResolve={onResolveMissing}
+            />
+          ) : groups.length === 0 ? (
+            <EmptyState
+              theme={theme}
+              icon={PackageOpen}
+              title={inv.rows.length ? "Everything is tracked" : "No marketable CS2 items found"}
+              text={inv.rows.length ? "Every item in your Steam inventory is already in your portfolio." : "Only items you could sell on the Steam market can be imported."}
+            />
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-3 gap-y-4">
-              {visible.map((g) => (
-                <ItemCard
-                  key={g.key}
-                  theme={theme}
-                  group={g}
-                  picked={!!picked[g.key]}
-                  price={prices[g.key]}
-                  onToggle={() => setPicked((p) => ({ ...p, [g.key]: !p[g.key] }))}
-                  onPrice={(v) => {
-                    setPrices((p) => ({ ...p, [g.key]: v }));
-                    if (v) setPicked((p) => ({ ...p, [g.key]: true }));
-                  }}
-                />
-              ))}
-            </div>
-          )}
+            <>
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                <Input theme={theme} compact className="w-full sm:w-60" prefix={<Search size={13} />} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search inventory" aria-label="Search inventory" />
+                <Segmented theme={theme} small ariaLabel="Type" value={category} onChange={setCategory} options={categoryOptions} />
+                <button onClick={toggleAll} className={`${btn} sm:ml-auto`}>
+                  {allVisiblePicked ? "Clear selection" : `Select all ${visible.length}`}
+                </button>
+              </div>
 
-          {/* The action bar stays in view while scrolling the grid. */}
-          <div className="sticky bottom-3 md:bottom-4 mt-6 z-10">
-            <div className={`${panelFrame(theme)} shadow-xl shadow-black/20`}>
-              <div className={`${panelInset(theme)} flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5`}>
-                <p className={`text-[13px] ${theme.subtext}`} aria-live="polite">
-                  {justAdded > 0 && chosen.length === 0 ? (
-                    <><span className={`font-mono tabular-nums ${theme.text}`}>{justAdded}</span> added to your portfolio</>
-                  ) : (
-                    <>
-                      <span className={`font-mono tabular-nums ${theme.text}`}>{chosen.length}</span> selected
-                      {chosen.length > 0 && (missing > 0
-                        ? <> · <span className="text-warn">{missing} without a price</span></>
-                        : <> · all priced</>)}
-                    </>
-                  )}
-                </p>
-                <div className="flex items-center gap-2 sm:ml-auto">
-                  <span className={`text-xs ${theme.subtext}`}>Bought on</span>
-                  <div className="w-36">
-                    <PlatformPicker value={platform} onChange={setPlatform} theme={theme} platforms={BUY_PLATFORMS} compact hideFee ariaLabel="Bought on" />
+              {visible.length === 0 ? (
+                <p className={`py-16 text-center text-sm ${theme.subtext}`}>No items match. Try another search or type.</p>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-3 gap-y-4">
+                  {visible.map((g) => (
+                    <ItemCard
+                      key={g.key}
+                      theme={theme}
+                      group={g}
+                      picked={!!picked[g.key]}
+                      price={prices[g.key]}
+                      onToggle={() => setPicked((p) => ({ ...p, [g.key]: !p[g.key] }))}
+                      onPrice={(v) => {
+                        setPrices((p) => ({ ...p, [g.key]: v }));
+                        if (v) setPicked((p) => ({ ...p, [g.key]: true }));
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* The action bar stays in view while scrolling the grid. */}
+              <div className="sticky bottom-3 md:bottom-4 mt-6 z-10">
+                <div className={`${panelFrame(theme)} shadow-xl shadow-black/20`}>
+                  <div className={`${panelInset(theme)} flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5`}>
+                    <p className={`text-[13px] ${theme.subtext}`} aria-live="polite">
+                      {justAdded > 0 && chosen.length === 0 ? (
+                        <><span className={`font-mono tabular-nums ${theme.text}`}>{justAdded}</span> added to your portfolio</>
+                      ) : (
+                        <>
+                          <span className={`font-mono tabular-nums ${theme.text}`}>{chosen.length}</span> selected
+                          {chosen.length > 0 && (missing > 0
+                            ? <> · <span className="text-warn">{missing} without a price</span></>
+                            : <> · all priced</>)}
+                        </>
+                      )}
+                    </p>
+                    <div className="flex items-center gap-2 sm:ml-auto">
+                      <span className={`text-xs ${theme.subtext}`}>Bought on</span>
+                      <div className="w-36">
+                        <PlatformPicker value={platform} onChange={setPlatform} theme={theme} platforms={BUY_PLATFORMS} compact hideFee ariaLabel="Bought on" />
+                      </div>
+                    </div>
+                    {justAdded > 0 && readyCount === 0 && onOpenPortfolio ? (
+                      <button
+                        onClick={onOpenPortfolio}
+                        className={`press fade-in inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors ${theme.soft}`}
+                      >
+                        Go to Portfolio <ArrowRight size={14} />
+                      </button>
+                    ) : (
+                      <button
+                        onClick={addNow}
+                        disabled={readyCount === 0}
+                        className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.soft}`}
+                      >
+                        <Download size={14} /> {readyCount > 0 ? `Add ${readyCount} to portfolio` : "Add to portfolio"}
+                      </button>
+                    )}
                   </div>
                 </div>
-                {justAdded > 0 && readyCount === 0 && onOpenPortfolio ? (
-                  <button
-                    onClick={onOpenPortfolio}
-                    className={`press fade-in inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors ${theme.soft}`}
-                  >
-                    Go to Portfolio <ArrowRight size={14} />
-                  </button>
-                ) : (
-                  <button
-                    onClick={addNow}
-                    disabled={readyCount === 0}
-                    className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.soft}`}
-                  >
-                    <Download size={14} /> {readyCount > 0 ? `Add ${readyCount} to portfolio` : "Add to portfolio"}
-                  </button>
-                )}
               </div>
-            </div>
-          </div>
+            </>
+          )}
         </>
       )}
     </Page>

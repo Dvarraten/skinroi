@@ -96,7 +96,7 @@ export default function CS2TradingTracker() {
   const {
     items, setItems, portfolioReady, itemsLoading, formData, setFormData, sellData, setSellData,
     sellPlatform, setSellPlatform, handleAddItem, handleSellItem, handleDeleteItem,
-    addItemDirect, sellItemDirect, promotePendingItem, handleAddTransaction,
+    addItemDirect, sellItemDirect, promotePendingItem, handleAddTransaction, handleBulkDelete,
     saveStatus, retrySave, dismissConflict,
   } = useItems(user?.steamId, { demo });
 
@@ -140,6 +140,31 @@ export default function CS2TradingTracker() {
     toast({
       message: `Sold ${shortName(snapshot)}`,
       action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
+    });
+  };
+  // "Gone from Steam" on the Import page: items with a price are marked sold,
+  // the rest removed, all undone together.
+  const resolveMissing = (changes, platform) => {
+    const ids = new Set(changes.map(c => c.id));
+    const snapshots = items.filter(i => ids.has(i.id));
+    let sold = 0;
+    for (const c of changes) {
+      if (c.salePrice && sellItemDirect(c.id, c.salePrice, platform, undefined, 'steam-sync')) sold++;
+    }
+    handleBulkDelete(changes.filter(c => !c.salePrice).map(c => c.id));
+    const removed = changes.length - sold;
+    const parts = [sold && `marked ${sold} sold`, removed && `removed ${removed}`].filter(Boolean).join(', ');
+    toast({
+      message: parts.charAt(0).toUpperCase() + parts.slice(1),
+      action: {
+        label: 'Undo',
+        onClick: () => setItems(prev => {
+          const byId = new Map(snapshots.map(s => [s.id, s]));
+          const kept = prev.map(i => (byId.has(i.id) ? byId.get(i.id) : i));
+          const back = snapshots.filter(s => !prev.some(i => i.id === s.id));
+          return [...back, ...kept];
+        }),
+      },
     });
   };
   const markReceived = (id) => {
@@ -234,7 +259,9 @@ export default function CS2TradingTracker() {
   const isAdminPage        = activePage === 'admin' && !!user?.isAdmin;
   const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
-  const openPage = (name) => setActivePage(name || null);
+  // Import opens on "New in Steam"; Portfolio's Sync button opens "Gone from Steam".
+  const [importView, setImportView] = useState('new');
+  const openPage = (name, { view = 'new' } = {}) => { setImportView(view); setActivePage(name || null); };
   const isImportPage       = activePage === 'import' && (!!user || demo);
   const showImportNav = (!!user || demo) && (isImportPage || (!importHidden && !(user && importDone(user.steamId))));
   const hideImportNav = () => {
@@ -344,6 +371,7 @@ export default function CS2TradingTracker() {
           onExtensionChange={steamSync.refreshState}
           onImportSteam={() => openPage('import')}
           canImport={!!user || demo}
+          onSyncSteam={() => openPage('import', { view: 'gone' })}
           onAddManually={() => openPage('add')}
           portfolioTab={portfolioTab}
           setPortfolioTab={setPortfolioTab}
@@ -378,6 +406,9 @@ export default function CS2TradingTracker() {
 
       {isImportPage && (
         <ImportPage
+          key={importView}
+          initialView={importView}
+          onResolveMissing={resolveMissing}
           theme={themeStyles}
           user={user}
           demo={demo}

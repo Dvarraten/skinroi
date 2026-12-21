@@ -1,0 +1,64 @@
+import { planMissing } from './inventorySync';
+
+const NOW = Date.parse('2026-12-21T12:00:00Z');
+const OLD = '2026-11-01';
+const item = (id, itemName, extra = {}) => ({ id, itemName, purchasePrice: 10, sold: false, datePurchased: OLD, ...extra });
+const row = (assetid, name, extra = {}) => ({ assetid, name, ...extra });
+const ids = (r) => r.missing.map((i) => i.id);
+
+test('items whose assetid is in the inventory are found', () => {
+  const r = planMissing([item(1, 'A', { assetid: '11' }), item(2, 'B', { assetid: '22' })], [row('11', 'A')], { now: NOW });
+  expect(ids(r)).toEqual([2]);
+});
+
+test('sold items, transactions and pending items are never listed', () => {
+  const items = [
+    item(1, 'A', { sold: true }),
+    item(2, 'Deposit', { isTransaction: true }),
+    item(3, 'C', { pending: true }),
+  ];
+  const r = planMissing(items, [], { now: NOW });
+  expect(ids(r)).toEqual([]);
+  expect(r.skipped).toBe(1);
+});
+
+test('items bought in the last 8 days are skipped, not missing', () => {
+  const items = [
+    item(1, 'A', { acquiredAt: NOW - 3 * 86400000, assetid: '1' }),
+    item(2, 'B', { datePurchased: '2026-12-18' }),
+    item(3, 'C', { acquiredAt: NOW - 20 * 86400000 }),
+  ];
+  const r = planMissing(items, [], { now: NOW });
+  expect(ids(r)).toEqual([3]);
+  expect(r.skipped).toBe(2);
+});
+
+test('a lost assetid with the same name and float counts as found', () => {
+  const items = [item(1, 'A', { assetid: 'old', floatValue: 0.123456789 })];
+  const r = planMissing(items, [row('new', 'A', { floatValue: 0.123456789 })], { now: NOW });
+  expect(ids(r)).toEqual([]);
+});
+
+test('a lost assetid with a different float is missing', () => {
+  const items = [item(1, 'A', { assetid: 'old', floatValue: 0.2 })];
+  const r = planMissing(items, [row('new', 'A', { floatValue: 0.3 })], { now: NOW });
+  expect(ids(r)).toEqual([1]);
+});
+
+test('items without a float are counted against copies by name', () => {
+  const items = [item(1, 'Case'), item(2, 'Case'), item(3, 'Case')];
+  const r = planMissing(items, [row('a', 'Case'), row('b', 'Case')], { now: NOW });
+  expect(r.missing).toHaveLength(1);
+});
+
+test('a copy claimed by assetid is not used again for a name match', () => {
+  const items = [item(1, 'Case', { assetid: 'a' }), item(2, 'Case')];
+  const r = planMissing(items, [row('a', 'Case')], { now: NOW });
+  expect(ids(r)).toEqual([2]);
+});
+
+test('float matches win over name-only guesses', () => {
+  const items = [item(1, 'A'), item(2, 'A', { floatValue: 0.5 })];
+  const r = planMissing(items, [row('x', 'A', { floatValue: 0.5 })], { now: NOW });
+  expect(ids(r)).toEqual([1]);
+});
