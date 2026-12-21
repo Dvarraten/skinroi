@@ -1,0 +1,24 @@
+---
+version: 1
+slug: "src-pages-landingpage-jsx"
+primary_target: "src/pages/LandingPage.jsx"
+related_targets: []
+---
+
+# Landing page (logged-out visitors)
+
+Scope: src/pages/LandingPage.jsx. Mode: Persuade. Audience: active CS2 flippers (CSFloat, YouPin, Buff163). Job: understand SkinROI in one viewport and sign in with Steam or try the demo. Proof: real demo screenshots (public/landing/*.webp from `npm run landing:shots`), no testimonials or user numbers. Constraints: monochrome brand (PRODUCT.md), Dark default, Light must work, CSP self-only.
+
+## Direction contract
+
+THESIS: The page is a guided tour of the working app, not a marketing hero over a static picture. Refuses the centred headline + one screenshot + alternating feature rows.
+
+OWN-WORLD: SkinROI's own zinc greys, white primary button, Inter with JetBrains Mono for figures; app panel shape (grey frame, darker inset, no outlines). Colour only from the skins and profit/loss inside the screenshots.
+
+STORY: Visitor learns SkinROI finds underpriced skins, tracks profit after fees and imports trades by itself; believes it because they see each page working; signs in with Steam or opens the demo.
+
+FIRST VIEWPORT: Slim nav. Left-aligned headline (2 lines) with the two actions on the right at the same baseline row on desktop. Below, filling the rest of the viewport: the tour frame. Left rail: four numbered chapters (Snipes, Portfolio, Trades, Analytics), the active one shows its sentence and a progress hairline; right (~70%): the active screenshot in an app-panel frame. Primary action: "Sign in with Steam" top right of the hero row.
+
+FORM: guided product tour, position 7 on the ordered list (dealt lead), seed:5e70e6687fc5d819. Signature interaction: chapters auto-advance every 7 s with a filling hairline, pause on hover/focus, click or arrow keys to pick; screenshots crossfade 300 ms with a 6px blur settling (scale 1.01 to 1); reduced motion = no auto-advance.
+
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
