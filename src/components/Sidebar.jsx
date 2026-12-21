@@ -1,10 +1,11 @@
-// App navigation. On desktop a fixed left sidebar: logo, the Add button, the
-// four pages, then tools (currency converter, theme, About) and the account.
+// App navigation. On desktop a fixed left sidebar: logo, the four pages and Import, then
+// tools (currency converter, theme, About) and the account. Add is not here:
+// it opens from the "+ Add" button in the Portfolio and Trades toolbars.
 // On phones the same component is a slim top bar (logo, tools, account) and
 // MobileTabBar carries the pages along the bottom edge.
 import React, { useRef, useState, useEffect } from "react";
 import {
-  BarChart3, MessageSquareText, LogOut, ExternalLink, User, Plus, Inbox, Info,
+  BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
   AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download,
 } from "lucide-react";
 import steamLogo from "../assets/platforms/steam.png";
@@ -132,16 +133,6 @@ export default function Sidebar({
         <Logo theme={theme} />
       </button>
 
-      {/* Add: the one filled button in the app chrome. */}
-      <button
-        type="button"
-        onClick={() => onNavigate("add")}
-        aria-current={activePage === "add" ? "page" : undefined}
-        className={`hidden md:flex items-center justify-center gap-1.5 h-9 mb-5 rounded-lg text-[13px] font-medium transition-colors ${theme.primary}`}
-      >
-        <Plus size={15} strokeWidth={2.25} /> Add
-      </button>
-
       <nav aria-label="Main" className="hidden md:flex flex-col gap-0.5">
         {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
           const active = (activePage || null) === key;
@@ -153,7 +144,7 @@ export default function Sidebar({
               aria-current={active ? "page" : undefined}
               className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${active ? theme.navActive : quiet}`}
             >
-              <Icon size={16} strokeWidth={1.75} />
+              <Icon size={16} strokeWidth={1.75} data-fly-target={key === null ? "nav-portfolio" : undefined} />
               <span className="flex-1 text-left">{label}</span>
               {key === "handleItems" && <Badge count={pendingCount} />}
             </button>
@@ -330,7 +321,8 @@ export default function Sidebar({
   );
 }
 
-// Bottom tab bar on phones: the four pages with Add in the middle.
+// Bottom tab bar on phones: the four pages. Add opens from the "+ Add" button
+// in the Portfolio and Trades toolbars.
 export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCount = 0 }) {
   const tab = (key, label, Icon, extra = null) => {
     const active = (activePage || null) === key;
@@ -342,7 +334,7 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
         aria-current={active ? "page" : undefined}
         className={`relative flex-1 flex flex-col items-center justify-center gap-1 h-14 text-[10px] font-medium transition-colors ${active ? theme.text : theme.subtext}`}
       >
-        <Icon size={18} strokeWidth={1.75} />
+        <Icon size={18} strokeWidth={1.75} data-fly-target={key === null ? "nav-portfolio" : undefined} />
         {label}
         {extra}
       </button>
@@ -355,16 +347,6 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
       {tab(trades.key, trades.label, trades.icon, pendingCount > 0 && (
         <span className="absolute top-1.5 left-1/2 ml-1.5"><Badge count={pendingCount} /></span>
       ))}
-      <button
-        onClick={() => onNavigate("add")}
-        aria-label="Add"
-        aria-current={activePage === "add" ? "page" : undefined}
-        className="flex-1 flex items-center justify-center"
-      >
-        <span className={`w-10 h-10 rounded-full flex items-center justify-center ${theme.primary}`}>
-          <Plus size={18} strokeWidth={2.25} />
-        </span>
-      </button>
       {tab(snipes.key, snipes.label, snipes.icon)}
       {tab(analytics.key, analytics.label, analytics.icon)}
     </nav>
