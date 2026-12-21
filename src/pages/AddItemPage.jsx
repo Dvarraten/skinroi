@@ -66,7 +66,7 @@ export default function AddItemPage({
           </p>
           <button
             onClick={canImport ? onImportSteam : onLogin}
-            className={`mt-3 self-start flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium border ${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}
+            className={`mt-3 self-start flex items-center gap-1.5 h-9 px-3 rounded-lg text-[13px] font-medium transition-colors ${canImport ? theme.soft : `border ${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}`}
           >
             <Download size={14} />
             {canImport ? "Import from Steam" : "Sign in with Steam"}
