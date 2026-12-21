@@ -59,7 +59,10 @@ export function demoApplied(itemName) {
 
 const isoDay = (ms) => new Date(ms).toISOString().split('T')[0];
 
-export function buildDemoPortfolio(now = Date.now()) {
+// `held: false` leaves out the held items: the demo starts with an empty
+// Holding tab, and those skins wait on the Import inventory page instead
+// (buildDemoInventory). Tests and the forum post use the full portfolio.
+export function buildDemoPortfolio(now = Date.now(), { held = true } = {}) {
   let id = 1;
   const active = ACTIVE.map(([itemName, purchasePrice, platform, boughtAgo, floatValue]) => {
     const acquiredAt = now - boughtAgo * DAY;
@@ -114,7 +117,7 @@ export function buildDemoPortfolio(now = Date.now()) {
     };
   });
 
-  return [...active, ...sold];
+  return held ? [...active, ...sold] : sold;
 }
 
 // YouPin / CSFloat sell prices for the demo's held items, in the shape

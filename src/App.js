@@ -343,6 +343,7 @@ export default function CS2TradingTracker() {
           extension={steamSync.extension}
           onExtensionChange={steamSync.refreshState}
           onImportSteam={() => openPage('import')}
+          canImport={!!user || demo}
           onAddManually={() => openPage('add')}
           portfolioTab={portfolioTab}
           setPortfolioTab={setPortfolioTab}
@@ -383,6 +384,7 @@ export default function CS2TradingTracker() {
           items={items}
           addItemDirect={addItemDirect}
           onHide={hideImportNav}
+          onOpenPortfolio={() => openPage(null)}
         />
       )}
       {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} />}
