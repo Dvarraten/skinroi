@@ -195,7 +195,16 @@ function MarketIcon({ id, size = 14, className = "" }) {
 }
 
 function signedUsd(v) {
-  return `${v >= 0 ? '+' : '−'}$${Math.abs(v).toFixed(2)}`;
+  return `${v >= 0 ? '+' : '−'}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+// Short form for narrow spots: cents dropped from `wholeFrom` up (default
+// $1,000), "k" from $100k up, so a big price and a big loss fit on one line.
+function shortUsd(v, wholeFrom = 1000) {
+  const a = Math.abs(v);
+  if (a >= 100000) return `$${(a / 1000).toFixed(0)}k`;
+  if (a >= wholeFrom) return `$${Math.round(a).toLocaleString('en-US')}`;
+  return `$${a.toFixed(2)}`;
 }
 
 // Every market with a price, best after fees first: our own YouPin / CSFloat
@@ -224,8 +233,8 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
   const best = list.find((r) => r.net != null && r.market !== 'steam')?.market;
   const light = theme.name === 'Light';
   return (
-    <div className="w-[340px] p-1.5">
-      <div className={`grid grid-cols-[1fr_60px_62px_62px] gap-x-1 px-1.5 pt-0.5 pb-1.5 text-[11px] ${theme.subtext}`}>
+    <div className="min-w-[340px] max-w-[92vw] p-1.5">
+      <div className={`grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(58px,auto))] whitespace-nowrap gap-x-1 px-1.5 pt-0.5 pb-1.5 text-[11px] ${theme.subtext}`}>
         <span className={`text-[12px] font-semibold ${theme.text}`}>Sell prices</span>
         <span className="text-right">Listed</span>
         <span className="text-right">After fee</span>
@@ -245,7 +254,7 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
                 r.market === 'steam' ? 'Steam funds can\'t be cashed out' : null,
                 r.anyPhase ? '* lowest of any Doppler phase' : null,
               ].filter(Boolean).join(' · ') || undefined}
-              className={`grid grid-cols-[1fr_60px_62px_62px] gap-x-1 items-center h-7 px-1.5 rounded-md ${
+              className={`grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(58px,auto))] whitespace-nowrap gap-x-1 items-center h-7 px-1.5 rounded-md ${
                 light ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.05]'
               }`}
             >
@@ -254,15 +263,15 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
                 <span className="truncate">{r.label}</span>
                 <BestDot show={best === r.market} />
               </span>
-              <span className={`text-right font-mono text-[11px] ${theme.subtext}`}>${r.askUsd.toFixed(2)}{r.anyPhase ? '*' : ''}</span>
+              <span className={`text-right font-mono text-[11px] ${theme.subtext}`}>{shortUsd(r.askUsd)}{r.anyPhase ? '*' : ''}</span>
               <span className={`text-right font-mono text-[12px] ${r.net != null ? theme.text : theme.subtext}`}>
-                {r.net != null ? `$${r.net.toFixed(2)}` : '?'}
+                {r.net != null ? shortUsd(r.net) : '?'}
               </span>
               <span
                 className={`text-right font-mono text-[11px] ${r.profit == null ? theme.subtext : ''}`}
                 style={r.profit != null ? { color: r.profit >= 0 ? PROFIT_COLOR : LOSS_COLOR } : undefined}
               >
-                {r.profit != null ? signedUsd(r.profit) : '—'}
+                {r.profit != null ? `${r.profit >= 0 ? '+' : '−'}${shortUsd(r.profit)}` : '—'}
               </span>
             </Row>
           );
@@ -296,7 +305,7 @@ function SellPriceRow({ item, sellPrices, theme }) {
       theme={theme}
       trigger="click"
       label={top ? `Sell prices: best ${top.label} $${top.priceUsd.toFixed(2)}` : 'Sell prices'}
-      className={`relative z-10 w-full flex items-center gap-2 h-8 px-2 rounded-lg text-left transition-colors ${
+      className={`relative z-10 w-full min-w-0 overflow-hidden flex items-center gap-1.5 h-8 pl-1.5 pr-2 rounded-lg text-left transition-colors ${
         light ? 'bg-black/[0.04] hover:bg-black/[0.08]' : 'bg-white/[0.04] hover:bg-white/[0.08]'
       } focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-400`}
       content={<SellPricesCard item={item} rows={rows} theme={theme} compare={!!sellPrices.compareMarkets} demo={!!sellPrices.demo} />}
@@ -308,14 +317,19 @@ function SellPriceRow({ item, sellPrices, theme }) {
       )}
       {top ? (
         <>
-          <span className={`font-mono text-xs font-semibold ${theme.text}`}>${top.priceUsd.toFixed(2)}{top.anyPhase ? '*' : ''}</span>
+          <span className={`shrink-0 whitespace-nowrap font-mono text-xs font-semibold ${theme.text}`}>{shortUsd(top.priceUsd)}{top.anyPhase ? '*' : ''}</span>
           <BestDot show={best === top.id} />
-          <span className="ml-auto font-mono text-[11px]" style={{ color: profit >= 0 ? PROFIT_COLOR : LOSS_COLOR }}>{signedUsd(profit)}</span>
+          <span
+            title={signedUsd(profit)}
+            className="ml-auto min-w-0 truncate whitespace-nowrap font-mono text-[11px]"
+            style={{ color: profit >= 0 ? PROFIT_COLOR : LOSS_COLOR }}
+          >
+            {profit >= 0 ? '+' : '−'}{shortUsd(profit, 10)}
+          </span>
         </>
       ) : (
         <span className={`text-[11px] ${theme.subtext}`}>No sell price yet</span>
       )}
-      <ChevronDown size={12} className={`shrink-0 ${top ? '' : 'ml-auto'} ${theme.subtext}`} />
     </HoverCard>
   );
 }
