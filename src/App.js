@@ -57,6 +57,15 @@ function useSystemTheme() {
 }
 const readDemo = () => { try { return sessionStorage.getItem(DEMO_KEY) === '1'; } catch { return false; } };
 
+// ?page= from the extension popup: 'trades' opens Trades, anything else Portfolio.
+function readPageParam() {
+  try {
+    return new URLSearchParams(window.location.search).get('page') === 'trades' ? 'handleItems' : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function CS2TradingTracker() {
   const { user, loading: authLoading, login, logout } = useAuth();
   // Guest mode: the visitor chose to use the app without an account (data in
@@ -233,7 +242,16 @@ export default function CS2TradingTracker() {
   // Trades are handled on the Trades page; manual sell / mark received / delete
   // sit in the ⋯ menu on each card.
   const [portfolioTab, setPortfolioTab] = useState('active'); // 'active' | 'sold'
-  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'import' | 'update-inventory'
+  // The extension popup links straight to a page with ?page=trades (or
+  // portfolio); read once, then dropped from the address bar.
+  const [activePage, setActivePage] = useState(readPageParam); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'import' | 'update-inventory'
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('page')) return;
+    params.delete('page');
+    const rest = params.toString();
+    window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
+  }, []);
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.
   // 'system' follows the OS (Settings page). (Older saved themes that no

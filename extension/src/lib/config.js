@@ -98,4 +98,6 @@ export const STORAGE_KEYS = {
   VERBOSE_LOGGING: 'skinroi_verboseLogging',
   LAST_POLL: 'skinroi_lastPoll',
   INV_PUSH: 'skinroi_invPush',
+  RECENT_TRADES: 'skinroi_recentTrades',
+  TRADE_STATUS: 'skinroi_tradeStatus',
 };

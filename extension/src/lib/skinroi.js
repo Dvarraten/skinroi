@@ -103,3 +103,14 @@ export async function pushSellPrices({ results, status }) {
     body: { results, status, extVersion: EXT_VERSION },
   });
 }
+
+// What became of the popup's recent trade items: waiting in Trades, added
+// (cost, value), sold (profit) or skipped. keys: [{ type, assetid, name,
+// detectedAt }]. Read-only on the server.
+export async function getTradeStatus(keys) {
+  return request('/api/extension/trades', {
+    method: 'POST',
+    auth: true,
+    body: { status: keys, extVersion: EXT_VERSION },
+  });
+}

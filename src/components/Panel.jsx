@@ -1,5 +1,5 @@
 // The site's box: a grey frame (theme.card) that carries the title row and
-// any controls, around a darker inset (the page background, theme.bg) that
+// any controls, around a darker inset (theme.inset, darker than the page) that
 // holds the content. Two surfaces, no outlines.
 //
 //   <Panel theme={theme} title="Profit" aside={<PeriodPicker … />}>…</Panel>
@@ -9,7 +9,7 @@
 import React from "react";
 
 export const panelFrame = (theme = {}) => `rounded-xl p-1.5 ${theme.card}`;
-export const panelInset = (theme = {}) => `rounded-lg ${theme.bg}`;
+export const panelInset = (theme = {}) => `rounded-lg ${theme.inset}`;
 
 export default function Panel({
   theme, title, aside, children, className = "", bodyClassName = "p-4", as: Tag = "section", ...rest

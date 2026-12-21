@@ -83,7 +83,7 @@ function HoldChip({ countdown }) {
 function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, theme }) {
   const wearShort = wear ? WEAR_SHORT[wear] : null;
   return (
-    <div className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${theme.bg}`}>
+    <div className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${theme.inset}`}>
       <ItemThumbnail item={item} />
       {wearShort && !hideWear && (
         <span title={wear} className="absolute top-2 left-2 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200">

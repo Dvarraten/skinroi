@@ -30,6 +30,11 @@
 //     ]
 //   }
 //
+// Two other body shapes share this route (12-function limit):
+//   { inventory: { pages, complete } }  Steam inventory (see steam-inventory.js)
+//   { status: [{ type, assetid, name, detectedAt }] }  popup's Recent trades:
+//     waiting / added / sold (profit) / skipped per item (trade-status.js)
+//
 // Dedup + surface strategy:
 //   The extension sends ALL accepted trades on every poll — both recent and
 //   historical — with no client-side time filter. The backend decides what to
@@ -65,6 +70,8 @@ import {
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
 import { saveExtensionInventory } from '../_lib/steam-inventory.js';
+import { getRedis } from '../_lib/redis.js';
+import { tradeStatuses } from '../_lib/trade-status.js';
 
 // 60-second grace window before pairedAt so trades completed right before
 // pairing are still surfaced (covers the common case of pairing immediately
@@ -205,6 +212,21 @@ async function handler(req, res) {
       return res.status(200).json({ inventory: await saveExtensionInventory(steamId, body.inventory) });
     } catch (err) {
       console.error('[extension/trades] inventory failed:', err);
+      return res.status(500).json({ error: serverErrorText(err) });
+    }
+  }
+
+  // { status: [{ type, assetid, name, detectedAt }] }: what became of the
+  // items in the popup's Recent trades (see _lib/trade-status.js). Read-only.
+  if (Array.isArray(body.status)) {
+    try {
+      const [state, [items, sellPrices]] = await Promise.all([
+        loadState(steamId),
+        getRedis().mget(`skinroi:items:${steamId}`, `skinroi:sellprices:${steamId}`),
+      ]);
+      return res.status(200).json(tradeStatuses({ keys: body.status, state, items, sellPrices }));
+    } catch (err) {
+      console.error('[extension/trades] status failed:', err);
       return res.status(500).json({ error: serverErrorText(err) });
     }
   }
@@ -359,7 +381,16 @@ async function handler(req, res) {
       ok: true,
       accepted: append.length,
       historical: newOfferIds.length - append.length,
-      newItems: append.map((i) => ({ type: i.type, marketHashName: i.marketHashName, detectedAt: i.detectedAt })),
+      // The popup lists these and later asks what became of them (status).
+      newItems: append.map((i) => ({
+        type: i.type,
+        assetid: i.assetid,
+        marketHashName: i.marketHashName,
+        iconUrl: i.iconUrl || undefined,
+        floatValue: i.floatValue,
+        paintIndex: i.paintIndex,
+        detectedAt: i.detectedAt,
+      })),
       pending: next.pending,
     });
   } catch (err) {
