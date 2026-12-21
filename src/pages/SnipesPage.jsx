@@ -9,7 +9,6 @@ import {
 import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { Field, Input, RangeSlider, Segmented, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
-import { getPlatformFee } from "../utils/platformFees";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 
@@ -286,13 +285,6 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
     pts && `Buy/sell gap ${pts.gap}/33${liq.bidAsk != null ? ` (${Math.round(liq.bidAsk * 100)}%)` : ""}`,
     pts && `Steam volume ${pts.volume}/34${liq.override ? " (Buff override)" : liq.steam30d != null ? ` (~${liq.steam30d} sold in 30 days)` : ""}`,
   ].filter(Boolean).join(" · ");
-  // The Steam Market price, for comparison (also a sell market in Filters).
-  const steamPrice = d.refs?.steam?.priceUsd;
-  const steamTitle = steamPrice > 0 ? [
-    `Steam Community Market ${money(steamPrice)}`,
-    `you get ${money(steamPrice * (1 - getPlatformFee("steam")))} after Steam's 15% fee`,
-    "Steam funds can't be cashed out",
-  ].join(" · ") : undefined;
 
   return (
     <div className={`flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 md:pl-8 md:pr-4 py-3 border-b ${theme.panelBorder} ${theme.itemHoverBg}`}>
@@ -314,9 +306,6 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
           )}
           {d.tradeLocked && (
             <span className="flex items-center gap-0.5 text-warn"><Lock size={11} /> Trade locked</span>
-          )}
-          {steamPrice > 0 && d.refMarket !== "steam" && (
-            <span title={steamTitle}>Steam {money(steamPrice)}</span>
           )}
           <span>Seen {ago(d.seenAt, now)}</span>
         </div>
