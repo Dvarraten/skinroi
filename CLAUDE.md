@@ -208,7 +208,9 @@ an id match does the user pick from same-name items (no-assetid ones first),
 then near names, or search. The page has no title row; a "Recent activity"
 column (`pages/trades/RecentPanel.jsx`, newest 12 of what was added or sold on
 this page or by `useCsfloatAutoSync`, both tabs in one list; the log is
-`utils/recentActivity.js`, localStorage, sessionStorage in the demo) sits
+`utils/recentActivity.js`, localStorage, sessionStorage in the demo, merged with
+portfolio items marked `addedVia` / `soldVia` or added from a trade, so other
+browsers and older auto-adds show too) sits
 beside the cards in the same frame + inset as they have: full name, wear,
 float, time, price, market logo and a ⚡ for automatic ones; added rows carry a blue badge (`ADDED_COLOR`), sold rows green
 or red by profit (grey when the cost is unknown). Cards look like the
