@@ -63,14 +63,14 @@ export function Chip({ theme, warn = false, title, children }) {
 
 // The card's inset (page background, like the Analytics panels): the skin
 // with wear / count / hold / stickers as chips and dismiss in the corner,
-// then phase, float and seed under it.
+// then phase and float under it, with the pattern (paint seed) on the right.
 export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
   const { wear } = splitName(entry.marketHashName);
   const facts = [
     displayPhase(entry, entry.marketHashName),
     typeof entry.floatValue === 'number' ? `Float ${entry.floatValue.toFixed(4)}` : null,
-    typeof entry.paintSeed === 'number' ? `Seed ${entry.paintSeed}` : null,
   ].filter(Boolean).join(' · ');
+  const pattern = typeof entry.paintSeed === 'number' ? `Pattern #${entry.paintSeed}` : null;
   return (
     <div className={`overflow-hidden ${panelInset(theme)}`}>
       <div className="relative h-32 flex items-center justify-center px-6">
@@ -111,11 +111,14 @@ export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
               <Chip theme={theme} title="Trade protection is over"><Unlock size={10} /> Tradeable</Chip>
             )
           ) : <span />}
-          <StickerRow stickers={entry.stickers} keychains={entry.keychains} size={20} />
+          <StickerRow stickers={entry.stickers} keychains={entry.keychains} size={20} theme={theme} />
         </div>
       </div>
       {/* Kept even when empty so cards in a row line up. */}
-      <p className={`h-7 px-3 flex items-center text-[11px] font-mono truncate ${theme.subtext}`}>{facts}</p>
+      <p className={`h-7 px-3 flex items-center justify-between gap-2 text-[11px] font-mono ${theme.subtext}`}>
+        <span className="min-w-0 truncate">{facts}</span>
+        {pattern && <span title="Paint seed" className="shrink-0">{pattern}</span>}
+      </p>
     </div>
   );
 }

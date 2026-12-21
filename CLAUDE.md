@@ -349,7 +349,12 @@ is open so the two don't double up).
 
 **Sell prices on Portfolio**: each unsold item shows the lowest YouPin and
 CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h), with a dot on the one that pays more after
-fees. YouPin comes from SteamDT on the server (`loadSteamDtRows` in
+fees. On cards it is one slim button (best price + profit over cost); a click
+lists every market with a price, best after fees first: YouPin / CSFloat plus,
+with `CSMARKETAPI_KEY`, the Compare markets rows fetched when the card opens
+(`hooks/useMarketRows.js`, 30 min in memory; each new item costs credits).
+Steam is listed last and never "best".
+Cards show the paint seed as "Pattern #123" on the right of the float line. YouPin comes from SteamDT on the server (`loadSteamDtRows` in
 `snipes/reference.js`, same 30 min cache and 1-call-a-minute gate as Snipes),
 added on each site `GET /api/items?sellPrices=1`; never use the user's own
 YouPin session. CSFloat is fetched by the extension (`lib/sellprices.js`):
@@ -393,7 +398,9 @@ stops at `CSMARKETAPI_DAILY_CREDITS` (default 640, shared with Snipes) and pause
 shows made-up rows (`buildDemoMarketRows`).
 
 **Stickers and charms on cards**: Trades and Portfolio cards show the
-actual sticker / charm images (`components/StickerRow.jsx`). Stickers from
+actual sticker / charm images (`components/StickerRow.jsx`); hovering or
+tapping one opens a preview (big image, name, tournament, scrape) in
+`components/HoverCard.jsx`. Stickers from
 the extension (CSFloat inspect) carry `stickerId` = def_index; their images
 come from `public/stickers/s{id % 32}.json` and `k.json` (charms), written by
 `npm run stickers:update` (`scripts/fetch-stickers.js`, ByMykel/CSGO-API) and
