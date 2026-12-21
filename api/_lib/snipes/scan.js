@@ -30,14 +30,20 @@ const LOCK_KEY = 'skinroi:snipes:lock';
 // this is the main lever on Redis bandwidth. DMarket is the only source the
 // server fetches itself; CSFloat arrives from the extension every 5 min.
 const SCAN_INTERVAL_MS = 90 * 1000;
-const DEAL_TTL_MS = 30 * 60 * 1000;
+// A deal stays up to 24 h (SNIPES_DEAL_TTL_HOURS) so the page never opens
+// empty. Every round re-prices kept deals with the latest cached prices and
+// drops the ones no longer under them, and a listing seen again is updated.
+const dealTtlMs = () => (Number(process.env.SNIPES_DEAL_TTL_HOURS) > 0 ? Number(process.env.SNIPES_DEAL_TTL_HOURS) : 24) * 60 * 60 * 1000;
 // Every write of the deal list costs its full size in Upstash bandwidth (the
 // free plan's 10 GB/month ran out at 500), so keep it short.
 const MAX_DEALS = 250;
-// Server keeps anything at least this far under reference. 5 % ROI after
-// fees needs more than 5 % under, so nothing the page would show is lost;
-// fees, ROI and the exact liquidity bar are filtered in the browser.
-const MIN_DISCOUNT = 0.05;
+// Server keeps anything at least this far under the best sell price
+// (before fees; SNIPES_MIN_DISCOUNT_PCT, default 2). Fees, ROI and the exact
+// liquidity bar are filtered in the browser.
+const minDiscount = () => {
+  const pct = Number(process.env.SNIPES_MIN_DISCOUNT_PCT);
+  return (Number.isFinite(pct) && pct >= 0 && pct < 100 && process.env.SNIPES_MIN_DISCOUNT_PCT !== '' ? pct : 2) / 100;
+};
 
 // Sources the server fetches itself. After a 429 a source pauses for
 // RATE_LIMIT_PAUSE_MS so we don't keep making it worse.
@@ -216,11 +222,23 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   if (phased.length > priceable.length) skipped.illiquid24h = phased.length - priceable.length;
   const wanted = priceable.map((l) => ({ name: l.name, phase: l.phase, key: itemKey(l.name, l.phase) }));
 
+  const { deals: previous, meta: prevMeta } = await readDeals(redis);
+  const ttl = dealTtlMs();
+  const byId = new Map(
+    (Array.isArray(previous) ? previous : [])
+      .filter((d) => now - d.seenAt < ttl)
+      .map((d) => [d.id, d]),
+  );
+  // Kept deals' items are priced again too, from the caches (and refreshed
+  // when their entry is old and the source's gate is free).
+  const keptWanted = [...byId.values()].map((d) => ({ name: d.name, phase: d.phase || null, key: itemKey(d.name, d.phase) }));
+  const allWanted = [...new Map([...wanted, ...keptWanted].map((w) => [w.key, w])).values()];
+
   let refError = null;
   let refs = new Map();
-  if (wanted.length) {
+  if (allWanted.length) {
     try {
-      refs = await getReferencePrices(redis, wanted);
+      refs = await getReferencePrices(redis, allWanted);
       refError = refs.warning || null;
     } catch (e) {
       refError = e.message;
@@ -229,7 +247,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   }
 
   // DMarket's lowest ask per item, as one more market to sell on.
-  const dmNames = [...new Set(wanted.filter((w) => !needsPhase(w.name)).map((w) => w.name))];
+  const dmNames = [...new Set(allWanted.filter((w) => !needsPhase(w.name)).map((w) => w.name))];
   const dm = await loadDmarketRefs(redis, dmNames).catch((e) => ({ refs: new Map(), warning: `DMarket prices: ${e.message}` }));
   if (dm.warning && !refError) refError = dm.warning;
 
@@ -245,16 +263,11 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     if (!(priority >= (csmItems.get(l.name) || 0))) continue;
     csmItems.set(l.name, priority);
   }
+  for (const w of keptWanted) if (!needsPhase(w.name) && !csmItems.has(w.name)) csmItems.set(w.name, 0);
   const csm = await loadCsmarketRefs(redis, [...csmItems].map(([name, priority]) => ({ name, priority })))
     .catch((e) => ({ refs: new Map(), warning: `CSMarketAPI: ${e.message}` }));
   if (csm.warning && !refError) refError = csm.warning;
 
-  const { deals: previous, meta: prevMeta } = await readDeals(redis);
-  const byId = new Map(
-    (Array.isArray(previous) ? previous : [])
-      .filter((d) => now - d.seenAt < DEAL_TTL_MS)
-      .map((d) => [d.id, d]),
-  );
 
   // Cheapest CSFloat listings for the items in this batch, plus the items of
   // kept deals so their CSFloat price stays current.
@@ -297,21 +310,27 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     // One waiting on its CSFloat lookup is priced again when that answers.
     if (!isLiquidEnough(ref)) continue;
     const best = bestSellPrice(ref);
-    if (!best || l.priceUsd > best * (1 - MIN_DISCOUNT)) continue;
+    if (!best || l.priceUsd > best * (1 - minDiscount())) continue;
     fresh.push({ ...l, refs: ref, seenAt: now });
   }
   await markIlliquid(redis, newlyIlliquid);
   const { deals: found, checkedIds } = itemDeals(items, now);
   fresh.push(...found);
   // Only items that could sell above what they cost are worth a lookup.
-  const candidates = [...lookups.values()].map(lookupCandidate).filter((c) => c.priority > 1 + MIN_DISCOUNT);
+  const candidates = [...lookups.values()].map(lookupCandidate).filter((c) => c.priority > 1 + minDiscount());
   const want = await queueLookups(redis, candidates, now);
 
-  // Kept deals get the current CSFloat price for their item, or none once
-  // the last lookup has expired.
+  // Kept deals get the latest price of every market (an older one stays when
+  // a source has nothing new), and go when they are no longer a deal.
   for (const [id, d] of byId) {
-    const csfloat = csfloatRef(lowest.get(itemKey(d.name, d.phase)), d.market === 'csfloat' ? d.listingId : null);
-    byId.set(id, { ...d, refs: { ...d.refs, csfloat: withStats(csfloat, d.refs?.csfloat) } });
+    const r = repriceKept(d, {
+      ref: refs.get(itemKey(d.name, d.phase)),
+      dm: dm.refs,
+      csm: csm.refs,
+      lowest: lowest.get(itemKey(d.name, d.phase)),
+    });
+    if (r) byId.set(id, r);
+    else byId.delete(id);
   }
   // An item deal re-checked this round that no longer qualifies is gone, and
   // so is any kept deal that isn't liquid enough (e.g. from before the bar).
@@ -342,6 +361,29 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
   await redis.mset({ [DEALS_KEY]: deals, [META_KEY]: meta });
   dealsCache = { updatedAt: now, deals };
   return { checked: listings.length, priced: priceable.length, matched: fresh.length, want };
+}
+
+// A kept deal with the newest prices: { ...deal } or null once it no longer
+// sells at least minDiscount() over its price. Item deals follow their
+// market's current lowest ask.
+function repriceKept(d, { ref, dm, csm, lowest }) {
+  const refs = { ...d.refs };
+  const phased = needsPhase(d.name);
+  if (ref?.youpin) refs.youpin = ref.youpin;
+  if (ref?.buff163) refs.buff163 = ref.buff163;
+  if (!phased) {
+    if (dm.get(d.name)) refs.dmarket = dmarketRef(dm.get(d.name), refs);
+    for (const [m, r] of Object.entries(csm.get(d.name) || {})) if (r) refs[m] = r;
+  }
+  refs.csfloat = withStats(csfloatRef(lowest, d.market === 'csfloat' ? d.listingId : null), d.refs?.csfloat);
+  if (d.itemLevel) {
+    const ask = refs[d.market]?.askUsd;
+    if (!ask || ask > bestSellPrice(refs, d.market) * (1 - minDiscount())) return null;
+    return { ...d, priceUsd: ask, refs };
+  }
+  const best = bestSellPrice(refs);
+  if (!best || d.priceUsd > best * (1 - minDiscount())) return null;
+  return { ...d, refs };
 }
 
 // Null fields in the per-market refs (avg7dUsd, bidUsd, change7d, ...) are
@@ -427,7 +469,7 @@ function itemDeals(items, now) {
       if (!ask || !url) continue;
       const id = `${market}:${name}`;
       checkedIds.push(id);
-      if (ask > bestSellPrice(refs, market) * (1 - MIN_DISCOUNT)) continue;
+      if (ask > bestSellPrice(refs, market) * (1 - minDiscount())) continue;
       deals.push({
         id,
         market,
