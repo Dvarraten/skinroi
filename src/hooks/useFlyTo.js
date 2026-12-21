@@ -21,7 +21,9 @@ export function canFly(fromEl, toEl) {
   return onScreen(fromEl.getBoundingClientRect()) && onScreen(toEl.getBoundingClientRect());
 }
 
-export function flyTo(fromEl, toEl, { duration = FLY_MS } = {}) {
+// `delay` (ms) staggers several flights; the copy is made at once, so the
+// source may leave the page while it waits.
+export function flyTo(fromEl, toEl, { duration = FLY_MS, delay = 0 } = {}) {
   if (!canFly(fromEl, toEl)) return Promise.resolve(false);
   const a = fromEl.getBoundingClientRect();
   const b = toEl.getBoundingClientRect();
@@ -58,7 +60,7 @@ export function flyTo(fromEl, toEl, { duration = FLY_MS } = {}) {
       { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - lift}px) scale(${(1 + s) / 2 + 0.06})`, offset: 0.45 },
       { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
     ],
-    { duration, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'forwards' },
+    { duration, delay, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' },
   );
   const done = () => { ghost.remove(); };
   return anim.finished.then(() => { done(); return true; }, () => { done(); return false; });

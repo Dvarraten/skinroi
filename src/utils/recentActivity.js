@@ -46,3 +46,61 @@ export function onRecentChange(fn) {
   window.addEventListener(EVENT, fn);
   return () => window.removeEventListener(EVENT, fn);
 }
+
+// When an item was put in the portfolio: addItemDirect ids are Date.now() at
+// the add. Falls back to the trade time.
+function addedTime(item, now) {
+  const id = Number(item.id);
+  if (id > 1e12 && id <= now + 60_000) return id;
+  return typeof item.acquiredAt === 'number' ? item.acquiredAt : null;
+}
+
+const close = (a, b) => Math.abs(a - b) < 10 * 60 * 1000;
+
+// Rows read from the portfolio itself, so the list doesn't depend on this
+// browser having been open when it happened (the log above is per browser,
+// and CSFloat auto-sync only started logging on 2026-12-20). Added: items
+// from a Trades card or auto-sync (`addedVia`), and older ones that came in
+// through a trade (trade time + Steam assetid; Steam import and the Add
+// page set no trade time). Sold: items sold from Trades or auto-sync.
+export function portfolioRecentRows(items, now = Date.now()) {
+  const cutoff = now - KEEP_MS;
+  const rows = [];
+  for (const it of items || []) {
+    if (!it || !it.itemName) continue;
+    const fromTrade = it.addedVia || (typeof it.acquiredAt === 'number' && it.assetid);
+    const at = fromTrade ? addedTime(it, now) : null;
+    if (at && at > cutoff) {
+      rows.push({
+        key: `item-in-${it.id}`, kind: 'added', name: it.itemName, iconUrl: it.iconUrl || null,
+        price: it.purchasePrice, count: 1, at, platform: it.platform,
+        floatValue: typeof it.floatValue === 'number' ? it.floatValue : undefined,
+        auto: it.addedVia === 'csfloat-auto' || undefined, assetid: it.assetid,
+      });
+    }
+    if (it.sold && it.soldVia && typeof it.soldAt === 'number' && it.soldAt > cutoff) {
+      rows.push({
+        key: `item-out-${it.id}`, kind: 'sold', name: it.itemName, iconUrl: it.iconUrl || null,
+        price: it.salePrice, count: 1, at: it.soldAt, platform: it.soldPlatform || it.platform,
+        floatValue: typeof it.floatValue === 'number' ? it.floatValue : undefined,
+        auto: it.soldVia === 'csfloat-auto' || undefined, itemId: it.id,
+      });
+    }
+  }
+  return rows;
+}
+
+// The log plus portfolio rows it doesn't already have, newest first. A log
+// row covers a portfolio row with the same item id (sold), assetid, or the
+// same name logged within 10 minutes (a Trades add of several copies is one
+// log row). Log rows win: they carry the add's count and the ⚡ mark.
+export function mergeRecent(logRows, items, now = Date.now()) {
+  const covered = (row) => logRows.some((l) => {
+    if (l.kind !== row.kind) return false;
+    if (row.kind === 'sold') return l.itemId === row.itemId;
+    if (row.assetid && (l.key === `auto-in-${row.assetid}` || String(l.key).startsWith(`in-${row.assetid}-`))) return true;
+    return l.name === row.name && close(l.at, row.at);
+  });
+  const extra = portfolioRecentRows(items, now).filter((r) => !covered(r));
+  return keepPerKind([...logRows, ...extra].sort((a, b) => b.at - a.at));
+}

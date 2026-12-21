@@ -7,7 +7,7 @@ import { ArrowDownLeft, ArrowUpRight, Zap } from 'lucide-react';
 import { fmtUsd, splitName, timeAgo } from './cardParts';
 import { PLATFORM_CONFIG } from '../../components/PlatformBadge';
 import { ADDED_COLOR, LOSS_COLOR, PROFIT_COLOR } from '../../themes/themes';
-import { loadRecent, logRecent, onRecentChange } from '../../utils/recentActivity';
+import { loadRecent, logRecent, mergeRecent, onRecentChange } from '../../utils/recentActivity';
 import { panelFrame, panelInset } from '../../components/Panel';
 
 const SHOW = 12;
@@ -132,7 +132,10 @@ function rowTone(row, p, theme) {
 
 export default function RecentPanel({ theme, rows: allRows, landing, justLanded, items = [], className = '' }) {
   const now = Date.now();
-  const rows = allRows.slice(0, SHOW);
+  // The log plus what the portfolio shows was added or sold through Trades
+  // or auto-sync, so items handled in another browser (or before the log
+  // existed) show up too.
+  const rows = useMemo(() => mergeRecent(allRows, items).slice(0, SHOW), [allRows, items]);
   const itemsById = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   return (
     // Same frame as the cards and the Analytics panels: title row on the grey

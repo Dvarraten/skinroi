@@ -21,7 +21,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
   const source = steamId || (demo ? 'demo' : 'guest');
   // The demo portfolio is built locally, so it is there on the first render
   // (no skeleton) when the page opens straight into the demo.
-  const [items, setItems] = useState(() => (source === 'demo' ? buildDemoPortfolio() : []));
+  const [items, setItems] = useState(() => (source === 'demo' ? buildDemoPortfolio(Date.now(), { held: false }) : []));
   const [isLoaded, setIsLoaded] = useState(false);
   // steamId whose portfolio was loaded successfully from the API. Unlike
   // isLoaded it is never set after a failed load, and is cleared the moment
@@ -90,7 +90,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
         })
         .catch(() => { setIsLoaded(true); setSettledFor(steamId); });
     } else if (source === 'demo') {
-      setItems(buildDemoPortfolio());
+      setItems(buildDemoPortfolio(Date.now(), { held: false }));
       setIsLoaded(true);
       setSettledFor('demo');
     } else {
@@ -303,6 +303,10 @@ export const useItems = (steamId, { demo = false } = {}) => {
     // sits in this inventory, so a later sale can be matched to exactly this
     // copy (see useCsfloatAutoSync).
     assetid = null,
+    // Who added it: 'trades' (a Trades card) or 'csfloat-auto'
+    // (useCsfloatAutoSync). Trades' Recent activity reads it from the item,
+    // so the list is the same in every browser.
+    addedVia = null,
   }) => {
     if (!itemName || !purchasePrice) return null;
     const newItem = {
@@ -341,6 +345,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
     if (typeof acquiredAt === 'number' && Number.isFinite(acquiredAt)) {
       newItem.acquiredAt = acquiredAt;
     }
+    if (addedVia) newItem.addedVia = addedVia;
     if (assetid != null && assetid !== '') {
       newItem.assetid = String(assetid);
     }
@@ -405,7 +410,9 @@ export const useItems = (steamId, { demo = false } = {}) => {
     setItems(prev => prev.filter(item => !toRemove.has(item.id)));
   };
 
-  const sellItemDirect = (id, salePrice, platform = 'csfloat', customFee) => {
+  // Only Trades and CSFloat auto-sync sell through here; `soldVia` says which
+  // ('trades' | 'csfloat-auto') for Trades' Recent activity.
+  const sellItemDirect = (id, salePrice, platform = 'csfloat', customFee, soldVia = 'trades') => {
     const price = parseFloat(salePrice);
     if (!price || price <= 0) return false;
     const fee = getPlatformFee(platform, customFee, price);
@@ -424,6 +431,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
         profitPercent,
         dateSold: new Date(now).toISOString().split('T')[0],
         soldAt: now,
+        soldVia,
       };
     }));
     return true;
