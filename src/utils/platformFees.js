@@ -11,6 +11,12 @@
 //   SkinSwap   0%    instant sell: the price you get is already what you receive
 //   Steam      15%   of what the buyer pays (5% Steam + 10% CS2), so the seller
 //                    gets price / 1.15, a 13.04% cut. Steam funds can't be cashed out.
+//   Skinport   8%    cut from 12% in July 2025; 6% above EUR 1000 not modelled (csdb.gg fee tracker)
+//   Market.CSGO 5%   (csmarketcap.com fee comparison, 2026)
+//   Waxpeer    6%    (csdb.gg; other guides say 2-3%, so set your own in Settings)
+//   White.market 5%  (csdb.gg)
+// Compare markets (CSMarketAPI) shows more markets; those without a fee here
+// show no after-fee price unless the user sets one in Settings.
 // Withdrawal / cash-out fees are separate and not counted here.
 const FEES = {
   buff163: 0.015,
@@ -22,6 +28,10 @@ const FEES = {
   skinswap: 0,
   steam: 1 - 1 / 1.15,
   tradeit: 0,
+  skinport: 0.08,
+  marketcsgo: 0.05,
+  waxpeer: 0.06,
+  whitemarket: 0.05,
   facebook: 0,
 };
 
@@ -36,6 +46,10 @@ export const setFeeOverrides = (pctByPlatform) => {
   }
   overrides = next;
 };
+
+// Whether we know this market's seller fee (built in or set in Settings).
+// Compare markets only works out an after-fee price for these.
+export const hasKnownFee = (platform) => platform in FEES || overrides[platform] != null;
 
 // The standard fee, ignoring the user's own (Settings shows it as a hint).
 export const defaultPlatformFee = (platform) => FEES[platform] ?? 0;

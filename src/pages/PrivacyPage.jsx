@@ -21,6 +21,7 @@ const SERVICES = [
   { name: "Upstash", role: "Database for accounts, portfolios, the extension link and the aggregate statistics.", where: "USA / EU" },
   { name: "Steam (Valve)", role: "Sign-in through Steam OpenID, your public profile name and avatar, skin images, and the public inventory when you import it.", where: "USA" },
   { name: "CSFloat and other marketplaces", role: "Only if you connect an API key or use the extension: your trades and prices are read from them on your behalf.", where: "Varies" },
+  { name: "CSMarketAPI", role: "Only when you open Compare markets: our server asks it for that item's prices by item name. Nothing about you is sent.", where: "Germany" },
   { name: "open.er-api.com", role: "Currency rates. Your browser fetches them directly, so the service sees your IP address.", where: "Varies" },
   { name: "Sentry", role: "Error reports, only when turned on. Sent without IP address or cookies.", where: "USA / EU" },
 ];

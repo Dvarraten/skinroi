@@ -3,7 +3,7 @@
 // Trash icon revealed on card hover. Wear chip top-left, notes chip top-right on the image.
 import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { Trash2, CheckCircle, ChevronDown, PackageCheck, ChevronRight, X, Lock, Unlock, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download } from "lucide-react";
+import { Trash2, CheckCircle, ChevronDown, PackageCheck, ChevronRight, X, Lock, Unlock, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale } from "lucide-react";
 import { EmptyState } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
@@ -17,6 +17,7 @@ import { PriceRow } from "./PriceRow";
 import { CNY_MARKETS, useDefaultSellPlatform, usePriceCurrency } from "../hooks/useSettings";
 import { Input } from "./ui";
 import { sellPricesFor, formatAge } from "../utils/sellPrices";
+import MarketCompareModal from "./MarketCompareModal";
 
 // --- helpers ---
 
@@ -421,6 +422,11 @@ function SellPlatformPicker({ value, onChange, theme }) {
   );
 }
 
+// Menu entry for Compare markets (only when the server has a CSMarketAPI key).
+const compareAction = (onCompare, item) => (onCompare
+  ? [{ label: 'Compare markets', icon: <Scale size={12} />, onClick: () => onCompare(item) }]
+  : []);
+
 // --- ActionMenu ---
 // "⋯" button with a small dropdown. Used on the Home grid, where cards stay
 // clean and sell / mark received / delete live behind this menu.
@@ -478,6 +484,7 @@ function ItemCard({
   initialSellOpen = false,
   menuActions = false,
   sellPrices = null,
+  onCompare = null,
 }) {
   const [barColor, setBarColor] = useState(accentHex);
   const [localSellAmount, setLocalSellAmount] = useState('');
@@ -556,6 +563,7 @@ function ItemCard({
     ...(item.pending
       ? [{ label: 'Mark received', icon: <PackageCheck size={12} />, onClick: () => promotePendingItem && promotePendingItem(item.id) }]
       : [{ label: 'Sell', icon: <ChevronRight size={12} />, onClick: () => setSellOpen(true) }]),
+    ...compareAction(onCompare, item),
     {
       label: item.pending ? 'Cancel purchase' : 'Delete',
       icon: <Trash2 size={12} />,
@@ -793,7 +801,7 @@ function ItemCard({
 // --- StackedCard ---
 // Representative card with xN badge. Clicking Sell expands the group to individual cards.
 // Read-only (Home) stacks have no button.
-function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices = null }) {
+function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices = null, onCompare = null }) {
   const rep = items[0];
   const countdown = rep.pending ? formatDeliveryCountdown(rep.expectedDelivery) : null;
   const { baseName, wear } = parseItemName(rep.itemName);
@@ -806,7 +814,7 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
     >
       {menuActions && (
         <ActionMenu
-          actions={[{ label: `Show ${items.length} items`, icon: <Layers size={12} />, onClick: onExpand }]}
+          actions={[{ label: `Show ${items.length} items`, icon: <Layers size={12} />, onClick: onExpand }, ...compareAction(onCompare, rep)]}
           theme={theme}
           className="!absolute top-2.5 right-2.5 z-30 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
         />
@@ -859,6 +867,7 @@ function ListRow({
   onExpandGroup,
   menuActions = false,
   sellPrices = null,
+  onCompare = null,
 }) {
   const [sellOpen, setSellOpen] = useState(false);
   const [localSellAmount, setLocalSellAmount] = useState('');
@@ -1031,10 +1040,12 @@ function ListRow({
                   theme={theme}
                   actions={isStack ? [
                     { label: `Show ${count} items`, icon: <Layers size={12} />, onClick: onExpandGroup },
+                    ...compareAction(onCompare, item),
                   ] : [
                     ...(item.pending
                       ? [{ label: 'Mark received', icon: <PackageCheck size={12} />, onClick: () => promotePendingItem && promotePendingItem(item.id) }]
                       : [{ label: 'Sell', icon: <ChevronRight size={12} />, onClick: () => setSellOpen(true) }]),
+                    ...compareAction(onCompare, item),
                     {
                       label: item.pending ? 'Cancel purchase' : 'Delete',
                       icon: <Trash2 size={12} />,
@@ -1199,6 +1210,12 @@ export default function ItemGrid({
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [expandedGroups, setExpandedGroups] = useState(new Set());
   const sentinelRef = useRef(null);
+  // Compare markets: the item whose market list is open, if any.
+  const [compareItem, setCompareItem] = useState(null);
+  const onCompare = sellPrices?.compareMarkets ? setCompareItem : null;
+  const compareModal = compareItem && (
+    <MarketCompareModal theme={theme} item={compareItem} demo={!!sellPrices?.demo} onClose={() => setCompareItem(null)} />
+  );
 
   const listKey = `${activeTab}|${searchTerm}|${sortedItems.length}|${sortedItems[0]?.id ?? ''}`;
   useEffect(() => { setVisibleCount(INITIAL_VISIBLE); setExpandedGroups(new Set()); }, [listKey]);
@@ -1268,6 +1285,7 @@ export default function ItemGrid({
     exchangeRate, currencySymbol, displayCurrency,
     menuActions,
     sellPrices,
+    onCompare,
   };
 
   const loadMore = hasMore ? (
@@ -1321,6 +1339,7 @@ export default function ItemGrid({
           </tbody>
         </table>
         {loadMore}
+        {compareModal}
       </>
     );
   }
@@ -1343,6 +1362,7 @@ export default function ItemGrid({
             theme={theme}
             menuActions={menuActions}
             sellPrices={sellPrices}
+            onCompare={onCompare}
             onExpand={() => setExpandedGroups(prev => new Set([...prev, row.key]))}
           />
         ) : (
@@ -1365,6 +1385,7 @@ export default function ItemGrid({
       </div>
 
       {loadMore}
+      {compareModal}
     </>
   );
 }
