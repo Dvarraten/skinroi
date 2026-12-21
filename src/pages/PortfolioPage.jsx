@@ -80,7 +80,7 @@ export default function PortfolioPage({
           searchTerm={searchTerm} setSearchTerm={setSearchTerm}
           sortBy={sortBy} setSortBy={setSortBy}
           viewMode={viewMode} setViewMode={setViewMode}
-          actions={onAddManually && <AddButton theme={theme} onClick={onAddManually} className="ml-auto" />}
+          actions={onAddManually && <AddButton theme={theme} onClick={onAddManually} className="ml-auto sm:ml-0" />}
         />
       </div>
 
