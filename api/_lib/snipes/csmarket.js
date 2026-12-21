@@ -16,7 +16,10 @@ import {
   csmarketKey, dailyBudget, fetchLatest, spendCredits, MARKET_INFO,
 } from '../market-prices.js';
 
-const TTL_S = 60 * 60;
+// Fresh for 1 h; kept 24 h and still used after that. Stale items are looked
+// up again (after items with no entry) when the round and day have credits.
+const FRESH_MS = 60 * 60 * 1000;
+const KEEP_S = 24 * 60 * 60;
 const DEFAULT_MARKETS = ['SKINPORT', 'MARKETCSGO', 'WAXPEER', 'WHITEMARKET'];
 const key = (name) => `skinroi:snipes:csm:${name}`;
 
@@ -57,13 +60,23 @@ export async function loadCsmarketRefs(redis, items, { env = process.env, fetchI
   const markets = snipeMarkets(env);
   const names = [...new Set(items.map((i) => i.name))];
   const cached = await redis.mget(...names.map(key));
-  names.forEach((n, i) => { if (cached[i]) refs.set(n, cached[i]); });
+  const fresh = new Set();
+  const age = new Map();
+  names.forEach((n, i) => {
+    const v = cached[i];
+    if (!v) return;
+    const { cachedAt, ...entry } = v;
+    refs.set(n, entry);
+    age.set(n, cachedAt || 0);
+    if (now - (cachedAt || 0) < FRESH_MS) fresh.add(n);
+  });
 
   const perRound = intEnv(env.CSMARKETAPI_SNIPES_PER_ROUND, 4);
   const cap = Math.min(intEnv(env.CSMARKETAPI_SNIPES_DAILY_CREDITS, 480), dailyBudget(env));
+  // No entry first, then stale ones, each by priority.
   const missing = [...items]
-    .filter((i) => !refs.has(i.name))
-    .sort((a, b) => b.priority - a.priority)
+    .filter((i) => !fresh.has(i.name))
+    .sort((a, b) => (refs.has(a.name) - refs.has(b.name)) || (b.priority - a.priority) || (age.get(a.name) || 0) - (age.get(b.name) || 0))
     .map((i) => i.name)
     .filter((n, i, all) => all.indexOf(n) === i)
     .slice(0, perRound);
@@ -81,13 +94,13 @@ export async function loadCsmarketRefs(redis, items, { env = process.env, fetchI
   results.forEach((r, i) => {
     const name = due[i];
     if (r.status !== 'fulfilled') {
-      warning = `CSMarketAPI: ${r.reason?.message || r.reason}`;
+      if (!refs.has(name)) warning = `CSMarketAPI: ${r.reason?.message || r.reason}`;
       return;
     }
     const entry = {};
     for (const m of markets) entry[m.id] = rowToRef(r.value.find((row) => row.market === m.id), now);
     refs.set(name, entry);
-    pipe.set(key(name), entry, { ex: TTL_S });
+    pipe.set(key(name), { ...entry, cachedAt: now }, { ex: KEEP_S });
   });
   if (results.some((r) => r.status === 'fulfilled')) await pipe.exec();
   if (warning) console.warn('[snipes]', warning);
