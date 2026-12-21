@@ -7,7 +7,9 @@
 //   2. an inventory copy no other item has claimed has the same name and, when
 //      both know it, the same float (an assetid changes when an item goes in
 //      and out of a storage unit, so a lost id alone isn't proof), or
-//   3. it has no float and an unclaimed copy has the same name.
+//   3. an unclaimed copy has the same name (closest float first). Floats are
+//      a tie-breaker, not proof: a typed float has 4 decimals, and an item
+//      from a trade changes assetid when its trade protection ends.
 // Each inventory copy is claimed by one item at most, so three tracked AK
 // Slates and two in Steam leave one missing.
 //
@@ -61,8 +63,26 @@ export function planMissing(items = [], rows = [], { now = Date.now() } = {}) {
   // Same name + same float first, so a float match isn't taken by a guess.
   const hasFloat = (x) => typeof x === 'number' && Number.isFinite(x);
   open = open.filter((it) => !(hasFloat(it.floatValue) && take(it, (r) => hasFloat(r.floatValue) && sameFloat(r.floatValue, it.floatValue))));
-  // Items without a float match any copy with the name.
-  open = open.filter((it) => !(!hasFloat(it.floatValue) && take(it, () => true)));
+  // Then any copy with the name. Pairs with the closest floats go first, so
+  // when Steam has fewer copies than the portfolio, the one whose float isn't
+  // there is the one left over. Items without a float take what remains.
+  const dist = (it, r) => (hasFloat(it.floatValue) && hasFloat(r.floatValue)
+    ? Math.abs(r.floatValue - it.floatValue) : Infinity);
+  const pairs = [];
+  for (const it of open) {
+    if (!hasFloat(it.floatValue)) continue;
+    for (const r of free.get(it.itemName) || []) pairs.push({ it, r, d: dist(it, r) });
+  }
+  pairs.sort((a, b) => a.d - b.d);
+  const found = new Set();
+  const used = new Set();
+  for (const { it, r } of pairs) {
+    if (found.has(it) || used.has(r)) continue;
+    found.add(it);
+    used.add(r);
+  }
+  for (const [name, list] of free) free.set(name, list.filter((r) => !used.has(r)));
+  open = open.filter((it) => !found.has(it) && !take(it, () => true));
 
   const missing = [];
   const dismissed = [];
