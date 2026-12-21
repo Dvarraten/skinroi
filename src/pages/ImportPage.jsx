@@ -3,7 +3,8 @@
 // public Steam inventory (GET /api/inventory/state?steamInventory=1, cached
 // 10 min on the server; the demo has its own example rows), lets the user
 // filter and pick items, type what each cost, and adds them in one go.
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useSteamInventory } from "../hooks/useSteamInventory";
 import { ArrowRight, Check, Download, RefreshCw, Search, PackageOpen, Lock, EyeOff } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import { Input, Segmented } from "../components/ui";
@@ -12,9 +13,8 @@ import { panelFrame, panelInset } from "../components/Panel";
 import { useFeedback, Spinner, EmptyState } from "../components/feedback";
 import { PLATFORMS } from "../utils/platforms";
 import { flyTo } from "../hooks/useFlyTo";
-import { groupInventory, itemCategory, CATEGORY_OPTIONS, buildDemoInventory, markImportDone } from "../utils/inventoryImport";
+import { groupInventory, itemCategory, CATEGORY_OPTIONS, markImportDone } from "../utils/inventoryImport";
 
-const BASE = process.env.REACT_APP_STEAM_SYNC_URL || "";
 const BUY_PLATFORMS = PLATFORMS.filter((p) => p.value !== "other");
 const WEAR_SHORT = { "Factory New": "FN", "Minimal Wear": "MW", "Field-Tested": "FT", "Well-Worn": "WW", "Battle-Scarred": "BS" };
 
@@ -26,28 +26,6 @@ const splitName = (name) => {
   const [weapon, skin] = base.includes(" | ") ? base.split(" | ") : [null, base];
   return { weapon, skin, wear };
 };
-
-function useSteamInventory(demo) {
-  const [state, setState] = useState(() => (demo
-    ? { loading: false, error: null, rows: buildDemoInventory() }
-    : { loading: true, error: null, rows: [] }));
-
-  const load = useCallback(async (fresh = false) => {
-    if (demo) return;
-    setState((s) => ({ ...s, loading: true, error: null }));
-    try {
-      const res = await fetch(`${BASE}/api/inventory/state?steamInventory=1${fresh ? "&fresh=1" : ""}`);
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `Steam answered ${res.status}`);
-      setState({ loading: false, error: null, rows: data.items || [] });
-    } catch (e) {
-      setState({ loading: false, error: e.message, rows: [] });
-    }
-  }, [demo]);
-
-  useEffect(() => { load(); }, [load]);
-  return { ...state, reload: () => load(true) };
-}
 
 function ItemCard({ theme, group, picked, price, onToggle, onPrice }) {
   const { weapon, skin, wear } = splitName(group.name);
