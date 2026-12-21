@@ -251,10 +251,10 @@ CSFloat listings come from the extension instead: every poll (5 min) it fetches
 API key) and POSTs the raw rows to `POST /api/snipes`. CSFloat answers 429
 "too many IPs" when Vercel fetches them, because functions call out from many
 IPs. Both paths price listings against YouPin, Buff163 and CSFloat and store
-every listing at least 5% under the best of them for 24 h (`SNIPES_DEAL_TTL_HOURS`; only very liquid items, see below),
+every listing at least 2% under the best of them, before fees (`SNIPES_MIN_DISCOUNT_PCT`), for 24 h (`SNIPES_DEAL_TTL_HOURS`; only very liquid items, see below),
 so the page never opens empty. Every round re-prices kept deals from the
-price caches (`repriceKept` in `scan.js`) and drops the ones no longer 5%
-under; a listing seen again is updated. The price caches (SteamDT, DMarket
+price caches (`repriceKept` in `scan.js`) and drops the ones no longer under
+that bar; a listing seen again is updated. The price caches (SteamDT, DMarket
 aggregated prices, CSMarketAPI) keep entries 24 h: past their fresh window
 (30 min, 30 min, 1 h) they are still used and fetched again, after names
 with no entry, whenever that source's gate or credits allow. CSFloat's price is

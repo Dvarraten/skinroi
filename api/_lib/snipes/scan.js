@@ -37,10 +37,13 @@ const dealTtlMs = () => (Number(process.env.SNIPES_DEAL_TTL_HOURS) > 0 ? Number(
 // Every write of the deal list costs its full size in Upstash bandwidth (the
 // free plan's 10 GB/month ran out at 500), so keep it short.
 const MAX_DEALS = 250;
-// Server keeps anything at least this far under reference. 5 % ROI after
-// fees needs more than 5 % under, so nothing the page would show is lost;
-// fees, ROI and the exact liquidity bar are filtered in the browser.
-const MIN_DISCOUNT = 0.05;
+// Server keeps anything at least this far under the best sell price
+// (before fees; SNIPES_MIN_DISCOUNT_PCT, default 2). Fees, ROI and the exact
+// liquidity bar are filtered in the browser.
+const minDiscount = () => {
+  const pct = Number(process.env.SNIPES_MIN_DISCOUNT_PCT);
+  return (Number.isFinite(pct) && pct >= 0 && pct < 100 && process.env.SNIPES_MIN_DISCOUNT_PCT !== '' ? pct : 2) / 100;
+};
 
 // Sources the server fetches itself. After a 429 a source pauses for
 // RATE_LIMIT_PAUSE_MS so we don't keep making it worse.
@@ -307,14 +310,14 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     // One waiting on its CSFloat lookup is priced again when that answers.
     if (!isLiquidEnough(ref)) continue;
     const best = bestSellPrice(ref);
-    if (!best || l.priceUsd > best * (1 - MIN_DISCOUNT)) continue;
+    if (!best || l.priceUsd > best * (1 - minDiscount())) continue;
     fresh.push({ ...l, refs: ref, seenAt: now });
   }
   await markIlliquid(redis, newlyIlliquid);
   const { deals: found, checkedIds } = itemDeals(items, now);
   fresh.push(...found);
   // Only items that could sell above what they cost are worth a lookup.
-  const candidates = [...lookups.values()].map(lookupCandidate).filter((c) => c.priority > 1 + MIN_DISCOUNT);
+  const candidates = [...lookups.values()].map(lookupCandidate).filter((c) => c.priority > 1 + minDiscount());
   const want = await queueLookups(redis, candidates, now);
 
   // Kept deals get the latest price of every market (an older one stays when
@@ -361,7 +364,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
 }
 
 // A kept deal with the newest prices: { ...deal } or null once it no longer
-// sells at least MIN_DISCOUNT over its price. Item deals follow their
+// sells at least minDiscount() over its price. Item deals follow their
 // market's current lowest ask.
 function repriceKept(d, { ref, dm, csm, lowest }) {
   const refs = { ...d.refs };
@@ -375,11 +378,11 @@ function repriceKept(d, { ref, dm, csm, lowest }) {
   refs.csfloat = withStats(csfloatRef(lowest, d.market === 'csfloat' ? d.listingId : null), d.refs?.csfloat);
   if (d.itemLevel) {
     const ask = refs[d.market]?.askUsd;
-    if (!ask || ask > bestSellPrice(refs, d.market) * (1 - MIN_DISCOUNT)) return null;
+    if (!ask || ask > bestSellPrice(refs, d.market) * (1 - minDiscount())) return null;
     return { ...d, priceUsd: ask, refs };
   }
   const best = bestSellPrice(refs);
-  if (!best || d.priceUsd > best * (1 - MIN_DISCOUNT)) return null;
+  if (!best || d.priceUsd > best * (1 - minDiscount())) return null;
   return { ...d, refs };
 }
 
@@ -466,7 +469,7 @@ function itemDeals(items, now) {
       if (!ask || !url) continue;
       const id = `${market}:${name}`;
       checkedIds.push(id);
-      if (ask > bestSellPrice(refs, market) * (1 - MIN_DISCOUNT)) continue;
+      if (ask > bestSellPrice(refs, market) * (1 - minDiscount())) continue;
       deals.push({
         id,
         market,
