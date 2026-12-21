@@ -1,4 +1,5 @@
 // A small card that opens over its trigger on hover, keyboard focus or tap
+// (or only on click, trigger="click")
 // (sticker previews, sell prices on Portfolio cards). Rendered in a portal so
 // card overflow never clips it; it opens above the trigger when there is room,
 // else below, and stays inside the window. Moving the pointer from the
@@ -19,7 +20,11 @@ export default function HoverCard({
   className = "",
   cardClassName = "",
   as: Tag = "button",
+  // "hover" opens on hover / focus / tap; "click" only on a click or tap
+  // (and Enter / Space), and stays open until a click outside or Escape.
+  trigger = "hover",
 }) {
+  const onHover = trigger === "hover";
   const triggerRef = useRef(null);
   const cardRef = useRef(null);
   const timer = useRef(null);
@@ -78,10 +83,12 @@ export default function HoverCard({
     className,
     "aria-label": label,
     "aria-expanded": open,
-    onPointerEnter: (e) => { if (e.pointerType !== "touch") show(); },
-    onPointerLeave: (e) => { if (e.pointerType !== "touch") hide(); },
-    onFocus: () => show(0),
-    onBlur: (e) => { if (!cardRef.current?.contains(e.relatedTarget)) hide(0); },
+    ...(onHover ? {
+      onPointerEnter: (e) => { if (e.pointerType !== "touch") show(); },
+      onPointerLeave: (e) => { if (e.pointerType !== "touch") hide(); },
+      onFocus: () => show(0),
+      onBlur: (e) => { if (!cardRef.current?.contains(e.relatedTarget)) hide(0); },
+    } : {}),
     // Touch has no hover: a tap opens and closes it.
     onClick: (e) => { e.stopPropagation(); clear(); setOpen((v) => !v); },
   };
@@ -94,9 +101,9 @@ export default function HoverCard({
       {open && createPortal(
         <div
           ref={cardRef}
-          role="tooltip"
-          onPointerEnter={() => clear()}
-          onPointerLeave={(e) => { if (e.pointerType !== "touch") hide(); }}
+          role={onHover ? "tooltip" : "dialog"}
+          onPointerEnter={onHover ? () => clear() : undefined}
+          onPointerLeave={onHover ? (e) => { if (e.pointerType !== "touch") hide(); } : undefined}
           onClick={(e) => e.stopPropagation()}
           style={{
             position: "fixed",
