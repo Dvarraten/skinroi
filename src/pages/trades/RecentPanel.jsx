@@ -1,7 +1,7 @@
 // Beside the Trades cards: "Recent activity", what was added to or sold from
 // the portfolio on this page or by CSFloat auto-sync lately, newest first,
-// both kinds in one list. Cards fly their image into the top row
-// (hooks/useFlyTo.js). The log itself lives in utils/recentActivity.js.
+// both kinds in one list. Sold cards fly their image into the top row, added
+// ones to Portfolio in the navigation (hooks/useFlyTo.js). The log itself lives in utils/recentActivity.js.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, ArrowUpRight, Zap } from 'lucide-react';
 import { fmtUsd, splitName, timeAgo } from './cardParts';

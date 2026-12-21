@@ -188,6 +188,9 @@ Form controls come from `components/ui.jsx`: `Field`, `Input`, `Select`,
 `Spinner` and `EmptyState`.
 
 ### Buttons
+- Buttons that add to the portfolio (+ Add, Add to portfolio, Add item,
+  Record, Import) use `theme.soft`: a lighter grey that stands out a little
+  without the full contrast of white.
 - One filled primary button per view (`theme.primary`); everything else is
   outline (`theme.cardBorder`) or text.
 - Hover changes colour or background only, never position.
