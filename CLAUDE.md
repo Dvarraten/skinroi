@@ -480,6 +480,17 @@ and imports set `addedVia: 'steam-import'`) reads
 `GET /api/inventory/state?steamInventory=1`: Steam's public
 inventory endpoint (inventory must be public), marketable items only, cached
 10 min per user (`api/_lib/steam-inventory.js`).
+"Update inventory" (`pages/UpdateInventoryPage.jsx` + `GoneFromSteam.jsx`,
+opened by the small button of that name in Portfolio's toolbar, not in the
+menu) reads the same inventory (`hooks/useSteamInventory.js`, shared with
+Import) and lists held items with no copy left in it
+(`planMissing` in `utils/inventorySync.js`: assetid, else same name + float,
+else name; each copy claimed once; items bought in the last 8 days or pending
+are skipped since Steam hides trade-protected items; nothing is listed when
+the inventory had more than 3 pages, `complete` in the API answer). Picked
+items with a price are marked sold (`soldVia: 'steam-sync'`), the rest
+removed, with one Undo (`resolveMissing` in App.js). Its header links to
+Import when Steam has untracked items.
 `useInventoryDetails` (App.js) uses the same request to fill in float, paint
 seed, Doppler phase and stickers on unsold items that lack them (by assetid,
 or by name only when exactly one item and one free copy share it; never

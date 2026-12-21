@@ -35,6 +35,7 @@ import SnipesPage from './pages/SnipesPage';
 import LandingPage from './pages/LandingPage';
 import DemoBanner from './components/DemoBanner';
 import ImportPage from './pages/ImportPage';
+import UpdateInventoryPage from './pages/UpdateInventoryPage';
 import { importDone, markImportDone } from './utils/inventoryImport';
 import { FeedbackContext, useFeedbackRoot } from './components/feedback';
 
@@ -96,7 +97,7 @@ export default function CS2TradingTracker() {
   const {
     items, setItems, portfolioReady, itemsLoading, formData, setFormData, sellData, setSellData,
     sellPlatform, setSellPlatform, handleAddItem, handleSellItem, handleDeleteItem,
-    addItemDirect, sellItemDirect, promotePendingItem, handleAddTransaction,
+    addItemDirect, sellItemDirect, promotePendingItem, handleAddTransaction, handleBulkDelete,
     saveStatus, retrySave, dismissConflict,
   } = useItems(user?.steamId, { demo });
 
@@ -140,6 +141,31 @@ export default function CS2TradingTracker() {
     toast({
       message: `Sold ${shortName(snapshot)}`,
       action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
+    });
+  };
+  // Update inventory page: items with a price are marked sold,
+  // the rest removed, all undone together.
+  const resolveMissing = (changes, platform) => {
+    const ids = new Set(changes.map(c => c.id));
+    const snapshots = items.filter(i => ids.has(i.id));
+    let sold = 0;
+    for (const c of changes) {
+      if (c.salePrice && sellItemDirect(c.id, c.salePrice, platform, undefined, 'steam-sync')) sold++;
+    }
+    handleBulkDelete(changes.filter(c => !c.salePrice).map(c => c.id));
+    const removed = changes.length - sold;
+    const parts = [sold && `marked ${sold} sold`, removed && `removed ${removed}`].filter(Boolean).join(', ');
+    toast({
+      message: parts.charAt(0).toUpperCase() + parts.slice(1),
+      action: {
+        label: 'Undo',
+        onClick: () => setItems(prev => {
+          const byId = new Map(snapshots.map(s => [s.id, s]));
+          const kept = prev.map(i => (byId.has(i.id) ? byId.get(i.id) : i));
+          const back = snapshots.filter(s => !prev.some(i => i.id === s.id));
+          return [...back, ...kept];
+        }),
+      },
     });
   };
   const markReceived = (id) => {
@@ -189,7 +215,7 @@ export default function CS2TradingTracker() {
   // Trades are handled on the Trades page; manual sell / mark received / delete
   // sit in the ⋯ menu on each card.
   const [portfolioTab, setPortfolioTab] = useState('active'); // 'active' | 'sold'
-  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum'
+  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'import' | 'update-inventory'
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.
   // 'system' follows the OS (Settings page). (Older saved themes that no
@@ -236,6 +262,7 @@ export default function CS2TradingTracker() {
   const isSnipesPage       = activePage === 'snipes';
   const openPage = (name) => setActivePage(name || null);
   const isImportPage       = activePage === 'import' && (!!user || demo);
+  const isUpdateInvPage    = activePage === 'update-inventory' && (!!user || demo);
   const showImportNav = (!!user || demo) && (isImportPage || (!importHidden && !(user && importDone(user.steamId))));
   const hideImportNav = () => {
     if (user) markImportDone(user.steamId);
@@ -344,6 +371,7 @@ export default function CS2TradingTracker() {
           onExtensionChange={steamSync.refreshState}
           onImportSteam={() => openPage('import')}
           canImport={!!user || demo}
+          onUpdateInventory={() => openPage('update-inventory')}
           onAddManually={() => openPage('add')}
           portfolioTab={portfolioTab}
           setPortfolioTab={setPortfolioTab}
@@ -377,6 +405,16 @@ export default function CS2TradingTracker() {
       {isAboutPage && <AboutPage theme={themeStyles} />}
 
       {isAdminPage && <AdminPage theme={themeStyles} />}
+
+      {isUpdateInvPage && (
+        <UpdateInventoryPage
+          theme={themeStyles}
+          demo={demo}
+          items={items}
+          onResolveMissing={resolveMissing}
+          onOpenImport={() => openPage('import')}
+        />
+      )}
 
       {isImportPage && (
         <ImportPage

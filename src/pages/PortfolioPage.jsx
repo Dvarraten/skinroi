@@ -1,6 +1,7 @@
 // Portfolio, the start page: onboarding checklist, the summary hero, the
 // Holding / Sold tabs and the item grid with sell prices.
 import React, { useEffect, useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { Page } from '../components/PageHeader';
 import ItemGrid from '../components/ItemGrid';
 import TabsAndSearchbar, { TabButton } from '../components/TabsAndSearchbar';
@@ -13,7 +14,7 @@ import { usePortfolioView } from '../hooks/usePortfolioView';
 
 export default function PortfolioPage({
   theme, user, loading, items, stats, marketValue, sellPrices,
-  extension, onExtensionChange, onImportSteam, canImport = false, onAddManually,
+  extension, onExtensionChange, onImportSteam, canImport = false, onUpdateInventory, onAddManually,
   portfolioTab, setPortfolioTab, itemActions,
   exchangeRate, currencySymbol, displayCurrency,
 }) {
@@ -80,7 +81,21 @@ export default function PortfolioPage({
           searchTerm={searchTerm} setSearchTerm={setSearchTerm}
           sortBy={sortBy} setSortBy={setSortBy}
           viewMode={viewMode} setViewMode={setViewMode}
-          actions={onAddManually && <AddButton theme={theme} onClick={onAddManually} className="ml-auto sm:ml-0" />}
+          actions={(
+            <div className="ml-auto sm:ml-0 flex items-center gap-1.5">
+              {canImport && onUpdateInventory && portfolioTab === 'active' && (
+                <button
+                  type="button"
+                  onClick={onUpdateInventory}
+                  title="Find items you no longer have in Steam"
+                  className={`shrink-0 flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+                >
+                  <RefreshCw size={13} /> Update inventory
+                </button>
+              )}
+              {onAddManually && <AddButton theme={theme} onClick={onAddManually} />}
+            </div>
+          )}
         />
       </div>
 
