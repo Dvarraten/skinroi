@@ -11,6 +11,7 @@ import PlatformPicker from "../components/PlatformPicker";
 import { panelFrame, panelInset } from "../components/Panel";
 import { useFeedback, Spinner, EmptyState } from "../components/feedback";
 import { PLATFORMS } from "../utils/platforms";
+import { flyTo } from "../hooks/useFlyTo";
 import { groupInventory, itemCategory, CATEGORY_OPTIONS, buildDemoInventory, markImportDone } from "../utils/inventoryImport";
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || "";
@@ -69,7 +70,7 @@ function ItemCard({ theme, group, picked, price, onToggle, onPrice }) {
     >
       <div className={`${panelInset(theme)} relative aspect-[4/3] flex items-center justify-center`}>
         {group.iconUrl
-          ? <img src={`${group.iconUrl}/256fx256f`} alt="" loading="lazy" draggable={false} className="w-[78%] h-[78%] object-contain" />
+          ? <img data-import-img={group.key} src={`${group.iconUrl}/256fx256f`} alt="" loading="lazy" draggable={false} className="w-[78%] h-[78%] object-contain" />
           : <PackageOpen size={22} className={theme.subtext} />}
         <div className="absolute top-2 left-2 flex gap-1">
           {wear && <span className={`px-1.5 h-5 inline-flex items-center rounded-md text-[10px] font-semibold ${theme.card} ${theme.textSecondary}`}>{wear}</span>}
@@ -151,6 +152,26 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
 
   const toggleAll = () => setPicked((p) => ({ ...p, ...Object.fromEntries(visible.map((g) => [g.key, !allVisiblePicked])) }));
 
+  // The added items' pictures fly to Portfolio in the menu (desktop sidebar or
+  // phone tab bar, whichever is visible), a few at a time, before the cards go.
+  const flyToPortfolio = (groupsToFly) => {
+    const target = [...document.querySelectorAll('[data-nav-target="portfolio"]')]
+      .find((el) => el.getBoundingClientRect().width > 0);
+    if (!target) return;
+    const flights = groupsToFly.slice(0, 8).map((g, i) => {
+      const img = document.querySelector(`[data-import-img="${CSS.escape(g.key)}"]`);
+      return flyTo(img, target, { duration: 560, delay: i * 70 });
+    });
+    Promise.all(flights).then((r) => {
+      if (r.some(Boolean) && typeof target.animate === "function") {
+        target.animate(
+          [{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }],
+          { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      }
+    });
+  };
+
   const addNow = () => {
     let added = 0;
     for (const g of ready) {
@@ -171,6 +192,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
       }
     }
     if (!added) return;
+    flyToPortfolio(ready);
     const keys = new Set(ready.map((g) => g.key));
     setPicked((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.has(k))));
     setPrices((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.has(k))));
