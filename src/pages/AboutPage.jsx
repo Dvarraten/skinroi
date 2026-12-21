@@ -25,7 +25,7 @@ const PAGES = [
   { title: 'Portfolio', desc: 'What you hold and what it cost, your profit curve, and the current lowest YouPin and CSFloat price for every unsold item. The Sold tab keeps every sale.' },
   { title: 'Trades',    desc: 'Steam trades detected by the extension. CSFloat trades are prefilled with the price you paid or received.' },
   { title: 'Snipes',    desc: 'Live CSFloat and DMarket listings priced below YouPin, Buff163 and CSFloat, filtered by fees, return and liquidity.' },
-  { title: 'Analytics', desc: 'Profit over time, return, share of profitable sales, a 30-day daily heatmap and your latest sales.' },
+  { title: 'Analytics', desc: 'Profit over time, return, share of profitable sales, a daily profit calendar you can step back through by year and month, buy/sell activity and your latest sales.' },
   { title: 'Add',       desc: 'Log a purchase by hand or import your Steam inventory, and record deposits and withdrawals so your cash flow adds up.' },
 ];
 
