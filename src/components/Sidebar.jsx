@@ -5,7 +5,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import {
   BarChart3, MessageSquareText, LogOut, ExternalLink, User, Plus, Inbox, Info,
-  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings,
+  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download,
 } from "lucide-react";
 import steamLogo from "../assets/platforms/steam.png";
 import Logo from "./Logo";
@@ -57,6 +57,8 @@ export default function Sidebar({
   activePage = null,
   onNavigate,
   pendingCount = 0,
+  // New users get "Import inventory" under the four pages, with a red dot.
+  showImport = false,
   user,
   onLogin,
   onLogout,
@@ -147,6 +149,7 @@ export default function Sidebar({
             <button
               key={label}
               onClick={() => onNavigate(key)}
+              data-nav-target={key || "portfolio"}
               aria-current={active ? "page" : undefined}
               className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${active ? theme.navActive : quiet}`}
             >
@@ -156,6 +159,20 @@ export default function Sidebar({
             </button>
           );
         })}
+        {showImport && (
+          <button
+            onClick={() => onNavigate("import")}
+            aria-current={activePage === "import" ? "page" : undefined}
+            className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${activePage === "import" ? theme.navActive : quiet}`}
+          >
+            <Download size={16} strokeWidth={1.75} />
+            <span className="flex-1 text-left">Import inventory</span>
+            <span className="relative flex h-2 w-2" aria-label="New">
+              <span className="absolute inset-0 rounded-full bg-loss opacity-60 motion-safe:animate-ping" />
+              <span className="relative h-2 w-2 rounded-full bg-loss" />
+            </span>
+          </button>
+        )}
       </nav>
 
       <div className="flex-1" />
@@ -321,6 +338,7 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
       <button
         key={label}
         onClick={() => onNavigate(key)}
+        data-nav-target={key || "portfolio"}
         aria-current={active ? "page" : undefined}
         className={`relative flex-1 flex flex-col items-center justify-center gap-1 h-14 text-[10px] font-medium transition-colors ${active ? theme.text : theme.subtext}`}
       >
