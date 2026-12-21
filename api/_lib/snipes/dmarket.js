@@ -163,16 +163,27 @@ function toListing(o) {
 // to be cents. Dopplers are left out: the price is per title, not per phase.
 
 const AGG_PATH = '/marketplace-api/v1/aggregated-prices';
-const DMP_TTL_S = 30 * 60;
+// Fresh for 30 min; kept 24 h and still used after that, refreshed (after
+// names with no entry) when the 30 s gate is free.
+const DMP_FRESH_MS = 30 * 60 * 1000;
+const DMP_KEEP_S = 24 * 60 * 60;
 const DMP_GAP_S = 30;
 const DMP_PAUSE_S = 5 * 60;
 const DMP_429_PAUSE_S = 15 * 60;
 const dmpKey = (name) => `skinroi:snipes:dmp:${name}`;
 const DMP_GATE_KEY = 'skinroi:snipes:dmp:gate';
 
-// names → { refs: Map(name → ref | null), warning }. Cached 30 min per name
-// (also names DMarket has nothing for), one call at most every 30 s.
-export async function loadDmarketRefs(redis, names) {
+// Stored as the ref (or { none: 1 }) plus cachedAt; entries from before
+// cachedAt existed count as stale.
+function fromCache(v) {
+  if (!v || v.none) return null;
+  const { cachedAt, ...ref } = v;
+  return ref;
+}
+
+// names → { refs: Map(name → ref | null), warning }. One call at most every
+// 30 s for up to 100 names: names with no entry first, then the oldest.
+export async function loadDmarketRefs(redis, names, now = Date.now()) {
   const refs = new Map();
   let keys;
   try {
@@ -184,22 +195,27 @@ export async function loadDmarketRefs(redis, names) {
 
   const cached = await redis.mget(...names.map(dmpKey));
   const missing = [];
+  const stale = [];
   names.forEach((name, i) => {
-    if (cached[i]) refs.set(name, cached[i].none ? null : cached[i]);
-    else missing.push(name);
+    const v = cached[i];
+    if (!v) return missing.push(name);
+    refs.set(name, fromCache(v));
+    if (!(now - (v.cachedAt || 0) < DMP_FRESH_MS)) stale.push([name, v.cachedAt || 0]);
   });
-  if (!missing.length) return { refs, warning: null };
+  stale.sort((a, b) => a[1] - b[1]);
+  const due = [...missing, ...stale.map(([n]) => n)].slice(0, 100);
+  if (!due.length) return { refs, warning: null };
 
   const gate = await redis.set(DMP_GATE_KEY, { at: Date.now() }, { nx: true, ex: DMP_GAP_S });
-  if (!gate) return { refs, warning: (await redis.get(DMP_GATE_KEY))?.error || null };
+  if (!gate) return { refs, warning: missing.length ? (await redis.get(DMP_GATE_KEY))?.error || null : null };
 
   try {
-    const fetched = await fetchAggregated(keys, missing.slice(0, 100));
+    const fetched = await fetchAggregated(keys, due);
     const pipe = redis.pipeline();
-    for (const name of missing.slice(0, 100)) {
+    for (const name of due) {
       const ref = fetched.get(name) || null;
       refs.set(name, ref);
-      pipe.set(dmpKey(name), ref || { none: 1 }, { ex: DMP_TTL_S });
+      pipe.set(dmpKey(name), { ...(ref || { none: 1 }), cachedAt: now }, { ex: DMP_KEEP_S });
     }
     await pipe.exec();
     return { refs, warning: null };

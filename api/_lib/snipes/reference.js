@@ -7,7 +7,7 @@
 // Provider 2 — SteamDT open platform (needs STEAMDT_API_KEY, free for any
 //   SteamDT user): YouPin + Buff163 lowest ask, buy order and listing count.
 //   The batch endpoint takes 100 names and allows one call a minute, so each
-//   name is cached in Redis for STEAMDT_TTL_S and names it can't cover yet
+//   name is cached 24 h (refreshed after 30 min when the gate allows) and names it can't cover yet
 //   (and Dopplers, which SteamDT doesn't split by phase) use csgotrader.
 //   Prices are CNY.
 // Provider 3 — csgotrader.app (free fallback, Buff163 only): one big JSON with
@@ -20,7 +20,11 @@ import { getCnyPerUsd } from './fx.js';
 const CSPRICEAPI_URL = 'https://api.cspriceapi.com/v1/prices/latest?markets=youpin,buff163';
 const CSGOTRADER_BUFF_URL = 'https://prices.csgotrader.app/latest/buff163.json';
 const STEAMDT_BATCH_URL = 'https://open.steamdt.com/open/cs2/v1/price/batch';
-const STEAMDT_TTL_S = 30 * 60;
+// A SteamDT row counts as fresh for 30 min. Older rows are kept 24 h and
+// still used, so Snipes always has a price to compare with, and are fetched
+// again (after names with no row at all) whenever the batch gate is free.
+const STEAMDT_FRESH_MS = 30 * 60 * 1000;
+const STEAMDT_KEEP_S = 24 * 60 * 60;
 // Names SteamDT has no price for on either market: asked again after 6 h.
 const STEAMDT_EMPTY_TTL_S = 6 * 60 * 60;
 const STEAMDT_GATE_KEY = 'skinroi:snipes:steamdt:gate';
@@ -162,33 +166,42 @@ async function fromSteamDt(redis, items) {
 }
 
 // Raw SteamDT rows for names: Map(name → { youpin, buff163, steam, at }) with CNY
-// prices, from the 30 min Redis cache, plus one batch call for missing names
-// when the shared one-call-a-minute gate is free. Also used by Home's sell
-// prices (_lib/sell-prices.js). Returns { raw, warning }.
-export async function loadSteamDtRows(redis, names) {
+// prices, from the Redis cache (fresh for 30 min, kept 24 h), plus one batch
+// call when the shared one-call-a-minute gate is free: names with no row
+// first, then the oldest stale rows. Also used by Home's sell prices
+// (_lib/sell-prices.js), which hides rows by their age. Returns { raw, warning }.
+export async function loadSteamDtRows(redis, names, now = Date.now()) {
   const raw = new Map();
   if (!process.env.STEAMDT_API_KEY) return { raw, warning: 'STEAMDT_API_KEY is not set' };
   const cached = names.length ? await redis.mget(...names.map(steamDtCacheKey)) : [];
   const missing = [];
+  const stale = [];
   names.forEach((name, i) => {
-    if (cached[i]) raw.set(name, cached[i]);
-    else missing.push(name);
+    const entry = cached[i];
+    if (!entry) return missing.push(name);
+    raw.set(name, entry);
+    const empty = !entry.youpin && !entry.buff163;
+    if (!empty && !(now - (entry.at || 0) < STEAMDT_FRESH_MS)) stale.push(name);
   });
+  stale.sort((a, b) => (raw.get(a).at || 0) - (raw.get(b).at || 0));
+  const due = [...missing, ...stale].slice(0, BATCH);
 
   let warning = null;
   // One batch call per STEAMDT_GAP_S across all scans and extension pushes. A
   // failure is kept on the gate key so scans in between keep showing it; a
   // rate-limit answer keeps the gate shut for a growing pause.
-  const gotGate = missing.length && (await redis.set(STEAMDT_GATE_KEY, { at: Date.now() }, { nx: true, ex: STEAMDT_GAP_S }));
+  const gotGate = due.length && (await redis.set(STEAMDT_GATE_KEY, { at: Date.now() }, { nx: true, ex: STEAMDT_GAP_S }));
   if (missing.length && !gotGate) warning = (await redis.get(STEAMDT_GATE_KEY))?.error || null;
   if (gotGate) {
     try {
-      const fetched = await fetchSteamDtBatch(missing.slice(0, BATCH));
+      const fetched = await fetchSteamDtBatch(due);
       const pipe = redis.pipeline();
       for (const [name, entry] of fetched) {
-        raw.set(name, entry);
         const empty = !entry.youpin && !entry.buff163;
-        pipe.set(steamDtCacheKey(name), entry, { ex: empty ? STEAMDT_EMPTY_TTL_S : STEAMDT_TTL_S });
+        // SteamDT left out a name it priced before: keep the older row.
+        if (empty && raw.get(name) && (raw.get(name).youpin || raw.get(name).buff163)) continue;
+        raw.set(name, entry);
+        pipe.set(steamDtCacheKey(name), entry, { ex: empty ? STEAMDT_EMPTY_TTL_S : STEAMDT_KEEP_S });
       }
       pipe.del(STEAMDT_STRIKES_KEY);
       await pipe.exec();

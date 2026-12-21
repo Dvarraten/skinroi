@@ -238,10 +238,6 @@ bump on landing), sold cards into their Recent activity row
 
 **Snipes**: `GET /api/snipes` (logged-in only) rescans server-fetched sources
 (DMarket) when the last scan is older than 90s, guarded by a Redis lock.
-`GET /api/snipes?scan=1` with `Authorization: Bearer $CRON_SECRET` runs the
-same rescan for an outside scheduler (e.g. cron-job.org every few minutes;
-Vercel Hobby crons run only once a day), so deals are ready when the page
-opens even while no extension or worker pushes. CSFloat still needs those.
 A CSFloat listings push does the same DMarket fetch when it is due, inside
 the push's own round (one deal-list write), so DMarket keeps being scanned
 while nobody has the page open. The page polls with
@@ -255,7 +251,13 @@ CSFloat listings come from the extension instead: every poll (5 min) it fetches
 API key) and POSTs the raw rows to `POST /api/snipes`. CSFloat answers 429
 "too many IPs" when Vercel fetches them, because functions call out from many
 IPs. Both paths price listings against YouPin, Buff163 and CSFloat and store
-every listing at least 5% under the best of them for 30 min (only very liquid items, see below). CSFloat's price is
+every listing at least 5% under the best of them for 24 h (`SNIPES_DEAL_TTL_HOURS`; only very liquid items, see below),
+so the page never opens empty. Every round re-prices kept deals from the
+price caches (`repriceKept` in `scan.js`) and drops the ones no longer 5%
+under; a listing seen again is updated. The price caches (SteamDT, DMarket
+aggregated prices, CSMarketAPI) keep entries 24 h: past their fresh window
+(30 min, 30 min, 1 h) they are still used and fetched again, after names
+with no entry, whenever that source's gate or credits allow. CSFloat's price is
 its cheapest listing of the same item (never CSFloat's appraisal), excluding
 the listing being priced (`snipes/csfloat-lowest.js`). The server can't look
 it up, so each listings push answers with up to 2 `csfloatLookups` (items with
@@ -266,8 +268,8 @@ entry is an hour old, in case the cheapest sold), the listings that waited on th
 cheaper listing in the feed updates the cache straight away. DMarket is a sell
 market too: its lowest ask and best buy order per item come from
 `POST /marketplace-api/v1/aggregated-prices` (`loadDmarketRefs` in
-`snipes/dmarket.js`, 100 titles a call, at most every 30 s, cached 30 min
-in `skinroi:snipes:dmp:{name}`; no Dopplers, the price isn't per phase). "Item deals" add an
+`snipes/dmarket.js`, 100 titles a call, at most every 30 s, fresh 30 min
+and kept 24 h in `skinroi:snipes:dmp:{name}`; no Dopplers, the price isn't per phase). "Item deals" add an
 item's lowest YouPin / Buff163 ask when another market pays more; the page
 picks buy and sell markets and the best net sell price, and scores the item's
 liquidity 0–100 with Pricempire's published steps (`src/shared/liquidity.js`):
@@ -279,7 +281,7 @@ run in the browser (`src/utils/snipes.js`). DMarket is read from
 `/marketplace-api/v2/offers`, which needs `DMARKET_PUBLIC_KEY`/
 `DMARKET_SECRET_KEY` (requests are Ed25519-signed). Other env vars:
 `STEAMDT_API_KEY` (free SteamDT key: YouPin + Buff163 with listing counts;
-the batch endpoint allows one call a minute, so names are cached 30 min and
+the batch endpoint allows one call a minute, so names are fresh 30 min, kept 24 h, and
 uncovered ones fall back to csgotrader), `CSPRICEAPI_KEY` (paid, wins if set;
 with neither, the free csgotrader.app Buff163 dump is used) and
 `SNIPES_MIN_PRICE_CENTS` (default 200). A source that answers 429 pauses 15 min. Dopplers without a known phase
@@ -310,9 +312,7 @@ back in) and skips SteamDT and CSFloat until then. The page's
 under 20 YouPin/Buff163 listings and items that can't sell above their buy
 price. Tune with `SNIPES_MIN_LIQUIDITY`, `SNIPES_SKIP_WEARS` (comma list),
 `SNIPES_KEEP_SOUVENIRS=1` and `SNIPES_MIN_STEAM_VOLUME`.
-SteamDT batch calls are 75 s apart (a connection that fails outright is retried
-once after 2 s, then paused 5 min; `fetchJson` names the cause instead of
-Node's bare "fetch failed"); an answer like 当前接口请求已达到上限
+SteamDT batch calls are 75 s apart; an answer like 当前接口请求已达到上限
 (limit reached) or 429 pauses SteamDT 5 min, doubling to 60 min; names SteamDT
 has no price for are cached 6 h.
 
@@ -352,8 +352,8 @@ White.market (`CSMARKETAPI_SNIPES_MARKETS`, their codes) are extra buy and sell
 markets, like DMarket's aggregated prices: a sell price for every deal and an
 item deal when buying at their lowest ask pays. 1 credit per market per item
 and no bulk call, so each push/scan looks up at most
-`CSMARKETAPI_SNIPES_PER_ROUND` (default 4) uncached items, the ones whose
-cheapest listing is closest under what they sell for, caches them 1 h
+`CSMARKETAPI_SNIPES_PER_ROUND` (default 4) uncached (then stale) items, the ones whose
+cheapest listing is closest under what they sell for, keeps them 24 h (fresh 1 h)
 (`skinroi:snipes:csm:{name}`) and stops at `CSMARKETAPI_SNIPES_DAILY_CREDITS`
 (default 480 of the day's 640). Dopplers are skipped. Page filters v6 add
 them as buy markets (`CSMARKET_MARKETS` in `src/utils/snipes.js`); fees in
@@ -485,14 +485,7 @@ red "Import your Steam inventory" notice until then, `utils/steamImport.js`,
 and imports set `addedVia: 'steam-import'`) reads
 `GET /api/inventory/state?steamInventory=1`: Steam's public
 inventory endpoint (inventory must be public), marketable items only, cached
-10 min per user (`api/_lib/steam-inventory.js`). Steam answers Vercel's
-shared IPs with 429 most of the time, so the extension also POSTs the ctx 2
-inventory it reads each poll (`{ inventory: { pages, complete } }` to
-`/api/extension/trades`, slimmed by `slimInventoryPage`, only when the asset
-ids changed or hourly) into `skinroi:steaminv-ext:{steamId}` (7 d): used first
-while under 15 min old, else as the fallback when Steam refuses (`complete`
-only while under 2 h old, so Update inventory never lists items from a stale
-copy).
+10 min per user (`api/_lib/steam-inventory.js`).
 "Update inventory" (`pages/UpdateInventoryPage.jsx` + `GoneFromSteam.jsx`,
 opened by the small button of that name in Portfolio's toolbar, not in the
 menu) reads the same inventory (`hooks/useSteamInventory.js`, shared with
@@ -601,27 +594,26 @@ npm run items:update
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
 | `skinroi:conn:csfloat-env-owner` | Steam ID behind the server's CSFLOAT_API_KEY (24h TTL) |
 | `skinroi:steaminv:{steamId}`     | Public Steam inventory for import (10 min TTL)   |
-| `skinroi:steaminv-ext:{steamId}` | Inventory as the extension read it (7 d TTL)    |
 | `skinroi:stats:d:{day}`         | Daily site counters (hash, 400 d TTL)            |
 | `skinroi:stats:uv:{day}` / `au:{day}` | Unique visitors / active users, HyperLogLog (100 d TTL) |
 | `skinroi:stats:users`            | Every Steam ID that has signed in (sign-up count) |
 | `skinroi:stats:cache`            | Admin stats summary (10 min TTL)                 |
-| `skinroi:snipes:deals`           | Current snipe candidates (30 min window, max 250) |
+| `skinroi:snipes:deals`           | Current snipe candidates (24 h window, max 250)   |
 | `skinroi:snipes:meta`            | Last scan time + per-source status                |
 | `skinroi:snipes:lock`            | Scan lock (25s TTL)                               |
 | `skinroi:snipes:ref:{name}`      | Cached CSPriceAPI row per item (5 min TTL)        |
-| `skinroi:snipes:sdt:{name}`      | Cached SteamDT YouPin/Buff163 row (30 min TTL)    |
+| `skinroi:snipes:sdt:{name}`      | SteamDT YouPin/Buff163 row (fresh 30 min, kept 24 h) |
 | `skinroi:snipes:steamdt:gate`    | SteamDT call gate (75s, longer after a limit answer) |
 | `skinroi:snipes:steamdt:strikes` | SteamDT limit answers in a row (backoff)          |
 | `skinroi:snipes:csfl:{key}`      | Cheapest CSFloat listings per item (24 h TTL, rechecked after 1 h) |
 | `skinroi:snipes:illiq:{key}`     | Score of an item under the liquidity bar (24 h TTL) |
 | `skinroi:snipes:csfwant`         | Items waiting for an extension CSFloat lookup     |
-| `skinroi:snipes:dmp:{name}`      | DMarket lowest ask + best buy order (30 min TTL)  |
+| `skinroi:snipes:dmp:{name}`      | DMarket lowest ask + best buy order (fresh 30 min, kept 24 h) |
 | `skinroi:snipes:dmp:gate`        | DMarket price call gate (30 s, 5–15 min after an error) |
 | `skinroi:csm:{name}`             | CSMarketAPI prices per item (Dopplers add the phase) for Compare markets (30 min TTL) |
 | `skinroi:csm:credits:{day}`      | CSMarketAPI credits used today (2 d TTL)          |
 | `skinroi:csm:pause`              | CSMarketAPI paused after a 429 (1 h TTL)          |
-| `skinroi:snipes:csm:{name}`      | Skinport / Market.CSGO / Waxpeer / White.market refs for Snipes (1 h TTL) |
+| `skinroi:snipes:csm:{name}`      | Skinport / Market.CSGO / Waxpeer / White.market refs for Snipes (fresh 1 h, kept 24 h) |
 
 ## Redis budget
 

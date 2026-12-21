@@ -6,12 +6,6 @@
 //        Requires a SkinROI session so anonymous traffic can't burn API quota.
 // GET ?since=<meta.updatedAt> — { unchanged: true, meta } when the deals
 //        haven't changed since, so polling doesn't re-read the whole list.
-// GET ?scan=1 — background rescan for an outside scheduler (Vercel Hobby
-//        crons run only once a day). Needs `Authorization: Bearer $CRON_SECRET`.
-//        Runs the same lazy rescan as a page view (DMarket + reference
-//        prices, at most every ~90s) so deals are ready when the page opens,
-//        even while no extension or home worker is pushing CSFloat listings.
-//        → { ok, scanned }
 // GET ?demo=1 — public, delayed preview for the logged-out demo: only deals
 //        first seen at least 15 min ago, at most 40 (see _lib/snipes/demo.js), without
 //        buy links. Never rescans, only reads Redis, and is CDN-cached.
@@ -26,7 +20,7 @@
 //
 // Both live in one file because the Vercel Hobby plan allows 12 functions.
 
-import { getSessionSteamId, safeEqual } from '../_lib/auth.js';
+import { getSessionSteamId } from '../_lib/auth.js';
 import { extractBearer, resolveSecret } from '../_lib/extension-store.js';
 import { normalizeCsfloatListings } from '../_lib/snipes/csfloat.js';
 import {
@@ -62,7 +56,6 @@ async function handler(req, res) {
 
 async function handleGet(req, res) {
   if (req.query?.demo) return handleDemo(req, res);
-  if (req.query?.scan) return handleScheduledScan(req, res);
   if (!(await getSessionSteamId(req))) return res.status(401).json({ error: 'not authenticated' });
 
   res.setHeader('Cache-Control', 'no-store');
@@ -85,21 +78,6 @@ async function handleGet(req, res) {
   } catch (e) {
     console.error('[snipes] load failed:', e);
     return res.status(500).json({ error: serverErrorText(e) });
-  }
-}
-
-async function handleScheduledScan(req, res) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || !safeEqual(req.headers?.authorization, `Bearer ${secret}`)) {
-    return res.status(401).json({ error: 'unauthorized' });
-  }
-  res.setHeader('Cache-Control', 'no-store');
-  try {
-    // Fresh scans (under ~90s old) cost one small meta read and nothing else.
-    return res.json({ ok: true, scanned: await ensureFresh() });
-  } catch (e) {
-    console.error('[snipes] scheduled scan failed:', e);
-    return res.status(500).json({ ok: false, error: serverErrorText(e) });
   }
 }
 
