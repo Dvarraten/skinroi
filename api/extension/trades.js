@@ -64,6 +64,7 @@ import {
 } from '../_lib/extension-store.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
+import { saveExtensionInventory } from '../_lib/steam-inventory.js';
 
 // 60-second grace window before pairedAt so trades completed right before
 // pairing are still surfaced (covers the common case of pairing immediately
@@ -195,6 +196,18 @@ async function handler(req, res) {
             return {};
           }
         })();
+
+  // { inventory: { pages, complete } }: the user's Steam inventory as the
+  // extension read it, for Import / Update inventory when Steam refuses our
+  // server (see _lib/steam-inventory.js). Its own push, at most hourly.
+  if (body.inventory && typeof body.inventory === 'object') {
+    try {
+      return res.status(200).json({ inventory: await saveExtensionInventory(steamId, body.inventory) });
+    } catch (err) {
+      console.error('[extension/trades] inventory failed:', err);
+      return res.status(500).json({ error: serverErrorText(err) });
+    }
+  }
 
   const startedAt = new Date().toISOString();
   const extVersion = typeof body.extVersion === 'string' ? body.extVersion.slice(0, 32) : null;

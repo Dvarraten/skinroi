@@ -44,8 +44,27 @@ export function toMillis(v) {
   return Number.isFinite(t) ? t : null;
 }
 
+// Node's fetch only says "fetch failed" when the connection itself fails; the
+// reason (DNS, refused, reset, TLS, timeout) is on err.cause. Name it, and
+// mark the error `network` so callers can tell it from an HTTP answer.
+export function networkError(err, url) {
+  const host = new URL(url).host;
+  const cause = err?.cause;
+  const reason = err?.name === 'TimeoutError' ? 'timed out'
+    : [cause?.code, cause?.message].filter(Boolean).join(' ') || err?.message || 'unknown';
+  const out = new Error(`could not reach ${host} (${reason})`);
+  out.network = true;
+  out.timeout = err?.name === 'TimeoutError';
+  return out;
+}
+
 export async function fetchJson(url, options = {}, timeoutMs = 10000) {
-  const res = await fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+  let res;
+  try {
+    res = await fetch(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
+  } catch (err) {
+    throw networkError(err, url);
+  }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     const err = new Error(`${res.status} ${res.statusText} from ${new URL(url).host}: ${body.slice(0, 200)}`);

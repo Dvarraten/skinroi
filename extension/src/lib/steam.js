@@ -213,9 +213,16 @@ export async function fetchAcceptedTradeOffers(token, { maxPagesPerMode = 30 } =
 // in ctx 16 during 7-day hold, ctx 2 once tradeable — so we can look them
 // up here. Outgoing items were in the inventory before they left; caching
 // this map across syncs covers them.
+//
+// Also returns the ctx 2 pages, slimmed (slimInventoryPage), as `inventory`
+// ({ pages, complete }, null when Steam refused): SkinROI's server is mostly
+// rate limited by Steam, so Import / Update inventory use this copy.
 export async function fetchInventoryDescriptions(steamId) {
   const out = new Map();
+  let inventory = null;
   for (const ctx of [2, 16]) {
+    const pages = [];
+    let complete = false;
     try {
       let start = '';
       for (let page = 0; page < 6; page++) {
@@ -232,14 +239,53 @@ export async function fetchInventoryDescriptions(steamId) {
           const key = `${classid}_${instanceid}`;
           if (!out.has(key)) out.set(key, d);
         }
-        if (!body.more_items || !body.last_assetid) break;
+        if (ctx === 2) pages.push(slimInventoryPage(body));
+        if (!body.more_items || !body.last_assetid) { complete = true; break; }
         start = String(body.last_assetid);
       }
     } catch {
       // move on to next ctx on failure
     }
+    // The server reads at most 3 pages; more means "not the whole inventory".
+    if (ctx === 2 && pages.length) inventory = { pages: pages.slice(0, 3), complete: complete && pages.length <= 3 };
   }
-  return out;
+  return { descByKey: out, inventory };
+}
+
+// Only what the server's normalizeInventory reads, so the push stays small:
+// asset ids, the descriptions' name / icon / flags plus sticker and charm
+// lines, and float + paint seed per asset.
+export function slimInventoryPage(body) {
+  const keepLine = (d) => typeof d?.value === 'string' && /sticker_info|keychain_info/.test(d.value);
+  return {
+    total_inventory_count: body?.total_inventory_count ?? null,
+    assets: (body?.assets || []).map((a) => ({
+      assetid: String(a.assetid), classid: String(a.classid), instanceid: String(a.instanceid ?? '0'),
+    })),
+    descriptions: (body?.descriptions || []).map((d) => ({
+      classid: String(d.classid),
+      instanceid: String(d.instanceid ?? '0'),
+      market_hash_name: d.market_hash_name,
+      icon_url: d.icon_url,
+      marketable: d.marketable,
+      tradable: d.tradable,
+      type: d.type,
+      descriptions: (d.descriptions || []).filter(keepLine).map((l) => ({ value: l.value })),
+    })),
+    asset_properties: (body?.asset_properties || []).map((e) => ({
+      assetid: String(e.assetid),
+      asset_properties: (e.asset_properties || []).filter((p) => p.propertyid === 1 || p.propertyid === 2),
+    })),
+  };
+}
+
+// Cheap fingerprint of an inventory's asset ids (order-independent), so the
+// extension only pushes it again when something came or went.
+export function inventoryFingerprint(inventory) {
+  const ids = (inventory?.pages || []).flatMap((p) => p.assets.map((a) => a.assetid)).sort();
+  let h = 5381;
+  for (const ch of ids.join(',')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+  return `${ids.length}:${h.toString(36)}`;
 }
 
 // Fetch the user's complete trade history via IEconService/GetTradeHistory/v1/.

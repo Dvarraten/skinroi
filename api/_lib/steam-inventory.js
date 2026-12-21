@@ -6,6 +6,13 @@
 // YouPin or other marketplace is involved. Steam rate-limits this endpoint
 // hard, so the result is cached per user for 10 minutes and at most three
 // pages (6000 items) are read per import.
+//
+// Steam answers 429 to most requests from Vercel, whose functions share their
+// IPs with everyone else's. So the paired extension also sends the inventory
+// it already reads from the user's own browser each poll (POST
+// /api/extension/trades { inventory }, at most hourly unless it changed;
+// saveExtensionInventory). That copy is used first while it is fresh, and as
+// the fallback when Steam refuses.
 
 import { getRedis } from './redis.js';
 import { paintIndexFromIcon } from './doppler-phase.js';
@@ -16,7 +23,17 @@ const MAX_PAGES = 3;
 const CS2_APP_ID = 730;
 const STEAM_IMG = 'https://community.akamai.steamstatic.com/economy/image/';
 
+// The extension's copy: used straight away while younger than this...
+const EXT_FRESH_MS = 15 * 60 * 1000;
+// ...as a fallback when Steam refuses up to this age...
+const EXT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// ...and only counts as complete (Update inventory lists missing items) while
+// younger than this, so an old copy never makes sold items look gone.
+const EXT_COMPLETE_MS = 2 * 60 * 60 * 1000;
+const EXT_TTL_S = 7 * 24 * 60 * 60;
+
 const cacheKey = (steamId) => `skinroi:steaminv:${steamId}`;
+const extKey = (steamId) => `skinroi:steaminv-ext:${steamId}`;
 
 export class SteamInventoryError extends Error {
   constructor(message, status, code) {
@@ -133,21 +150,46 @@ async function fetchPage(steamId, startAssetId) {
   return data;
 }
 
+// The extension's copy as an answer, or null when there is none or it is too
+// old for the use.
+function fromExtension(stored, maxAgeMs) {
+  if (!stored || !Array.isArray(stored.items) || !stored.fetchedAt) return null;
+  const age = Date.now() - stored.fetchedAt;
+  if (age > maxAgeMs) return null;
+  return { ...stored, complete: !!stored.complete && age < EXT_COMPLETE_MS, source: 'extension' };
+}
+
 export async function loadSteamInventory(steamId, { fresh = false } = {}) {
   const redis = getRedis();
-  if (!fresh) {
-    const cached = await redis.get(cacheKey(steamId));
-    if (cached && Array.isArray(cached.items)) return { ...cached, cached: true };
-  }
+  const [cached, ext] = await Promise.all([
+    fresh ? null : redis.get(cacheKey(steamId)),
+    redis.get(extKey(steamId)),
+  ]);
+  const recentExt = fromExtension(ext, EXT_FRESH_MS);
+  // A fresh extension copy wins over an older server read.
+  if (recentExt && !(cached?.fetchedAt > recentExt.fetchedAt)) return recentExt;
+  if (cached && Array.isArray(cached.items)) return { ...cached, cached: true };
 
   const pages = [];
   let start = null;
   let complete = false;
-  for (let i = 0; i < MAX_PAGES; i++) {
-    const page = await fetchPage(steamId, start);
-    pages.push(page);
-    if (!page.more_items || !page.last_assetid) { complete = true; break; }
-    start = page.last_assetid;
+  try {
+    for (let i = 0; i < MAX_PAGES; i++) {
+      const page = await fetchPage(steamId, start);
+      pages.push(page);
+      if (!page.more_items || !page.last_assetid) { complete = true; break; }
+      start = page.last_assetid;
+    }
+  } catch (err) {
+    // Steam refused (often a 429 for Vercel's shared IPs): the extension's
+    // copy from the user's own browser is better than an error.
+    const fallback = fromExtension(ext, EXT_MAX_AGE_MS);
+    if (fallback) return fallback;
+    if (err.code === 'rate_limited') {
+      err.message = 'Steam is rate limiting inventory requests from our server. Try again in a few minutes, '
+        + 'or keep Chrome open with the SkinROI extension paired: it sends your inventory itself';
+    }
+    throw err;
   }
 
   const result = {
@@ -160,4 +202,23 @@ export async function loadSteamInventory(steamId, { fresh = false } = {}) {
   };
   await redis.set(cacheKey(steamId), result, { ex: CACHE_TTL_S });
   return result;
+}
+
+// Inventory pages the extension read from the user's browser
+// ({ pages: [{ assets, descriptions, asset_properties, total_inventory_count }],
+// complete }). Normalized like a server read and kept 7 days. Returns the
+// number of rows.
+export async function saveExtensionInventory(steamId, payload) {
+  const pages = (Array.isArray(payload?.pages) ? payload.pages : [])
+    .slice(0, MAX_PAGES)
+    .filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
+  if (!pages.length) return 0;
+  const result = {
+    items: normalizeInventory(pages),
+    total: Number(pages[0].total_inventory_count) || null,
+    fetchedAt: Date.now(),
+    complete: payload.complete === true && pages.length <= MAX_PAGES,
+  };
+  await getRedis().set(extKey(steamId), result, { ex: EXT_TTL_S });
+  return result.items.length;
 }
