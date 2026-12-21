@@ -17,7 +17,7 @@ function CardSkeleton({ theme }) {
     <div
       className={`flex flex-col p-1.5 ${theme.card} rounded-xl overflow-hidden`}
     >
-      <div className={`h-28 flex items-center justify-center rounded-lg ${theme.bg}`}>
+      <div className={`h-28 flex items-center justify-center rounded-lg ${theme.inset}`}>
         <Bone theme={theme} className="h-14 w-24 rounded-lg" />
       </div>
       <div className="h-[3px] mt-1" />
