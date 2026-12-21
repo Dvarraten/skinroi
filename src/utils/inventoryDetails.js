@@ -20,7 +20,7 @@ const isActive = (it) => it && !it.sold && !it.isTransaction && it.itemName;
 const lacksPhase = (it) => needsPhase(it.itemName) && it.paintIndex == null && !phaseInName(it.itemName);
 export const needsDetails = (it) => isActive(it) && (typeof it.floatValue !== 'number' || lacksPhase(it));
 
-function patchFrom(item, row) {
+export function patchFrom(item, row) {
   const patch = {};
   if (typeof item.floatValue !== 'number' && Number.isFinite(row.floatValue)) patch.floatValue = row.floatValue;
   if (typeof item.paintSeed !== 'number' && Number.isFinite(row.paintSeed)) patch.paintSeed = row.paintSeed;

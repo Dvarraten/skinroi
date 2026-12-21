@@ -214,8 +214,13 @@ not imported yet; DMarket, Waxpeer and BitSkins are listed as coming soon.
 user's CSFloat trades (undocumented `GET csfloat.com/api/v1/me/trades`, auth with
 the user's linked key, else `CSFLOAT_API_KEY` but only for that key's owner; a 401/403 on a linked key marks
 the connection "Needs attention"; cached 5 min in Redis; a failed fetch pauses it 5 min, a 429 15 min) and adds `csfloatPrice` (USD) to pending
-items whose `tradeid` equals the trade's `steam_offer.id`. Handle Items prefills
-the buy/sell price from it. See `api/_lib/csfloat-trades.js`.
+items whose `tradeid` equals the trade's `steam_offer.id`, plus the float,
+paint seed, phase and stickers from CSFloat's item when the entry lacks them
+(the extension's inspect may not have run yet). Handle Items prefills
+the buy/sell price from it. `?csfloatDetails=1` also returns `csfloatBought`
+(incoming trades with details); `useCsfloatDetails` (App.js,
+`utils/csfloatDetails.js`) fills CSFloat buys in the portfolio that lack a
+float, by stored `tradeid`, else only when name + price is unique. See `api/_lib/csfloat-trades.js`.
 `useCsfloatAutoSync` (wired in `App.js`, runs once the portfolio has loaded from
 the API) then resolves those entries on its own: incoming ones are added at the
 CSFloat price, outgoing ones mark an item sold only when exactly one unsold item
