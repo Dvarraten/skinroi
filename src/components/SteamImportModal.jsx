@@ -95,6 +95,7 @@ export default function SteamImportModal({ theme, items, addItemDirect, onClose 
           paintIndex: c.paintIndex ?? null,
           stickers: c.stickers ?? null,
           keychains: c.keychains ?? null,
+          addedVia: 'steam-import',
         });
         if (id != null) added++;
       }

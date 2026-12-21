@@ -18,7 +18,9 @@ let _loadPromise = null;
 let _tokenIndex = null;       // [{ key, tokens: Set<string> }] — built lazily
 const _fuzzyCache = new Map(); // name → imageUrl | null
 
-function loadItems() {
+// Also used by the Add item search (utils/itemSearch.js) so items.json is
+// downloaded once.
+export function loadItems() {
   if (_cache) return Promise.resolve(_cache);
   if (_loadPromise) return _loadPromise;
   _loadPromise = fetch(ITEMS_URL)
@@ -130,6 +132,13 @@ export function useItemImage({ directIconUrl, name }) {
       const entry = data[name];
       if (entry && entry.image) {
         setResolved(entry.image);
+        return;
+      }
+      // 1b) a Doppler phase name ("… | Doppler Phase 2 (FN)") uses the
+      // picture of the plain Doppler entry
+      const plain = name.replace(/\b((?:Gamma )?Doppler) (?:Phase [1-4]|Ruby|Sapphire|Black Pearl|Emerald)\b/, "$1");
+      if (plain !== name && data[plain]?.image) {
+        setResolved(data[plain].image);
         return;
       }
       // 2) fuzzy fallback (cached after the first hit per name)
