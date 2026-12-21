@@ -60,7 +60,7 @@ const close = (a, b) => Math.abs(a - b) < 10 * 60 * 1000;
 // Rows read from the portfolio itself, so the list doesn't depend on this
 // browser having been open when it happened (the log above is per browser,
 // and CSFloat auto-sync only started logging on 2026-12-20). Added: items
-// from a Trades card or auto-sync (`addedVia`), and older ones that came in
+// from a Trades card or auto-sync (`addedVia`, not 'steam-import'), and older ones that came in
 // through a trade (trade time + Steam assetid; Steam import and the Add
 // page set no trade time). Sold: items sold from Trades or auto-sync.
 export function portfolioRecentRows(items, now = Date.now()) {
@@ -68,7 +68,8 @@ export function portfolioRecentRows(items, now = Date.now()) {
   const rows = [];
   for (const it of items || []) {
     if (!it || !it.itemName) continue;
-    const fromTrade = it.addedVia || (typeof it.acquiredAt === 'number' && it.assetid);
+    const fromTrade = it.addedVia !== 'steam-import'
+      && (it.addedVia || (typeof it.acquiredAt === 'number' && it.assetid));
     const at = fromTrade ? addedTime(it, now) : null;
     if (at && at > cutoff) {
       rows.push({

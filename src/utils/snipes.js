@@ -12,7 +12,10 @@ export const CSMARKET_MARKETS = ["skinport", "marketcsgo", "waxpeer", "whitemark
 // Where a deal can be bought / sold. YouPin, Buff163 and the CSMarketAPI
 // markets' buys are the item's lowest ask there, not a specific listing.
 export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163", ...CSMARKET_MARKETS];
-export const SELL_MARKETS = ["youpin", "buff163", "csfloat", "dmarket", ...CSMARKET_MARKETS];
+// Steam is a sell market only for comparison: every deal carries its Steam
+// Market price (refs.steam), but the server never makes a deal from it, and
+// it is off by default because Steam funds can't be cashed out.
+export const SELL_MARKETS = ["youpin", "buff163", "csfloat", "dmarket", "steam", ...CSMARKET_MARKETS];
 
 export const DEFAULT_SNIPE_FILTERS = {
   version: 6,

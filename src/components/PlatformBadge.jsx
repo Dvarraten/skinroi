@@ -18,7 +18,7 @@ import whitemarketIcon from "../assets/platforms/whitemarket.webp";
 import buffmarketIcon from "../assets/platforms/buffmarket.webp";
 import csdealsIcon  from "../assets/platforms/csdeals.webp";
 import skinbaronIcon from "../assets/platforms/skinbaron.webp";
-import steamIcon    from "../assets/platforms/steam.png";
+import steamIcon    from "../assets/platforms/steam.svg";
 
 // Colors sourced from SAP Fiori Morning Horizon chart palette
 // sapChart_OrderedColor_* from SAP/theming-base-content
@@ -31,6 +31,7 @@ export const PLATFORM_CONFIG = {
   dmarket:  { label: "DMarket",  icon: dmarketIcon  },
   youpin:   { label: "Youpin",    icon: youpinIcon  },
   skins:    { label: "Skins.com", icon: skinsIcon   },
+  steam:    { label: "Steam",    icon: steamIcon    },
   tradeit:  { label: "Tradeit",   icon: null        },
   // Markets from CSMarketAPI (Snipes and Compare markets). Logos from
   // CSMarketAPI's icon set, Waxpeer's from its own site.
@@ -42,7 +43,6 @@ export const PLATFORM_CONFIG = {
   csdeals:     { label: "CS.Deals",     icon: csdealsIcon     },
   skinbaron:   { label: "SkinBaron",    icon: skinbaronIcon   },
   lisskins:    { label: "LIS-SKINS",    icon: null            },
-  steam:       { label: "Steam",        icon: steamIcon       },
   facebook: { label: "Facebook", icon: null         },
   other:    { label: "Other",    icon: null         },
 };

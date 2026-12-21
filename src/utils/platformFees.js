@@ -9,8 +9,9 @@
 //   DMarket    2%    usual CS2 rate; low-price / illiquid items can be up to 10% (DMarket fee guide)
 //   Skins.com  0%    (csgoskins.gg)
 //   SkinSwap   0%    instant sell: the price you get is already what you receive
+//   Steam      15%   of what the buyer pays (5% Steam + 10% CS2), so the seller
+//                    gets price / 1.15, a 13.04% cut. Steam funds can't be cashed out.
 //   Skinport   8%    cut from 12% in July 2025; 6% above EUR 1000 not modelled (csdb.gg fee tracker)
-//   Steam      13%   Steam + CS2 fee: the seller gets price / 1.15 of what the buyer pays
 //   Market.CSGO 5%   (csmarketcap.com fee comparison, 2026)
 //   Waxpeer    6%    (csdb.gg; other guides say 2-3%, so set your own in Settings)
 //   White.market 5%  (csdb.gg)
@@ -25,9 +26,9 @@ const FEES = {
   dmarket: 0.02,
   skins: 0,
   skinswap: 0,
+  steam: 1 - 1 / 1.15,
   tradeit: 0,
   skinport: 0.08,
-  steam: 0.13,
   marketcsgo: 0.05,
   waxpeer: 0.06,
   whitemarket: 0.05,

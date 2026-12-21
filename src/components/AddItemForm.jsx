@@ -169,7 +169,7 @@ export default function AddItemForm({
         type="submit"
         disabled={!ready && !success}
         className={`w-full flex items-center justify-center gap-2 h-9 rounded-lg text-sm font-medium border disabled:opacity-40 disabled:cursor-not-allowed
-          ${success ? `${theme.cardBorder} text-profit` : `border-transparent ${theme.primary}`}`}
+          ${success ? `${theme.cardBorder} text-profit` : `border-transparent ${theme.soft}`}`}
       >
         {success ? (
           <><Check size={15} /> Added</>

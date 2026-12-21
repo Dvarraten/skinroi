@@ -50,6 +50,11 @@ const RATE_LIMIT_PAUSE_MS = 15 * 60 * 1000;
 // listing of the same item (see csfloat-lowest.js); DMarket's is its lowest
 // ask from DMarket's aggregated prices (dmarket.js). With a CSMarketAPI key,
 // Skinport, Market.CSGO, Waxpeer and White.market are added (csmarket.js).
+// The Steam Market price rides along on every deal (refs.steam) for the page
+// to compare with and offer as a sell market, but never makes a deal by
+// itself: Steam is almost always 20-40 % over the other markets, and its
+// money can't be cashed out, so counting it would fill the 250-deal list
+// with Steam-only "deals".
 const BASE_SELL_MARKETS = ['youpin', 'buff163', 'csfloat', 'dmarket'];
 const sellMarkets = () => [...BASE_SELL_MARKETS, ...snipeMarketIds()];
 // Item deals link to a search on the market (same links BetterFloat uses).
@@ -266,6 +271,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}, 
     const key = itemKey(l.name, l.phase);
     const base = { youpin: null, buff163: null, ...refs.get(key) };
     base.dmarket = needsPhase(l.name) ? null : dmarketRef(dm.refs.get(l.name), base);
+    base.steam = needsPhase(l.name) ? null : steamRef(l, lowest.get(key), base.steam, now);
     if (!needsPhase(l.name)) Object.assign(base, csm.refs.get(l.name) || {});
     // Only very liquid items are kept (liquidity.js). CSFloat's sales and
     // Steam volume come from the cached lookup, else from the feed listing.
@@ -367,6 +373,18 @@ export function dmarketRef(ref, base) {
   if (!other || ref.askUsd < other * 20) return ref;
   const c = (v) => (v == null ? v : Math.round(v) / 100);
   return { ...ref, priceUsd: c(ref.priceUsd), askUsd: c(ref.askUsd), bidUsd: c(ref.bidUsd) };
+}
+
+// The Steam Community Market price: CSFloat's copy of it (from this feed
+// listing, else the item's cached CSFloat lookup), else SteamDT's. Steam has
+// no Doppler phases, so the caller skips phased items.
+export function steamRef(listing, lowest, steamDt, now) {
+  const fromFeed = listing?.marketInfo?.steamPriceUsd;
+  const price = fromFeed || lowest?.steamPriceUsd;
+  const volume = listing?.marketInfo?.steamVolume ?? lowest?.steamVolume ?? null;
+  if (!(price > 0)) return steamDt ? { ...steamDt, volume: steamDt.volume ?? volume } : null;
+  const usd = Math.round(price * 100) / 100;
+  return { priceUsd: usd, askUsd: usd, volume, updatedAt: fromFeed ? now : lowest?.at ?? now };
 }
 
 function bestSellPrice(refs, except) {

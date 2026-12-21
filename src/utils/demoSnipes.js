@@ -48,6 +48,8 @@ export function buildDemoSnipes(now = Date.now()) {
       youpin: askRef(youpin, i, now),
       buff163: askRef(buff, i + 2, now),
       csfloat: { priceUsd: csfloat, sales: 60 + i * 7, steamVolume: 70 + i * 11, updatedAt: now - 9 * MIN },
+      // Steam usually asks a good deal more than the other markets.
+      steam: { priceUsd: Math.round(youpin * (1.24 + (i % 4) * 0.04) * 100) / 100, volume: 70 + i * 11, updatedAt: now - 9 * MIN },
       ...extraRefs(youpin, i, now),
     },
     example: true,

@@ -79,11 +79,16 @@ skinroi/
 
 ## UI structure
 
-Four pages in the navigation plus Add: **Portfolio** (start page: holding
+Four pages in the navigation: **Portfolio** (start page: holding
 value, profit curve, Holding / Sold tabs), **Trades** (`HandleItemsPage`,
 called "Handle Items" in the data-flow notes below), **Snipes**, **Analytics**
-(profit curve, figures, heatmap, activity, latest sales) and **Add** (item or
-deposit / withdrawal). About opens from the ⓘ button, Connections from the
+(profit curve, figures, heatmap, activity, latest sales). **Add** (item or
+deposit / withdrawal) is not in the navigation: it opens from the lighter grey
+"+ Add" button (`theme.soft`, `AddButton` in `components/ui.jsx`) at the right of the
+Portfolio and Trades toolbars. Every button that adds to the portfolio (+ Add,
+Add to portfolio on Trades and Import, Add item, Record, Import inventory /
+Import from Steam) uses that same `theme.soft`; `theme.primary` (white) is
+left for other actions. About opens from the ⓘ button, Connections from the
 account menu ("Marketplace connections").
 Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
 localStorage `skinroi-settings` (`hooks/useSettings.js`, shared through
@@ -97,6 +102,10 @@ Trades cards, Portfolio sell and Add item), own seller fees per market
 uses them), CSFloat auto-sync on/off, YouPin as the Trades cards' default
 market, Portfolio's default sell market, and CSV export / import. Pages use `Page` and
 `PageHeader` from `components/PageHeader.jsx` for the same gutters and title row.
+Add item's name field (`components/ItemAutoComplete.jsx`) is one plain input;
+the ranking is `utils/itemSearch.js` (every query word must match a name word,
+any order; fn / st / p2 / bfk style short forms; Doppler phases are own
+results; StatTrak™ / Souvenir only first when asked for).
 Form controls come from `components/ui.jsx` (`Field`, `Input`, `Select`,
 `Segmented`, `Switch`, `Chip`): 36px high, one border, focus on the border.
 Use them instead of native `<select>` and checkboxes; platform dropdowns use
@@ -217,11 +226,14 @@ or red by profit (grey when the cost is unknown). Cards look like the
 Analytics panels: grey frame with a title row (name, time), the picture and
 float / seed in a darker inset, then a soft price field without an outline and
 the market as small buttons (`components/MarketPills.jsx`: CSFloat, Youpin,
-Buff163 and a ⋯ menu; `PriceRow joined`). A prefilled CSFloat price says
+Buff163 and a ⋯ menu; `PriceRow joined`). The action (Add to portfolio /
+Mark sold, `ActionButton`) is full width, faint until the card is ready, then
+the lighter grey `theme.soft` (white is too much contrast in a grid). A prefilled CSFloat price says
 "Auto-filled from CSFloat" instead of the converted amount. The
 toolbar is a compact search and a small segmented sort, as on Portfolio and
-Snipes. Added or sold
-cards fly their picture into it
+Snipes. Added cards fly their picture to Portfolio in the navigation
+(`data-fly-target="nav-portfolio"` on the sidebar and tab bar icons, which
+bump on landing), sold cards into their Recent activity row
 (`hooks/useFlyTo.js`).
 
 **Snipes**: `GET /api/snipes` (logged-in only) rescans server-fetched sources
@@ -268,6 +280,12 @@ uncovered ones fall back to csgotrader), `CSPRICEAPI_KEY` (paid, wins if set;
 with neither, the free csgotrader.app Buff163 dump is used) and
 `SNIPES_MIN_PRICE_CENTS` (default 200). A source that answers 429 pauses 15 min. Dopplers without a known phase
 are skipped so phases never get mixed.
+Every deal also carries the Steam Community Market price (`refs.steam`):
+from CSFloat's feed (`item.scm.price`, kept on the `csfl:` lookup entry),
+else SteamDT's `STEAM` platform row. It is only an optional sell market on
+the page to compare with (off by default, fee
+`1 - 1/1.15`, Steam funds can't be cashed out), but the server never makes a
+deal from it (`SELL_MARKETS` in `scan.js` leaves it out) and skips Dopplers.
 
 **Liquidity prefilter** (`snipes/liquidity.js`): Snipes only keeps very
 liquid items (Ludvig's Pricempire habit: liquidity >75 %, no cases, capsules,
@@ -456,7 +474,9 @@ Chrome Web Store link once published. "Import inventory" (`pages/ImportPage.jsx`
 the checklist, and listed under the four pages in the sidebar with a red dot
 for new users until their first import or "Hide from menu",
 `skinroi-import-done-{steamId}`; the demo shows example rows from
-`buildDemoInventory` in `utils/inventoryImport.js`) reads
+`buildDemoInventory` in `utils/inventoryImport.js`; the Add page also shows a
+red "Import your Steam inventory" notice until then, `utils/steamImport.js`,
+and imports set `addedVia: 'steam-import'`) reads
 `GET /api/inventory/state?steamInventory=1`: Steam's public
 inventory endpoint (inventory must be public), marketable items only, cached
 10 min per user (`api/_lib/steam-inventory.js`).
