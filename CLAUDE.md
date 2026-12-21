@@ -495,7 +495,9 @@ else name; each copy claimed once; items bought in the last 8 days or pending
 are skipped since Steam hides trade-protected items; nothing is listed when
 the inventory had more than 3 pages, `complete` in the API answer). Picked
 items with a price are marked sold (`soldVia: 'steam-sync'`), the rest
-removed, with one Undo (`resolveMissing` in App.js). Its header links to
+removed, with one Undo (`resolveMissing` in App.js). Dismiss hides picked items
+from that list without changing them (`syncDismissed` on the item, saved with
+the portfolio; "Show again" and Undo clear it), e.g. storage unit items. Its header links to
 Import when Steam has untracked items.
 `useInventoryDetails` (App.js) uses the same request to fill in float, paint
 seed, Doppler phase and stickers on unsold items that lack them (by assetid,
