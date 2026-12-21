@@ -121,6 +121,9 @@ steps Undo can't reverse (disconnect extension, remove an API key) use
 `.claude/skills/impeccable` (Apache 2.0): run `/impeccable polish <page>`,
 `audit`, `animate` or `harden` for design work. Its hooks are not installed.
 
+Surfaces: page `theme.bg`, card / panel frame `theme.card`, and the darker area inside
+a card (item picture, panel body) `theme.inset`, so cards stand apart from the page
+(Dark: #111114 / #1a1a1e / #0a0a0c; Light is grey, not white: #d4d4d9 / #e2e2e6 / #cbcbd1).
 The look is monochrome: neutral greys, white (Dark) or near-black (Light) for
 selection and the one primary button (`theme.primary`), and colour only for
 data (profit, loss, warnings) and the skins. `tailwind.config.js` maps every
