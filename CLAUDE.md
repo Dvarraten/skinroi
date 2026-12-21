@@ -312,7 +312,9 @@ back in) and skips SteamDT and CSFloat until then. The page's
 under 20 YouPin/Buff163 listings and items that can't sell above their buy
 price. Tune with `SNIPES_MIN_LIQUIDITY`, `SNIPES_SKIP_WEARS` (comma list),
 `SNIPES_KEEP_SOUVENIRS=1` and `SNIPES_MIN_STEAM_VOLUME`.
-SteamDT batch calls are 75 s apart; an answer like 当前接口请求已达到上限
+SteamDT batch calls are 75 s apart (a connection that fails outright is retried
+once after 2 s, then paused 5 min; `fetchJson` names the cause instead of
+Node's bare "fetch failed"); an answer like 当前接口请求已达到上限
 (limit reached) or 429 pauses SteamDT 5 min, doubling to 60 min; names SteamDT
 has no price for are cached 6 h.
 
@@ -485,7 +487,14 @@ red "Import your Steam inventory" notice until then, `utils/steamImport.js`,
 and imports set `addedVia: 'steam-import'`) reads
 `GET /api/inventory/state?steamInventory=1`: Steam's public
 inventory endpoint (inventory must be public), marketable items only, cached
-10 min per user (`api/_lib/steam-inventory.js`).
+10 min per user (`api/_lib/steam-inventory.js`). Steam answers Vercel's
+shared IPs with 429 most of the time, so the extension also POSTs the ctx 2
+inventory it reads each poll (`{ inventory: { pages, complete } }` to
+`/api/extension/trades`, slimmed by `slimInventoryPage`, only when the asset
+ids changed or hourly) into `skinroi:steaminv-ext:{steamId}` (7 d): used first
+while under 15 min old, else as the fallback when Steam refuses (`complete`
+only while under 2 h old, so Update inventory never lists items from a stale
+copy).
 "Update inventory" (`pages/UpdateInventoryPage.jsx` + `GoneFromSteam.jsx`,
 opened by the small button of that name in Portfolio's toolbar, not in the
 menu) reads the same inventory (`hooks/useSteamInventory.js`, shared with
@@ -596,6 +605,7 @@ npm run items:update
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
 | `skinroi:conn:csfloat-env-owner` | Steam ID behind the server's CSFLOAT_API_KEY (24h TTL) |
 | `skinroi:steaminv:{steamId}`     | Public Steam inventory for import (10 min TTL)   |
+| `skinroi:steaminv-ext:{steamId}` | Inventory as the extension read it (7 d TTL)    |
 | `skinroi:stats:d:{day}`         | Daily site counters (hash, 400 d TTL)            |
 | `skinroi:stats:uv:{day}` / `au:{day}` | Unique visitors / active users, HyperLogLog (100 d TTL) |
 | `skinroi:stats:users`            | Every Steam ID that has signed in (sign-up count) |
