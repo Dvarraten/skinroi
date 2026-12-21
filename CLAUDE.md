@@ -85,7 +85,10 @@ called "Handle Items" in the data-flow notes below), **Snipes**, **Analytics**
 (profit curve, figures, heatmap, activity, latest sales). **Add** (item or
 deposit / withdrawal) is not in the navigation: it opens from the lighter grey
 "+ Add" button (`theme.soft`, `AddButton` in `components/ui.jsx`) at the right of the
-Portfolio and Trades toolbars. About opens from the ⓘ button, Connections from the
+Portfolio and Trades toolbars. Every button that adds to the portfolio (+ Add,
+Add to portfolio on Trades and Import, Add item, Record, Import inventory /
+Import from Steam) uses that same `theme.soft`; `theme.primary` (white) is
+left for other actions. About opens from the ⓘ button, Connections from the
 account menu ("Marketplace connections").
 Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
 localStorage `skinroi-settings` (`hooks/useSettings.js`, shared through
