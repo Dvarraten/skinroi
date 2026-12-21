@@ -68,7 +68,8 @@ export function portfolioRecentRows(items, now = Date.now()) {
   const rows = [];
   for (const it of items || []) {
     if (!it || !it.itemName) continue;
-    const fromTrade = (it.addedVia && it.addedVia !== 'steam-import') || (typeof it.acquiredAt === 'number' && it.assetid);
+    const fromTrade = it.addedVia !== 'steam-import'
+      && (it.addedVia || (typeof it.acquiredAt === 'number' && it.assetid));
     const at = fromTrade ? addedTime(it, now) : null;
     if (at && at > cutoff) {
       rows.push({

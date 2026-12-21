@@ -21,7 +21,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
   const source = steamId || (demo ? 'demo' : 'guest');
   // The demo portfolio is built locally, so it is there on the first render
   // (no skeleton) when the page opens straight into the demo.
-  const [items, setItems] = useState(() => (source === 'demo' ? buildDemoPortfolio() : []));
+  const [items, setItems] = useState(() => (source === 'demo' ? buildDemoPortfolio(Date.now(), { held: false }) : []));
   const [isLoaded, setIsLoaded] = useState(false);
   // steamId whose portfolio was loaded successfully from the API. Unlike
   // isLoaded it is never set after a failed load, and is cleared the moment
@@ -90,7 +90,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
         })
         .catch(() => { setIsLoaded(true); setSettledFor(steamId); });
     } else if (source === 'demo') {
-      setItems(buildDemoPortfolio());
+      setItems(buildDemoPortfolio(Date.now(), { held: false }));
       setIsLoaded(true);
       setSettledFor('demo');
     } else {
@@ -304,7 +304,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
     // copy (see useCsfloatAutoSync).
     assetid = null,
     // Who added it: 'trades' (a Trades card), 'csfloat-auto'
-    // (useCsfloatAutoSync) or 'steam-import' (SteamImportModal). Trades' Recent activity reads it from the item,
+    // (useCsfloatAutoSync) or 'steam-import' (ImportPage). Trades' Recent activity reads it from the item,
     // so the list is the same in every browser.
     addedVia = null,
   }) => {
