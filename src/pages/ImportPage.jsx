@@ -3,8 +3,10 @@
 // public Steam inventory (GET /api/inventory/state?steamInventory=1, cached
 // 10 min on the server; the demo has its own example rows), lets the user
 // filter and pick items, type what each cost, and adds them in one go.
+// Dismiss hides picked items from the list (hooks/useImportDismissed.js).
 import React, { useMemo, useState } from "react";
 import { useSteamInventory } from "../hooks/useSteamInventory";
+import { useImportDismissed } from "../hooks/useImportDismissed";
 import { ArrowRight, Check, Download, RefreshCw, Search, PackageOpen, Lock, EyeOff } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import { Input, Segmented } from "../components/ui";
@@ -108,6 +110,7 @@ function demoStart(rows, items) {
 export default function ImportPage({ theme, user, demo = false, items, addItemDirect, onHide, onDone, onOpenPortfolio }) {
   const { toast } = useFeedback();
   const inv = useSteamInventory(demo);
+  const { dismissed, setDismissed } = useImportDismissed(user?.steamId, demo);
   const [start] = useState(() => (demo ? demoStart(inv.rows, items) : { prices: {}, picked: {} }));
   const [prices, setPrices] = useState(start.prices);
   const [picked, setPicked] = useState(start.picked);
@@ -116,7 +119,12 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
 
-  const groups = useMemo(() => groupInventory(inv.rows, items, { keepOrder: demo }), [inv.rows, items, demo]);
+  const groups = useMemo(() => groupInventory(inv.rows, items, { keepOrder: demo, dismissed }), [inv.rows, items, demo, dismissed]);
+  // Dismissed copies still in Steam and not tracked, for "Show again".
+  const hiddenIds = useMemo(() => {
+    if (!dismissed.size) return [];
+    return groupInventory(inv.rows, items).flatMap((g) => g.copies.map((c) => String(c.assetid))).filter((id) => dismissed.has(id));
+  }, [inv.rows, items, dismissed]);
 
   const counts = useMemo(() => {
     const c = { all: groups.length };
@@ -196,6 +204,32 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
     toast(`Added ${added} item${added === 1 ? "" : "s"} to your portfolio`);
   };
 
+  const dismissPicked = () => {
+    if (!chosen.length) return;
+    const ids = chosen.flatMap((g) => g.copies.map((c) => c.assetid));
+    const keys = new Set(chosen.map((g) => g.key));
+    setDismissed(ids, true);
+    setPicked((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.has(k))));
+    setPrices((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.has(k))));
+    const n = ids.length;
+    toast({
+      message: `Dismissed ${n} item${n === 1 ? "" : "s"}`,
+      action: { label: "Undo", onClick: () => setDismissed(ids, false) },
+    });
+  };
+  const showDismissed = () => {
+    const ids = hiddenIds;
+    setDismissed(ids, false);
+    toast(`${ids.length} item${ids.length === 1 ? "" : "s"} back in the list`);
+  };
+
+  const dismissedNote = hiddenIds.length > 0 && (
+    <p className={`text-xs ${theme.subtext}`}>
+      {hiddenIds.length} dismissed item{hiddenIds.length === 1 ? "" : "s"} hidden.{" "}
+      <button onClick={showDismissed} className={`underline underline-offset-2 ${theme.textHover}`}>Show again</button>
+    </p>
+  );
+
   const btn = `inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
 
   return (
@@ -203,7 +237,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
       <PageHeader
         theme={theme}
         title="Import inventory"
-        hint="Pick the skins in your Steam inventory you want to track and type what you paid. Items you already track are left out."
+        hint="Pick the skins in your Steam inventory you want to track and type what you paid. Items you already track are left out, and Dismiss hides the ones you don't want to track."
       >
         {!demo && (
           <button onClick={inv.reload} disabled={inv.loading} className={btn}>
@@ -230,12 +264,17 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           action={<button onClick={inv.reload} className={`h-9 px-4 rounded-lg text-sm font-medium ${theme.primary}`}>Try again</button>}
         />
       ) : groups.length === 0 ? (
-        <EmptyState
-          theme={theme}
-          icon={PackageOpen}
-          title={inv.rows.length ? "Everything is tracked" : "No marketable CS2 items found"}
-          text={inv.rows.length ? "Every item in your Steam inventory is already in your portfolio." : "Only items you could sell on the Steam market can be imported."}
-        />
+        <>
+          <EmptyState
+            theme={theme}
+            icon={PackageOpen}
+            title={inv.rows.length ? "Everything is tracked" : "No marketable CS2 items found"}
+            text={inv.rows.length
+              ? (hiddenIds.length ? "Every item in your Steam inventory is in your portfolio or dismissed." : "Every item in your Steam inventory is already in your portfolio.")
+              : "Only items you could sell on the Steam market can be imported."}
+          />
+          {dismissedNote && <div className="text-center">{dismissedNote}</div>}
+        </>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -267,6 +306,8 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
             </div>
           )}
 
+          {dismissedNote && <div className="mt-4">{dismissedNote}</div>}
+
           {/* The action bar stays in view while scrolling the grid. */}
           <div className="sticky bottom-3 md:bottom-4 mt-6 z-10">
             <div className={`${panelFrame(theme)} shadow-xl shadow-black/20`}>
@@ -289,6 +330,14 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
                     <PlatformPicker value={platform} onChange={setPlatform} theme={theme} platforms={BUY_PLATFORMS} compact hideFee ariaLabel="Bought on" />
                   </div>
                 </div>
+                <button
+                  onClick={dismissPicked}
+                  disabled={chosen.length === 0}
+                  title="Hide from this list. Nothing is added to your portfolio."
+                  className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+                >
+                  <EyeOff size={14} /> Dismiss
+                </button>
                 {justAdded > 0 && readyCount === 0 && onOpenPortfolio ? (
                   <button
                     onClick={onOpenPortfolio}
