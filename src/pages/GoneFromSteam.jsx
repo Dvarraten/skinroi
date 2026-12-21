@@ -1,16 +1,16 @@
-// "Gone from Steam" tab of the Import inventory page: held portfolio items
+// The list on the Update inventory page: held portfolio items
 // with no copy left in the Steam inventory (utils/inventorySync.js). The user
 // picks the ones to clear; a picked item with a price is marked sold at that
 // price, one without is removed. App applies it with Undo in the toast.
 import React, { useState } from "react";
 import { Check, PackageOpen, PackageCheck, AlertTriangle } from "lucide-react";
-import { Input } from "../../components/ui";
-import PlatformPicker from "../../components/PlatformPicker";
-import { panelFrame, panelInset } from "../../components/Panel";
-import { EmptyState } from "../../components/feedback";
-import { SELL_PLATFORMS } from "../../utils/platforms";
-import { useItemImage } from "../../utils/itemImages";
-import { RECENT_DAYS } from "../../utils/inventorySync";
+import { Input } from "../components/ui";
+import PlatformPicker from "../components/PlatformPicker";
+import { panelFrame, panelInset } from "../components/Panel";
+import { EmptyState } from "../components/feedback";
+import { SELL_PLATFORMS } from "../utils/platforms";
+import { useItemImage } from "../utils/itemImages";
+import { RECENT_DAYS } from "../utils/inventorySync";
 
 const WEAR_SHORT = { "Factory New": "FN", "Minimal Wear": "MW", "Field-Tested": "FT", "Well-Worn": "WW", "Battle-Scarred": "BS" };
 const splitName = (name) => {
@@ -81,7 +81,7 @@ function GoneCard({ theme, item, picked, price, onToggle, onPrice }) {
   );
 }
 
-export default function GonePanel({ theme, missing, skipped, complete, onResolve, btn }) {
+export default function GoneFromSteam({ theme, missing, skipped, complete, onResolve, btn }) {
   const [picked, setPicked] = useState({});
   const [prices, setPrices] = useState({});
   const [platform, setPlatform] = useState("csfloat");
@@ -136,9 +136,8 @@ export default function GonePanel({ theme, missing, skipped, complete, onResolve
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
-        <p className={`text-[13px] max-w-2xl ${theme.subtext}`}>
-          These are in your portfolio but no longer in your Steam inventory. Type a price to mark one sold, or leave it empty to remove it.
-          Items in a storage unit don't show in Steam's inventory, so leave those.
+        <p className={`text-[13px] ${theme.subtext}`}>
+          <span className={`font-mono tabular-nums ${theme.text}`}>{missing.length}</span> item{missing.length === 1 ? "" : "s"} no longer in Steam
         </p>
         <button
           onClick={() => setPicked(allPicked ? {} : Object.fromEntries(missing.map((it) => [it.id, true])))}

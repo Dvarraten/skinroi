@@ -14,7 +14,7 @@ import { usePortfolioView } from '../hooks/usePortfolioView';
 
 export default function PortfolioPage({
   theme, user, loading, items, stats, marketValue, sellPrices,
-  extension, onExtensionChange, onImportSteam, canImport = false, onSyncSteam, onAddManually,
+  extension, onExtensionChange, onImportSteam, canImport = false, onUpdateInventory, onAddManually,
   portfolioTab, setPortfolioTab, itemActions,
   exchangeRate, currencySymbol, displayCurrency,
 }) {
@@ -83,14 +83,14 @@ export default function PortfolioPage({
           viewMode={viewMode} setViewMode={setViewMode}
           actions={(
             <div className="ml-auto sm:ml-0 flex items-center gap-1.5">
-              {canImport && onSyncSteam && portfolioTab === 'active' && (
+              {canImport && onUpdateInventory && portfolioTab === 'active' && (
                 <button
                   type="button"
-                  onClick={onSyncSteam}
-                  title="Compare your portfolio with your Steam inventory"
+                  onClick={onUpdateInventory}
+                  title="Find items you no longer have in Steam"
                   className={`shrink-0 flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
                 >
-                  <RefreshCw size={13} /> Sync with Steam
+                  <RefreshCw size={13} /> Update inventory
                 </button>
               )}
               {onAddManually && <AddButton theme={theme} onClick={onAddManually} />}

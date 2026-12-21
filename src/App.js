@@ -35,6 +35,7 @@ import SnipesPage from './pages/SnipesPage';
 import LandingPage from './pages/LandingPage';
 import DemoBanner from './components/DemoBanner';
 import ImportPage from './pages/ImportPage';
+import UpdateInventoryPage from './pages/UpdateInventoryPage';
 import { importDone, markImportDone } from './utils/inventoryImport';
 import { FeedbackContext, useFeedbackRoot } from './components/feedback';
 
@@ -142,7 +143,7 @@ export default function CS2TradingTracker() {
       action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
     });
   };
-  // "Gone from Steam" on the Import page: items with a price are marked sold,
+  // Update inventory page: items with a price are marked sold,
   // the rest removed, all undone together.
   const resolveMissing = (changes, platform) => {
     const ids = new Set(changes.map(c => c.id));
@@ -214,7 +215,7 @@ export default function CS2TradingTracker() {
   // Trades are handled on the Trades page; manual sell / mark received / delete
   // sit in the ⋯ menu on each card.
   const [portfolioTab, setPortfolioTab] = useState('active'); // 'active' | 'sold'
-  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum'
+  const [activePage, setActivePage] = useState(null); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'import' | 'update-inventory'
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.
   // 'system' follows the OS (Settings page). (Older saved themes that no
@@ -259,10 +260,9 @@ export default function CS2TradingTracker() {
   const isAdminPage        = activePage === 'admin' && !!user?.isAdmin;
   const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
-  // Import opens on "New in Steam"; Portfolio's Sync button opens "Gone from Steam".
-  const [importView, setImportView] = useState('new');
-  const openPage = (name, { view = 'new' } = {}) => { setImportView(view); setActivePage(name || null); };
+  const openPage = (name) => setActivePage(name || null);
   const isImportPage       = activePage === 'import' && (!!user || demo);
+  const isUpdateInvPage    = activePage === 'update-inventory' && (!!user || demo);
   const showImportNav = (!!user || demo) && (isImportPage || (!importHidden && !(user && importDone(user.steamId))));
   const hideImportNav = () => {
     if (user) markImportDone(user.steamId);
@@ -371,7 +371,7 @@ export default function CS2TradingTracker() {
           onExtensionChange={steamSync.refreshState}
           onImportSteam={() => openPage('import')}
           canImport={!!user || demo}
-          onSyncSteam={() => openPage('import', { view: 'gone' })}
+          onUpdateInventory={() => openPage('update-inventory')}
           onAddManually={() => openPage('add')}
           portfolioTab={portfolioTab}
           setPortfolioTab={setPortfolioTab}
@@ -404,11 +404,18 @@ export default function CS2TradingTracker() {
 
       {isAdminPage && <AdminPage theme={themeStyles} />}
 
+      {isUpdateInvPage && (
+        <UpdateInventoryPage
+          theme={themeStyles}
+          demo={demo}
+          items={items}
+          onResolveMissing={resolveMissing}
+          onOpenImport={() => openPage('import')}
+        />
+      )}
+
       {isImportPage && (
         <ImportPage
-          key={importView}
-          initialView={importView}
-          onResolveMissing={resolveMissing}
           theme={themeStyles}
           user={user}
           demo={demo}
