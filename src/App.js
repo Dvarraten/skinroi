@@ -37,6 +37,8 @@ import DemoBanner from './components/DemoBanner';
 import ImportPage from './pages/ImportPage';
 import UpdateInventoryPage from './pages/UpdateInventoryPage';
 import { importDone, markImportDone } from './utils/inventoryImport';
+import { useImportBadge } from './hooks/useImportBadge';
+import { useImportDismissed } from './hooks/useImportDismissed';
 import { FeedbackContext, useFeedbackRoot } from './components/feedback';
 
 // Demo mode lasts for the browser tab, so a reload keeps the visitor in it.
@@ -228,6 +230,9 @@ export default function CS2TradingTracker() {
   });
   // Float, seed, Doppler phase and stickers for items added without them.
   useInventoryDetails({ steamId: user?.steamId, enabled: portfolioReady && !demo, items, setItems });
+  // Red dot on "Import inventory": only while Steam has items not yet imported or dismissed.
+  const { dismissed: importDismissed } = useImportDismissed(user?.steamId, demo);
+  const importPending = useImportBadge({ steamId: user?.steamId, demo, enabled: portfolioReady && !demo, items, dismissed: importDismissed });
 
   const {
     usdAmount, rmbAmount,
@@ -356,6 +361,7 @@ export default function CS2TradingTracker() {
         onNavigate={openPage}
         pendingCount={steamSync.pendingCount}
         showImport={showImportNav}
+        importPending={importPending}
         user={user}
         onLogin={signIn}
         onLogout={logout}

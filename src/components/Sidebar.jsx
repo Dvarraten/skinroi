@@ -60,6 +60,8 @@ export default function Sidebar({
   pendingCount = 0,
   // New users get "Import inventory" under the four pages, with a red dot.
   showImport = false,
+  // Steam items not yet imported or dismissed; the red dot shows only above 0.
+  importPending = null,
   user,
   onLogin,
   onLogout,
@@ -158,10 +160,12 @@ export default function Sidebar({
           >
             <Download size={16} strokeWidth={1.75} />
             <span className="flex-1 text-left">Import inventory</span>
-            <span className="relative flex h-2 w-2" aria-label="New">
-              <span className="absolute inset-0 rounded-full bg-loss opacity-60 motion-safe:animate-ping" />
-              <span className="relative h-2 w-2 rounded-full bg-loss" />
-            </span>
+            {importPending > 0 && (
+              <span className="relative flex h-2 w-2" role="img" aria-label={`${importPending} item${importPending === 1 ? "" : "s"} to import`} title={`${importPending} item${importPending === 1 ? "" : "s"} to import`}>
+                <span className="absolute inset-0 rounded-full bg-loss opacity-60 motion-safe:animate-ping" />
+                <span className="relative h-2 w-2 rounded-full bg-loss" />
+              </span>
+            )}
           </button>
         )}
       </nav>
