@@ -350,7 +350,10 @@ is open so the two don't double up).
 **Sell prices on Portfolio**: each unsold item shows the lowest YouPin and
 CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h), with a dot on the one that pays more after
 fees. On cards it is one slim button (best price + profit over cost); hover
-shows every market's price, after-fee price and age, plus Compare markets.
+lists every market with a price, best after fees first: YouPin / CSFloat plus,
+with `CSMARKETAPI_KEY`, the Compare markets rows fetched when the card opens
+(`hooks/useMarketRows.js`, 30 min in memory; each new item costs credits).
+Steam is listed last and never "best".
 Cards show the paint seed as "Pattern #123" on the right of the float line. YouPin comes from SteamDT on the server (`loadSteamDtRows` in
 `snipes/reference.js`, same 30 min cache and 1-call-a-minute gate as Snipes),
 added on each site `GET /api/items?sellPrices=1`; never use the user's own

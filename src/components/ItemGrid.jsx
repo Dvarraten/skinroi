@@ -4,7 +4,7 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { Trash2, CheckCircle, ChevronDown, PackageCheck, ChevronRight, X, Lock, Unlock, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale } from "lucide-react";
-import { EmptyState } from "./feedback";
+import { EmptyState, Spinner } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
 import { PlatformBadge, PLATFORM_CONFIG } from "./PlatformBadge";
@@ -12,13 +12,15 @@ import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
 import StickerRow from "./StickerRow";
 import HoverCard from "./HoverCard";
-import { displayPhase } from "../shared/dopplerPhase";
+import { displayPhase, sellPriceTarget } from "../shared/dopplerPhase";
 import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
 import { PriceRow } from "./PriceRow";
 import { CNY_MARKETS, useDefaultSellPlatform, usePriceCurrency } from "../hooks/useSettings";
 import { Input } from "./ui";
 import { sellPricesFor, formatAge } from "../utils/sellPrices";
 import MarketCompareModal from "./MarketCompareModal";
+import { useMarketRows } from "../hooks/useMarketRows";
+import { compareRows, ownMarketLink } from "../utils/marketCompare";
 
 // --- helpers ---
 
@@ -196,59 +198,92 @@ function signedUsd(v) {
   return `${v >= 0 ? '+' : '−'}$${Math.abs(v).toFixed(2)}`;
 }
 
-function SellPricesCard({ item, rows, best, theme, onCompare }) {
+// Every market with a price, best after fees first: our own YouPin / CSFloat
+// prices, plus the other markets from CSMarketAPI when the server has a key
+// (fetched once the card opens, see hooks/useMarketRows.js).
+function mergeMarketRows(own, compare, cost, name) {
+  const mine = own.filter((r) => r.state === 'ok').map((r) => ({
+    market: r.id, label: r.label, askUsd: r.priceUsd, net: r.net, profit: r.net - cost,
+    anyPhase: r.anyPhase, age: r.age, link: ownMarketLink(r.id, name),
+  }));
+  const have = new Set(mine.map((r) => r.market));
+  const more = compareRows(compare, cost, name).rows
+    .filter((r) => r.priced && !have.has(r.market))
+    .map((r) => ({ ...r, age: r.at ? Date.now() - r.at : null }));
+  // Steam last: its funds can't be cashed out, so it is never "best".
+  return [...mine, ...more].sort((x, y) => (
+    (x.market === 'steam') - (y.market === 'steam')
+    || (x.net == null) - (y.net == null) || (y.net ?? y.askUsd) - (x.net ?? x.askUsd)
+  ));
+}
+
+function SellPricesCard({ item, rows, theme, compare, demo }) {
+  const { name } = sellPriceTarget(item);
+  const more = useMarketRows(item, { enabled: compare, demo });
+  const list = mergeMarketRows(rows, more.rows, item.purchasePrice, name);
+  const best = list.find((r) => r.net != null && r.market !== 'steam')?.market;
+  const light = theme.name === 'Light';
   return (
-    <div className="w-[250px] p-1.5">
-      <div className="flex items-baseline justify-between px-1.5 pt-0.5 pb-1.5">
-        <p className={`text-[12px] font-semibold ${theme.text}`}>Lowest listings</p>
-        <p className={`text-[11px] ${theme.subtext}`}>after fee</p>
+    <div className="w-[340px] p-1.5">
+      <div className={`grid grid-cols-[1fr_60px_62px_62px] gap-x-1 px-1.5 pt-0.5 pb-1.5 text-[11px] ${theme.subtext}`}>
+        <span className={`text-[12px] font-semibold ${theme.text}`}>Sell prices</span>
+        <span className="text-right">Listed</span>
+        <span className="text-right">After fee</span>
+        <span className="text-right">Profit</span>
       </div>
-      <div className="flex flex-col gap-0.5">
-        {rows.map((r) => {
-          const ok = r.state === 'ok';
-          const profit = ok ? r.net - item.purchasePrice : null;
+      <div className="flex flex-col max-h-[60vh] overflow-y-auto">
+        {list.map((r) => {
+          const Row = r.link ? 'a' : 'div';
           return (
-            <div key={r.id} className={`flex items-center gap-2.5 px-1.5 py-1.5 rounded-lg ${best === r.id ? (theme.name === 'Light' ? 'bg-black/[0.04]' : 'bg-white/[0.04]') : ''}`}>
-              <MarketIcon id={r.id} size={18} />
-              <div className="min-w-0 flex-1">
-                <p className={`flex items-center gap-1.5 text-[12px] font-medium ${theme.text}`}>
-                  {r.label}
-                  <BestDot show={best === r.id} />
-                </p>
-                <p className={`text-[11px] leading-snug ${theme.subtext} truncate`}>
-                  {ok ? <>Listed <span className="font-mono">${r.priceUsd.toFixed(2)}{r.anyPhase ? '*' : ''}</span> · {formatAge(r.age)}</> : r.note}
-                </p>
-              </div>
-              {ok ? (
-                <div className="text-right shrink-0">
-                  <p className={`font-mono text-[12px] font-semibold ${theme.text}`}>${r.net.toFixed(2)}</p>
-                  <p className="font-mono text-[11px]" style={{ color: profit >= 0 ? PROFIT_COLOR : LOSS_COLOR }}>{signedUsd(profit)}</p>
-                </div>
-              ) : (
-                <span className={`font-mono text-[12px] ${theme.subtext}`}>{r.state === 'none' ? 'none' : '—'}</span>
-              )}
-            </div>
+            <Row
+              key={r.market}
+              {...(r.link ? { href: r.link, target: '_blank', rel: 'noopener noreferrer' } : {})}
+              title={[
+                r.link ? `Open on ${r.label}` : null,
+                r.age != null ? `updated ${formatAge(r.age)}` : null,
+                r.net == null ? 'fee not known (set it in Settings)' : null,
+                r.market === 'steam' ? 'Steam funds can\'t be cashed out' : null,
+                r.anyPhase ? '* lowest of any Doppler phase' : null,
+              ].filter(Boolean).join(' · ') || undefined}
+              className={`grid grid-cols-[1fr_60px_62px_62px] gap-x-1 items-center h-7 px-1.5 rounded-md ${
+                light ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.05]'
+              }`}
+            >
+              <span className={`flex items-center gap-1.5 min-w-0 text-[12px] ${theme.text}`}>
+                <MarketIcon id={r.market} size={14} />
+                <span className="truncate">{r.label}</span>
+                <BestDot show={best === r.market} />
+              </span>
+              <span className={`text-right font-mono text-[11px] ${theme.subtext}`}>${r.askUsd.toFixed(2)}{r.anyPhase ? '*' : ''}</span>
+              <span className={`text-right font-mono text-[12px] ${r.net != null ? theme.text : theme.subtext}`}>
+                {r.net != null ? `$${r.net.toFixed(2)}` : '?'}
+              </span>
+              <span
+                className={`text-right font-mono text-[11px] ${r.profit == null ? theme.subtext : ''}`}
+                style={r.profit != null ? { color: r.profit >= 0 ? PROFIT_COLOR : LOSS_COLOR } : undefined}
+              >
+                {r.profit != null ? signedUsd(r.profit) : '—'}
+              </span>
+            </Row>
           );
         })}
+        {list.length === 0 && !more.loading && (
+          <p className={`px-1.5 py-2 text-[12px] ${theme.subtext}`}>No market has a price for this item yet.</p>
+        )}
+        {more.loading && (
+          <p className={`flex items-center gap-2 h-7 px-1.5 text-[11px] ${theme.subtext}`}>
+            <Spinner size={11} /> Checking more markets…
+          </p>
+        )}
+        {more.error && (
+          <p className={`px-1.5 py-1.5 text-[11px] ${theme.subtext}`}>Other markets: {more.error}</p>
+        )}
       </div>
-      {rows.some((r) => r.anyPhase) && (
-        <p className={`px-1.5 pt-1.5 text-[11px] ${theme.subtext}`}>* lowest of any Doppler phase</p>
-      )}
-      {onCompare && (
-        <button
-          type="button"
-          onClick={() => onCompare(item)}
-          className={`mt-1.5 w-full flex items-center justify-center gap-1.5 h-8 rounded-lg text-[12px] font-medium ${theme.soft} transition-colors`}
-        >
-          <Scale size={12} />
-          Compare all markets
-        </button>
-      )}
     </div>
   );
 }
 
-function SellPriceRow({ item, sellPrices, theme, onCompare = null }) {
+function SellPriceRow({ item, sellPrices, theme }) {
   const { rows, best } = sellPricesFor(sellPrices.prices, item, Date.now());
   const priced = rows.filter((r) => r.state === 'ok');
   // The one shown on the button: the market that pays more, or the only
@@ -263,7 +298,7 @@ function SellPriceRow({ item, sellPrices, theme, onCompare = null }) {
       className={`relative z-10 w-full flex items-center gap-2 h-8 px-2 rounded-lg text-left transition-colors ${
         light ? 'bg-black/[0.04] hover:bg-black/[0.08]' : 'bg-white/[0.04] hover:bg-white/[0.08]'
       } focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-400`}
-      content={<SellPricesCard item={item} rows={rows} best={best} theme={theme} onCompare={onCompare} />}
+      content={<SellPricesCard item={item} rows={rows} theme={theme} compare={!!sellPrices.compareMarkets} demo={!!sellPrices.demo} />}
     >
       {top ? <MarketIcon id={top.id} size={14} /> : (
         <span className="flex items-center gap-0.5 shrink-0 opacity-50">
@@ -736,7 +771,7 @@ function ItemCard({
         {!item.sold && !sellOpen && (
           <div className={`flex flex-col gap-3 ${menuActions ? 'mt-auto' : ''}`}>
             <CostRow item={item} theme={theme} />
-            {sellPrices && <SellPriceRow item={item} sellPrices={sellPrices} theme={theme} onCompare={onCompare} />}
+            {sellPrices && <SellPriceRow item={item} sellPrices={sellPrices} theme={theme} />}
           </div>
         )}
 
@@ -922,7 +957,7 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
             <span className={theme.subtext}>{formatShortDate(rep.datePurchased)}</span>
           </div>
         </div>
-        {sellPrices && <SellPriceRow item={rep} sellPrices={sellPrices} theme={theme} onCompare={onCompare} />}
+        {sellPrices && <SellPriceRow item={rep} sellPrices={sellPrices} theme={theme} />}
         </div>
         {!menuActions && (
         <div className="mt-auto">
