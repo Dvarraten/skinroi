@@ -168,6 +168,24 @@ export default function CS2TradingTracker() {
       },
     });
   };
+  // Update inventory page: Dismiss hides picked items from the gone list
+  // (e.g. ones in a storage unit) without changing them; Show again undoes it.
+  const setSyncDismissed = (ids, on) => {
+    const set = new Set(ids);
+    if (!set.size) return;
+    const apply = (flag) => setItems(prev => prev.map(i => {
+      if (!set.has(i.id)) return i;
+      if (flag) return { ...i, syncDismissed: true };
+      const { syncDismissed, ...rest } = i;
+      return rest;
+    }));
+    apply(on);
+    const n = set.size;
+    toast({
+      message: on ? `Dismissed ${n} item${n === 1 ? '' : 's'}` : `${n} item${n === 1 ? '' : 's'} back in the list`,
+      action: { label: 'Undo', onClick: () => apply(!on) },
+    });
+  };
   const markReceived = (id) => {
     const snapshot = items.find(i => i.id === id);
     promotePendingItem(id);
@@ -412,6 +430,7 @@ export default function CS2TradingTracker() {
           demo={demo}
           items={items}
           onResolveMissing={resolveMissing}
+          onDismissMissing={setSyncDismissed}
           onOpenImport={() => openPage('import')}
         />
       )}
