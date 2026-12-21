@@ -502,9 +502,10 @@ Light) are taken from the demo with
 first item) for signed-in users until done or closed
 (`skinroi-onboarding-done-{steamId}`). Set `REACT_APP_EXTENSION_URL` to the
 Chrome Web Store link once published. "Import inventory" (`pages/ImportPage.jsx`, opened from the Add page and
-the checklist, and listed under the four pages in the sidebar with a red dot
-for new users until their first import or "Hide from menu",
-`skinroi-import-done-{steamId}`; the demo shows example rows from
+the checklist, and listed under the four pages in the sidebar for new users until their first
+import or "Hide from menu", `skinroi-import-done-{steamId}`; its red dot only
+shows while Steam has copies not in the portfolio and not dismissed
+(`countUnhandled`, `hooks/useImportBadge.js`, one inventory read per page load); the demo shows example rows from
 `buildDemoInventory` in `utils/inventoryImport.js`; the Add page also shows a
 red "Import your Steam inventory" notice until then, `utils/steamImport.js`,
 and imports set `addedVia: 'steam-import'`; Dismiss hides picked Steam items

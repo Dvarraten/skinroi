@@ -25,6 +25,27 @@ export function groupInventory(rows, items, { keepOrder = false, dismissed = nul
   return keepOrder ? list : list.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// How many Steam copies still need handling: not tracked by assetid, not
+// dismissed, and not matched by an unsold portfolio item of the same name
+// without an assetid (a manually added copy counts as handled). Drives the
+// red dot on "Import inventory" in the menu.
+export function countUnhandled(rows, items, dismissed = null) {
+  const loose = new Map();
+  for (const i of items) {
+    if (i.sold || i.isTransaction || i.assetid) continue;
+    loose.set(i.itemName, (loose.get(i.itemName) || 0) + 1);
+  }
+  let n = 0;
+  for (const g of groupInventory(rows, items, { dismissed })) {
+    for (let k = 0; k < g.copies.length; k++) {
+      const left = loose.get(g.name) || 0;
+      if (left > 0) loose.set(g.name, left - 1);
+      else n++;
+    }
+  }
+  return n;
+}
+
 const PISTOLS = ['Glock-18', 'USP-S', 'P2000', 'P250', 'Five-SeveN', 'Tec-9', 'CZ75-Auto', 'Desert Eagle', 'Dual Berettas', 'R8 Revolver'];
 const RIFLES = ['AK-47', 'M4A4', 'M4A1-S', 'AWP', 'FAMAS', 'Galil AR', 'AUG', 'SG 553', 'SSG 08', 'SCAR-20', 'G3SG1'];
 
