@@ -95,7 +95,7 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
           </button>
         </Step>
         <Step n={3} done={steps.item} icon={PackagePlus} title="Add your first item" text="Import your whole Steam inventory at once, or add one by hand.">
-          <button onClick={onImportSteam} className={btn}>Import from Steam</button>
+          <button onClick={onImportSteam} className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${theme.soft}`}>Import from Steam</button>
           <button onClick={onAddManually} className={`px-2.5 py-1 rounded-lg text-xs ${theme.subtext} ${theme.textHover}`}>Add manually</button>
         </Step>
       </ol>

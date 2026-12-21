@@ -7,6 +7,7 @@ import TabsAndSearchbar, { TabButton } from '../components/TabsAndSearchbar';
 import PortfolioHero from '../components/PortfolioHero';
 import SellPriceStatus from '../components/SellPriceStatus';
 import { ItemGridSkeleton } from '../components/Skeleton';
+import { AddButton } from '../components/ui';
 import OnboardingChecklist from '../components/OnboardingChecklist';
 import { usePortfolioView } from '../hooks/usePortfolioView';
 
@@ -79,6 +80,7 @@ export default function PortfolioPage({
           searchTerm={searchTerm} setSearchTerm={setSearchTerm}
           sortBy={sortBy} setSortBy={setSortBy}
           viewMode={viewMode} setViewMode={setViewMode}
+          actions={onAddManually && <AddButton theme={theme} onClick={onAddManually} className="ml-auto sm:ml-0" />}
         />
       </div>
 
