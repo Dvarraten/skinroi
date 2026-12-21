@@ -2,8 +2,10 @@
 // with no copy left in the Steam inventory (utils/inventorySync.js). The user
 // picks the ones to clear; a picked item with a price is marked sold at that
 // price, one without is removed. App applies it with Undo in the toast.
+// Dismiss hides the picked items from this list without changing them
+// (`syncDismissed` on the item, so it follows the portfolio between devices).
 import React, { useState } from "react";
-import { Check, PackageOpen, PackageCheck, AlertTriangle } from "lucide-react";
+import { Check, PackageOpen, PackageCheck, AlertTriangle, EyeOff } from "lucide-react";
 import { Input } from "../components/ui";
 import PlatformPicker from "../components/PlatformPicker";
 import { panelFrame, panelInset } from "../components/Panel";
@@ -81,7 +83,7 @@ function GoneCard({ theme, item, picked, price, onToggle, onPrice }) {
   );
 }
 
-export default function GoneFromSteam({ theme, missing, skipped, complete, onResolve, btn }) {
+export default function GoneFromSteam({ theme, missing, dismissed = [], skipped, complete, onResolve, onDismiss, btn }) {
   const [picked, setPicked] = useState({});
   const [prices, setPrices] = useState({});
   const [platform, setPlatform] = useState("csfloat");
@@ -101,6 +103,25 @@ export default function GoneFromSteam({ theme, missing, skipped, complete, onRes
     setPicked({});
     setPrices({});
   };
+
+  const dismiss = () => {
+    if (!chosen.length || !onDismiss) return;
+    onDismiss(chosen.map((it) => it.id), true);
+    setPicked({});
+    setPrices({});
+  };
+
+  const dismissedNote = dismissed.length > 0 && onDismiss && (
+    <p className={`text-xs ${theme.subtext}`}>
+      {dismissed.length} dismissed item{dismissed.length === 1 ? "" : "s"} hidden.{" "}
+      <button
+        onClick={() => onDismiss(dismissed.map((it) => it.id), false)}
+        className={`underline underline-offset-2 ${theme.textHover}`}
+      >
+        Show again
+      </button>
+    </p>
+  );
 
   const skippedNote = skipped > 0 && (
     <p className={`text-xs ${theme.subtext}`}>
@@ -126,9 +147,9 @@ export default function GoneFromSteam({ theme, missing, skipped, complete, onRes
           theme={theme}
           icon={PackageCheck}
           title="Portfolio matches Steam"
-          text="Every item you hold in your portfolio is still in your Steam inventory."
+          text={dismissed.length ? "Every item you hold is still in your Steam inventory, apart from the ones you dismissed." : "Every item you hold in your portfolio is still in your Steam inventory."}
         />
-        {skippedNote && <div className="text-center">{skippedNote}</div>}
+        {(skippedNote || dismissedNote) && <div className="text-center space-y-1">{skippedNote}{dismissedNote}</div>}
       </>
     );
   }
@@ -164,7 +185,7 @@ export default function GoneFromSteam({ theme, missing, skipped, complete, onRes
         ))}
       </div>
 
-      {skippedNote && <div className="mt-4">{skippedNote}</div>}
+      {(skippedNote || dismissedNote) && <div className="mt-4 space-y-1">{skippedNote}{dismissedNote}</div>}
 
       <div className="sticky bottom-3 md:bottom-4 mt-6 z-10">
         <div className={`${panelFrame(theme)} shadow-xl shadow-black/20`}>
@@ -181,10 +202,20 @@ export default function GoneFromSteam({ theme, missing, skipped, complete, onRes
                 </div>
               </div>
             )}
+            {onDismiss && (
+              <button
+                onClick={dismiss}
+                disabled={chosen.length === 0}
+                title="Hide from this list and keep in your portfolio"
+                className={`${sellCount > 0 ? "" : "sm:ml-auto"} inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+              >
+                <EyeOff size={14} /> Dismiss
+              </button>
+            )}
             <button
               onClick={apply}
               disabled={chosen.length === 0}
-              className={`${sellCount > 0 ? "" : "sm:ml-auto"} inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.primary}`}
+              className={`${sellCount > 0 || onDismiss ? "" : "sm:ml-auto"} inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.primary}`}
             >
               {chosen.length > 0 ? `Update ${chosen.length} item${chosen.length === 1 ? "" : "s"}` : "Update portfolio"}
             </button>

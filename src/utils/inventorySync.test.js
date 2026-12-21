@@ -62,3 +62,10 @@ test('float matches win over name-only guesses', () => {
   const r = planMissing(items, [row('x', 'A', { floatValue: 0.5 })], { now: NOW });
   expect(ids(r)).toEqual([1]);
 });
+
+test('dismissed items are kept apart from missing ones', () => {
+  const items = [item(1, 'A', { assetid: '11', syncDismissed: true }), item(2, 'B', { assetid: '22' })];
+  const r = planMissing(items, [], { now: NOW });
+  expect(r.missing.map((it) => it.id)).toEqual([2]);
+  expect(r.dismissed.map((it) => it.id)).toEqual([1]);
+});
