@@ -20,14 +20,15 @@ export function Field({ theme, label, hint, aside, className = "", children }) {
   );
 }
 
-// "+ Add" in the Portfolio and Trades toolbars: the view's one filled button,
-// 32px like the compact search beside it. Opens the Add page.
+// "+ Add" in the Portfolio and Trades toolbars, 32px like the compact search
+// beside it. A soft grey fill (theme.soft): it stands out from the outlined
+// controls without competing with the page's filled buttons. Opens Add.
 export function AddButton({ theme, onClick, className = "" }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 flex items-center gap-1.5 h-8 pl-2.5 pr-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.primary} ${className}`}
+      className={`shrink-0 flex items-center gap-1.5 h-8 pl-2.5 pr-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.soft} ${className}`}
     >
       <Plus size={14} strokeWidth={2.25} /> Add
     </button>
