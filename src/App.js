@@ -401,7 +401,6 @@ export default function CS2TradingTracker() {
           loading={homeLoading}
           items={items}
           stats={stats}
-          marketValue={valueSnapshot}
           sellPrices={sellPrices}
           extension={steamSync.extension}
           onExtensionChange={steamSync.refreshState}
