@@ -149,6 +149,7 @@ export default function Sidebar({
             <button
               key={label}
               onClick={() => onNavigate(key)}
+              data-nav-target={key || "portfolio"}
               aria-current={active ? "page" : undefined}
               className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${active ? theme.navActive : quiet}`}
             >
@@ -337,6 +338,7 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
       <button
         key={label}
         onClick={() => onNavigate(key)}
+        data-nav-target={key || "portfolio"}
         aria-current={active ? "page" : undefined}
         className={`relative flex-1 flex flex-col items-center justify-center gap-1 h-14 text-[10px] font-medium transition-colors ${active ? theme.text : theme.subtext}`}
       >
