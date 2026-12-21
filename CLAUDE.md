@@ -526,7 +526,9 @@ opened by the small button of that name in Portfolio's toolbar, not in the
 menu) reads the same inventory (`hooks/useSteamInventory.js`, shared with
 Import) and lists held items with no copy left in it
 (`planMissing` in `utils/inventorySync.js`: assetid, else same name + float,
-else name; each copy claimed once; items bought in the last 8 days or pending
+else same name with the closest float (assetids change when trade protection
+ends, typed floats have 4 decimals), so only a shortfall of copies counts;
+each copy claimed once; items bought in the last 8 days or pending
 are skipped since Steam hides trade-protected items; nothing is listed when
 the inventory had more than 3 pages, `complete` in the API answer). Picked
 items with a price are marked sold (`soldVia: 'steam-sync'`), the rest
