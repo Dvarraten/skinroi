@@ -149,13 +149,28 @@ export function useItemImage({ directIconUrl, name }) {
     };
   }, [directIconUrl, name]);
 
-  return resolved;
+  return steamSized(resolved);
+}
+
+// Steam's image CDN gives a picture in the size its URL asks for: no suffix
+// is the 512x384 original, "/96fx96f" or "/256fx256f" pad it into a square.
+// Stored items carry all three (items.json, Steam import, Trades), and in the
+// same card box a square picture draws the skin smaller than a 4:3 one. So
+// every Steam picture is asked for in one 4:3 size, which makes all skins
+// equally large and is still sharp at 2x.
+const STEAM_ECON = /^(https:\/\/community\.(?:akamai\.|cloudflare\.|fastly\.)?steamstatic\.com\/economy\/image\/[^/?#]+)(?:\/\d+f?x\d+f?)?\/?$/;
+export const CARD_IMAGE_SIZE = "256fx192f";
+
+export function steamSized(url) {
+  if (!url) return url;
+  const m = STEAM_ECON.exec(url);
+  return m ? `${m[1]}/${CARD_IMAGE_SIZE}` : url;
 }
 
 // Normalise legacy iconUrl values (Steam icon path) into an absolute URL.
 function normalize(maybeUrl) {
   if (!maybeUrl) return null;
   if (/^https?:\/\//.test(maybeUrl)) return maybeUrl;
-  // Bare Steam icon path → prepend the CDN base.
-  return `https://community.akamai.steamstatic.com/economy/image/${maybeUrl}/96fx96f`;
+  // Bare Steam icon path → prepend the CDN base (sized by steamSized).
+  return `https://community.akamai.steamstatic.com/economy/image/${maybeUrl}`;
 }
