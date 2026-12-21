@@ -142,10 +142,11 @@ export async function loadSteamInventory(steamId, { fresh = false } = {}) {
 
   const pages = [];
   let start = null;
+  let complete = false;
   for (let i = 0; i < MAX_PAGES; i++) {
     const page = await fetchPage(steamId, start);
     pages.push(page);
-    if (!page.more_items || !page.last_assetid) break;
+    if (!page.more_items || !page.last_assetid) { complete = true; break; }
     start = page.last_assetid;
   }
 
@@ -153,6 +154,9 @@ export async function loadSteamInventory(steamId, { fresh = false } = {}) {
     items: normalizeInventory(pages),
     total: pages[0]?.total_inventory_count ?? null,
     fetchedAt: Date.now(),
+    // False when the inventory had more than MAX_PAGES pages: then a missing
+    // item may just be on a page we didn't read ("Gone from Steam" waits).
+    complete,
   };
   await redis.set(cacheKey(steamId), result, { ex: CACHE_TTL_S });
   return result;
