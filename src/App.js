@@ -427,6 +427,7 @@ export default function CS2TradingTracker() {
       {isUpdateInvPage && (
         <UpdateInventoryPage
           theme={themeStyles}
+          user={user}
           demo={demo}
           items={items}
           onResolveMissing={resolveMissing}
