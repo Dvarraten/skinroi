@@ -8,7 +8,7 @@ import { EmptyState, useFeedback } from '../components/feedback';
 import { SORT_OPTIONS, detectedMs, fmtUsd } from './trades/cardParts';
 import IncomingCard from './trades/IncomingCard';
 import { useCardExit, useFlip } from '../hooks/useCardExit';
-import { canFly, flyTo } from '../hooks/useFlyTo';
+import { canFly, flyTo, pulse, visibleTarget } from '../hooks/useFlyTo';
 import OutgoingCard from './trades/OutgoingCard';
 import RecentPanel, { useRecentLog } from './trades/RecentPanel';
 import { STEAM_IMG_BASE } from './trades/cardParts';
@@ -174,17 +174,22 @@ export default function HandleItemsPage({
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing]);
 
-  // Add or sell from a card: the row goes on top of Recent activity, the card's
-  // picture flies into it and the card fades; `commit` saves once the card is
-  // gone. When the list isn't on screen (phones, scrolled) or motion is
-  // reduced, the card plays its usual check-and-lift exit instead.
+  // Add or sell from a card: the row goes on top of Recent activity and the
+  // card fades; `commit` saves once the card is gone. An added item's picture
+  // flies to Portfolio in the navigation (where it now lives), a sold one's
+  // into its Recent activity row. When the target isn't on screen (phones,
+  // scrolled) or motion is reduced, the card plays its usual check-and-lift
+  // exit instead.
   const handOff = (key, row, commit) => {
     const src = gridRef.current
       ?.querySelector(`[data-flip-key="${key}"]`)
       ?.querySelector('[data-fly-source]');
-    recent.push(row, { arriving: true });
+    const toPortfolio = row.kind === 'added';
+    recent.push(row, { arriving: !toPortfolio });
     requestAnimationFrame(() => {
-      const target = document.querySelector(`[data-fly-target="${row.key}"]`);
+      const target = toPortfolio
+        ? visibleTarget('[data-fly-target="nav-portfolio"]')
+        : document.querySelector(`[data-fly-target="${row.key}"]`);
       if (!canFly(src, target)) {
         recent.land(row.key);
         exit(key, 'done', commit);
@@ -193,6 +198,7 @@ export default function HandleItemsPage({
       exit(key, 'fly', commit);
       src.style.visibility = 'hidden';
       flyTo(src, target).then(() => {
+        if (toPortfolio) { pulse(target); return; }
         recent.land(row.key);
         setJustLanded(row.key);
       });
