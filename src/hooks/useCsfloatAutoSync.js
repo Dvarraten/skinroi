@@ -20,7 +20,7 @@ export function useCsfloatAutoSync({ enabled, pending, items, addItemDirect, sel
     const log = [];
     for (const entry of adds) {
       handledRef.current.add(`incoming:${entry.assetid}`);
-      const payload = addPayloadFor(entry);
+      const payload = { ...addPayloadFor(entry), addedVia: 'csfloat-auto' };
       if (addItemDirect(payload) != null) {
         added.push(entry.assetid);
         log.push({
@@ -32,7 +32,7 @@ export function useCsfloatAutoSync({ enabled, pending, items, addItemDirect, sel
     const sold = [];
     for (const { entry, itemId } of sells) {
       handledRef.current.add(`outgoing:${entry.assetid}`);
-      if (sellItemDirect(itemId, entry.csfloatPrice, 'csfloat')) {
+      if (sellItemDirect(itemId, entry.csfloatPrice, 'csfloat', undefined, 'csfloat-auto')) {
         sold.push(entry.assetid);
         log.push({
           key: `auto-out-${entry.assetid}`, kind: 'sold', auto: true, name: entry.marketHashName,
