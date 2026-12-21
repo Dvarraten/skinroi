@@ -23,11 +23,12 @@ function loadFile(file) {
 
 const fileFor = (id, charm) => (charm ? 'k' : `s${id % STICKER_SHARDS}`);
 
-// A stored image is either a full URL or a bare Steam economy-CDN hash.
-export function stickerImageUrl(image) {
+// A stored image is either a full URL or a bare Steam economy-CDN hash
+// (sized by the CDN: 64 px on the card, bigger in the hover preview).
+export function stickerImageUrl(image, size = 64) {
   if (!image) return null;
   if (/^https?:\/\//.test(image)) return image;
-  return `${ECON}${image}/64fx64f`;
+  return `${ECON}${image}/${size}fx${size}f`;
 }
 
 function hasId(s) {
@@ -35,7 +36,7 @@ function hasId(s) {
 }
 
 // Turns an item's stickers + keychains into display rows:
-// [{ key, kind: 'sticker' | 'charm', name, src, wear }]. Rows whose image
+// [{ key, kind: 'sticker' | 'charm', name, src, srcLarge, wear }]. Rows whose image
 // isn't known yet have src null; the hook re-renders once the file loads.
 export function useStickerRows(stickers, keychains) {
   const list = [
@@ -66,6 +67,7 @@ export function useStickerRows(stickers, keychains) {
       kind: charm ? 'charm' : 'sticker',
       name: s?.name || entry?.n || (charm ? 'Charm' : 'Sticker'),
       src: stickerImageUrl(s?.image || entry?.i),
+      srcLarge: stickerImageUrl(s?.image || entry?.i, 192),
       wear: typeof s?.wear === 'number' && s.wear > 0 ? s.wear : 0,
     };
   });

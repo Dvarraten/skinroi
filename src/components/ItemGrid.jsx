@@ -4,20 +4,23 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { Trash2, CheckCircle, ChevronDown, PackageCheck, ChevronRight, X, Lock, Unlock, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale } from "lucide-react";
-import { EmptyState } from "./feedback";
+import { EmptyState, Spinner } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
 import { PlatformBadge, PLATFORM_CONFIG } from "./PlatformBadge";
 import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
 import StickerRow from "./StickerRow";
-import { displayPhase } from "../shared/dopplerPhase";
+import HoverCard from "./HoverCard";
+import { displayPhase, sellPriceTarget } from "../shared/dopplerPhase";
 import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
 import { PriceRow } from "./PriceRow";
 import { CNY_MARKETS, useDefaultSellPlatform, usePriceCurrency } from "../hooks/useSettings";
 import { Input } from "./ui";
 import { sellPricesFor, formatAge } from "../utils/sellPrices";
 import MarketCompareModal from "./MarketCompareModal";
+import { useMarketRows } from "../hooks/useMarketRows";
+import { compareRows, ownMarketLink } from "../utils/marketCompare";
 
 // --- helpers ---
 
@@ -106,7 +109,7 @@ function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNote
       )}
       {(countdown || item.stickers || item.keychains) && (
         <div className="absolute bottom-2 left-2 flex flex-col items-start gap-1">
-          <StickerRow stickers={item.stickers} keychains={item.keychains} size={18} />
+          <StickerRow stickers={item.stickers} keychains={item.keychains} size={18} theme={theme} />
           {countdown && <div className="pointer-events-none"><HoldChip countdown={countdown} /></div>}
         </div>
       )}
@@ -114,23 +117,26 @@ function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNote
   );
 }
 
-// Name (up to two lines), then Doppler phase, float and paint seed. Wear and
-// notes are badges on the image, so the wear is only repeated here when that
-// badge is hidden (select mode). A stack shows one copy's name, so it leaves
-// out the per-copy facts.
+// Name (up to two lines), then Doppler phase and float on the left and the
+// pattern (paint seed) on the right. Wear and notes are badges on the image,
+// so the wear is only repeated here when that badge is hidden (select mode).
+// A stack shows one copy's name, so it leaves out the per-copy facts.
 function CardTitle({ item, baseName, wear, showWear, perCopy = true, theme }) {
   const sub = [
     showWear ? wear : null,
     perCopy ? displayPhase(item) : null,
     perCopy && typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null,
-    perCopy && typeof item.paintSeed === 'number' ? `Seed ${item.paintSeed}` : null,
   ].filter(Boolean).join(' · ');
+  const pattern = perCopy && typeof item.paintSeed === 'number' ? `Pattern #${item.paintSeed}` : null;
   return (
     <div className="min-w-0">
       <h3 title={item.itemName} className={`text-[14px] font-semibold tracking-[-0.01em] ${theme.text} leading-tight line-clamp-2`}>
         {baseName}
       </h3>
-      <p className={`text-[11px] ${theme.subtext} truncate leading-tight mt-1`}>{sub || '\u00a0'}</p>
+      <p className={`flex items-baseline justify-between gap-2 text-[11px] ${theme.subtext} leading-tight mt-1`}>
+        <span className="min-w-0 truncate">{sub || '\u00a0'}</span>
+        {pattern && <span title="Paint seed" className="shrink-0">{pattern}</span>}
+      </p>
     </div>
   );
 }
@@ -179,20 +185,138 @@ function BestDot({ show }) {
   return <span title="Pays more after fees" className="inline-block h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: PROFIT_COLOR }} />;
 }
 
+// The card's sell prices as one compact button: the best price after fees
+// and what it makes over cost. A click (or tap) shows each market's lowest
+// listing, its after-fee price and profit, best first.
+function MarketIcon({ id, size = 14, className = "" }) {
+  const icon = PLATFORM_CONFIG[id]?.icon;
+  if (!icon) return null;
+  return <img src={icon} alt="" style={{ width: size, height: size }} className={`rounded-sm object-contain shrink-0 ${className}`} />;
+}
+
+function signedUsd(v) {
+  return `${v >= 0 ? '+' : '−'}$${Math.abs(v).toFixed(2)}`;
+}
+
+// Every market with a price, best after fees first: our own YouPin / CSFloat
+// prices, plus the other markets from CSMarketAPI when the server has a key
+// (fetched once the card opens, see hooks/useMarketRows.js).
+function mergeMarketRows(own, compare, cost, name) {
+  const mine = own.filter((r) => r.state === 'ok').map((r) => ({
+    market: r.id, label: r.label, askUsd: r.priceUsd, net: r.net, profit: r.net - cost,
+    anyPhase: r.anyPhase, age: r.age, link: ownMarketLink(r.id, name),
+  }));
+  const have = new Set(mine.map((r) => r.market));
+  const more = compareRows(compare, cost, name).rows
+    .filter((r) => r.priced && !have.has(r.market))
+    .map((r) => ({ ...r, age: r.at ? Date.now() - r.at : null }));
+  // Steam last: its funds can't be cashed out, so it is never "best".
+  return [...mine, ...more].sort((x, y) => (
+    (x.market === 'steam') - (y.market === 'steam')
+    || (x.net == null) - (y.net == null) || (y.net ?? y.askUsd) - (x.net ?? x.askUsd)
+  ));
+}
+
+function SellPricesCard({ item, rows, theme, compare, demo }) {
+  const { name } = sellPriceTarget(item);
+  const more = useMarketRows(item, { enabled: compare, demo });
+  const list = mergeMarketRows(rows, more.rows, item.purchasePrice, name);
+  const best = list.find((r) => r.net != null && r.market !== 'steam')?.market;
+  const light = theme.name === 'Light';
+  return (
+    <div className="w-[340px] p-1.5">
+      <div className={`grid grid-cols-[1fr_60px_62px_62px] gap-x-1 px-1.5 pt-0.5 pb-1.5 text-[11px] ${theme.subtext}`}>
+        <span className={`text-[12px] font-semibold ${theme.text}`}>Sell prices</span>
+        <span className="text-right">Listed</span>
+        <span className="text-right">After fee</span>
+        <span className="text-right">Profit</span>
+      </div>
+      <div className="flex flex-col max-h-[60vh] overflow-y-auto">
+        {list.map((r) => {
+          const Row = r.link ? 'a' : 'div';
+          return (
+            <Row
+              key={r.market}
+              {...(r.link ? { href: r.link, target: '_blank', rel: 'noopener noreferrer' } : {})}
+              title={[
+                r.link ? `Open on ${r.label}` : null,
+                r.age != null ? `updated ${formatAge(r.age)}` : null,
+                r.net == null ? 'fee not known (set it in Settings)' : null,
+                r.market === 'steam' ? 'Steam funds can\'t be cashed out' : null,
+                r.anyPhase ? '* lowest of any Doppler phase' : null,
+              ].filter(Boolean).join(' · ') || undefined}
+              className={`grid grid-cols-[1fr_60px_62px_62px] gap-x-1 items-center h-7 px-1.5 rounded-md ${
+                light ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.05]'
+              }`}
+            >
+              <span className={`flex items-center gap-1.5 min-w-0 text-[12px] ${theme.text}`}>
+                <MarketIcon id={r.market} size={14} />
+                <span className="truncate">{r.label}</span>
+                <BestDot show={best === r.market} />
+              </span>
+              <span className={`text-right font-mono text-[11px] ${theme.subtext}`}>${r.askUsd.toFixed(2)}{r.anyPhase ? '*' : ''}</span>
+              <span className={`text-right font-mono text-[12px] ${r.net != null ? theme.text : theme.subtext}`}>
+                {r.net != null ? `$${r.net.toFixed(2)}` : '?'}
+              </span>
+              <span
+                className={`text-right font-mono text-[11px] ${r.profit == null ? theme.subtext : ''}`}
+                style={r.profit != null ? { color: r.profit >= 0 ? PROFIT_COLOR : LOSS_COLOR } : undefined}
+              >
+                {r.profit != null ? signedUsd(r.profit) : '—'}
+              </span>
+            </Row>
+          );
+        })}
+        {list.length === 0 && !more.loading && (
+          <p className={`px-1.5 py-2 text-[12px] ${theme.subtext}`}>No market has a price for this item yet.</p>
+        )}
+        {more.loading && (
+          <p className={`flex items-center gap-2 h-7 px-1.5 text-[11px] ${theme.subtext}`}>
+            <Spinner size={11} /> Checking more markets…
+          </p>
+        )}
+        {more.error && (
+          <p className={`px-1.5 py-1.5 text-[11px] ${theme.subtext}`}>Other markets: {more.error}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function SellPriceRow({ item, sellPrices, theme }) {
   const { rows, best } = sellPricesFor(sellPrices.prices, item, Date.now());
+  const priced = rows.filter((r) => r.state === 'ok');
+  // The one shown on the button: the market that pays more, or the only
+  // priced one (no dot then, there's nothing to compare it with).
+  const top = priced.find((r) => r.id === best) || priced.reduce((a, b) => (!a || b.net > a.net ? b : a), null);
+  const profit = top ? top.net - item.purchasePrice : null;
+  const light = theme.name === 'Light';
   return (
-    <div className={`grid grid-cols-2 gap-2 pt-2 border-t ${theme.cardBorder}`}>
-      {rows.map((r) => (
-        <div key={r.id} title={sellPriceTitle(r, item)} className="min-w-0">
-          <p className={`text-[11px] font-medium ${theme.subtext}`}>{r.label}</p>
-          <p className={`flex items-center gap-1 font-mono text-xs leading-tight ${sellPriceClass(r, best, theme)}`}>
-            {sellPriceText(r)}
-            <BestDot show={best === r.id} />
-          </p>
-        </div>
-      ))}
-    </div>
+    <HoverCard
+      theme={theme}
+      trigger="click"
+      label={top ? `Sell prices: best ${top.label} $${top.priceUsd.toFixed(2)}` : 'Sell prices'}
+      className={`relative z-10 w-full flex items-center gap-2 h-8 px-2 rounded-lg text-left transition-colors ${
+        light ? 'bg-black/[0.04] hover:bg-black/[0.08]' : 'bg-white/[0.04] hover:bg-white/[0.08]'
+      } focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-400`}
+      content={<SellPricesCard item={item} rows={rows} theme={theme} compare={!!sellPrices.compareMarkets} demo={!!sellPrices.demo} />}
+    >
+      {top ? <MarketIcon id={top.id} size={14} /> : (
+        <span className="flex items-center gap-0.5 shrink-0 opacity-50">
+          {rows.map((r) => <MarketIcon key={r.id} id={r.id} size={14} />)}
+        </span>
+      )}
+      {top ? (
+        <>
+          <span className={`font-mono text-xs font-semibold ${theme.text}`}>${top.priceUsd.toFixed(2)}{top.anyPhase ? '*' : ''}</span>
+          <BestDot show={best === top.id} />
+          <span className="ml-auto font-mono text-[11px]" style={{ color: profit >= 0 ? PROFIT_COLOR : LOSS_COLOR }}>{signedUsd(profit)}</span>
+        </>
+      ) : (
+        <span className={`text-[11px] ${theme.subtext}`}>No sell price yet</span>
+      )}
+      <ChevronDown size={12} className={`shrink-0 ${top ? '' : 'ml-auto'} ${theme.subtext}`} />
+    </HoverCard>
   );
 }
 
