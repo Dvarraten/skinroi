@@ -13,7 +13,7 @@ import OnboardingChecklist from '../components/OnboardingChecklist';
 import { usePortfolioView } from '../hooks/usePortfolioView';
 
 export default function PortfolioPage({
-  theme, user, loading, items, stats, marketValue, sellPrices,
+  theme, user, loading, items, stats, sellPrices,
   extension, onExtensionChange, onImportSteam, canImport = false, onUpdateInventory, onAddManually,
   portfolioTab, setPortfolioTab, itemActions,
   exchangeRate, currencySymbol, displayCurrency,
@@ -51,7 +51,6 @@ export default function PortfolioPage({
         items={items}
         theme={theme}
         loading={loading}
-        marketValue={marketValue}
       />
 
       <div className={`mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-b ${theme.cardBorder}`}>
