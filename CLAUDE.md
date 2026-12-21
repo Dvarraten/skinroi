@@ -238,6 +238,10 @@ bump on landing), sold cards into their Recent activity row
 
 **Snipes**: `GET /api/snipes` (logged-in only) rescans server-fetched sources
 (DMarket) when the last scan is older than 90s, guarded by a Redis lock.
+`GET /api/snipes?scan=1` with `Authorization: Bearer $CRON_SECRET` runs the
+same rescan for an outside scheduler (e.g. cron-job.org every few minutes;
+Vercel Hobby crons run only once a day), so deals are ready when the page
+opens even while no extension or worker pushes. CSFloat still needs those.
 A CSFloat listings push does the same DMarket fetch when it is due, inside
 the push's own round (one deal-list write), so DMarket keeps being scanned
 while nobody has the page open. The page polls with
