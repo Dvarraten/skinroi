@@ -1,12 +1,14 @@
 // Import inventory page helpers: grouping Steam inventory rows, the category
 // filter, and the demo's example inventory.
 import { demoImage } from './demoImages';
+import { demoApplied } from './demoPortfolio';
 
 // Same-name copies become one row, so 40 cases are one price, not 40.
 // Copies with a known float stay separate, since their prices differ.
 // Items already tracked by assetid are left out; items with the same name as
 // an unsold tracked item are flagged, since they may be the same copy.
-export function groupInventory(rows, items) {
+// `keepOrder` keeps the rows' order (the demo lists its picked items first).
+export function groupInventory(rows, items, { keepOrder = false } = {}) {
   const tracked = new Set(items.filter((i) => i.assetid).map((i) => String(i.assetid)));
   const unsoldNames = new Set(items.filter((i) => !i.sold && !i.isTransaction).map((i) => i.itemName));
   const groups = new Map();
@@ -17,7 +19,8 @@ export function groupInventory(rows, items) {
     if (g) g.copies.push(r);
     else groups.set(key, { key, name: r.name, iconUrl: r.iconUrl, floatValue: r.floatValue ?? null, copies: [r], maybeTracked: unsoldNames.has(r.name) });
   }
-  return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const list = [...groups.values()];
+  return keepOrder ? list : list.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 const PISTOLS = ['Glock-18', 'USP-S', 'P2000', 'P250', 'Five-SeveN', 'Tec-9', 'CZ75-Auto', 'Desert Eagle', 'Dual Berettas', 'R8 Revolver'];
@@ -42,10 +45,24 @@ export const CATEGORY_OPTIONS = [
   { value: 'other', label: 'Other' },
 ];
 
-// Example inventory for the demo: skins the demo portfolio doesn't hold, all
-// with built-in images (utils/demoImages.js). Same shape as the rows of
-// GET /api/inventory/state?steamInventory=1 (iconUrl without a size suffix).
+// Example inventory for the demo. The demo portfolio starts with no held
+// items (buildDemoPortfolio held: false); its skins are here instead, the
+// first five already picked with a price so one click adds them. Three carry
+// the asset ids of the demo's outgoing trades (utils/demoTrades.js), so once
+// imported those trades find their item. All images are built in
+// (utils/demoImages.js). Same shape as GET /api/inventory/state?steamInventory=1
+// rows (iconUrl without a size suffix) plus `demoPrice`.
+// [name, float, paint seed, demo price, asset id, days since it was bought]
+// (days set acquiredAt, so the imported items keep the demo's history)
 const DEMO_ROWS = [
+  ['★ Karambit | Doppler (Factory New)', 0.0123, 382, 812.4, null, 4],
+  ['★ Sport Gloves | Vice (Field-Tested)', 0.2245, 611, 1188, null, 33],
+  ['AWP | Asiimov (Field-Tested)', 0.2861, 318, 104.9, 'demo-6', 9],
+  ['AK-47 | Vulcan (Minimal Wear)', 0.1107, 902, 231, 'demo-7', 16],
+  ['USP-S | Kill Confirmed (Minimal Wear)', 0.0874, 140, 61.3, 'demo-8', 27],
+  ['M4A1-S | Printstream (Minimal Wear)', 0.0942, 527, null, null, 12],
+  ['Desert Eagle | Blaze (Factory New)', 0.0281, 73, null, null, 21],
+  ['AK-47 | Slate (Field-Tested)', 0.2511, 806, null, null, 2],
   ['★ Butterfly Knife | Doppler (Factory New)', 0.0087, 418],
   ['★ Skeleton Knife | Case Hardened (Field-Tested)', 0.2196, 661],
   ['★ Specialist Gloves | Fade (Field-Tested)', 0.2911, 207],
@@ -59,11 +76,20 @@ const DEMO_ROWS = [
   ['USP-S | Neo-Noir (Field-Tested)', null, null],
 ];
 
-export function buildDemoInventory() {
-  return DEMO_ROWS.map(([name, floatValue, paintSeed], i) => {
-    const row = { assetid: `demo-inv-${i + 1}`, name, iconUrl: (demoImage(name) || '').replace(/\/256fx256f$/, '') || null, tradable: true, type: '' };
+export function buildDemoInventory(now = Date.now()) {
+  return DEMO_ROWS.map(([name, floatValue, paintSeed, demoPrice, assetid, boughtAgo], i) => {
+    const row = {
+      assetid: assetid || `demo-inv-${i + 1}`,
+      name,
+      iconUrl: (demoImage(name) || '').replace(/\/256fx256f$/, '') || null,
+      tradable: true,
+      type: '',
+      ...demoApplied(name),
+    };
     if (floatValue != null) row.floatValue = floatValue;
     if (paintSeed != null) row.paintSeed = paintSeed;
+    if (demoPrice != null) row.demoPrice = demoPrice;
+    if (boughtAgo != null) row.acquiredAt = now - boughtAgo * 24 * 60 * 60 * 1000;
     return row;
   });
 }

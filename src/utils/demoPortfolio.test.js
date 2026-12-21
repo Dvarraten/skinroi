@@ -68,12 +68,18 @@ test('demo sell prices cover every held demo item', () => {
   }
 });
 
-test('demo inventory: images built in, none of it already held', () => {
-  const held = new Set(buildDemoPortfolio(Date.UTC(2026, 11, 20)).filter((i) => !i.sold).map((i) => i.itemName));
-  for (const r of buildDemoInventory()) {
-    expect(r.iconUrl).toBeTruthy();
-    expect(held.has(r.name)).toBe(false);
-  }
+test('demo inventory: images built in, holds the demo skins, five picked first', () => {
+  const now = Date.UTC(2026, 11, 20);
+  expect(buildDemoPortfolio(now, { held: false }).every((i) => i.sold)).toBe(true);
+  const rows = buildDemoInventory();
+  const names = new Set(rows.map((r) => r.name));
+  for (const r of rows) expect(r.iconUrl).toBeTruthy();
+  for (const i of buildDemoPortfolio(now).filter((x) => !x.sold)) expect(names.has(i.itemName)).toBe(true);
+  expect(rows.slice(0, 5).every((r) => r.demoPrice > 0)).toBe(true);
+  expect(rows.slice(5).some((r) => r.demoPrice)).toBe(false);
+  // Outgoing demo trades find their item by asset id once imported.
+  const ids = new Set(rows.map((r) => r.assetid));
+  for (const t of buildDemoTrades(now).filter((x) => x.type === 'outgoing')) expect(ids.has(t.assetid)).toBe(true);
   expect(itemCategory('★ Specialist Gloves | Fade (Field-Tested)')).toBe('gloves');
   expect(itemCategory('★ Butterfly Knife | Doppler (Factory New)')).toBe('knives');
   expect(itemCategory('StatTrak™ AK-47 | Redline (Field-Tested)')).toBe('rifles');

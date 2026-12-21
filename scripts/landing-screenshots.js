@@ -77,16 +77,15 @@ async function toWebp(page, png) {
   await page.goto(BASE, { waitUntil: 'networkidle' });
   const nav = page.getByRole('navigation', { name: 'Main' }).first();
 
+  const shots = [];
   for (const [file, label] of SHOTS) {
     await nav.getByRole('button', { name: label, exact: false }).first().click();
-    // Import: pick a few items and type what they cost, as a new user would.
+    // Import: the demo starts with an empty portfolio and five skins already
+    // picked and priced; type the price of three more, as a new user would.
     if (label === 'Import inventory') {
       const fields = page.locator('input[type=number]');
-      const typed = ['1290', '612.50', '', '43.10'];
-      for (let i = 0; i < typed.length; i++) {
-        if (typed[i]) await fields.nth(i).fill(typed[i]);
-      }
-      await page.getByRole('checkbox').nth(2).click();
+      const typed = ['168.25', '412.75', '4.12'];
+      for (let i = 0; i < typed.length; i++) await fields.nth(5 + i).fill(typed[i]);
       await page.mouse.move(0, VIEWPORT.height - 1);
     }
     // Add one incoming trade so Recent activity isn't empty in the shot.
@@ -108,20 +107,39 @@ async function toWebp(page, png) {
       const byText = (sel, re) => [...document.querySelectorAll(sel)].filter((e) => re.test(e.textContent.trim()));
       byText('span', /^(Example deals|Delayed 15\+ min preview)$/).forEach((e) => e.remove());
       byText('button', /^Sign in for real time$/).forEach((e) => e.parentElement?.remove());
+      // Hide React's button and put a stand-in beside it (rewriting the button
+      // itself breaks React's next render of the sidebar).
       byText('nav button, aside button, button', /^Sign in with Steam$/).forEach((b) => {
-        b.className = 'flex items-center gap-2.5 p-1.5 rounded-lg w-full text-[13px] font-medium';
-        b.innerHTML = '<span style="width:28px;height:28px;border-radius:9999px;background:rgba(127,127,127,.28)"></span><span>Trader</span>';
+        if (b.previousElementSibling?.dataset.shotAccount) return;
+        const row = document.createElement('div');
+        row.dataset.shotAccount = '1';
+        row.className = 'flex items-center gap-2.5 p-1.5 rounded-lg w-full text-[13px] font-medium';
+        row.innerHTML = '<span style="width:28px;height:28px;border-radius:9999px;background:rgba(127,127,127,.28)"></span><span>Trader</span>';
+        b.style.display = 'none';
+        b.before(row);
       });
     });
     await page.mouse.move(0, VIEWPORT.height - 1);
     await waitForImages(page);
     const png = await page.screenshot();
-    const out = path.join(OUT, `${file}${SUFFIX}.webp`);
-    fs.writeFileSync(out, await toWebp(page, png));
-    console.log(`saved ${path.relative(process.cwd(), out)}`);
+    // Written at the end: a new file in public/ makes the dev server reload
+    // the page, which would reset the demo halfway through.
+    shots.push([path.join(OUT, `${file}${SUFFIX}.webp`), await toWebp(page, png)]);
+    // Then add them, so the other pages show a full portfolio.
+    if (label === 'Import inventory') {
+      await page.locator('button', { hasText: /Add \d+ to portfolio/ }).evaluate((b) => b.click());
+      await page.waitForTimeout(1500);
+      await page.getByText(/^Added \d+ items to your portfolio$/).locator('..')
+        .getByRole('button', { name: 'Dismiss' }).click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(400);
+    }
   }
 
   await browser.close();
+  for (const [out, data] of shots) {
+    fs.writeFileSync(out, data);
+    console.log(`saved ${path.relative(process.cwd(), out)}`);
+  }
 })().catch((err) => {
   console.error(err);
   process.exit(1);

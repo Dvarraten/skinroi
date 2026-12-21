@@ -397,7 +397,10 @@ saved anywhere (see below).
 
 **Landing, demo and guest**: logged-out visitors get `LandingPage` (screenshots
 in `public/landing/`). "Try the demo" sets `sessionStorage['skinroi-demo']`;
-`useItems(steamId, { demo })` then loads `utils/demoPortfolio.js` and never
+`useItems(steamId, { demo })` then loads `utils/demoPortfolio.js` (sold history only:
+the Holding tab starts empty and links to Import inventory, whose demo rows
+are the held demo skins, the first five picked and priced, then "Go to
+Portfolio"; three carry the outgoing demo trades' asset ids) and never
 writes to localStorage or `/api/items` (production Redis is shared with local
 dev). The demo is all local data and shows instantly (no skeletons):
 `useSteamSync({ demo })` serves example incoming/outgoing trades

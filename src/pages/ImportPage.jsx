@@ -4,7 +4,7 @@
 // 10 min on the server; the demo has its own example rows), lets the user
 // filter and pick items, type what each cost, and adds them in one go.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Check, Download, RefreshCw, Search, PackageOpen, Lock, EyeOff } from "lucide-react";
+import { ArrowRight, Check, Download, RefreshCw, Search, PackageOpen, Lock, EyeOff } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import { Input, Segmented } from "../components/ui";
 import PlatformPicker from "../components/PlatformPicker";
@@ -115,16 +115,30 @@ function ItemCard({ theme, group, picked, price, onToggle, onPrice }) {
   );
 }
 
-export default function ImportPage({ theme, user, demo = false, items, addItemDirect, onHide, onDone }) {
+// The demo opens with its first items already picked and priced
+// (`demoPrice` on the rows), so one click shows the whole import.
+function demoStart(rows, items) {
+  const prices = {};
+  const picked = {};
+  for (const g of groupInventory(rows, items, { keepOrder: true })) {
+    const p = g.copies[0].demoPrice;
+    if (p) { prices[g.key] = Number.isInteger(p) ? String(p) : p.toFixed(2); picked[g.key] = true; }
+  }
+  return { prices, picked };
+}
+
+export default function ImportPage({ theme, user, demo = false, items, addItemDirect, onHide, onDone, onOpenPortfolio }) {
   const { toast } = useFeedback();
   const inv = useSteamInventory(demo);
-  const [prices, setPrices] = useState({});
-  const [picked, setPicked] = useState({});
+  const [start] = useState(() => (demo ? demoStart(inv.rows, items) : { prices: {}, picked: {} }));
+  const [prices, setPrices] = useState(start.prices);
+  const [picked, setPicked] = useState(start.picked);
+  const [justAdded, setJustAdded] = useState(0);
   const [platform, setPlatform] = useState("csfloat");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
 
-  const groups = useMemo(() => groupInventory(inv.rows, items), [inv.rows, items]);
+  const groups = useMemo(() => groupInventory(inv.rows, items, { keepOrder: demo }), [inv.rows, items, demo]);
 
   const counts = useMemo(() => {
     const c = { all: groups.length };
@@ -187,6 +201,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           paintIndex: c.paintIndex ?? null,
           stickers: c.stickers ?? null,
           keychains: c.keychains ?? null,
+          acquiredAt: c.acquiredAt ?? null,
         });
         if (id != null) added++;
       }
@@ -198,6 +213,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
     setPrices((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.has(k))));
     if (!demo) markImportDone(user?.steamId);
     onDone?.();
+    setJustAdded((n) => n + added);
     toast(`Added ${added} item${added === 1 ? "" : "s"} to your portfolio`);
   };
 
@@ -277,10 +293,16 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
             <div className={`${panelFrame(theme)} shadow-xl shadow-black/20`}>
               <div className={`${panelInset(theme)} flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5`}>
                 <p className={`text-[13px] ${theme.subtext}`} aria-live="polite">
-                  <span className={`font-mono tabular-nums ${theme.text}`}>{chosen.length}</span> selected
-                  {chosen.length > 0 && (missing > 0
-                    ? <> · <span className="text-warn">{missing} without a price</span></>
-                    : <> · all priced</>)}
+                  {justAdded > 0 && chosen.length === 0 ? (
+                    <><span className={`font-mono tabular-nums ${theme.text}`}>{justAdded}</span> added to your portfolio</>
+                  ) : (
+                    <>
+                      <span className={`font-mono tabular-nums ${theme.text}`}>{chosen.length}</span> selected
+                      {chosen.length > 0 && (missing > 0
+                        ? <> · <span className="text-warn">{missing} without a price</span></>
+                        : <> · all priced</>)}
+                    </>
+                  )}
                 </p>
                 <div className="flex items-center gap-2 sm:ml-auto">
                   <span className={`text-xs ${theme.subtext}`}>Bought on</span>
@@ -288,13 +310,22 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
                     <PlatformPicker value={platform} onChange={setPlatform} theme={theme} platforms={BUY_PLATFORMS} compact hideFee ariaLabel="Bought on" />
                   </div>
                 </div>
-                <button
-                  onClick={addNow}
-                  disabled={readyCount === 0}
-                  className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.primary}`}
-                >
-                  <Download size={14} /> {readyCount > 0 ? `Add ${readyCount} to portfolio` : "Add to portfolio"}
-                </button>
+                {justAdded > 0 && readyCount === 0 && onOpenPortfolio ? (
+                  <button
+                    onClick={onOpenPortfolio}
+                    className={`press fade-in inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium ${theme.primary}`}
+                  >
+                    Go to Portfolio <ArrowRight size={14} />
+                  </button>
+                ) : (
+                  <button
+                    onClick={addNow}
+                    disabled={readyCount === 0}
+                    className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.primary}`}
+                  >
+                    <Download size={14} /> {readyCount > 0 ? `Add ${readyCount} to portfolio` : "Add to portfolio"}
+                  </button>
+                )}
               </div>
             </div>
           </div>

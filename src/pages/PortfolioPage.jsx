@@ -12,7 +12,7 @@ import { usePortfolioView } from '../hooks/usePortfolioView';
 
 export default function PortfolioPage({
   theme, user, loading, items, stats, marketValue, sellPrices,
-  extension, onExtensionChange, onImportSteam, onAddManually,
+  extension, onExtensionChange, onImportSteam, canImport = false, onAddManually,
   portfolioTab, setPortfolioTab, itemActions,
   exchangeRate, currencySymbol, displayCurrency,
 }) {
@@ -99,6 +99,7 @@ export default function PortfolioPage({
             searchTerm={searchTerm} activeTab={portfolioTab}
             viewMode={viewMode}
             sellPrices={portfolioTab === 'active' ? sellPrices : null}
+            onImport={canImport ? onImportSteam : null}
           />
         )}
       </div>
