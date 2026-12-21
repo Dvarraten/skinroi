@@ -72,7 +72,7 @@ function ItemCard({ theme, group, picked, price, onToggle, onPrice }) {
         ) : (
           <p className={`text-[11px] font-mono truncate ${theme.subtext}`}>
             {group.floatValue != null ? `Float ${group.floatValue.toFixed(4)}` : "\u00a0"}
-            {first?.paintSeed != null && group.floatValue != null ? ` · Seed ${first.paintSeed}` : ""}
+            {first?.paintSeed != null && group.floatValue != null ? ` · Pattern #${first.paintSeed}` : ""}
           </p>
         )}
       </div>
