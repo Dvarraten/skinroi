@@ -141,7 +141,7 @@ export default function Sidebar({
               aria-current={active ? "page" : undefined}
               className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${active ? theme.navActive : quiet}`}
             >
-              <Icon size={16} strokeWidth={1.75} />
+              <Icon size={16} strokeWidth={1.75} data-fly-target={key === null ? "nav-portfolio" : undefined} />
               <span className="flex-1 text-left">{label}</span>
               {key === "handleItems" && <Badge count={pendingCount} />}
             </button>
@@ -316,7 +316,7 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
         aria-current={active ? "page" : undefined}
         className={`relative flex-1 flex flex-col items-center justify-center gap-1 h-14 text-[10px] font-medium transition-colors ${active ? theme.text : theme.subtext}`}
       >
-        <Icon size={18} strokeWidth={1.75} />
+        <Icon size={18} strokeWidth={1.75} data-fly-target={key === null ? "nav-portfolio" : undefined} />
         {label}
         {extra}
       </button>

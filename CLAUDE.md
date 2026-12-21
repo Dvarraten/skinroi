@@ -222,8 +222,9 @@ Mark sold, `ActionButton`) is full width, faint until the card is ready, then
 the lighter grey `theme.soft` (white is too much contrast in a grid). A prefilled CSFloat price says
 "Auto-filled from CSFloat" instead of the converted amount. The
 toolbar is a compact search and a small segmented sort, as on Portfolio and
-Snipes. Added or sold
-cards fly their picture into it
+Snipes. Added cards fly their picture to Portfolio in the navigation
+(`data-fly-target="nav-portfolio"` on the sidebar and tab bar icons, which
+bump on landing), sold cards into their Recent activity row
 (`hooks/useFlyTo.js`).
 
 **Snipes**: `GET /api/snipes` (logged-in only) rescans server-fetched sources
