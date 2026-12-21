@@ -1,6 +1,7 @@
 // Popup controller: the small window behind the extension icon.
 // Three views: Connect (not paired yet), Status (paired: is it working, check
-// now, recent trades) and Settings (account, disconnect, developer options).
+// now, the last 7 days and what became of each recent trade) and Settings
+// (account, disconnect, developer options).
 
 import { ALLOWED_BASE_URLS, DEFAULT_BASE_URL, EXT_VERSION, POLL_INTERVAL_MIN, isAllowedBaseUrl } from '../lib/config.js';
 import {
@@ -10,10 +11,13 @@ import {
   setBaseUrl,
   getActivity,
   getLastPoll,
+  getRecentTrades,
+  getTradeStatusCache,
+  saveTradeStatusCache,
   getVerboseLogging,
   setVerboseLogging,
 } from '../lib/storage.js';
-import { claimCode } from '../lib/skinroi.js';
+import { claimCode, getTradeStatus } from '../lib/skinroi.js';
 import { getSteamIdFromCookie } from '../lib/steam.js';
 import { csfloatPausedUntil } from '../lib/csfloat.js';
 
@@ -50,6 +54,27 @@ const ago = (t) => {
 };
 
 const openTab = (url) => chrome.tabs.create({ url });
+// ?page= opens that page of the app (App.js reads it once).
+const openSite = (page) => openTab(page ? `${baseUrl}/?page=${page}` : baseUrl);
+
+// Portfolio values are kept in USD.
+const usd = (v) => `$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const signedUsd = (v) => (Math.abs(v) < 0.005 ? usd(0) : `${v > 0 ? '+' : '−'}${usd(v)}`);
+const pct = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v) < 10 ? Math.abs(v).toFixed(1) : Math.round(Math.abs(v))}%`;
+const toneOf = (v) => (v == null || Math.abs(v) < 0.005 ? '' : v > 0 ? 'profit' : 'loss');
+// "24m", "5h", "3d" since the trade: the row's meta line is short on room.
+const shortAgo = (t) => {
+  const min = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (min < 60) return `${Math.max(1, min)}m`;
+  const h = Math.round(min / 60);
+  return h < 24 ? `${h}h` : `${Math.round(h / 24)}d`;
+};
+const holdLeft = (t) => {
+  const left = t - Date.now();
+  if (left <= 0) return null;
+  const d = Math.floor(left / DAY_MS);
+  return d > 0 ? `${d}d` : `${Math.max(1, Math.round(left / 3600000))}h`;
+};
 
 // ── Views ───────────────────────────────────────────────────────────────────
 
@@ -62,7 +87,8 @@ async function render() {
   show($('#connect-view'), !settingsOpen && !paired);
   show($('#status-view'), !settingsOpen && paired);
   $('#settings-toggle').setAttribute('aria-expanded', String(settingsOpen));
-  $('#settings-toggle').title = settingsOpen ? 'Back' : 'Settings';
+  $('#settings-toggle').title = settingsOpen ? 'Close settings' : 'Settings';
+  $('#settings-toggle').setAttribute('aria-label', settingsOpen ? 'Close settings' : 'Settings');
 
   if (settingsOpen) return renderSettings(pairing);
   if (paired) return renderStatus(pairing);
@@ -154,8 +180,7 @@ async function renderStatus({ steamId }) {
     actionBtn.textContent = status.action.label;
     actionBtn.onclick = () => openTab(status.action.url);
   }
-  $('#poll-now').classList.toggle('primary', !status.action);
-  show($('#open-site'), !status.action);
+  actionShown = !!status.action;
 
   const note = $('#csfloat-note');
   show(note, !!pausedUntil);
@@ -163,49 +188,253 @@ async function renderStatus({ steamId }) {
     note.textContent = `CSFloat asked us to slow down, so its prices and listings are paused until ${clock(pausedUntil)}. Trades still sync.`;
   }
 
-  renderActivity(activity);
   renderProblems(activity);
+  await renderTrades(activity);
 }
 
-// Messages the "check now" button already answers on its own line.
-const NOISE = new Set(['No new trades detected', 'Poll already running']);
+// ── Recent trades ───────────────────────────────────────────────────────────
 
-function renderActivity(list) {
-  const ul = $('#activity');
-  ul.replaceChildren();
-  let rows = 0;
-  for (const entry of list) {
-    if (rows >= 30) break;
-    if (entry.kind === 'push') {
-      const items = Array.isArray(entry.items) ? entry.items : [];
-      if (items.length === 0) {
-        const n = entry.accepted ?? 0;
-        const li = el('li', 'quiet');
-        li.append(el('span', 'dir'), el('span', 'name', `${n} new trade${n === 1 ? '' : 's'}`), el('span', 'when', shortWhen(entry.at)));
-        ul.appendChild(li);
-        rows += 1;
+const STATUS_FRESH_MS = 30 * 1000;
+const STEAM_IMG = 'https://community.akamai.steamstatic.com/economy/image/';
+const WEARS = { 'Factory New': 'FN', 'Minimal Wear': 'MW', 'Field-Tested': 'FT', 'Well-Worn': 'WW', 'Battle-Scarred': 'BS' };
+const MARKETS = {
+  csfloat: 'CSFloat', youpin: 'Youpin', buff163: 'Buff163', dmarket: 'DMarket', skinport: 'Skinport', csmoney: 'CS.MONEY',
+};
+const ICONS = new Set(['csfloat', 'youpin', 'buff163', 'dmarket', 'skinport', 'csmoney']);
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let actionShown = false;
+let statusLoading = false;
+// Set after Check now: ask SkinROI again even if the last answer is fresh.
+let forceStatus = false;
+
+function splitName(name = '') {
+  const m = name.match(/^(.*) \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/);
+  return m ? { base: m[1], wear: WEARS[m[2]] } : { base: name, wear: null };
+}
+
+const iconSrc = (url) => {
+  if (!url) return '';
+  return /^https?:/.test(url) ? url : `${STEAM_IMG}${url}/96fx96f`;
+};
+
+function arrow(incoming) {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('fill', 'none');
+  svg.setAttribute('stroke', 'currentColor');
+  svg.setAttribute('stroke-width', '3');
+  svg.setAttribute('stroke-linecap', 'round');
+  svg.setAttribute('stroke-linejoin', 'round');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('d', incoming ? 'M17 7 7 17M17 17H7V7' : 'M7 17 17 7M7 7h10v10');
+  svg.appendChild(path);
+  return svg;
+}
+
+// The items the backend took in lately, newest first. Older builds logged
+// pushes without asset ids; those still show, just without a status.
+function tradeRows(recent, activity) {
+  if (recent.length > 0) return recent;
+  const rows = [];
+  for (const entry of activity) {
+    if (entry.kind !== 'push' || !Array.isArray(entry.items)) continue;
+    for (const item of entry.items) rows.push({ ...item, at: entry.at });
+  }
+  return rows.slice(0, 30);
+}
+
+const rowKey = (r) => (r.assetid ? `${r.type}:${r.assetid}` : null);
+
+// Colour of the corner badge: blue for an added item, green / red by a sale's
+// profit, amber while it waits for the user, grey otherwise (Trades' Recent activity).
+function badgeColor(st) {
+  if (!st) return 'var(--neutral-badge)';
+  if (st.status === 'waiting') return 'var(--warn)';
+  if (st.status === 'added') return 'var(--added)';
+  if (st.status === 'sold') {
+    const tone = toneOf(st.profit);
+    return tone ? `var(--${tone})` : 'var(--neutral-badge)';
+  }
+  return 'var(--neutral-badge)';
+}
+
+function sideFor(st, loading) {
+  const side = el('span', 'side');
+  if (!st) {
+    if (loading) side.append(el('span', 'skeleton'), el('span', 'skeleton short'));
+    return side;
+  }
+  switch (st.status) {
+    case 'waiting':
+      side.append(el('span', 'pill waiting', 'Waiting'), el('span', 'side-sub', 'in Trades'));
+      break;
+    case 'added': {
+      side.append(el('span', 'side-main', st.cost != null ? usd(st.cost) : '—'));
+      if (st.unrealized != null) {
+        const sub = el('span', `side-sub mono ${toneOf(st.unrealized)}`, signedUsd(st.unrealized));
+        sub.title = `Worth ${usd(st.value)} now: the lowest CSFloat listing after its fee`;
+        side.append(sub);
+      } else {
+        side.append(el('span', 'side-sub', 'bought for'));
       }
-      for (const item of items) {
-        const incoming = item.type === 'incoming';
-        const li = el('li');
-        const dir = el('span', `dir ${incoming ? 'in' : 'out'}`, incoming ? '↓' : '↑');
-        dir.title = incoming ? 'Received' : 'Sent';
-        const name = el('span', 'name', item.marketHashName || 'Unknown item');
-        name.title = name.textContent;
-        const at = item.detectedAt ? new Date(item.detectedAt).getTime() : entry.at;
-        li.append(dir, name, el('span', 'when', shortWhen(Number.isNaN(at) ? entry.at : at)));
-        ul.appendChild(li);
-        rows += 1;
+      break;
+    }
+    case 'sold':
+      if (st.profit != null) {
+        const main = el('span', `side-main ${toneOf(st.profit)}`, signedUsd(st.profit));
+        main.title = 'Profit after the marketplace\'s sell fee';
+        side.append(main, el('span', 'side-sub mono', st.profitPercent != null ? pct(st.profitPercent) : 'sold'));
+      } else {
+        side.append(el('span', 'side-main', st.salePrice != null ? usd(st.salePrice) : 'Sold'), el('span', 'side-sub', 'no cost'));
       }
-    } else if (entry.kind === 'info' && entry.message && !NOISE.has(entry.message)) {
-      const li = el('li', 'quiet');
-      li.append(el('span', 'dir'), el('span', 'name', entry.message), el('span', 'when', shortWhen(entry.at)));
-      ul.appendChild(li);
-      rows += 1;
+      break;
+    case 'unsold':
+      side.append(el('span', 'pill quiet', 'Not marked sold'));
+      break;
+    case 'skipped':
+      side.append(el('span', 'pill quiet', 'Skipped'));
+      break;
+    default:
+      side.append(el('span', 'pill quiet', 'Not in SkinROI'));
+  }
+  return side;
+}
+
+function tradeRow(row, st, loading) {
+  const incoming = row.type === 'incoming';
+  const name = row.marketHashName || 'Unknown item';
+  const { base, wear } = splitName(name);
+  const li = el('li');
+  const btn = el('button', 'trade');
+  btn.type = 'button';
+  btn.title = name;
+  btn.addEventListener('click', () => openSite(st?.status === 'waiting' ? 'trades' : st?.status === 'added' || st?.status === 'sold' ? 'portfolio' : 'trades'));
+
+  const thumb = el('span', 'thumb');
+  const img = el('span', 'thumb-img');
+  const src = iconSrc(row.iconUrl);
+  if (src) {
+    const pic = el('img');
+    pic.src = src;
+    pic.alt = '';
+    pic.loading = 'lazy';
+    img.appendChild(pic);
+  }
+  const badge = el('span', 'badge');
+  badge.style.backgroundColor = badgeColor(st);
+  badge.appendChild(arrow(incoming));
+  badge.title = incoming ? 'Received' : 'Sent';
+  thumb.append(img, badge);
+
+  const main = el('span', 'main');
+  main.appendChild(el('span', 'name', base));
+  const meta = el('span', 'meta');
+  const bits = [];
+  if (wear) bits.push(el('span', '', wear));
+  if (typeof row.floatValue === 'number') bits.push(el('span', 'mono', row.floatValue.toFixed(4)));
+  const at = row.detectedAt ? new Date(row.detectedAt).getTime() : row.at;
+  const when = el('span', '', shortAgo(Number.isNaN(at) ? row.at : at));
+  when.title = new Date(Number.isNaN(at) ? row.at : at).toLocaleString();
+  bits.push(when);
+  const hold = st?.holdEndsAt ? holdLeft(st.holdEndsAt) : null;
+  if (hold) {
+    const h = el('span', '', `hold ${hold}`);
+    h.title = 'Steam trade protection: can\'t be traded or sold until then';
+    bits.push(h);
+  }
+  bits.forEach((b, i) => {
+    if (i > 0) meta.appendChild(el('span', 'sep', '·'));
+    meta.appendChild(b);
+  });
+  const market = st?.platform && String(st.platform).toLowerCase();
+  if (market && (st.status === 'added' || st.status === 'sold')) {
+    if (ICONS.has(market)) {
+      const icon = el('img', 'market');
+      icon.src = `markets/${market}.webp`;
+      icon.alt = MARKETS[market];
+      icon.title = st.status === 'sold' ? `Sold on ${MARKETS[market]}` : `Bought on ${MARKETS[market]}`;
+      meta.prepend(icon);
     }
   }
-  if (rows === 0) {
-    ul.appendChild(el('li', 'empty', `Nothing yet. A trade you accept on Steam shows up here within ${POLL_INTERVAL_MIN} minutes.`));
+  if (st?.auto) {
+    const bolt = el('span', 'bolt', '⚡');
+    bolt.title = 'Done automatically from your CSFloat trades';
+    meta.prepend(bolt);
+  }
+  main.appendChild(meta);
+
+  btn.append(thumb, main, sideFor(st, loading));
+  li.appendChild(btn);
+  return li;
+}
+
+function renderStats(summary) {
+  const waiting = summary?.waiting;
+  const w = $('#waiting-count');
+  w.textContent = waiting != null ? String(waiting) : '–';
+  w.classList.toggle('waiting', waiting > 0);
+  const p = $('#profit-7d');
+  p.textContent = summary ? signedUsd(summary.profit) : '–';
+  p.className = `stat-value mono ${summary ? toneOf(summary.profit) : ''}`;
+  $('#profit-label').textContent = summary ? `Profit, ${summary.days} days` : 'Profit, 7 days';
+  $('#profit-7d').title = summary ? `${summary.sold} sold in the last ${summary.days} days, after sell fees` : '';
+  $('#holding-count').textContent = summary?.holding != null ? String(summary.holding) : '–';
+
+  const open = $('#open-site');
+  const review = !actionShown && waiting > 0;
+  open.classList.toggle('primary', review);
+  open.textContent = review ? `Review ${waiting} waiting trade${waiting === 1 ? '' : 's'}` : 'Open SkinROI';
+  open.onclick = () => openSite(review ? 'trades' : null);
+}
+
+function drawTrades(rows, cache, loading) {
+  const byKey = new Map((cache?.results || []).map((r) => [r.key, r]));
+  const ul = $('#activity');
+  ul.replaceChildren();
+  $('#recent-count').textContent = rows.length > 0 ? `last ${rows.length}` : '';
+  if (rows.length === 0) {
+    const li = el('li', 'empty');
+    li.append(
+      el('p', 'empty-title', 'No trades yet'),
+      el('p', 'empty-text', `A trade you accept on Steam shows up here within ${POLL_INTERVAL_MIN} minutes.`),
+    );
+    ul.appendChild(li);
+  }
+  for (const row of rows) {
+    const key = rowKey(row);
+    ul.appendChild(tradeRow(row, key ? byKey.get(key) : null, loading && !!key));
+  }
+  renderStats(cache?.summary);
+}
+
+async function renderTrades(activity) {
+  const [recent, cache] = await Promise.all([getRecentTrades(), getTradeStatusCache()]);
+  const rows = tradeRows(recent, activity);
+  const keys = rows.filter(rowKey).map((r) => ({
+    type: r.type, assetid: r.assetid, name: r.marketHashName, detectedAt: r.detectedAt,
+  }));
+  const known = new Set((cache?.results || []).map((r) => r.key));
+  const stale = forceStatus || !cache || Date.now() - cache.at > STATUS_FRESH_MS || keys.some((k) => !known.has(`${k.type}:${k.assetid}`));
+  drawTrades(rows, cache, stale);
+  if (!stale || statusLoading) return;
+
+  statusLoading = true;
+  forceStatus = false;
+  const note = $('#status-error');
+  try {
+    const fresh = await getTradeStatus(keys);
+    await saveTradeStatusCache(fresh);
+    show(note, false);
+    drawTrades(rows, { ...fresh, at: Date.now() }, false);
+  } catch {
+    note.textContent = cache
+      ? `Couldn't reach SkinROI. Showing what it said ${ago(cache.at)}.`
+      : "Couldn't reach SkinROI, so it's unknown what happened to these trades.";
+    show(note, true);
+    drawTrades(rows, cache, false);
+  } finally {
+    statusLoading = false;
   }
 }
 
@@ -289,7 +518,7 @@ $('#code-input').addEventListener('input', (e) => {
   if (e.inputType === 'insertFromPaste' && codeComplete(input.value)) pair();
 });
 $('#pair-form').addEventListener('submit', (e) => { e.preventDefault(); pair(); });
-$('#open-site-connect').addEventListener('click', () => openTab(baseUrl));
+$('#open-site-connect').addEventListener('click', () => openSite(null));
 
 // ── Status ──────────────────────────────────────────────────────────────────
 
@@ -310,17 +539,20 @@ $('#poll-now').addEventListener('click', () => {
   const button = $('#poll-now');
   const result = $('#poll-result');
   button.disabled = true;
-  button.textContent = 'Checking…';
+  button.classList.add('busy');
+  $('#poll-label').textContent = 'Checking…';
   result.textContent = '';
   chrome.runtime.sendMessage({ type: 'runPollNow' }, async (response) => {
     void chrome.runtime.lastError;
+    forceStatus = true;
     await render();
     button.disabled = false;
-    button.textContent = 'Check for trades now';
+    button.classList.remove('busy');
+    $('#poll-label').textContent = 'Check now';
     result.textContent = pollResultText(response);
   });
 });
-$('#open-site').addEventListener('click', () => openTab(baseUrl));
+$('#stat-waiting').addEventListener('click', () => openSite('trades'));
 
 // ── Settings ────────────────────────────────────────────────────────────────
 
