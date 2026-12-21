@@ -15,9 +15,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // One figure in the Overview: a centred label over its number, nothing else.
 // The number carries the weight; the label is quiet but readable. Rows wrap
 // centred, so a short last row sits in the middle rather than to the left.
-function Figure({ theme, label, value, tone = "", title, loading }) {
+function Figure({ theme, label, value, tone = "", loading }) {
   return (
-    <div className="min-w-0 basis-1/2 sm:basis-1/4 lg:basis-1/2 xl:basis-1/4 px-2 flex flex-col items-center text-center" title={title}>
+    <div className="min-w-0 basis-1/2 sm:basis-1/4 lg:basis-1/2 xl:basis-1/4 px-2 flex flex-col items-center text-center">
       <dt className={`text-xs leading-4 ${theme.subtext}`}>{label}</dt>
       {loading ? (
         <dd className="motion-safe:animate-pulse mt-1.5"><Bone theme={theme} className="h-5 w-20" /></dd>
@@ -30,12 +30,11 @@ function Figure({ theme, label, value, tone = "", title, loading }) {
   );
 }
 
-export default function PortfolioHero({ stats, items = [], theme, loading = false, marketValue = null }) {
+export default function PortfolioHero({ stats, items = [], theme, loading = false }) {
   const [period, setPeriod] = useState("30d");
   const [overviewPeriod, setOverviewPeriod] = useState("30d");
   const hover = useChartHover();
-  // Realised profit, return, invested and sold for follow the Overview period;
-  // at market, unrealised and trade hold are today's figures.
+  // Profit, ROI, bought and sold all follow the Overview period.
   const flow = useMemo(() => {
     const days = PERIOD_DAYS[overviewPeriod] ?? null;
     return periodStats(items, days == null ? null : Date.now() - days * DAY_MS);
@@ -51,7 +50,6 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
   }, [items, period]);
   const change = rows.length >= 2 ? rows[rows.length - 1].cost - rows[0].cost : null;
   const at = hover.index != null ? rows[hover.index] : null;
-  const unrealised = marketValue?.priced > 0 ? marketValue.market - marketValue.cost : null;
 
   return (
     <section aria-label="Portfolio summary" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -129,33 +127,18 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
         {/* The item count is on the Holding tab below, so it isn't repeated here. */}
         <dl className="flex flex-wrap justify-center gap-y-5">
           <Figure
-            theme={theme} loading={loading} label="Realised profit" value={signed(profit)}
+            theme={theme} loading={loading} label="Profit" value={signed(profit)}
             tone={profit >= 0 ? "text-profit" : "text-loss"}
           />
           <Figure
-            theme={theme} loading={loading} label="Return"
+            theme={theme} loading={loading} label="ROI"
             value={`${roi >= 0 ? "+" : "−"}${Math.abs(roi).toFixed(1)}%`} tone={roi >= 0 ? "text-profit" : "text-loss"}
           />
           <Figure
-            theme={theme} loading={loading} label="Invested" value={`$${money(flow.invested)}`}
+            theme={theme} loading={loading} label="Bought" value={`$${money(flow.invested)}`}
           />
           <Figure
-            theme={theme} loading={loading} label="Sold for" value={`$${money(flow.soldFor)}`}
-          />
-          <Figure
-            theme={theme} loading={loading} label="At market"
-            value={unrealised == null ? "—" : `$${money(marketValue.market)}`}
-            tone={unrealised == null ? theme.subtext : ""}
-            title={unrealised != null && marketValue.priced < marketValue.count ? `${marketValue.priced} of ${marketValue.count} items priced` : undefined}
-          />
-          <Figure
-            theme={theme} loading={loading} label="Unrealised"
-            value={unrealised == null ? "—" : signed(unrealised)}
-            tone={unrealised == null ? theme.subtext : unrealised >= 0 ? "text-profit" : "text-loss"}
-          />
-          <Figure
-            theme={theme} loading={loading} label="On trade hold" value={stats.totalPending}
-            tone={stats.totalPending > 0 ? "text-warn" : ""}
+            theme={theme} loading={loading} label="Sold" value={`$${money(flow.soldFor)}`}
           />
         </dl>
       </Panel>
