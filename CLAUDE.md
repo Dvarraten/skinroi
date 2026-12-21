@@ -42,7 +42,10 @@ skinroi/
 │   ├── manifest.json
 │   └── src/
 │       ├── background.js  Service worker — polls GetTradeOffers every 5 min
-│       ├── popup/         Popup UI: connect steps, status, recent trades, settings
+│       ├── popup/         Popup UI in the site's look (panels, bundled Inter):
+│       │                  connect steps, status, last 7 days, recent trades
+│       │                  with what became of each (waiting / added / sold
+│       │                  + profit), settings
 │       └── lib/
 │           ├── config.js  Endpoints, storage keys
 │           ├── storage.js chrome.storage.local wrapper (pairing, desc cache)
@@ -178,6 +181,14 @@ Redis from `api/_lib/tests/helpers.js`, never a real database).
   `POST /api/extension/trades` authenticated by `Authorization: Bearer {secret}`
 - Backend dedupes by `tradeofferid` in `processedTradeIds`; respects
   `dismissedAssetIds` tombstones for user-dismissed items
+- The push answer's `newItems` (type, assetid, name, icon, float) are kept in
+  the extension (`skinroi_recentTrades`, 30). The popup POSTs
+  `{ status: [{ type, assetid, name, detectedAt }] }` to the same route
+  (`api/_lib/trade-status.js`, read-only, at most every 30 s while open) and
+  shows per item: waiting in Trades, added (cost, CSFloat value after fee,
+  hold), sold (profit, ROI; by assetid, else same name sold after the trade),
+  skipped or not in SkinROI, plus waiting count, 7-day profit and holding
+  count. Its rows link to `/?page=trades` (App reads `?page=` once)
 
 **Marketplace connections**: users link marketplace API keys on the
 Connections page (`src/pages/ConnectionsPage.jsx`, providers and step texts in
