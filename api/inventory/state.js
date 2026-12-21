@@ -7,6 +7,10 @@
 // `csfloatPrice` (USD) so Handle Items can prefill the buy/sell price. The
 // enrichment is response-only and never written back to the stored state.
 //
+// GET ?csfloatDetails=1 also answers `csfloatBought`: the user's incoming
+// CSFloat trades with float, seed and stickers, so the site can fill them in
+// on portfolio items that were added without them.
+//
 // GET ?steamInventory=1 — the signed-in user's public CS2 inventory for the
 // one-click import on Add item (see _lib/steam-inventory.js). Lives here
 // because the Vercel Hobby plan allows 12 functions.
@@ -14,7 +18,7 @@
 import { DEFAULT_STATE, loadState, publicState } from '../_lib/state.js';
 import { getSessionSteamId } from '../_lib/auth.js';
 import { loadExtensionInfo } from '../_lib/extension-store.js';
-import { loadCsfloatTrades, attachCsfloatPrices } from '../_lib/csfloat-trades.js';
+import { loadCsfloatTrades, attachCsfloatPrices, boughtItemDetails } from '../_lib/csfloat-trades.js';
 import { loadSteamInventory } from '../_lib/steam-inventory.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
@@ -74,7 +78,9 @@ async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     const pending = attachCsfloatPrices((state.pending || []).map(withPhase), csfloatTrades);
 
-    res.status(200).json(publicState({ ...state, pending }, { extension }));
+    const extras = { extension };
+    if (req.query?.csfloatDetails) extras.csfloatBought = boughtItemDetails(csfloatTrades);
+    res.status(200).json(publicState({ ...state, pending }, extras));
   } catch (err) {
     console.error('[inventory] state failed:', err);
     return res.status(500).json({ error: serverErrorText(err) });
