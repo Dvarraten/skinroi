@@ -69,6 +69,16 @@ export async function pushSnipeListings(listings) {
   });
 }
 
+// The user's Steam inventory (slimmed ctx 2 pages, { pages, complete }) for
+// Import / Update inventory on the site, since Steam rate limits the server.
+export async function pushInventory(inventory) {
+  return request('/api/extension/trades', {
+    method: 'POST',
+    auth: true,
+    body: { inventory, extVersion: EXT_VERSION },
+  });
+}
+
 // Cheapest CSFloat listings of the items the backend asked about after a
 // pushSnipeListings: [{ name, rows: raw /api/v1/listings rows }].
 export async function pushCsfloatLowest(lowest) {

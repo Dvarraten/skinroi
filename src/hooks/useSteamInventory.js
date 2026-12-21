@@ -6,6 +6,15 @@ import { buildDemoInventory } from '../utils/inventoryImport';
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || '';
 
+// The server's sentence, ending in a full stop. Only a private inventory (or
+// an answer we can't place) gets the "has to be public" hint: a rate limit
+// has nothing to do with privacy.
+function errorText(data, status) {
+  const text = String(data.error || `Steam answered ${status}`).replace(/\.*$/, '.');
+  if (data.code === 'private' || /public/i.test(text) || data.code === 'rate_limited') return text;
+  return `${text} Your inventory has to be public (Steam → Edit profile → Privacy settings → Inventory: Public).`;
+}
+
 export function useSteamInventory(demo) {
   const [state, setState] = useState(() => (demo
     ? { loading: false, error: null, rows: buildDemoInventory(), complete: true }
@@ -17,7 +26,7 @@ export function useSteamInventory(demo) {
     try {
       const res = await fetch(`${BASE}/api/inventory/state?steamInventory=1${fresh ? '&fresh=1' : ''}`);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `Steam answered ${res.status}`);
+      if (!res.ok) throw new Error(errorText(data, res.status));
       // `complete` is false when the inventory was too big to read whole;
       // older cached answers have none and were read the same way.
       setState({ loading: false, error: null, rows: data.items || [], complete: data.complete !== false });

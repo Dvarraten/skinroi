@@ -43,6 +43,7 @@ export async function clearPairing() {
     STORAGE_KEYS.SECRET,
     STORAGE_KEYS.STEAM_ID,
     STORAGE_KEYS.PAIRED_AT,
+    STORAGE_KEYS.INV_PUSH,
   ]);
 }
 
@@ -131,4 +132,15 @@ export async function getLastPoll() {
   const data = await get([STORAGE_KEYS.LAST_POLL]);
   const raw = data[STORAGE_KEYS.LAST_POLL];
   return raw && typeof raw === 'object' ? raw : null;
+}
+
+// Last inventory push to SkinROI: { fp, at } (fingerprint of the asset ids).
+export async function getInventoryPush() {
+  const data = await get([STORAGE_KEYS.INV_PUSH]);
+  const raw = data[STORAGE_KEYS.INV_PUSH];
+  return raw && typeof raw === 'object' ? raw : null;
+}
+
+export async function saveInventoryPush(fp) {
+  await set({ [STORAGE_KEYS.INV_PUSH]: { fp, at: Date.now() } });
 }

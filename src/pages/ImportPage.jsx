@@ -226,7 +226,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           theme={theme}
           icon={Lock}
           title="Couldn't read your Steam inventory"
-          text={`${inv.error}. Your inventory has to be public (Steam → Edit profile → Privacy settings → Inventory: Public).`}
+          text={inv.error}
           action={<button onClick={inv.reload} className={`h-9 px-4 rounded-lg text-sm font-medium ${theme.primary}`}>Try again</button>}
         />
       ) : groups.length === 0 ? (
