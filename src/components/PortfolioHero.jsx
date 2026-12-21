@@ -7,21 +7,23 @@ import { valueSeries, localDay } from "../utils/portfolioValue";
 import { periodStats } from "../utils/portfolioStats";
 import Panel from "./Panel";
 import ChartCrosshair, { useChartHover } from "./ChartCrosshair";
-import { PERIODS, PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, axisMoney } from "./chartParts";
+import { PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, axisMoney } from "./chartParts";
 import { Bone } from "./Skeleton";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function Figure({ theme, label, value, sub, tone = "", loading }) {
+// One figure in the Overview: a centred label over its number, nothing else.
+// The number carries the weight; the label is quiet but readable. Rows wrap
+// centred, so a short last row sits in the middle rather than to the left.
+function Figure({ theme, label, value, tone = "", title, loading }) {
   return (
-    <div className="min-w-0">
-      <dt className={`text-[11px] ${theme.subtext}`}>{label}</dt>
+    <div className="min-w-0 basis-1/2 sm:basis-1/4 lg:basis-1/2 xl:basis-1/4 px-2 flex flex-col items-center text-center" title={title}>
+      <dt className={`text-xs leading-4 ${theme.subtext}`}>{label}</dt>
       {loading ? (
-        <dd className="motion-safe:animate-pulse mt-1.5"><Bone theme={theme} className="h-4 w-20" /></dd>
+        <dd className="motion-safe:animate-pulse mt-1.5"><Bone theme={theme} className="h-5 w-20" /></dd>
       ) : (
-        <dd className={`mt-1 text-[13px] font-mono font-medium leading-tight tabular-nums ${tone || theme.text}`}>
+        <dd className={`mt-1 text-base font-mono font-medium leading-6 tracking-tight tabular-nums truncate max-w-full ${tone || theme.text}`}>
           {value}
-          {sub && <span className={`block mt-0.5 text-[11px] font-sans font-normal ${theme.subtext}`}>{sub}</span>}
         </dd>
       )}
     </div>
@@ -40,7 +42,6 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
   }, [items, overviewPeriod]);
   const profit = flow.profit;
   const roi = flow.roi;
-  const periodName = PERIODS.find((p) => p.key === overviewPeriod)?.name.toLowerCase();
 
   // What the held items cost at the end of each day in the period.
   const rows = useMemo(() => {
@@ -126,10 +127,10 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
         bodyClassName="px-4 py-3 justify-center"
       >
         {/* The item count is on the Holding tab below, so it isn't repeated here. */}
-        <dl className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4 gap-x-5 gap-y-3">
+        <dl className="flex flex-wrap justify-center gap-y-5">
           <Figure
             theme={theme} loading={loading} label="Realised profit" value={signed(profit)}
-            tone={profit >= 0 ? "text-profit" : "text-loss"} sub={periodName}
+            tone={profit >= 0 ? "text-profit" : "text-loss"}
           />
           <Figure
             theme={theme} loading={loading} label="Return"
@@ -137,17 +138,15 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
           />
           <Figure
             theme={theme} loading={loading} label="Invested" value={`$${money(flow.invested)}`}
-            sub={`${flow.boughtCount} ${flow.boughtCount === 1 ? "item" : "items"} bought`}
           />
           <Figure
             theme={theme} loading={loading} label="Sold for" value={`$${money(flow.soldFor)}`}
-            sub={`${flow.soldCount} ${flow.soldCount === 1 ? "sale" : "sales"}`}
           />
           <Figure
             theme={theme} loading={loading} label="At market"
             value={unrealised == null ? "—" : `$${money(marketValue.market)}`}
             tone={unrealised == null ? theme.subtext : ""}
-            sub={unrealised != null && marketValue.priced < marketValue.count ? `${marketValue.priced} of ${marketValue.count} priced` : null}
+            title={unrealised != null && marketValue.priced < marketValue.count ? `${marketValue.priced} of ${marketValue.count} items priced` : undefined}
           />
           <Figure
             theme={theme} loading={loading} label="Unrealised"
