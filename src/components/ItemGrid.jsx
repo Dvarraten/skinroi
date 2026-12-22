@@ -12,6 +12,7 @@ import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
 import StickerRow from "./StickerRow";
 import HoverCard from "./HoverCard";
+import PhaseChip from "./PhaseChip";
 import { displayPhase, sellPriceTarget } from "../shared/dopplerPhase";
 import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
 import { PriceRow } from "./PriceRow";
@@ -78,12 +79,16 @@ function HoldChip({ countdown }) {
 }
 
 // Image area shared by ItemCard and StackedCard: wear chip top-left, notes
-// chip top-right, stickers / charms and trade-hold chip bottom-left, stack
-// count bottom-right.
+// chip top-right, stickers / charms and trade-hold chip bottom-left, Doppler
+// phase and stack count bottom-right.
 // The action menu / close buttons also sit top-right, so the notes chip fades
 // out on hover when there is a menu (keepNotesOnHover=false) and hides with hideNotes.
 function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, theme }) {
   const wearShort = wear ? WEAR_SHORT[wear] : null;
+  // A full sticker row would run into the phase chip, so it moves up a line
+  // (it already sits a line up when the hold chip is under it).
+  const applied = (item.stickers?.length || 0) + (item.keychains?.length || 0);
+  const liftStickers = applied > 3 && !countdown && !!sellPriceTarget(item).phase;
   return (
     <div className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${theme.inset}`}>
       <ItemThumbnail item={item} />
@@ -102,13 +107,16 @@ function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNote
           {item.notes}
         </span>
       )}
-      {count > 1 && (
-        <span className={`absolute bottom-2 right-2 text-[11px] font-bold px-1.5 py-0.5 rounded-md ${theme.accentBg} text-white leading-tight`}>
-          ×{count}
-        </span>
-      )}
+      <div className="absolute bottom-2 right-2 flex items-center gap-1">
+        <PhaseChip name={item.itemName} paintIndex={item.paintIndex} />
+        {count > 1 && (
+          <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${theme.accentBg} text-white leading-tight`}>
+            ×{count}
+          </span>
+        )}
+      </div>
       {(countdown || item.stickers || item.keychains) && (
-        <div className="absolute bottom-2 left-2 flex flex-col items-start gap-1">
+        <div className={`absolute left-2 flex flex-col items-start gap-1 ${liftStickers ? 'bottom-8' : 'bottom-2'}`}>
           <StickerRow stickers={item.stickers} keychains={item.keychains} size={18} theme={theme} />
           {countdown && <div className="pointer-events-none"><HoldChip countdown={countdown} /></div>}
         </div>
@@ -117,14 +125,13 @@ function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNote
   );
 }
 
-// Name (up to two lines), then Doppler phase and float on the left and the
-// pattern (paint seed) on the right. Wear and notes are badges on the image,
+// Name (up to two lines), then float on the left and the pattern (paint
+// seed) on the right. Wear, phase and notes are badges on the image,
 // so the wear is only repeated here when that badge is hidden (select mode).
 // A stack shows one copy's name, so it leaves out the per-copy facts.
 function CardTitle({ item, baseName, wear, showWear, perCopy = true, theme }) {
   const sub = [
     showWear ? wear : null,
-    perCopy ? displayPhase(item) : null,
     perCopy && typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null,
   ].filter(Boolean).join(' · ');
   const pattern = perCopy && typeof item.paintSeed === 'number' ? `Pattern #${item.paintSeed}` : null;
@@ -1082,6 +1089,7 @@ function ListRow({
             <div className="min-w-0">
               <p className={`text-xs font-medium ${theme.textSecondary} truncate leading-tight`}>{baseName}</p>
               {wear && <p className={`text-[10px] ${theme.subtext} truncate leading-tight`}>{wear}</p>}
+              <PhaseChip small name={item.itemName} paintIndex={item.paintIndex} className="mt-0.5" />
               {item.notes && <p title={item.notes} className="text-[9px] font-medium text-warn truncate leading-tight mt-0.5">{item.notes}</p>}
             </div>
             {count && count > 1 && (

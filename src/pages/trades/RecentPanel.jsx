@@ -7,6 +7,7 @@ import { Zap } from 'lucide-react';
 import { fmtUsd, splitName, timeAgo } from './cardParts';
 import { PLATFORM_CONFIG } from '../../components/PlatformBadge';
 import { loadRecent, logRecent, mergeRecent, onRecentChange } from '../../utils/recentActivity';
+import PhaseChip from '../../components/PhaseChip';
 import { panelFrame, panelInset } from '../../components/Panel';
 
 const SHOW = 12;
@@ -60,6 +61,7 @@ function Thumb({ row, wear, hidden, landed }) {
           {short}
         </span>
       )}
+      <PhaseChip small name={row.name} paintIndex={row.paintIndex} className="absolute bottom-1 right-1" />
     </span>
   );
 }

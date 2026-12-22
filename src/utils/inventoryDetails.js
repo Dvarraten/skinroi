@@ -17,7 +17,7 @@ const isActive = (it) => it && !it.sold && !it.isTransaction && it.itemName;
 // An item still lacks details when it has no float yet, or is a Doppler with
 // no known phase. Items that can't have a float (cases, stickers, agents)
 // simply never find one in the inventory.
-const lacksPhase = (it) => needsPhase(it.itemName) && it.paintIndex == null && !phaseInName(it.itemName);
+export const lacksPhase = (it) => needsPhase(it.itemName) && it.paintIndex == null && !phaseInName(it.itemName);
 export const needsDetails = (it) => isActive(it) && (typeof it.floatValue !== 'number' || lacksPhase(it));
 
 export function patchFrom(item, row) {

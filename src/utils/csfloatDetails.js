@@ -11,11 +11,15 @@
 // on items added since) and name. Older items without one are only matched
 // when it is certain: exactly one unfilled CSFloat item has that name and
 // price, and exactly one CSFloat buy of that name and price has a float no
-// portfolio item already carries. Fields an item has are never overwritten.
-import { patchFrom } from './inventoryDetails';
+// portfolio item already carries. A Doppler that has its float but no phase is
+// matched by name and exact float. Fields an item has are never overwritten.
+import { patchFrom, lacksPhase } from './inventoryDetails';
 
 const lacksFloat = (it) =>
   it && !it.isTransaction && it.itemName && it.platform === 'csfloat' && typeof it.floatValue !== 'number';
+
+const lacksOnlyPhase = (it) =>
+  it && !it.isTransaction && it.itemName && typeof it.floatValue === 'number' && lacksPhase(it);
 
 const samePrice = (a, b) => Number.isFinite(Number(a)) && Math.abs(Number(a) - Number(b)) < 0.005;
 const nameKey = (name) => String(name).toLowerCase();
@@ -24,6 +28,13 @@ const nameKey = (name) => String(name).toLowerCase();
 export function planCsfloatDetails(items = [], bought = []) {
   const patches = new Map();
   if (!Array.isArray(items) || !Array.isArray(bought) || bought.length === 0) return patches;
+
+  for (const it of items) {
+    if (!lacksOnlyPhase(it)) continue;
+    const hits = bought.filter((t) => t?.name && nameKey(t.name) === nameKey(it.itemName) && Math.abs(t.floatValue - it.floatValue) < 1e-7);
+    const patch = hits.length === 1 ? patchFrom(it, hits[0]) : null;
+    if (patch) patches.set(it.id, patch);
+  }
 
   // A trade whose float is already on a portfolio item of that name belongs
   // to that item.
@@ -63,4 +74,4 @@ export function planCsfloatDetails(items = [], bought = []) {
   return patches;
 }
 
-export const needsCsfloatDetails = (items) => Array.isArray(items) && items.some(lacksFloat);
+export const needsCsfloatDetails = (items) => Array.isArray(items) && items.some((it) => lacksFloat(it) || lacksOnlyPhase(it));

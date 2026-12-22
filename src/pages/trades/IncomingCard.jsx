@@ -49,6 +49,7 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
         stickers: entry.stickers,
         keychains: entry.keychains,
         assetid: entry.assetid,
+        tradeid: entry.tradeid,
       };
     }));
   };

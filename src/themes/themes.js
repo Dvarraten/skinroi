@@ -24,6 +24,28 @@ export const PROFIT_COLOR = '#22c55e';
 export const LOSS_COLOR   = '#ef4444';
 export const WARN_COLOR   = '#f59e0b';
 
+// Colours of each Doppler phase, picked from the Steam pictures: the two that
+// dominate the blade (from, to) and a lighter one for text on a dark chip.
+// Phase 1-4 look different on Doppler and Gamma Doppler. See PhaseChip.jsx.
+export const DOPPLER_PHASE_COLORS = {
+  Doppler: {
+    'Phase 1':     { from: '#e0457b', to: '#5b6fd6', text: '#c9a0f0' },
+    'Phase 2':     { from: '#ff8ac4', to: '#d92a68', text: '#ff8fc0' },
+    'Phase 3':     { from: '#1f9c8c', to: '#3a3fd0', text: '#6fc3e0' },
+    'Phase 4':     { from: '#5b7cff', to: '#2c35b8', text: '#86a2ff' },
+    Ruby:          { from: '#ff5a62', to: '#c4122a', text: '#ff6f76' },
+    Sapphire:      { from: '#4b62ff', to: '#2417c9', text: '#7f8cff' },
+    'Black Pearl': { from: '#6a5aa8', to: '#1b1636', text: '#b9aee2' },
+  },
+  'Gamma Doppler': {
+    'Phase 1':     { from: '#1fa866', to: '#7f95e0', text: '#9dc0ee' },
+    'Phase 2':     { from: '#4ff0c8', to: '#1c9a78', text: '#55e6c1' },
+    'Phase 3':     { from: '#3fb648', to: '#35b0cc', text: '#74d6a0' },
+    'Phase 4':     { from: '#b4d23c', to: '#35cfd8', text: '#6fdfe2' },
+    Emerald:       { from: '#2df57c', to: '#0a8f3c', text: '#3fe880' },
+  },
+};
+
 // Two monochrome themes. Colour is kept for data (profit, loss, warnings) and
 // for the skins themselves; chrome, selection and primary buttons are neutral.
 export const themes = {
