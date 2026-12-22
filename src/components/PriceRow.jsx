@@ -11,7 +11,7 @@ import { CNY_MARKETS } from '../hooks/useSettings';
 // One price field instead of a USD + local pair. It takes USD by default;
 // the currency button switches it to the local currency (YouPin prices are
 // in CNY). The other currency, converted, goes in the hint line under the row.
-function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySymbol, displayCurrency, theme, label, autoFocus, bare }) {
+function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySymbol, displayCurrency, theme, label, autoFocus, bare, suffix }) {
   const prefix = canSwitch ? (
     <button
       type="button"
@@ -33,6 +33,7 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
       inputMode="decimal"
       aria-label={`${label} in ${isLocal ? displayCurrency : 'USD'}`}
       prefix={prefix}
+      suffix={suffix}
       placeholder={label}
       value={value}
       onChange={(e) => onChange(e.target.value)}
@@ -45,7 +46,8 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
 // quiet hint line: the converted price, where it came from, and `aside`
 // (e.g. the note link) on the right.
 // `joined`: Trades cards' compact form: a soft price field without an
-// outline and the market as small buttons (MarketPills).
+// outline, with the source or the converted price inside it on the right, then
+// the market as small buttons (MarketPills) with `aside` beside them.
 // `localFirst` (from usePriceCurrency) switches the field to the local
 // currency, e.g. ¥ when YouPin is picked with the RMB setting on, and back to
 // $ when it turns off again.
@@ -62,6 +64,11 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
   const converted = isLocal
     ? (price.usd ? `≈ $${price.usd}` : '')
     : (canSwitch && price.local ? `≈ ${currencySymbol}${price.local}` : '');
+  // Inside the narrow field: no cents from 100 up, all of it on hover.
+  const other = parseFloat(isLocal ? price.usd : price.local);
+  const convertedShort = converted && Number.isFinite(other)
+    ? `≈${isLocal ? '$' : currencySymbol}${other >= 100 ? Math.round(other) : other.toFixed(2)}`
+    : '';
   return (
     <div>
       {joined ? (
@@ -81,9 +88,13 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
               currencySymbol={currencySymbol}
               displayCurrency={displayCurrency}
               autoFocus={autoFocus}
+              suffix={source || (convertedShort ? <span title={converted} className="font-mono text-[11px]">{convertedShort}</span> : null)}
             />
           </div>
-          <MarketPills theme={theme} value={platform} onChange={onPlatform} platforms={platforms} />
+          <div className="flex items-center justify-between gap-1">
+            <MarketPills theme={theme} value={platform} onChange={onPlatform} platforms={platforms} />
+            {aside}
+          </div>
         </div>
       ) : (
       <div className={stacked ? 'flex flex-col-reverse gap-2' : 'flex gap-2'}>
@@ -106,7 +117,8 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
         </div>
       </div>
       )}
-      {/* Always rendered (even empty) so cards in a row keep the same rhythm. */}
+      {!joined && (
+      /* Always rendered (even empty) so cards in a row keep the same rhythm. */
       <div className={`mt-1.5 h-4 flex items-center justify-between gap-2 text-[11px] ${theme.subtext}`}>
         {/* A prefilled price says where it came from; the converted price
             would only repeat the number that is already in the field. */}
@@ -115,6 +127,7 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
         </span>
         {aside}
       </div>
+      )}
     </div>
   );
 }

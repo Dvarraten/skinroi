@@ -76,6 +76,7 @@ function ProfitExample({ theme }) {
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Panel theme={theme} title="Seller fee per market" bodyClassName="p-1.5">
+        <div className="grid sm:grid-cols-2 gap-x-1.5">
         {MARKETS.map((m) => {
           const on = m.value === picked.value;
           return (
@@ -93,6 +94,7 @@ function ProfitExample({ theme }) {
             </button>
           );
         })}
+        </div>
       </Panel>
 
       <Panel theme={theme} title={`Example: a sale on ${picked.label}`}>
