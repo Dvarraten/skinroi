@@ -4,6 +4,8 @@ test('seller fees per platform', () => {
   expect(getPlatformFee('csfloat')).toBe(0.02);
   expect(getPlatformFee('buff163')).toBe(0.015);
   expect(getPlatformFee('youpin')).toBe(0.01);
+  expect(getPlatformFee('buffmarket')).toBe(0.01);
+  expect(getPlatformFee('lisskins')).toBe(0.01);
   expect(getPlatformFee('unknown')).toBe(0);
 });
 
