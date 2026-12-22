@@ -58,6 +58,9 @@ export const themes = {
     dot: "bg-[#111114]",
     dotColor: "#111114",
     accentColor: "#fafafa",
+    // Ring and tick on picked cards (Import / Update inventory): softer than accentColor.
+    pickedColor: "#71717a",
+    pickedTick: "#ffffff",
     bg: "bg-[#111114]",
     // Inside a card or panel frame: darker than the page so cards stand apart.
     inset: "bg-[#0e0e11]",
@@ -111,6 +114,9 @@ export const themes = {
     dot: "bg-[#c8c9ce]",
     dotColor: "#c8c9ce",
     accentColor: "#18181b",
+    // Ring and tick on picked cards (Import / Update inventory): softer than accentColor.
+    pickedColor: "#71717a",
+    pickedTick: "#ffffff",
     bg: "bg-[#c8c9ce]",
     inset: "bg-[#dadbdf]",
     sidebar: "bg-[#bfc0c6]",

@@ -80,12 +80,14 @@ async function toWebp(page, png) {
   const shots = [];
   for (const [file, label] of SHOTS) {
     await nav.getByRole('button', { name: label, exact: false }).first().click();
-    // Import: the demo starts with an empty portfolio and five skins already
-    // picked and priced; type the price of three more, as a new user would.
+    // Import: the demo starts with an empty portfolio and some skins already
+    // picked and priced; type the price of the next three, as a new user would.
     if (label === 'Import inventory') {
       const fields = page.locator('input[type=number]');
       const typed = ['168.25', '412.75', '4.12'];
-      for (let i = 0; i < typed.length; i++) await fields.nth(5 + i).fill(typed[i]);
+      const values = await fields.evaluateAll((els) => els.map((el) => el.value));
+      const first = values.indexOf('');
+      for (let i = 0; i < typed.length; i++) await fields.nth(first + i).fill(typed[i]);
       await page.mouse.move(0, VIEWPORT.height - 1);
     }
     // Add one incoming trade so Recent activity isn't empty in the shot.

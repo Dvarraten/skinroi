@@ -90,7 +90,7 @@ deposit / withdrawal) is not in the navigation: it opens from the lighter grey
 "+ Add" button (`theme.soft`, `AddButton` in `components/ui.jsx`) at the right of the
 Portfolio and Trades toolbars. Every button that adds to the portfolio (+ Add,
 Add to portfolio on Trades and Import, Add item, Record, Import inventory /
-Import from Steam) uses that same `theme.soft`; `theme.primary` (white) is
+Import from Steam), and Update inventory's "Update N items", uses that same `theme.soft`; `theme.primary` (white) is
 left for other actions. About opens from the ⓘ button, Connections from the
 account menu ("Marketplace connections").
 Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
@@ -713,6 +713,7 @@ from `src/themes/themes.js` instead:
 - `LOSS_COLOR`   — red (`#ef4444`), matches Tailwind `text-loss`
 - `WARN_COLOR`   — amber (`#f59e0b`), matches Tailwind `text-warn`
 - `theme.accentColor` — the active theme's selection colour as hex (use for inline `style={{ backgroundColor }}`)
+- `theme.pickedColor` / `theme.pickedTick` — ring and tick on picked cards on Import / Update inventory (a mid grey, full white was too much contrast in a grid)
 - `theme.primary` — classes for the filled primary button; `theme.navActive` for a selected nav / segment
 - `SAP_CHART_COLORS` — named chart palette (use for chart series, not UI chrome)
 
