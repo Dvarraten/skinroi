@@ -212,7 +212,7 @@ export default function HandleItemsPage({
       <h1 className="sr-only">Trades</h1>
 
       {/* Cards left, Recent activity right (under the cards on smaller screens). */}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_352px] xl:gap-8">
         <div className="min-w-0">
         {/* Tabs left, search + sort right, on one line above the cards. */}
         <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
@@ -337,7 +337,7 @@ export default function HandleItemsPage({
           </div>
         )}
         </div>
-        <div className="mt-10 lg:mt-0 lg:sticky lg:top-0 lg:self-start">
+        <div className="mt-10 xl:mt-0 xl:sticky xl:top-0 xl:self-start">
           <RecentPanel theme={theme} rows={recent.rows} landing={recent.landing} justLanded={justLanded} items={items} />
         </div>
       </div>

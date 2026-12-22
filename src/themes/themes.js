@@ -23,9 +23,6 @@ export const SAP_CHART_COLORS = {
 export const PROFIT_COLOR = '#22c55e';
 export const LOSS_COLOR   = '#ef4444';
 export const WARN_COLOR   = '#f59e0b';
-// Trades' Recent activity: an item added to the portfolio (an event, not a
-// gain or loss, so it isn't green). Data colour only, never chrome.
-export const ADDED_COLOR  = '#3b82f6';
 
 // Two monochrome themes. Colour is kept for data (profit, loss, warnings) and
 // for the skins themselves; chrome, selection and primary buttons are neutral.
