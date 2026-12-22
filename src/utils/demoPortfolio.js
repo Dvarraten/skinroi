@@ -123,7 +123,8 @@ export function buildDemoPortfolio(now = Date.now(), { held = true } = {}) {
 // YouPin / CSFloat sell prices for the demo's held items, in the shape
 // GET /api/items?sellPrices=1 returns, so Portfolio shows the price column
 // and the "pays more" dot like it does for signed-in users.
-// [YouPin lowest, CSFloat lowest] in USD, per held item.
+// [YouPin lowest, CSFloat lowest] in USD, per held item. Rubys and emeralds
+// have their own price ("name|phase", as sellPriceTarget keys them).
 const SELL_PRICES = {
   '★ Karambit | Doppler (Factory New)': [868.0, 879.5],
   'AWP | Asiimov (Field-Tested)': [118.4, 121.9],
@@ -133,6 +134,12 @@ const SELL_PRICES = {
   'USP-S | Kill Confirmed (Minimal Wear)': [59.8, 58.9],
   '★ Sport Gloves | Vice (Field-Tested)': [1259.0, 1241.0],
   'AK-47 | Slate (Field-Tested)': [4.48, 4.61],
+  '★ Karambit | Doppler (Factory New)|Ruby': [4610.0, 4695.0],
+  '★ Butterfly Knife | Gamma Doppler (Factory New)|Emerald': [6390.0, 6480.0],
+  '★ M9 Bayonet | Doppler (Factory New)|Ruby': [3120.0, 3185.0],
+  'Glock-18 | Gamma Doppler (Factory New)|Emerald': [1240.0, 1275.0],
+  '★ Butterfly Knife | Doppler (Factory New)|Ruby': [7380.0, 7490.0],
+  '★ Karambit | Gamma Doppler (Factory New)|Emerald': [5260.0, 5340.0],
 };
 
 export function buildDemoSellPrices(now = Date.now()) {
@@ -156,8 +163,8 @@ const DEMO_MARKETS = [
   ['whitemarket', 'White.market', 1, 1.02], ['lisskins', 'LIS-SKINS', 0, 0.97], ['buffmarket', 'Buff.market', 1, 1.0],
 ];
 
-export function buildDemoMarketRows(name, now = Date.now()) {
-  const pair = SELL_PRICES[name];
+export function buildDemoMarketRows(name, phase = null, now = Date.now()) {
+  const pair = SELL_PRICES[phase ? `${name}|${phase}` : name] || SELL_PRICES[name];
   if (!pair) return [];
   const [youpin, csfloat] = pair;
   return DEMO_MARKETS.map(([market, label, base, k], i) => {

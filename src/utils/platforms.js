@@ -2,23 +2,19 @@
 // ItemGrid and AboutPage. PLATFORMS is for buying (no fee: buying is free);
 // SELL_PLATFORMS adds each platform's seller fee from platformFees.js.
 import { formatPlatformFee } from "./platformFees";
-import buff163Icon  from "../assets/platforms/buff163.webp";
-import csfloatIcon  from "../assets/platforms/csfloat.webp";
-import csmoneyIcon  from "../assets/platforms/csmoney.webp";
-import skinswapIcon from "../assets/platforms/skinswap.webp";
-import youpinIcon   from "../assets/platforms/youpin.webp";
-import dmarketIcon  from "../assets/platforms/dmarket.webp";
-import skinsIcon    from "../assets/platforms/skins.webp";
+import { PLATFORM_CONFIG } from "../components/PlatformBadge";
+
+// Every market the site handles, the most used first. Labels and logos come
+// from PLATFORM_CONFIG, so a market looks the same everywhere.
+const ORDER = [
+  "csfloat", "youpin", "buff163", "dmarket", "csmoney", "skinport", "buffmarket",
+  "lisskins", "marketcsgo", "waxpeer", "whitemarket", "csdeals", "skinbaron",
+  "skinswap", "skins", "tradeit", "steam",
+];
 
 export const PLATFORMS = [
-  { value: "buff163",  label: "Buff163",   icon: buff163Icon },
-  { value: "csfloat",  label: "CSFloat",   icon: csfloatIcon },
-  { value: "csmoney",  label: "CS.MONEY",  icon: csmoneyIcon },
-  { value: "skinswap", label: "SkinSwap",  icon: skinswapIcon },
-  { value: "dmarket",  label: "DMarket",   icon: dmarketIcon },
-  { value: "youpin",   label: "Youpin",    icon: youpinIcon },
-  { value: "skins",    label: "Skins.com", icon: skinsIcon },
-  { value: "other",    label: "Other",     icon: null, emoji: "🔧" },
+  ...ORDER.map((value) => ({ value, ...PLATFORM_CONFIG[value] })),
+  { value: "other", label: "Other", icon: null, emoji: "🔧" },
 ];
 
 // `fee` is a getter so an own fee set in Settings shows up straight away.

@@ -5,11 +5,12 @@
 // never sends a demo dismiss to the server).
 import { demoIconPath } from './demoImages';
 import { demoApplied } from './demoPortfolio';
+import { PAINT_INDEX_PHASES } from '../shared/dopplerPhase';
 
 const MIN = 60 * 1000;
 
 // [type, name, minutes ago, float, paint seed, CSFloat price (USD) or null,
-//  stickers as [def_index, name, wear?] (real ids, so their images load)]
+//  stickers as [def_index, name, wear?] (real ids, so their images load), paint index of a Ruby / Emerald]
 const TRADES = [
   ['incoming', '★ M9 Bayonet | Lore (Field-Tested)', 18, 0.2214, 412, 498.6, []],
   ['incoming', 'M4A4 | The Emperor (Field-Tested)', 42, 0.1873, 77, null,
@@ -21,18 +22,25 @@ const TRADES = [
   ['outgoing', 'AWP | Asiimov (Field-Tested)', 25, 0.2861, 318, 121.9, []],
   ['outgoing', 'AK-47 | Vulcan (Minimal Wear)', 130, 0.1107, 902, null, []],
   ['outgoing', 'USP-S | Kill Confirmed (Minimal Wear)', 300, 0.0874, 140, null, []],
+  // At the end so the asset ids above (demo-6 … demo-8, used by the demo
+  // inventory) stay the same; the page sorts by time. demo-11 is the Ruby
+  // Karambit on the Import page.
+  ['incoming', '★ Butterfly Knife | Doppler (Factory New)', 6, 0.0118, 152, 7420, [], 415],
+  ['incoming', '★ Karambit | Gamma Doppler (Factory New)', 70, 0.0263, 888, null, [], 568],
+  ['outgoing', '★ Karambit | Doppler (Factory New)', 12, 0.0091, 264, 4695, [], 415],
 ];
 
 export function buildDemoTrades(now = Date.now()) {
-  return TRADES.map(([type, marketHashName, minutesAgo, floatValue, paintSeed, csfloatPrice, stickers], i) => ({
+  return TRADES.map(([type, marketHashName, minutesAgo, floatValue, paintSeed, csfloatPrice, stickers, paintIndex], i) => ({
     assetid: `demo-${i + 1}`,
     type,
     marketHashName,
-    iconUrl: demoIconPath(marketHashName),
+    iconUrl: demoIconPath(marketHashName, PAINT_INDEX_PHASES[paintIndex]),
     detectedAt: new Date(now - minutesAgo * MIN).toISOString(),
     tradeid: `demo-trade-${i + 1}`,
     ...(floatValue != null ? { floatValue } : {}),
     ...(paintSeed != null ? { paintSeed } : {}),
+    ...(paintIndex != null ? { paintIndex } : {}),
     ...(csfloatPrice != null ? { csfloatPrice } : {}),
     ...(stickers.length ? { stickers: stickers.map(([stickerId, name, wear], slot) => ({ stickerId, name, slot, ...(wear ? { wear } : {}) })) } : {}),
     // Outgoing ones carry the same stickers as the held demo item they match.
