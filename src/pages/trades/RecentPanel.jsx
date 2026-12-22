@@ -3,9 +3,10 @@
 // both kinds in one list. Sold cards fly their image into the top row, added
 // ones to Portfolio in the navigation (hooks/useFlyTo.js). The log itself lives in utils/recentActivity.js.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Zap } from 'lucide-react';
+import { ArrowDownLeft, Zap } from 'lucide-react';
 import { fmtUsd, splitName, timeAgo } from './cardParts';
 import { PLATFORM_CONFIG } from '../../components/PlatformBadge';
+import { ADDED_COLOR } from '../../themes/themes';
 import { loadRecent, logRecent, mergeRecent, onRecentChange } from '../../utils/recentActivity';
 import PhaseChip from '../../components/PhaseChip';
 import { panelFrame, panelInset } from '../../components/Panel';
@@ -43,8 +44,7 @@ const WEAR_SHORT = {
 };
 
 // Picture of the item with its wear as a chip in the top-left corner, like
-// on Portfolio. No coloured badge: whether it was added or sold is said in
-// the text, and colour is kept for the profit.
+// on Portfolio. No badge for added or sold: the row's right edge says that.
 function Thumb({ row, wear, hidden, landed }) {
   const short = wear ? WEAR_SHORT[wear] : null;
   return (
@@ -163,7 +163,7 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
                     {base}
                   </p>
                   <div className={`flex items-center gap-1.5 whitespace-nowrap text-[11px] leading-tight ${theme.subtext}`}>
-                    <span className={theme.textSecondary}>{sold ? 'Sold' : 'Added'}</span>
+                    {sold && <span className={theme.textSecondary}>Sold</span>}
                     {r.price != null && <span className={`font-mono tabular-nums ${theme.textSecondary}`}>{fmtUsd(r.price)}</span>}
                     <Market platform={r.platform} />
                     {r.auto && (
@@ -176,6 +176,13 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
                       </span>
                     )}
                     {profit && <span className="ml-auto">{profit}</span>}
+                    {/* An added item has no profit yet: "Added" takes its place. */}
+                    {!sold && (
+                      <span className={`ml-auto inline-flex items-center gap-1 ${theme.textSecondary}`}>
+                        <ArrowDownLeft size={13} strokeWidth={2.5} aria-hidden="true" style={{ color: ADDED_COLOR }} />
+                        Added
+                      </span>
+                    )}
                   </div>
                   <div className={`flex items-baseline gap-2 whitespace-nowrap text-[11px] leading-tight ${theme.subtext}`}>
                     <span className="min-w-0 truncate">{hasFloat && <><span className="font-mono tabular-nums">{r.floatValue.toFixed(4)}</span> · </>}

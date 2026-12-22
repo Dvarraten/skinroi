@@ -6,7 +6,7 @@ import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettin
 import { SELL_PLATFORMS } from '../../utils/platforms';
 import { getPlatformFee } from '../../utils/platformFees';
 import { matchOutgoing } from '../../utils/tradeMatch';
-import { splitName, fmtUsd, fmtDate, TradeCard, PriceLabel, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
+import { splitName, fmtUsd, fmtDate, TradeCard, PriceLabel, FromCsfloat, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Outgoing ───────────────────────────────────────────────────────────────
 // Same-name copies leave the name out: the card is narrow, and the price and
@@ -141,7 +141,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
             displayCurrency={fx.displayCurrency}
             localFirst={fx.localFirst}
             joined
-            source={fromCsfloat ? 'From CSFloat' : null}
+            source={fromCsfloat ? <FromCsfloat price={price.usd} /> : null}
           />
           {platform === 'other' && (
             <div className="mt-2">

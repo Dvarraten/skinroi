@@ -228,7 +228,7 @@ export default function HandleItemsPage({
                   className={`hidden lg:block mr-2 text-[12px] whitespace-nowrap ${theme.subtext}`}
                   title={pendingValue.priced < pendingValue.total ? `${pendingValue.priced} of ${pendingValue.total} trades have a CSFloat price` : 'Value of the waiting trades at their CSFloat price'}
                 >
-                  Waiting <span className={`font-mono tabular-nums font-medium ${theme.text}`}>≈ {fmtUsd(pendingValue.value)}</span>
+                  Waiting <span className={`font-mono tabular-nums font-medium ${theme.text}`}>≈ {pendingValue.value >= 1000 ? `$${Math.round(pendingValue.value).toLocaleString('en-US')}` : fmtUsd(pendingValue.value)}</span>
                 </p>
               )}
               {/* Same toolbar parts as Portfolio and Snipes: compact search and

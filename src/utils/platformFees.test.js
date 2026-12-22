@@ -6,12 +6,19 @@ test('seller fees per platform', () => {
   expect(getPlatformFee('youpin')).toBe(0.01);
   expect(getPlatformFee('buffmarket')).toBe(0.01);
   expect(getPlatformFee('lisskins')).toBe(0.01);
+  expect(getPlatformFee('csdeals')).toBe(0.02);
+  expect(getPlatformFee('skinbaron')).toBe(0.15);
   expect(getPlatformFee('unknown')).toBe(0);
 });
 
 test('CS.MONEY charges 3% above $1000', () => {
   expect(getPlatformFee('csmoney', undefined, 999)).toBe(0.05);
   expect(getPlatformFee('csmoney', undefined, 1500)).toBe(0.03);
+});
+
+test('SkinBaron charges 2% on expensive items', () => {
+  expect(getPlatformFee('skinbaron', undefined, 900)).toBe(0.15);
+  expect(getPlatformFee('skinbaron', undefined, 1500)).toBe(0.02);
 });
 
 test('custom fee only for other', () => {

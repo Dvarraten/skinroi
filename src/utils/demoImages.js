@@ -69,12 +69,31 @@ const PATHS = {
     "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Tk71ruQBH4jYLf-i5U-fe9V7d9JfOaD2uZ0vpJtuBtSha-kBkupjDLzt6hdX3GaQApXpZyQ-UCtRG7xIHkN-q2sgTajYIQyS35iHhLv31jsfFCD_Sz6qyOzg",
   "★ Sport Gloves | Vice (Field-Tested)":
     "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Tk5UvzWCL2kpn2-DFk_OKherB0H_KfG2Kv0ed4u95kSi26gBBp6jvcyY34J3jGZw51CJt1R-Beuxfqk4fhPu7n5VTY2tpHn3343y5P6DErvbh5izSzPA",
+  // Rubys and emeralds: "name|phase", since each phase has its own picture.
+  "Glock-18 | Gamma Doppler (Factory New)|Emerald":
+    "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL2kpnj9h1a4s2rZaF_IfyXMWqR0-x6tehzSi2MkhEosDa6lob-KT-JPwZzA5J4F-8Mt0a-ktTvNeyws1PfjIsQyiX9h3gYvSpr5bwFWash-7qX0V9IgS2WPw",
+  "★ Butterfly Knife | Doppler (Factory New)|Ruby":
+    "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Z-ua6bbZrLOmsD2qv0_t0qd5kTjuxmRguqTiBpYPwJiPTcAcnCsF0FLFcsRHtwNy0Neji41aKiNhAzyqsjyxK7X5o4u8GB_UmrPDJz1aWz8iftUI",
+  "★ Butterfly Knife | Gamma Doppler (Factory New)|Emerald":
+    "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Z-ua6bbZrLOmsD2qvxONzouBlSxa-lA8lvziMgIr9HifOOV5kFJp2Ee9b4Rntm4GxY7_ntQHc2o1DmH6r3Hgcv3w4t-pXU6ZzrPHQjQnfcepq0dwfRJw",
+  "★ Karambit | Doppler (Factory New)|Ruby":
+    "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iC1Oxvj-xoXSu_kBQ9tjm6lob-KT-JbgMoW8Z5Ee8Isha9k9K1YeLr7wXci4wQzyqsjCxBuytssrkLV6Ek-LqX0V8zRrFpiQ",
+  "★ Karambit | Gamma Doppler (Factory New)|Emerald":
+    "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Q7uCvZaZkNM-SA1iVzOtkse1tcCSyhx8rtjSfn4vGLSLANkI-X8MjTLFYskTsw9bnZOuwsgSIj4sTniz-2i5A7yY6tbwGV6Nx-qGEjxaBb-MuPavopw",
+  "★ M9 Bayonet | Doppler (Factory New)|Ruby":
+    "i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyL6kJ_m-B1Wts2sab1iLvWHMWad_vxjsvhWQiihlxEiuieAnrD1KCzPKhhyX5sjE7MLtRnuxNbjYb-x7gDWiYMTmCms2HlI7H065bsCUPF0-afUkUifZqukeTAH",
 };
 
+// "name|phase" when that phase has its own picture above, else the name.
+const pathFor = (name, phase) => (phase && PATHS[`${name}|${phase}`]) || PATHS[name] || null;
+
 // Bare icon path, the form the Trades page expects (it adds the CDN prefix).
-export const demoIconPath = (name) => PATHS[name] || null;
+export const demoIconPath = (name, phase) => pathFor(name, phase);
 
 // Full image URL, the form portfolio items and Snipes deals use.
-export const demoImage = (name) => (PATHS[name] ? `${STEAM_IMG}${PATHS[name]}/256fx256f` : null);
+export const demoImage = (name, phase) => {
+  const path = pathFor(name, phase);
+  return path ? `${STEAM_IMG}${path}/256fx256f` : null;
+};
 
 export const DEMO_IMAGE_NAMES = Object.keys(PATHS);

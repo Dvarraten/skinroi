@@ -40,7 +40,7 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
   useEffect(() => {
     let alive = true;
     if (demo) {
-      setState({ loading: false, error: null, rows: buildDemoMarketRows(name), fetchedAt: Date.now() - 4 * 60 * 1000 });
+      setState({ loading: false, error: null, rows: buildDemoMarketRows(name, phase), fetchedAt: Date.now() - 4 * 60 * 1000 });
       return undefined;
     }
     const q = new URLSearchParams({ marketPrices: "1", name });

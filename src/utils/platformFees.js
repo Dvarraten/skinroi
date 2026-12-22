@@ -17,6 +17,8 @@
 //   White.market 5%  (csdb.gg)
 //   Buff.market 1%   default picked by the owner (2026-12-22); not Buff163
 //   LIS-SKINS  1%    default picked by the owner (2026-12-22)
+//   CS.Deals   2%    (csdb.gg fee tracker, steamanalyst.com, Dec 2026)
+//   SkinBaron  15%   2% from EUR 999 up (csdb.gg fee tracker, pricempire.com, Dec 2026)
 // Compare markets (CSMarketAPI) shows more markets; those without a fee here
 // show no after-fee price unless the user sets one in Settings.
 // Withdrawal / cash-out fees are separate and not counted here.
@@ -36,6 +38,8 @@ const FEES = {
   whitemarket: 0.05,
   buffmarket: 0.01,
   lisskins: 0.01,
+  csdeals: 0.02,
+  skinbaron: 0.15,
   facebook: 0,
 };
 
@@ -58,9 +62,12 @@ export const hasKnownFee = (platform) => platform in FEES || overrides[platform]
 // The standard fee, ignoring the user's own (Settings shows it as a hint).
 export const defaultPlatformFee = (platform) => FEES[platform] ?? 0;
 
-// CS.MONEY charges 3% instead of 5% on listings above $1000.
-const CSMONEY_HIGH_TIER_USD = 1000;
-const CSMONEY_HIGH_TIER_FEE = 0.03;
+// Markets with a lower fee on expensive items: above `over` USD it is `fee`.
+// SkinBaron's limit is EUR 999, here as a round USD amount a bit above it.
+const HIGH_TIERS = {
+  csmoney: { over: 1000, fee: 0.03 },
+  skinbaron: { over: 1200, fee: 0.02 },
+};
 
 // Returns the decimal fee fraction for a sale on `platform` (0.02 = 2%).
 // Pass customFee (0–100 percentage) to override for the "other" platform,
@@ -70,9 +77,8 @@ export const getPlatformFee = (platform, customFee, salePrice) => {
     return customFee != null ? parseFloat(customFee) / 100 || 0 : 0;
   }
   if (overrides[platform] != null) return overrides[platform];
-  if (platform === 'csmoney' && Number(salePrice) > CSMONEY_HIGH_TIER_USD) {
-    return CSMONEY_HIGH_TIER_FEE;
-  }
+  const tier = HIGH_TIERS[platform];
+  if (tier && Number(salePrice) > tier.over) return tier.fee;
   return FEES[platform] ?? 0;
 };
 
