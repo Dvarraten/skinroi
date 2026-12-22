@@ -7,6 +7,8 @@ import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
 } from "../utils/snipes";
 import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
+import { panelFrame, panelInset } from "../components/Panel";
+import { parseItemName } from "../components/itemCardParts";
 import PhaseChip from "../components/PhaseChip";
 import { Field, Input, RangeSlider, Segmented, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
@@ -17,6 +19,17 @@ const STORAGE_KEY = "skinroi-snipes-filters";
 // Snipes has its own currency (USD by default), separate from the site-wide
 // display currency, because marketplace prices are compared in dollars.
 const CURRENCY_KEY = "skinroi-snipes-currency";
+// "0" when the user has hidden the filters beside the list (wide screens).
+const FILTERS_KEY = "skinroi-snipes-filters-open";
+// Column widths, shared by the labels and the rows so they line up.
+const COL = {
+  image: "w-12 min-[1400px]:w-16 shrink-0",
+  price: "lg:w-[76px] min-[1400px]:w-24 shrink-0 lg:text-center",
+  liquidity: "lg:w-16 shrink-0 lg:text-center",
+  profit: "lg:w-20 shrink-0 lg:text-center",
+  roi: "w-12 shrink-0 text-center",
+  buy: "w-12 shrink-0",
+};
 const MARKET_LABELS = {
   csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163", steam: "Steam",
   skinport: "Skinport", marketcsgo: "Market.CSGO", waxpeer: "Waxpeer", whitemarket: "White.market",
@@ -55,8 +68,20 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
     try { return localStorage.getItem(CURRENCY_KEY) || "USD"; } catch { return "USD"; }
   });
   const [now, setNow] = useState(Date.now());
-  // Phones show the filters behind a toggle so the deals come first.
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  // Wide screens have the filters beside the list and remember if they were
+  // hidden. Smaller ones open them above the list, closed at first so the
+  // deals come first.
+  const [sideOpen, setSideOpen] = useState(() => {
+    try { return localStorage.getItem(FILTERS_KEY) !== "0"; } catch { return true; }
+  });
+  const [topOpen, setTopOpen] = useState(false);
+  const wide = useWide();
+  const filtersOpen = wide ? sideOpen : topOpen;
+  const toggleFilters = () => {
+    if (!wide) { setTopOpen(!topOpen); return; }
+    setSideOpen(!sideOpen);
+    try { localStorage.setItem(FILTERS_KEY, sideOpen ? "0" : "1"); } catch { /* ignore */ }
+  };
   // The refresh icon turns while a manual refresh runs, at least one turn.
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = async () => {
@@ -95,41 +120,24 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
   const setMany = (values) => setFilters((f) => ({ ...f, ...values }));
 
-  return (
-    <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
-      <FilterPanel
-        open={filtersOpen}
-        theme={theme}
-        filters={filters}
-        set={set}
-        setMany={setMany}
-        symbol={symbol}
-        rate={rate}
-        defaults={demo ? DEMO_FILTERS : DEFAULT_SNIPE_FILTERS}
-        onClose={() => setFiltersOpen(false)}
-        count={visible.length}
-        onReset={() => setFilters(demo ? DEMO_FILTERS : DEFAULT_SNIPE_FILTERS)}
-      />
+  const defaults = demo ? DEMO_FILTERS : DEFAULT_SNIPE_FILTERS;
+  const message = `px-3 py-6 text-sm ${theme.subtext}`;
 
-      <div className="md:flex-1 min-w-0 flex flex-col md:overflow-hidden">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 md:px-8 pt-6 md:pt-8 pb-4">
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto xl:overflow-hidden">
+      <div className="w-full max-w-[1400px] mx-auto px-4 md:px-8 pt-6 md:pt-8 pb-6 xl:h-full flex flex-col">
+        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 mb-5">
           <h1 className={`text-xl font-semibold tracking-tight ${theme.text}`}>Snipes</h1>
           {demo ? (
             <span className="text-[11px] text-warn">{example ? "Example deals" : "Delayed 15+ min preview"}</span>
           ) : (
             <ScanStatus meta={meta} now={now} theme={theme} />
           )}
-          <button
-            onClick={() => setFiltersOpen((o) => !o)}
-            aria-expanded={filtersOpen}
-            className={`md:hidden ml-auto flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium ${filtersOpen ? `${theme.navActive} border-transparent` : `${theme.cardBorder} ${theme.subtext}`}`}
-          >
-            <SlidersHorizontal size={13} /> Filters
-          </button>
-          <div className="md:ml-auto flex items-center gap-2">
+          <div className="order-2 sm:order-none w-full sm:w-auto -ml-2.5 sm:ml-auto flex items-center gap-x-1">
             <Segmented
               theme={theme}
               small
+              plain
               ariaLabel="Sort by"
               value={filters.sortBy}
               onChange={set("sortBy")}
@@ -137,28 +145,37 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             />
             <Select
               theme={theme}
-              toolbar
+              plain
               align="right"
               ariaLabel="Currency"
-              className="w-[72px]"
+              className="w-[68px]"
               value={currency}
               onChange={setCurrency}
               options={CURRENCY_OPTIONS}
             />
+            <button
+              onClick={onRefresh}
+              title="Refresh"
+              aria-label={refreshing ? "Refreshing" : "Refresh"}
+              aria-busy={refreshing}
+              className={`h-8 w-8 flex items-center justify-center rounded-lg ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+            >
+              <RefreshCw size={15} className={refreshing ? "motion-safe:animate-[spin_600ms_linear_infinite]" : ""} />
+            </button>
           </div>
           <button
-            onClick={onRefresh}
-            title="Refresh"
-            aria-label={refreshing ? "Refreshing" : "Refresh"}
-            aria-busy={refreshing}
-            className={`h-8 w-8 flex items-center justify-center rounded-lg ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+            type="button"
+            onClick={toggleFilters}
+            aria-expanded={filtersOpen}
+            aria-controls="snipes-filters"
+            className={`ml-auto sm:ml-0 shrink-0 w-[116px] flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-medium whitespace-nowrap ${theme.soft}`}
           >
-            <RefreshCw size={15} className={refreshing ? "motion-safe:animate-[spin_600ms_linear_infinite]" : ""} />
+            <SlidersHorizontal size={13} /> {filtersOpen ? "Hide filters" : "Show filters"}
           </button>
-        </div>
+        </header>
 
         {demo && (
-          <div className={`px-4 md:px-8 py-2.5 text-xs border-y ${theme.panelBorder} flex flex-wrap items-center gap-x-3 gap-y-1.5 ${theme.textSecondary}`}>
+          <div className={`mb-5 text-xs flex flex-wrap items-center gap-x-3 gap-y-2 ${theme.subtext}`}>
             <span>
               {example
                 ? "These are example deals to show how Snipes works. Signed-in users see real ones within a minute, with buy links."
@@ -166,7 +183,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             </span>
             <button
               onClick={onLogin}
-              className={`ml-auto shrink-0 px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5`}
+              className={`shrink-0 font-medium underline underline-offset-4 decoration-zinc-500/50 ${theme.text}`}
             >
               Sign in for real time
             </button>
@@ -174,43 +191,76 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
         )}
 
         {!demo && meta?.refProvider === "csgotrader" && (
-          <div className={`px-4 md:px-8 py-2 text-xs text-warn border-y ${theme.panelBorder} flex items-center gap-2`}>
-            <AlertTriangle size={13} />
+          <p className="mb-5 text-xs text-warn flex items-center gap-2">
+            <AlertTriangle size={13} className="shrink-0" />
             Using free Buff163 prices (no listing counts). Set STEAMDT_API_KEY for YouPin prices and listing counts.
-          </div>
+          </p>
         )}
 
-        {/* Column labels, lined up with the rows below */}
-        {visible.length > 0 && (
-          <div className={`hidden md:flex items-center gap-x-3 pl-8 pr-4 pb-2 text-xs border-b [scrollbar-gutter:stable] overflow-y-hidden ${theme.panelBorder} ${theme.subtext}`}>
-            <span className="w-16 shrink-0" />
-            <span className="flex-1">Listing</span>
-            <span className="w-24 shrink-0 text-center">Buy at</span>
-            <span className="w-24 shrink-0 text-center">Sell at</span>
-            <span className="w-16 shrink-0 text-center">Liquidity</span>
-            <span className="w-20 shrink-0 text-center">Profit</span>
-            <span className="w-14 shrink-0 text-center">ROI</span>
-            <span className="w-11 shrink-0" />
-          </div>
-        )}
+        <div className="flex flex-col xl:flex-row xl:flex-1 xl:min-h-0">
+          <FilterPanel
+            open={filtersOpen}
+            theme={theme}
+            filters={filters}
+            set={set}
+            setMany={setMany}
+            symbol={symbol}
+            rate={rate}
+            defaults={defaults}
+            onClose={toggleFilters}
+            count={visible.length}
+            onReset={() => setFilters(defaults)}
+          />
 
-        <div className="md:flex-1 md:overflow-y-auto [scrollbar-gutter:stable]">
-          {error && <p className="px-4 md:px-8 py-6 text-sm text-loss">{error}</p>}
-          {!error && loading && <p className={`px-4 md:px-8 py-6 text-sm ${theme.subtext}`}>Scanning markets…</p>}
-          {!error && !loading && visible.length === 0 && (
-            <p className={`px-4 md:px-8 py-6 text-sm ${theme.subtext}`}>
-              {demo
-                ? "No delayed deals match these filters right now. Try a lower min ROI or liquidity."
-                : "No deals match your filters right now. New listings are checked about every 45 seconds."}
-            </p>
-          )}
-          {visible.map((d) => (
-            <SnipeRow key={d.id} deal={d} theme={theme} money={money} now={now} onLogin={demo ? onLogin : null} />
-          ))}
+          <section aria-label="Deals" className={`min-w-0 xl:flex-1 xl:min-h-0 xl:self-stretch flex flex-col ${panelFrame(theme)}`}>
+            {/* Column labels on the frame, lined up with the rows below */}
+            {visible.length > 0 && (
+              <div className={`hidden lg:flex items-center shrink-0 gap-x-3 h-8 px-3 pb-1 text-xs xl:[scrollbar-gutter:stable] overflow-y-hidden ${theme.subtext}`}>
+                <span className={COL.image} />
+                <span className="flex-1">Listing</span>
+                <span className={COL.price}>Buy at</span>
+                <span className={COL.price}>Sell at</span>
+                <span className={COL.liquidity}>Liquidity</span>
+                <span className={COL.profit}>Profit</span>
+                <span className={COL.roi}>ROI</span>
+                <span className={COL.buy} />
+              </div>
+            )}
+
+            <div className={`xl:flex-1 xl:min-h-0 xl:overflow-y-auto [scrollbar-gutter:stable] ${panelInset(theme)}`}>
+              {error && <p className="px-3 py-6 text-sm text-loss">{error}</p>}
+              {!error && loading && <p className={message}>Scanning markets…</p>}
+              {!error && !loading && visible.length === 0 && (
+                <p className={message}>
+                  {demo
+                    ? "No delayed deals match these filters right now. Try a lower min ROI or liquidity."
+                    : "No deals match your filters right now. New listings are checked about every 45 seconds."}
+                </p>
+              )}
+              {visible.map((d) => (
+                <SnipeRow key={d.id} deal={d} theme={theme} money={money} now={now} onLogin={demo ? onLogin : null} />
+              ))}
+            </div>
+          </section>
         </div>
       </div>
     </div>
   );
+}
+
+// True from Tailwind's `xl`, where the filters fit beside the list.
+const WIDE_QUERY = "(min-width: 1280px)";
+function useWide() {
+  const [wide, setWide] = useState(() => !!window.matchMedia?.(WIDE_QUERY)?.matches);
+  useEffect(() => {
+    const mq = window.matchMedia?.(WIDE_QUERY);
+    if (!mq) return undefined;
+    const onChange = () => setWide(mq.matches);
+    onChange();
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return wide;
 }
 
 // CSFloat listings arrive from the browser extension; if none came in for
@@ -258,12 +308,12 @@ function SnipeImage({ image, name }) {
   const fallback = useItemImage({ name });
   const [failed, setFailed] = useState([]);
   const src = [image, fallback].find((u) => u && !failed.includes(u));
-  if (!src) return <div className="w-12 h-9 md:w-16 md:h-12 shrink-0" />;
+  if (!src) return <div className="w-12 h-9 min-[1400px]:w-16 min-[1400px]:h-12 shrink-0" />;
   return (
     <img
       src={src}
       alt=""
-      className="w-12 h-9 md:w-16 md:h-12 object-contain shrink-0"
+      className="w-12 h-9 min-[1400px]:w-16 min-[1400px]:h-12 object-contain shrink-0"
       loading="lazy"
       onError={() => setFailed((f) => [...f, src])}
     />
@@ -290,18 +340,23 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
     pts && `Steam volume ${pts.volume}/34${liq.override ? " (Buff override)" : liq.steam30d != null ? ` (~${liq.steam30d} sold in 30 days)` : ""}`,
   ].filter(Boolean).join(" · ");
 
+  // The wear goes with the float on the second line, so names stay short.
+  const { baseName, wear } = parseItemName(d.name);
+  const buyClass = "shrink-0 w-12 h-7 order-1 lg:order-none flex items-center justify-center rounded-md text-[11px] font-medium";
+
   return (
-    <div className={`flex flex-wrap md:flex-nowrap items-center gap-x-3 gap-y-2 px-4 md:pl-8 md:pr-4 py-3 border-b ${theme.panelBorder} ${theme.itemHoverBg}`}>
+    <div className={`snipe-row flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-2 px-3 py-3.5 rounded-lg ${theme.itemHoverBg}`}>
       <SnipeImage image={d.image} name={d.name} />
 
-      <div className="flex-1 min-w-0 basis-[calc(100%-4rem)] md:basis-auto">
-        <p className={`text-[13px] leading-snug font-medium break-words ${theme.text}`}>
-          {d.name}
+      <div className="flex-1 min-w-0 basis-[calc(100%-8.5rem)] lg:basis-0">
+        <p className={`text-sm leading-snug font-medium break-words ${theme.text}`}>
+          {baseName}
           <PhaseChip small name={d.name} phase={d.phase} className="ml-1.5 align-[1px]" />
         </p>
-        <div className={`flex items-center gap-2 text-[11px] ${theme.subtext}`}>
+        <div className={`mt-0.5 flex flex-wrap items-center gap-x-2.5 text-[11px] ${theme.subtext}`}>
+          {wear && <span>{wear}</span>}
           {d.itemLevel && <span>Lowest listing</span>}
-          {d.float != null && <span>Float {Number(d.float).toFixed(4)}</span>}
+          {d.float != null && <span className="font-mono" title="Float" data-amounts-visible>{Number(d.float).toFixed(4)}</span>}
           {d.stickers?.length > 0 && (
             <span className="flex items-center gap-0.5" title={d.stickers.map((s) => s.name).join(", ")}>
               <Sticker size={11} /> {d.stickers.length}
@@ -311,36 +366,32 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
           {d.tradeLocked && (
             <span className="flex items-center gap-0.5 text-warn"><Lock size={11} /> Trade locked</span>
           )}
-          <span>Seen {ago(d.seenAt, now)}</span>
+          <span title="Seen">{ago(d.seenAt, now)}</span>
         </div>
       </div>
 
-      <div className="w-24 shrink-0 md:text-center">
-        <p className={`text-sm font-mono leading-5 ${theme.text}`}>{money(d.priceUsd)}</p>
-        <div className="h-5 flex items-center md:justify-center"><PlatformBadge platform={d.market} size="xs" /></div>
-      </div>
+      {/* Phones: the numbers go on their own line under the name. */}
+      <div className="order-2 lg:order-none w-full lg:w-auto flex justify-between lg:justify-start gap-x-3">
+        <PriceCell theme={theme} price={money(d.priceUsd)} market={d.market} />
+        <PriceCell theme={theme} price={money(d.ref.priceUsd)} market={d.refMarket} />
 
-      <div className="md:w-24 shrink-0 md:text-center">
-        <p className={`text-sm font-mono leading-5 ${theme.textSecondary}`}>{money(d.ref.priceUsd)}</p>
-        <div className="h-5 flex items-center md:justify-center"><PlatformBadge platform={d.refMarket} size="xs" /></div>
-      </div>
-
-      <div className="w-14 md:w-16 shrink-0 md:text-center" title={liquidityDetail || undefined}>
-        <p className={`text-sm font-mono leading-5 ${theme.text}`}>{liq.score ?? "?"}</p>
-        <div className="h-5 flex items-center md:justify-center">
-          <span className="w-12 h-1 rounded-full bg-zinc-500/25 overflow-hidden" aria-hidden="true">
-            <span className="block h-full rounded-full" style={{ width: `${liq.score ?? 0}%`, backgroundColor: liquidityColor(liq.score) }} />
-          </span>
+        <div className={COL.liquidity} title={liquidityDetail || undefined}>
+          <p className={`text-[13px] font-mono leading-5 ${theme.textSecondary}`}>{liq.score ?? "?"}</p>
+          <div className="h-5 flex items-center lg:justify-center">
+            <span className="w-9 h-[3px] rounded-full bg-zinc-500/25 overflow-hidden" aria-hidden="true">
+              <span className="block h-full rounded-full" style={{ width: `${liq.score ?? 0}%`, backgroundColor: liquidityColor(liq.score) }} />
+            </span>
+          </div>
         </div>
-      </div>
 
-      <div className="ml-auto md:ml-0 md:w-20 shrink-0 text-right md:text-center">
-        <p className="text-sm font-mono font-semibold leading-5 text-profit">+{money(d.profitUsd)}</p>
-        <p className={`md:hidden h-5 flex items-center justify-end text-[11px] font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}% ROI</p>
-      </div>
+        <div className={`${COL.profit} text-right lg:self-center`}>
+          <p className="text-[15px] font-mono font-semibold leading-5 text-profit">+{money(d.profitUsd)}</p>
+          <p className={`lg:hidden h-5 flex items-center justify-end text-[11px] font-mono ${theme.subtext}`}>{(d.roi * 100).toFixed(1)}% ROI</p>
+        </div>
 
-      <div className="hidden md:block w-14 shrink-0 text-center">
-        <p className="text-sm font-mono leading-5 text-profit">{(d.roi * 100).toFixed(1)}%</p>
+        <div className={`hidden lg:block lg:self-center ${COL.roi}`}>
+          <p className={`text-[13px] font-mono leading-5 ${theme.textSecondary}`}>{(d.roi * 100).toFixed(1)}%</p>
+        </div>
       </div>
 
       {onLogin || !d.url ? (
@@ -348,20 +399,27 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
           onClick={onLogin || undefined}
           disabled={!onLogin}
           title="Sign in with Steam to get buy links"
-          className={`shrink-0 w-11 h-7 flex items-center justify-center gap-1 rounded-md text-[11px] font-medium border transition-colors ${theme.cardBorder} ${theme.subtext} ${theme.itemHoverBg} disabled:opacity-40`}
+          className={`${buyClass} ${theme.soft} disabled:opacity-40`}
         >
           Buy
         </button>
       ) : (
-        <a
-          href={d.url}
-          target="_blank"
-          rel="noreferrer"
-          className={`press shrink-0 w-11 h-7 flex items-center justify-center gap-1 rounded-md text-[11px] font-medium ${theme.primary}`}
-        >
+        <a href={d.url} target="_blank" rel="noreferrer" className={`press ${buyClass} ${theme.soft}`}>
           Buy
         </a>
       )}
+    </div>
+  );
+}
+
+// A price with the market it's on under it.
+function PriceCell({ theme, price, market }) {
+  return (
+    <div className={COL.price}>
+      <p className={`text-[13px] font-mono leading-5 ${theme.text}`}>{price}</p>
+      <div className={`h-5 -ml-1.5 lg:ml-0 flex items-center lg:justify-center ${theme.subtext}`}>
+        <PlatformBadge platform={market} size="xs" />
+      </div>
     </div>
   );
 }
@@ -415,6 +473,7 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
         value={f[key]}
         onChange={set(key)}
         small
+        plain
         columns={2}
         options={list.map((m) => ({ value: m, label: MARKET_LABELS[m], icon: PLATFORM_CONFIG[m]?.icon, title: MARKET_TITLES[m] }))}
       />
@@ -431,18 +490,21 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
     : `${cash(minPrice)} – ${cash(maxPrice)}`;
 
   return (
-    <aside className={`${open ? '' : 'hidden'} md:block order-first md:order-last w-full md:w-[300px] shrink-0 md:overflow-y-auto [scrollbar-gutter:stable] border-b md:border-b-0 md:border-l ${theme.panelBorder} px-4 py-4 md:px-5 md:pt-8 md:pb-6 space-y-4`}>
-      <div className="flex items-center h-7">
-        <h2 className={`text-sm font-semibold ${theme.text}`}>Filters</h2>
+    <div id="snipes-filters" className="snipe-filters xl:order-last" data-open={open} inert={!open}>
+      <div className="snipe-filters-clip">
+      <aside aria-label="Filters" className={`snipe-filters-panel flex flex-col max-h-full ${panelFrame(theme)}`}>
+      <div className="flex items-center shrink-0 h-8 pl-3 pr-1 pb-1">
+        <h2 className={`text-[13px] font-semibold ${theme.text}`}>Filters</h2>
         <button
           onClick={onReset}
           disabled={!dirty}
-          className={`ml-auto flex items-center gap-1 h-7 px-2 -mr-2 rounded-md text-xs ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg} disabled:opacity-0 disabled:pointer-events-none`}
+          className={`ml-auto flex items-center gap-1 h-6 px-2 rounded-md text-[11px] ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg} disabled:opacity-0 disabled:pointer-events-none`}
         >
-          <RotateCcw size={12} /> Reset
+          <RotateCcw size={11} /> Reset
         </button>
       </div>
 
+      <div className={`min-h-0 xl:overflow-y-auto p-3 space-y-5 ${panelInset(theme)}`}>
       <Input
         theme={theme}
         compact
@@ -456,7 +518,7 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
       {markets("buyMarkets", BUY_MARKETS, "Buy on")}
       {markets("sellMarkets", SELL_MARKETS, "Sell on")}
 
-      <div className={`pt-4 border-t ${theme.panelBorder} space-y-4`}>
+      <div className="pt-1 space-y-4">
         <Slider
           theme={theme}
           label="Min ROI"
@@ -493,7 +555,7 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
         />
       </div>
 
-      <div className={`pt-4 border-t ${theme.panelBorder}`}>
+      <div className="pt-1">
         <Field
           theme={theme}
           label="Hide"
@@ -502,6 +564,7 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
         >
           <ToggleGroup
             theme={theme}
+            plain
             onIcon={EyeOff}
             ariaLabel="Hide"
             columns={2}
@@ -525,10 +588,13 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
       <button
         type="button"
         onClick={onClose}
-        className={`md:hidden w-full h-9 rounded-lg text-sm font-medium ${theme.primary}`}
+        className={`xl:hidden w-full h-9 rounded-lg text-sm font-medium ${theme.primary}`}
       >
         Show {count} {count === 1 ? "deal" : "deals"}
       </button>
-    </aside>
+      </div>
+      </aside>
+      </div>
+    </div>
   );
 }
