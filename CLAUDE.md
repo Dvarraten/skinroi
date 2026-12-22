@@ -243,8 +243,9 @@ portfolio items marked `addedVia` / `soldVia` or added from a trade, so other
 browsers and older auto-adds show too) sits
 beside the cards in the same frame + inset as they have: picture with a
 wear chip, then three lines that never wrap (name, cut with … if too long;
-Added / Sold + price, market logo and a ⚡ for automatic ones; float and time).
-The only colour is a sold row's profit, right-aligned with its ROI. Cards are
+price, market logo and a ⚡ for automatic ones; float and time). The right edge
+has a sold row's profit and ROI, or a blue arrow (`ADDED_COLOR`) + "Added";
+nothing else is coloured. Cards are
 Portfolio's item cards in the same grid: picture box with chips, name, float
 and pattern, and cost row all come from `components/itemCardParts.jsx`, which
 ItemGrid uses too (`TradeCard` in `pages/trades/cardParts.jsx` wraps them, with
