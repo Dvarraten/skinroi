@@ -244,14 +244,16 @@ browsers and older auto-adds show too) sits
 beside the cards in the same frame + inset as they have: picture with a
 wear chip, then three lines that never wrap (name, cut with … if too long;
 Added / Sold + price, market logo and a ⚡ for automatic ones; float and time).
-The only colour is a sold row's profit, right-aligned with its ROI. Cards look like the
-Analytics panels: grey frame with a title row (name, time), the picture and
-float / seed in a darker inset, then a soft price field without an outline and
-the market as small buttons (`components/MarketPills.jsx`: CSFloat, Youpin,
-Buff163 and a ⋯ menu; `PriceRow joined`). The action (Add to portfolio /
+The only colour is a sold row's profit, right-aligned with its ROI. Cards are
+Portfolio's item cards in the same grid: picture box with chips, name, float
+and pattern, and cost row all come from `components/itemCardParts.jsx`, which
+ItemGrid uses too (`TradeCard` in `pages/trades/cardParts.jsx` wraps them, with
+dismiss where Portfolio has its ⋯ menu). Under them a soft price field without an
+outline and the market as small buttons (`components/MarketPills.jsx`: CSFloat,
+Youpin, Buff163 and a ⋯ menu, only the picked one with its name; `PriceRow joined`). The action (Add to portfolio /
 Mark sold, `ActionButton`) is full width, faint until the card is ready, then
 the lighter grey `theme.soft` (white is too much contrast in a grid). A prefilled CSFloat price says
-"Auto-filled from CSFloat" instead of the converted amount. The
+"From CSFloat" instead of the converted amount. The
 toolbar is a compact search and a small segmented sort, as on Portfolio and
 Snipes. Added cards fly their picture to Portfolio in the navigation
 (`data-fly-target="nav-portfolio"` on the sidebar and tab bar icons, which
@@ -360,6 +362,10 @@ lists every market with a price, best after fees first: YouPin / CSFloat plus,
 with `CSMARKETAPI_KEY`, the Compare markets rows fetched when the card opens
 (`hooks/useMarketRows.js`, 30 min in memory; each new item costs credits).
 Steam is listed last and never "best".
+The list view (`ListRow` in `ItemGrid.jsx`) shows the same facts as the cards and
+reuses their parts (`SellPriceRow`, `SellForm`, `StickerRow`, `PhaseChip`, `HoldChip`):
+anything added to a card goes in the row too. Below `lg` its columns fold in
+under the name.
 Cards show the paint seed as "Pattern #123" on the right of the float line. YouPin comes from SteamDT on the server (`loadSteamDtRows` in
 `snipes/reference.js`, same 30 min cache and 1-call-a-minute gate as Snipes),
 added on each site `GET /api/items?sellPrices=1`; never use the user's own
