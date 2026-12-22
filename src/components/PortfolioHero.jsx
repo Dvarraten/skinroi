@@ -1,47 +1,21 @@
 // Top of the Portfolio page, in the same panels as Analytics: the inventory
-// value over time (what the items you hold cost, day by day) beside a panel
-// of the figures that go with it.
+// value over time (what the items you hold cost, day by day) beside the
+// Overview (OverviewFigures.jsx).
 import React, { useMemo, useState } from "react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { valueSeries, localDay } from "../utils/portfolioValue";
-import { periodStats } from "../utils/portfolioStats";
 import Panel from "./Panel";
+import OverviewFigures from "./OverviewFigures";
 import ChartCrosshair, { useChartHover } from "./ChartCrosshair";
 import { PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, axisMoney } from "./chartParts";
 import { Bone } from "./Skeleton";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// One figure in the Overview: a centred label over its number, nothing else.
-// The number carries the weight; the label is quiet but readable. Rows wrap
-// centred, so a short last row sits in the middle rather than to the left.
-function Figure({ theme, label, value, tone = "", loading }) {
-  return (
-    <div className="min-w-0 basis-1/2 sm:basis-1/4 lg:basis-1/2 xl:basis-1/4 px-2 flex flex-col items-center text-center">
-      <dt className={`text-xs leading-4 ${theme.subtext}`}>{label}</dt>
-      {loading ? (
-        <dd className="motion-safe:animate-pulse mt-1.5"><Bone theme={theme} className="h-5 w-20" /></dd>
-      ) : (
-        <dd className={`mt-1 text-base font-mono font-medium leading-6 tracking-tight tabular-nums truncate max-w-full ${tone || theme.text}`}>
-          {value}
-        </dd>
-      )}
-    </div>
-  );
-}
-
 export default function PortfolioHero({ stats, items = [], theme, loading = false }) {
   const [period, setPeriod] = useState("30d");
   const [overviewPeriod, setOverviewPeriod] = useState("30d");
   const hover = useChartHover();
-  // Profit, ROI, bought and sold all follow the Overview period.
-  const flow = useMemo(() => {
-    const days = PERIOD_DAYS[overviewPeriod] ?? null;
-    return periodStats(items, days == null ? null : Date.now() - days * DAY_MS);
-  }, [items, overviewPeriod]);
-  const profit = flow.profit;
-  const roi = flow.roi;
-
   // What the held items cost at the end of each day in the period.
   const rows = useMemo(() => {
     const days = PERIOD_DAYS[period] ?? null;
@@ -122,25 +96,10 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
         theme={theme}
         title="Overview"
         aside={<PeriodPicker theme={theme} label="Overview period" value={overviewPeriod} onChange={setOverviewPeriod} />}
-        bodyClassName="px-4 py-3 justify-center"
+        bodyClassName="px-4 py-3"
       >
         {/* The item count is on the Holding tab below, so it isn't repeated here. */}
-        <dl className="flex flex-wrap justify-center gap-y-5">
-          <Figure
-            theme={theme} loading={loading} label="Profit" value={signed(profit)}
-            tone={profit >= 0 ? "text-profit" : "text-loss"}
-          />
-          <Figure
-            theme={theme} loading={loading} label="ROI"
-            value={`${roi >= 0 ? "+" : "−"}${Math.abs(roi).toFixed(1)}%`} tone={roi >= 0 ? "text-profit" : "text-loss"}
-          />
-          <Figure
-            theme={theme} loading={loading} label="Bought" value={`$${money(flow.invested)}`}
-          />
-          <Figure
-            theme={theme} loading={loading} label="Sold" value={`$${money(flow.soldFor)}`}
-          />
-        </dl>
+        <OverviewFigures theme={theme} items={items} days={PERIOD_DAYS[overviewPeriod] ?? null} loading={loading} />
       </Panel>
     </section>
   );
