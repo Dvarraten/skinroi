@@ -1,12 +1,10 @@
 // Pieces shared by the Trades page's incoming and outgoing cards: name /
-// date helpers, the card frame and image, price inputs and the hooks that
+// date helpers, the card (Portfolio's, with trade fields), price inputs and the hooks that
 // fill them.
 import React, { useEffect, useRef } from 'react';
-import { X, Check, Lock, Unlock } from 'lucide-react';
-import StickerRow from '../../components/StickerRow';
-import PhaseChip from '../../components/PhaseChip';
-import { CARD_IMAGE_SIZE } from '../../utils/itemImages';
-import { panelFrame, panelInset } from '../../components/Panel';
+import { X, Check } from 'lucide-react';
+import { CardMedia, CardTitle, parseItemName, formatDeliveryCountdown } from '../../components/itemCardParts';
+import { panelFrame } from '../../components/Panel';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
 
 export const SORT_OPTIONS = [
@@ -15,10 +13,6 @@ export const SORT_OPTIONS = [
   { value: 'name-az', label: 'A–Z' },
 ];
 export const STEAM_IMG_BASE = 'https://community.akamai.steamstatic.com/economy/image/';
-
-export const WEAR_SHORT = {
-  'Factory New': 'FN', 'Minimal Wear': 'MW', 'Field-Tested': 'FT', 'Well-Worn': 'WW', 'Battle-Scarred': 'BS',
-};
 
 export function splitName(name = '') {
   const m = name.match(/^(.*) \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/);
@@ -47,111 +41,55 @@ export function timeAgo(ms, now = Date.now()) {
 export const fmtUsd = (v) => `$${Math.abs(v).toFixed(2)}`;
 export const fmtDate = (v) => (v ? new Date(v).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
 
-// Small label on the item image.
-export function Chip({ theme, warn = false, title, children }) {
-  const light = theme.name === 'Light';
-  return (
-    <span
-      title={title}
-      className={`inline-flex items-center gap-1 h-5 px-1.5 rounded-md text-[10px] font-semibold tracking-wide backdrop-blur-sm ${
-        light ? 'bg-white/90 shadow-sm' : 'bg-black/55'
-      } ${warn ? 'text-warn' : light ? 'text-zinc-700' : 'text-zinc-100'}`}
-    >
-      {children}
-    </span>
-  );
-}
+// A pending trade in the shape Portfolio's card parts read.
+const asItem = (entry) => ({ ...entry, itemName: entry.marketHashName || '' });
 
-// The card's inset (page background, like the Analytics panels): the skin
-// with wear / count / hold / stickers / Doppler phase as chips and dismiss in
-// the corner, then the float under it, with the pattern (paint seed) on the right.
-export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
-  const { wear } = splitName(entry.marketHashName);
-  const facts = typeof entry.floatValue === 'number' ? `Float ${entry.floatValue.toFixed(4)}` : null;
-  const pattern = typeof entry.paintSeed === 'number' ? `Pattern #${entry.paintSeed}` : null;
-  return (
-    <div className={`overflow-hidden ${panelInset(theme)}`}>
-      <div className="relative h-32 flex items-center justify-center px-6">
-        {entry.iconUrl ? (
-          <img
-            data-fly-source
-            src={`${STEAM_IMG_BASE}${entry.iconUrl}/${CARD_IMAGE_SIZE}`}
-            alt={entry.marketHashName || ''}
-            loading="lazy"
-            className="max-h-24 w-auto max-w-full object-contain drop-shadow-[0_8px_14px_rgba(0,0,0,0.3)] transition-transform duration-300 group-hover:scale-[1.04]"
-          />
-        ) : (
-          <div data-fly-source className="w-16 h-16 rounded-xl bg-zinc-500/10" />
-        )}
-
-        <div className="absolute top-2 left-2 flex items-center gap-1">
-          {wear && <Chip theme={theme} title={wear}>{WEAR_SHORT[wear]}</Chip>}
-          {count > 1 && <Chip theme={theme} title={`${count} of this item in the trade`}>×{count}</Chip>}
-        </div>
-
-        <button
-          type="button"
-          onClick={onDismiss}
-          title="Dismiss"
-          aria-label="Dismiss"
-          className={`absolute top-1.5 right-1.5 h-6 w-6 inline-flex items-center justify-center rounded-md ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg} transition md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100`}
-        >
-          <X size={13} />
-        </button>
-
-        <div className="absolute bottom-2 left-2 right-2 flex items-end justify-between gap-1">
-          {hold ? (
-            hold.onHold ? (
-              <Chip theme={theme} warn title={`Steam trade protection ends ${new Date(hold.endsAt).toLocaleString()}`}>
-                <Lock size={10} /> Hold {hold.label}
-              </Chip>
-            ) : (
-              <Chip theme={theme} title="Trade protection is over"><Unlock size={10} /> Tradeable</Chip>
-            )
-          ) : <span />}
-          <div className="flex flex-col items-end gap-1">
-            <StickerRow stickers={entry.stickers} keychains={entry.keychains} size={20} theme={theme} />
-            <PhaseChip name={entry.marketHashName} paintIndex={entry.paintIndex} />
-          </div>
-        </div>
-      </div>
-      {/* Kept even when empty so cards in a row line up. */}
-      <p className={`h-7 px-3 flex items-center justify-between gap-2 text-[11px] font-mono ${theme.subtext}`}>
-        <span className="min-w-0 truncate">{facts}</span>
-        {pattern && <span title="Paint seed" className="shrink-0">{pattern}</span>}
-      </p>
-    </div>
-  );
-}
-
-// Title row of the card frame: the name (whole name on hover) and when the
-// trade happened, like a panel title on Analytics.
-export function CardTitle({ entry, theme, prefix }) {
-  const { base } = splitName(entry.marketHashName);
-  return (
-    <div className="flex items-center justify-between gap-2 min-h-[30px] pl-2 pr-1.5 pb-1">
-      <h3 title={entry.marketHashName} className={`min-w-0 truncate text-[13px] font-semibold ${theme.text}`}>{base}</h3>
-      <span className={`shrink-0 text-[11px] ${theme.subtext}`} title={new Date(detectedMs(entry)).toLocaleString()}>{prefix}{timeAgo(detectedMs(entry))}</span>
-    </div>
-  );
-}
-
-// The card frame, the same as an Analytics panel: grey surface with a
-// hairline, title row on top, the picture in a darker inset, the fields
-// under it on the frame itself (no boxes inside boxes).
-export function Card({ theme, children }) {
+// The card itself: Portfolio's item card (components/itemCardParts.jsx: same
+// picture box, name, float and pattern line), with dismiss where Portfolio has
+// its menu and the trade's fields (`children`) at the bottom.
+export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }) {
+  const item = asItem(entry);
+  const { baseName, wear } = parseItemName(item.itemName);
+  // The same "Hold 6d" chip as in Portfolio; the exact time is on hover.
+  const countdown = hold?.onHold
+    ? { ...formatDeliveryCountdown(hold.endsAt), title: `Steam trade protection ends ${new Date(hold.endsAt).toLocaleString()}` }
+    : null;
   return (
     <article
-      className={`group h-full flex flex-col ${panelFrame(theme)}`}
+      className={`relative group h-full flex flex-col ${panelFrame(theme)}`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
-      {children}
+      <button
+        type="button"
+        onClick={onDismiss}
+        title="Dismiss"
+        aria-label="Dismiss"
+        className="absolute top-2.5 right-2.5 z-30 h-6 w-6 inline-flex items-center justify-center rounded-md bg-black/40 text-slate-300 hover:text-white hover:bg-black/60 transition md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
+      >
+        <X size={13} />
+      </button>
+      <CardMedia item={item} wear={wear} countdown={countdown} count={count} theme={theme} />
+      {/* Where Portfolio's card has its accent bar, so both have one height. */}
+      <div className="h-[3px] mt-1" />
+      <div className="flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
+        <CardTitle item={item} baseName={baseName} wear={wear} theme={theme} />
+        <div className="mt-auto flex flex-col gap-3">{children}</div>
+      </div>
     </article>
   );
 }
 
-
-
+// Label over the price field ("Cost", "Sold for") with the trade's time on
+// the right, like the cost row's label and date in Portfolio.
+export function PriceLabel({ entry, prefix, theme, children }) {
+  const ms = detectedMs(entry);
+  return (
+    <div className={`mb-1.5 flex items-baseline justify-between gap-2 text-[11px] whitespace-nowrap ${theme.subtext}`}>
+      <span className="font-medium">{children}</span>
+      {ms > 0 && <span title={new Date(ms).toLocaleString()}>{prefix}{timeAgo(ms)}</span>}
+    </div>
+  );
+}
 
 // Prefills a price pair from the CSFloat trade price the backend attached to a
 // pending item (`csfloatPrice`, USD). Only fills while the field is empty or

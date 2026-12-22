@@ -4,7 +4,7 @@ import { Input } from '../../components/ui';
 import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
 import { PLATFORMS } from '../../utils/platforms';
 import { tradeHoldStatus, tradeHoldEndsAt } from '../../utils/tradeHold';
-import { STEAM_IMG_BASE, detectedMs, fmtDate, CardMedia, CardTitle, Card, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
+import { STEAM_IMG_BASE, detectedMs, fmtDate, TradeCard, PriceLabel, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Incoming ───────────────────────────────────────────────────────────────
 export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme, exchangeRate, currencySymbol, displayCurrency }) {
@@ -55,12 +55,15 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
   };
 
   return (
-    <Card theme={theme}>
-      <CardTitle entry={rep} theme={theme} />
-      <CardMedia theme={theme} entry={rep} count={count} hold={hold} onDismiss={() => onDismissGroup(entries.map((e) => e.assetid))} />
-      <div className="flex-1 flex flex-col gap-3 px-1.5 pt-3 pb-1">
-
+    <TradeCard
+      theme={theme}
+      entry={rep}
+      count={count}
+      hold={hold}
+      onDismiss={() => onDismissGroup(entries.map((e) => e.assetid))}
+    >
         <div>
+          <PriceLabel theme={theme} entry={rep}>{count > 1 ? 'Cost each' : 'Cost'}</PriceLabel>
           <PriceRow
             theme={theme}
             price={price}
@@ -72,7 +75,7 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
             displayCurrency={fx.displayCurrency}
             localFirst={fx.localFirst}
             joined
-            source={fromCsfloat ? 'Auto-filled from CSFloat' : null}
+            source={fromCsfloat ? 'From CSFloat' : null}
             // The note, which most trades never need, is a text link.
             aside={!notesOpen && (
               <button
@@ -91,7 +94,7 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
           )}
         </div>
 
-        <div className="mt-auto">
+        <div>
           <ActionButton
             theme={theme}
             done={confirming}
@@ -103,7 +106,6 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
             {count > 1 ? `Add ${count} to portfolio` : 'Add to portfolio'}
           </ActionButton>
         </div>
-      </div>
-    </Card>
+    </TradeCard>
   );
 }

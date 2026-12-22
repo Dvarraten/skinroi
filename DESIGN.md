@@ -144,7 +144,7 @@ Pages use `Page` and `PageHeader` (`components/PageHeader.jsx`). Left sidebar
 on desktop, top bar + bottom tab bar on phones (16px gutters). Cards in
 responsive grids; image first on item cards.
 
-Panels (`components/Panel.jsx`, every page) and Trades cards share one shape:
+Panels (`components/Panel.jsx`, every page) share one shape:
 a grey frame (`theme.card`, 12px radius, 6px padding) with a 13px semibold
 title row, the main content in a darker inset (`theme.bg`, 8px radius). No
 outlines on either: the two greys carry the shape (`panelFrame`, `panelInset`).
@@ -157,8 +157,9 @@ card: tight within a group (4–6px: name and its facts, field and its hint
 line), generous between groups (16px: title, form, action). Optional hint
 lines keep their height even when empty so rows don't jitter.
 
-Portfolio's denser grid (cards from 176px) uses the compact card title (14px)
-with 12px between columns and 16px between rows.
+Item cards look the same on Portfolio and Trades (`components/itemCardParts.jsx`):
+a dense grid (cards from 176px) with the compact card title (14px) under the
+picture, 12px between columns and 16px between rows.
 
 Tables of numbers (Snipes): every number column is two lines, the number on
 the first and its context (market, liquidity, ROI) on the second, so the
