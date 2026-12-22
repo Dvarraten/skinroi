@@ -303,6 +303,9 @@ export const useItems = (steamId, { demo = false } = {}) => {
     // sits in this inventory, so a later sale can be matched to exactly this
     // copy (see useCsfloatAutoSync).
     assetid = null,
+    // Steam trade offer it came in with, ties it to its CSFloat trade
+    // (utils/csfloatDetails.js).
+    tradeid = null,
     // Who added it: 'trades' (a Trades card), 'csfloat-auto'
     // (useCsfloatAutoSync) or 'steam-import' (ImportPage). Trades' Recent activity reads it from the item,
     // so the list is the same in every browser.
@@ -349,6 +352,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
     if (assetid != null && assetid !== '') {
       newItem.assetid = String(assetid);
     }
+    if (tradeid != null && tradeid !== '') newItem.tradeid = String(tradeid);
     setItems(prev => [newItem, ...prev]);
     return newItem.id;
   };

@@ -21,6 +21,7 @@ import { handleConnections } from '../_lib/connections.js';
 import { handleMarketPrices } from '../_lib/market-prices.js';
 import { handleValueHistory } from '../_lib/value-history.js';
 import { handleBackup } from '../_lib/backup.js';
+import { withPortfolioPhase } from '../_lib/doppler-phase.js';
 import { getRedis } from '../_lib/redis.js';
 import { withSentry } from '../_lib/sentry.js';
 
@@ -62,7 +63,7 @@ async function handler(req, res) {
     const version = Number(ver) || 0;
 
     if (raw !== null) {
-      return res.json({ items: Array.isArray(raw) ? raw : [], version });
+      return res.json({ items: Array.isArray(raw) ? raw.map(withPortfolioPhase) : [], version });
     }
 
     // New key missing — check legacy key and migrate if found.

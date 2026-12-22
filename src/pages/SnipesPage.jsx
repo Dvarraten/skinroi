@@ -7,6 +7,7 @@ import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
 } from "../utils/snipes";
 import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
+import PhaseChip from "../components/PhaseChip";
 import { Field, Input, RangeSlider, Segmented, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
 import { CURRENCIES } from "../hooks/useExchangeRate";
@@ -296,7 +297,7 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
       <div className="flex-1 min-w-0 basis-[calc(100%-4rem)] md:basis-auto">
         <p className={`text-[13px] leading-snug font-medium break-words ${theme.text}`}>
           {d.name}
-          {d.phase && <span className={`ml-1.5 ${theme.accent}`}>{d.phase}</span>}
+          <PhaseChip small name={d.name} phase={d.phase} className="ml-1.5 align-[1px]" />
         </p>
         <div className={`flex items-center gap-2 text-[11px] ${theme.subtext}`}>
           {d.itemLevel && <span>Lowest listing</span>}
