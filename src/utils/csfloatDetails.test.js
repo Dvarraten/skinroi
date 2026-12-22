@@ -14,6 +14,13 @@ describe('planCsfloatDetails', () => {
     expect(planCsfloatDetails(items, [buy(), buy({ offerId: '1', price: 300, floatValue: 0.3 })]).get(1).floatValue).toBe(0.2512);
   });
 
+  test("fills only the phase of a Doppler that already has its float", () => {
+    const glock = "Glock-18 | Gamma Doppler (Factory New)";
+    const items = [{ id: 1, itemName: glock, platform: "csfloat", purchasePrice: 90, floatValue: 0.0312, assetid: "5" }];
+    const bought = [buy({ name: glock, price: 90, floatValue: 0.0312, paintIndex: 1121, paintSeed: undefined }), buy({ name: glock, floatValue: 0.02, paintIndex: 1119 })];
+    expect(planCsfloatDetails(items, bought).get(1)).toEqual({ paintIndex: 1121 });
+  });
+
   test('leaves two same-name, same-price items alone', () => {
     const items = [
       { id: 1, itemName: name, platform: 'csfloat', purchasePrice: 412.5 },
