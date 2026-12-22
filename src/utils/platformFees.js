@@ -15,6 +15,8 @@
 //   Market.CSGO 5%   (csmarketcap.com fee comparison, 2026)
 //   Waxpeer    6%    (csdb.gg; other guides say 2-3%, so set your own in Settings)
 //   White.market 5%  (csdb.gg)
+//   Buff.market 1%   default picked by the owner (2026-12-22); not Buff163
+//   LIS-SKINS  1%    default picked by the owner (2026-12-22)
 // Compare markets (CSMarketAPI) shows more markets; those without a fee here
 // show no after-fee price unless the user sets one in Settings.
 // Withdrawal / cash-out fees are separate and not counted here.
@@ -32,6 +34,8 @@ const FEES = {
   marketcsgo: 0.05,
   waxpeer: 0.06,
   whitemarket: 0.05,
+  buffmarket: 0.01,
+  lisskins: 0.01,
   facebook: 0,
 };
 

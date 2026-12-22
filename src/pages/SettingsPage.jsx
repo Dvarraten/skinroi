@@ -12,10 +12,11 @@ import { useFeedback } from "../components/feedback";
 import { useSettings } from "../hooks/useSettings";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { PLATFORMS, SELL_PLATFORMS } from "../utils/platforms";
+import { PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { defaultPlatformFee } from "../utils/platformFees";
 
 // Markets with a seller fee worth overriding (the 0% ones have nothing to change).
-const FEE_MARKETS = ["csfloat", "youpin", "buff163", "dmarket", "csmoney", "skinport", "marketcsgo", "waxpeer", "whitemarket", "steam"];
+const FEE_MARKETS = ["csfloat", "youpin", "buff163", "dmarket", "csmoney", "skinport", "marketcsgo", "waxpeer", "whitemarket", "buffmarket", "lisskins", "steam"];
 
 function Group({ theme, title, intro, children }) {
   return (
@@ -51,7 +52,7 @@ function Row({ theme, label, hint, children }) {
 const pct = (fraction) => `${Math.round(fraction * 1000) / 10}%`;
 
 function FeeRow({ theme, market, value, onChange }) {
-  const meta = PLATFORMS.find((p) => p.value === market);
+  const meta = PLATFORMS.find((p) => p.value === market) || PLATFORM_CONFIG[market];
   const standard = defaultPlatformFee(market);
   const has = value !== "" && value != null;
   const n = parseFloat(value);
