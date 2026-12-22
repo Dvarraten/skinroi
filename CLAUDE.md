@@ -83,7 +83,7 @@ skinroi/
 ## UI structure
 
 Four pages in the navigation: **Portfolio** (start page: holding
-value, profit curve, Holding / Sold tabs), **Trades** (`HandleItemsPage`,
+value, Overview, Holding / Sold tabs), **Trades** (`HandleItemsPage`,
 called "Handle Items" in the data-flow notes below), **Snipes**, **Analytics**
 (profit curve, figures, heatmap, activity, latest sales). **Add** (item or
 deposit / withdrawal) is not in the navigation: it opens from the lighter grey
@@ -417,6 +417,13 @@ image URLs.
 **Fees**: `utils/platformFees.js` holds seller fees only (buying is free, so
 the Add page shows no fee); `SELL_PLATFORMS` in `utils/platforms.js` adds the
 fee label for sell pickers. CS.MONEY is 3% above $1000 (pass the sale price).
+
+**Portfolio Overview** (`components/OverviewFigures.jsx`, numbers from
+`periodOverview` in `utils/portfolioStats.js`): only Profit, ROI, Bought and
+Sold, no descriptive lines. Profit is one bar per step of the period (max 30
+steps, a day each up to 30d), ROI the running return ending at the headline
+number, Bought / Sold two bars on one scale. Hovering a chart shows that step's
+number and date in the headline.
 
 **Portfolio value history**: Portfolio works out today's market value (best
 fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
