@@ -45,34 +45,45 @@ function ItemThumbnail({ item }) {
   );
 }
 
-// Trade-hold chip shown on the card image for pending items.
+// Trade hold: a lock and the time left, in the same quiet chip as the wear.
+// What it means is on hover. Shown on pending items.
 export function HoldChip({ countdown }) {
+  const title = countdown.title || (countdown.overdue ? 'Trade hold is over' : `On trade hold, tradeable in ${countdown.label}`);
+  const Icon = countdown.overdue ? Unlock : Lock;
   return (
     <span
-      title={countdown.title || (countdown.overdue ? 'Trade hold is over' : `Trade-locked, tradeable in ${countdown.label}`)}
-      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border backdrop-blur-sm inline-flex items-center gap-1 ${
-        countdown.overdue
-          ? 'bg-blue-500/20 text-blue-300 border-blue-500/30'
-          : 'bg-black/60 text-warn border-warn/30'
-      }`}
+      title={title}
+      aria-label={title}
+      className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200 whitespace-nowrap"
     >
-      {countdown.overdue ? <Unlock size={10} /> : <Lock size={10} />}
-      {countdown.overdue ? 'Tradeable' : `Hold ${countdown.label}`}
+      <Icon size={10} strokeWidth={2.5} className="opacity-70" />
+      {countdown.label}
     </span>
   );
 }
 
-// Image area shared by ItemCard and StackedCard: wear chip top-left, notes
-// chip top-right, stickers / charms and trade-hold chip bottom-left, Doppler
-// phase and stack count bottom-right.
-// The action menu / close buttons also sit top-right, so the notes chip fades
-// out on hover when there is a menu (keepNotesOnHover=false) and hides with hideNotes.
-export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, theme }) {
+// Where the hold chip moves so it never sits under the card's corner button:
+// 'hover' (Portfolio's ⋯ menu), 'touch' (Trades' dismiss, always there on
+// phones) or 'always' (cancel sell / delete).
+const HOLD_SHIFT = {
+  hover: 'group-hover:-translate-x-6 group-focus-within:-translate-x-6',
+  touch: '-translate-x-7 md:translate-x-0 md:group-hover:-translate-x-7',
+  always: '-translate-x-7',
+};
+
+// Image area shared by ItemCard and StackedCard: wear chip top-left, trade
+// hold and under it the notes chip top-right, stickers / charms bottom-left,
+// Doppler phase and stack count bottom-right.
+// The action menu / close buttons also sit top-right, so the hold chip slides
+// aside for them (`corner`, worked out from the notes props unless given), and
+// the notes chip fades out on hover when there is a menu
+// (keepNotesOnHover=false) and hides with hideNotes.
+export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, corner, theme }) {
   const wearShort = wear ? WEAR_SHORT[wear] : null;
-  // A full sticker row would run into the phase chip, so it moves up a line
-  // (it already sits a line up when the hold chip is under it).
+  // A full sticker row would run into the phase chip, so it moves up a line.
   const applied = (item.stickers?.length || 0) + (item.keychains?.length || 0);
-  const liftStickers = applied > 3 && !countdown && !!sellPriceTarget(item).phase;
+  const liftStickers = applied > 3 && !!sellPriceTarget(item).phase;
+  const holdShift = HOLD_SHIFT[corner || (hideNotes ? 'always' : keepNotesOnHover ? '' : 'hover')] || '';
   return (
     <div className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${theme.inset}`}>
       <ItemThumbnail item={item} />
@@ -81,16 +92,21 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
           {wearShort}
         </span>
       )}
-      {item.notes && !hideNotes && (
-        <span
-          title={item.notes}
-          className={`absolute top-2 right-2 max-w-[60%] truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/50 text-warn transition-opacity ${
-            keepNotesOnHover ? '' : 'group-hover:opacity-0 group-focus-within:opacity-0'
-          }`}
-        >
-          {item.notes}
-        </span>
-      )}
+      <div className="absolute top-2 right-2 max-w-[60%] flex flex-col items-end gap-1">
+        {countdown && (
+          <span className={`flex transition-transform ${holdShift}`}><HoldChip countdown={countdown} /></span>
+        )}
+        {item.notes && !hideNotes && (
+          <span
+            title={item.notes}
+            className={`max-w-full truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/50 text-warn transition-opacity ${
+              keepNotesOnHover ? '' : 'group-hover:opacity-0 group-focus-within:opacity-0'
+            }`}
+          >
+            {item.notes}
+          </span>
+        )}
+      </div>
       <div className="absolute bottom-2 right-2 flex items-center gap-1">
         <PhaseChip name={item.itemName} paintIndex={item.paintIndex} />
         {count > 1 && (
@@ -99,10 +115,9 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
           </span>
         )}
       </div>
-      {(countdown || item.stickers || item.keychains) && (
-        <div className={`absolute left-2 flex flex-col items-start gap-1 ${liftStickers ? 'bottom-8' : 'bottom-2'}`}>
+      {(item.stickers || item.keychains) && (
+        <div className={`absolute left-2 ${liftStickers ? 'bottom-8' : 'bottom-2'}`}>
           <StickerRow stickers={item.stickers} keychains={item.keychains} size={18} theme={theme} />
-          {countdown && <HoldChip countdown={countdown} />}
         </div>
       )}
     </div>

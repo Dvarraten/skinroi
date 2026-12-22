@@ -2,6 +2,7 @@ import { buildDemoPortfolio, buildDemoSellPrices } from './demoPortfolio';
 import { buildDemoTrades } from './demoTrades';
 import { buildDemoSnipes } from './demoSnipes';
 import { DEFAULT_SNIPE_FILTERS, SELL_MARKETS, selectSnipes } from './snipes';
+import { sellPriceTarget } from '../shared/dopplerPhase';
 import { groupInventory, buildDemoInventory, itemCategory } from './inventoryImport';
 
 test('demo portfolio has active and sold items with consistent profit', () => {
@@ -68,18 +69,27 @@ test('demo sell prices cover every held demo item', () => {
   }
 });
 
-test('demo inventory: images built in, holds the demo skins, five picked first', () => {
+test('demo inventory: images built in, holds the demo skins, seven picked first', () => {
   const now = Date.UTC(2026, 11, 20);
   expect(buildDemoPortfolio(now, { held: false }).every((i) => i.sold)).toBe(true);
   const rows = buildDemoInventory();
   const names = new Set(rows.map((r) => r.name));
   for (const r of rows) expect(r.iconUrl).toBeTruthy();
   for (const i of buildDemoPortfolio(now).filter((x) => !x.sold)) expect(names.has(i.itemName)).toBe(true);
-  expect(rows.slice(0, 5).every((r) => r.demoPrice > 0)).toBe(true);
-  expect(rows.slice(5).some((r) => r.demoPrice)).toBe(false);
+  expect(rows.slice(0, 7).every((r) => r.demoPrice > 0)).toBe(true);
+  expect(rows.slice(7).some((r) => r.demoPrice)).toBe(false);
   // Outgoing demo trades find their item by asset id once imported.
   const ids = new Set(rows.map((r) => r.assetid));
   for (const t of buildDemoTrades(now).filter((x) => x.type === 'outgoing')) expect(ids.has(t.assetid)).toBe(true);
+  // The outgoing Ruby is the same copy as the one on the Import page.
+  const ruby = rows.find((r) => r.assetid === 'demo-11');
+  const sent = buildDemoTrades(now).find((t) => t.assetid === 'demo-11');
+  expect([ruby.name, ruby.paintIndex, ruby.floatValue]).toEqual([sent.marketHashName, sent.paintIndex, sent.floatValue]);
+  // Every ruby / emerald has a price under its own phase.
+  const { prices } = buildDemoSellPrices(now);
+  for (const r of rows.filter((x) => x.paintIndex)) {
+    expect(prices[sellPriceTarget({ itemName: r.name, paintIndex: r.paintIndex }).key]).toBeTruthy();
+  }
   expect(itemCategory('★ Specialist Gloves | Fade (Field-Tested)')).toBe('gloves');
   expect(itemCategory('★ Butterfly Knife | Doppler (Factory New)')).toBe('knives');
   expect(itemCategory('StatTrak™ AK-47 | Redline (Field-Tested)')).toBe('rifles');

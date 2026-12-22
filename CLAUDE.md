@@ -249,11 +249,13 @@ Portfolio's item cards in the same grid: picture box with chips, name, float
 and pattern, and cost row all come from `components/itemCardParts.jsx`, which
 ItemGrid uses too (`TradeCard` in `pages/trades/cardParts.jsx` wraps them, with
 dismiss where Portfolio has its ⋯ menu). Under them a soft price field without an
-outline and the market as small buttons (`components/MarketPills.jsx`: CSFloat,
-Youpin, Buff163 and a ⋯ menu, only the picked one with its name; `PriceRow joined`). The action (Add to portfolio /
+outline (on its right "⚡ CSFloat" when filled in from the CSFloat trade, else the
+converted amount) and the market as small logo buttons (`components/MarketPills.jsx`:
+CSFloat, Youpin, Buff163 and a ⋯ menu with every other market) with "+ Note" beside
+them (`PriceRow joined`). Trade hold is a quiet chip top-right on the picture
+(`HoldChip`, lock + time left, also in the list view). The action (Add to portfolio /
 Mark sold, `ActionButton`) is full width, faint until the card is ready, then
-the lighter grey `theme.soft` (white is too much contrast in a grid). A prefilled CSFloat price says
-"From CSFloat" instead of the converted amount. The
+the lighter grey `theme.soft` (white is too much contrast in a grid). The
 toolbar is a compact search and a small segmented sort, as on Portfolio and
 Snipes. Added cards fly their picture to Portfolio in the navigation
 (`data-fly-target="nav-portfolio"` on the sidebar and tab bar icons, which
@@ -422,7 +424,9 @@ image URLs.
 
 **Fees**: `utils/platformFees.js` holds seller fees only (buying is free, so
 the Add page shows no fee); `SELL_PLATFORMS` in `utils/platforms.js` adds the
-fee label for sell pickers. CS.MONEY is 3% above $1000 (pass the sale price).
+fee label for sell pickers; `PLATFORMS` lists every market the site handles (logos
+and names from `PLATFORM_CONFIG`). CS.MONEY is 3% above $1000 and SkinBaron 2% on
+expensive items (pass the sale price).
 
 **Portfolio Overview** (`components/OverviewFigures.jsx`, numbers from
 `periodOverview` in `utils/portfolioStats.js`): only Profit, ROI, Bought and
@@ -497,8 +501,8 @@ saved anywhere (see below).
 in `public/landing/`). "Try the demo" sets `sessionStorage['skinroi-demo']`;
 `useItems(steamId, { demo })` then loads `utils/demoPortfolio.js` (sold history only:
 the Holding tab starts empty and links to Import inventory, whose demo rows
-are the held demo skins, the first five picked and priced, then "Go to
-Portfolio"; three carry the outgoing demo trades' asset ids) and never
+are the held demo skins plus Rubys / Emeralds, the first seven picked and priced, then "Go to
+Portfolio"; four carry the outgoing demo trades' asset ids) and never
 writes to localStorage or `/api/items` (production Redis is shared with local
 dev). The demo is all local data and shows instantly (no skeletons):
 `useSteamSync({ demo })` serves example incoming/outgoing trades

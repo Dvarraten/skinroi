@@ -4,7 +4,7 @@ import { Input } from '../../components/ui';
 import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
 import { PLATFORMS } from '../../utils/platforms';
 import { tradeHoldStatus, tradeHoldEndsAt } from '../../utils/tradeHold';
-import { STEAM_IMG_BASE, detectedMs, fmtDate, TradeCard, PriceLabel, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
+import { STEAM_IMG_BASE, detectedMs, fmtDate, TradeCard, PriceLabel, FromCsfloat, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Incoming ───────────────────────────────────────────────────────────────
 export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme, exchangeRate, currencySymbol, displayCurrency }) {
@@ -75,13 +75,13 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
             displayCurrency={fx.displayCurrency}
             localFirst={fx.localFirst}
             joined
-            source={fromCsfloat ? 'From CSFloat' : null}
+            source={fromCsfloat ? <FromCsfloat price={price.usd} /> : null}
             // The note, which most trades never need, is a text link.
             aside={!notesOpen && (
               <button
                 type="button"
                 onClick={() => setNotesOpen(true)}
-                className={`shrink-0 h-6 -my-1 px-1 -mr-1 inline-flex items-center gap-0.5 rounded-md font-sans ${theme.textHover}`}
+                className={`shrink-0 h-6 px-1 -mr-1 inline-flex items-center gap-0.5 rounded-md text-[11px] ${theme.subtext} ${theme.textHover}`}
               >
                 <Plus size={11} /> Note
               </button>
