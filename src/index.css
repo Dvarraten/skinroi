@@ -84,6 +84,8 @@
   .range-dual input::-moz-range-track { background: transparent; }
   .range-dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: pointer; width: 14px; height: 14px; margin-top: -5px; border-radius: 999px; background: var(--accent); border: 0; }
   .range-dual input::-moz-range-thumb { pointer-events: auto; cursor: pointer; width: 14px; height: 14px; border-radius: 999px; background: var(--accent); border: 0; }
+  /* The crosshair's cross may reach past the plot at the first / last point. */
+  .crosshair-chart .recharts-surface { overflow: visible; }
   .glass {
     background: rgba(17, 19, 24, 0.8);
     backdrop-filter: blur(12px);

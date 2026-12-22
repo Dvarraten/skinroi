@@ -50,7 +50,7 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
                   <span className={`text-xs font-mono tabular-nums ${theme.subtext}`}>{signed(change)}</span>
                 )}
             />
-            <div className="flex-1 min-h-[112px] max-h-[136px] cursor-crosshair">
+            <div className="flex-1 min-h-[112px] max-h-[136px]">
               {rows.length < 2 ? (
                 <ChartEmpty theme={theme}>Your inventory value over time appears here once you hold items.</ChartEmpty>
               ) : (
