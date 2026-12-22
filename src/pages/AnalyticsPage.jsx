@@ -162,7 +162,7 @@ export default function AnalyticsPage({
             tone={(profitAt ? profitAt.cumulative : totalInPeriod) >= 0 ? "text-profit" : "text-loss"}
             note={hoverNote(profitAt ? profitAt.date : PERIODS.find((p) => p.key === chartPeriod)?.name.toLowerCase())}
           />
-          <div className="h-48 cursor-crosshair">
+          <div className="h-48">
             {cumulativeData.length === 0 ? (
               <ChartEmpty theme={theme}>No sales in this period yet</ChartEmpty>
             ) : (
@@ -213,7 +213,7 @@ export default function AnalyticsPage({
               </span>
             )}
           />
-          <div className="h-48 cursor-crosshair">
+          <div className="h-48">
             {valueRows.length < 2 ? (
               <ChartEmpty theme={theme}>
                 Market value is recorded once a day while you open Portfolio. The curve starts after two days.
