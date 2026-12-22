@@ -49,7 +49,7 @@ function ItemCard({ theme, group, picked, price, onToggle, onPrice }) {
       onClick={onToggle}
       onKeyDown={toggleKey}
       className={`${panelFrame(theme)} flex flex-col cursor-pointer transition-shadow select-none focus-visible:outline-none`}
-      style={picked ? { boxShadow: `0 0 0 1.5px ${theme.accentColor}` } : undefined}
+      style={picked ? { boxShadow: `0 0 0 1.5px ${theme.pickedColor}` } : undefined}
     >
       <div className={`${panelInset(theme)} relative aspect-[4/3] flex items-center justify-center`}>
         {group.iconUrl
@@ -63,9 +63,9 @@ function ItemCard({ theme, group, picked, price, onToggle, onPrice }) {
         <span
           aria-hidden
           className={`absolute top-2 right-2 h-5 w-5 rounded-full inline-flex items-center justify-center transition-colors ${picked ? "" : "border border-zinc-500/50"}`}
-          style={picked ? { backgroundColor: theme.accentColor } : undefined}
+          style={picked ? { backgroundColor: theme.pickedColor } : undefined}
         >
-          {picked && <Check size={12} strokeWidth={3} style={{ color: theme.chartPillText }} />}
+          {picked && <Check size={12} strokeWidth={3} style={{ color: theme.pickedTick }} />}
         </span>
       </div>
       <div className="px-1.5 pt-2.5 pb-1 flex-1 flex flex-col gap-0.5 min-w-0">
