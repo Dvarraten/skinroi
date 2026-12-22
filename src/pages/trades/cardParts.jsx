@@ -4,7 +4,7 @@
 import React, { useEffect, useRef } from 'react';
 import { X, Check, Lock, Unlock } from 'lucide-react';
 import StickerRow from '../../components/StickerRow';
-import { displayPhase } from '../../shared/dopplerPhase';
+import PhaseChip from '../../components/PhaseChip';
 import { CARD_IMAGE_SIZE } from '../../utils/itemImages';
 import { panelFrame, panelInset } from '../../components/Panel';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
@@ -63,14 +63,11 @@ export function Chip({ theme, warn = false, title, children }) {
 }
 
 // The card's inset (page background, like the Analytics panels): the skin
-// with wear / count / hold / stickers as chips and dismiss in the corner,
-// then phase and float under it, with the pattern (paint seed) on the right.
+// with wear / count / hold / stickers / Doppler phase as chips and dismiss in
+// the corner, then the float under it, with the pattern (paint seed) on the right.
 export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
   const { wear } = splitName(entry.marketHashName);
-  const facts = [
-    displayPhase(entry, entry.marketHashName),
-    typeof entry.floatValue === 'number' ? `Float ${entry.floatValue.toFixed(4)}` : null,
-  ].filter(Boolean).join(' · ');
+  const facts = typeof entry.floatValue === 'number' ? `Float ${entry.floatValue.toFixed(4)}` : null;
   const pattern = typeof entry.paintSeed === 'number' ? `Pattern #${entry.paintSeed}` : null;
   return (
     <div className={`overflow-hidden ${panelInset(theme)}`}>
@@ -112,7 +109,10 @@ export function CardMedia({ entry, count = 1, hold, onDismiss, theme }) {
               <Chip theme={theme} title="Trade protection is over"><Unlock size={10} /> Tradeable</Chip>
             )
           ) : <span />}
-          <StickerRow stickers={entry.stickers} keychains={entry.keychains} size={20} theme={theme} />
+          <div className="flex flex-col items-end gap-1">
+            <StickerRow stickers={entry.stickers} keychains={entry.keychains} size={20} theme={theme} />
+            <PhaseChip name={entry.marketHashName} paintIndex={entry.paintIndex} />
+          </div>
         </div>
       </div>
       {/* Kept even when empty so cards in a row line up. */}

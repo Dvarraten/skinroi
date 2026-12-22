@@ -279,6 +279,7 @@ export default function HandleItemsPage({
                   count: payloads.length,
                   platform: payloads[0]?.platform,
                   floatValue: payloads.length === 1 ? payloads[0].floatValue : undefined,
+                  paintIndex: payloads.length === 1 ? payloads[0].paintIndex : undefined,
                 }, () => {
                   let added = 0;
                   for (const p of payloads) if (addItemDirect(p) != null) added++;
@@ -319,6 +320,7 @@ export default function HandleItemsPage({
                     count: 1,
                     platform,
                     floatValue: entry.floatValue,
+                    paintIndex: entry.paintIndex,
                     itemId: trackedId,
                     ...sold,
                   }, () => {

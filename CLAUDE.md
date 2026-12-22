@@ -559,8 +559,9 @@ overwrites), at most every 6 h per account (`utils/inventoryDetails.js`).
 ByMykel's `skins_not_grouped.json`) maps icon → paint index;
 `paintIndexFromIcon` sets `paintIndex` on Steam inventory rows and on trades
 the extension pushes (and on older pending entries in the state response).
-Cards show the phase next to float and seed (`displayPhase` in
-`src/shared/dopplerPhase.js`). Manually added items carry the items.json
+`GET /api/items` does the same for saved items with an assetid but no phase
+(`withPortfolioPhase`). Item pictures show the phase bottom right in its own
+colours (`components/PhaseChip.jsx`, `DOPPLER_PHASE_COLORS` in `themes.js`). Manually added items carry the items.json
 picture, which is one arbitrary phase, so the phase is never read from a
 stored item's `iconUrl` on the site.
 
