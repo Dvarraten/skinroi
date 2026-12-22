@@ -1,16 +1,19 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X, Check, Search } from 'lucide-react';
-import { PlatformBadge } from '../../components/PlatformBadge';
+import { X, Search } from 'lucide-react';
+import { CostRow } from '../../components/itemCardParts';
 import { Input, Select } from '../../components/ui';
 import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
 import { SELL_PLATFORMS } from '../../utils/platforms';
 import { getPlatformFee } from '../../utils/platformFees';
 import { matchOutgoing } from '../../utils/tradeMatch';
-import { splitName, fmtUsd, fmtDate, CardMedia, CardTitle, Card, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
+import { splitName, fmtUsd, fmtDate, TradeCard, PriceLabel, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Outgoing ───────────────────────────────────────────────────────────────
+// Same-name copies leave the name out: the card is narrow, and the price and
+// date are what tells them apart.
 function candidateLabel(c) {
-  const parts = [`${splitName(c.itemName).base}`, `$${c.purchasePrice.toFixed(2)}`];
+  const parts = [`$${c.purchasePrice.toFixed(2)}`];
+  if (c.matchType !== 'name') parts.unshift(splitName(c.itemName).base);
   if (c.datePurchased) parts.push(fmtDate(c.datePurchased));
   if (c.matchType === 'fuzzy' && typeof c.matchScore === 'number') parts.push(`${Math.round(c.matchScore * 100)}% match`);
   return parts.join(' · ');
@@ -44,24 +47,16 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
   const known = exact || (single && !picking ? single : null);
   if (known) {
     return (
-      <div
-        title={exact ? 'Same Steam item id as an item in your portfolio' : 'The only item with this name in your portfolio'}
-        className={`flex items-center gap-2 text-[12px] ${theme.textSecondary}`}
-      >
-        <span className={`h-5 w-5 shrink-0 rounded-full inline-flex items-center justify-center ${exact ? 'bg-profit/15 text-profit' : `bg-zinc-500/15 ${theme.subtext}`}`}>
-          <Check size={12} />
-        </span>
-        <span className="min-w-0 truncate">
-          Paid <span className={`font-mono font-medium ${theme.text}`}>${known.purchasePrice.toFixed(2)}</span>
-          {known.datePurchased && <span className={theme.subtext}> · {fmtDate(known.datePurchased)}</span>}
-        </span>
-        {exact ? (
-          exact.platform && <span className="ml-auto shrink-0"><PlatformBadge platform={exact.platform} size="xs" /></span>
-        ) : (
-          <button type="button" onClick={() => setPicking(true)} className={`ml-auto shrink-0 text-[11px] ${theme.subtext} ${theme.textHover}`}>
-            Change
-          </button>
-        )}
+      <div title={exact ? 'Same Steam item id as an item in your portfolio' : 'The only item with this name in your portfolio'}>
+        <CostRow
+          item={known}
+          theme={theme}
+          aside={!exact && (
+            <button type="button" onClick={() => setPicking(true)} className={`ml-1.5 font-normal underline underline-offset-2 decoration-zinc-500/50 ${theme.textHover}`}>
+              Change
+            </button>
+          )}
+        />
       </div>
     );
   }
@@ -70,7 +65,7 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 mb-1.5">
-        <span className={`text-xs font-medium ${theme.subtext}`}>Which item was it?</span>
+        <span className={`text-[11px] font-medium ${theme.subtext}`}>Which item?</span>
         {candidates.length > 0 && (
           <button
             type="button"
@@ -83,7 +78,7 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
       </div>
       <div className="flex flex-col gap-2">
         {searching && (
-          <Input theme={theme} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your items…" prefix={<Search size={13} />} />
+          <Input theme={theme} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search items" prefix={<Search size={13} />} />
         )}
         {options.length > 0 && (
           <Select
@@ -130,14 +125,11 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
   };
 
   return (
-    <Card theme={theme}>
-      <CardTitle entry={entry} theme={theme} prefix="Sent " />
-      <CardMedia theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')} />
-      <div className="flex-1 flex flex-col gap-3 px-1.5 pt-3 pb-1">
-
+    <TradeCard theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')}>
         <MatchPicker match={match} allActiveItems={allActiveItems} selectedId={selectedId} setSelectedId={setSelectedId} theme={theme} />
 
         <div>
+          <PriceLabel theme={theme} entry={entry}>Sold for</PriceLabel>
           <PriceRow
             theme={theme}
             price={price}
@@ -149,7 +141,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
             displayCurrency={fx.displayCurrency}
             localFirst={fx.localFirst}
             joined
-            source={fromCsfloat ? 'Auto-filled from CSFloat' : null}
+            source={fromCsfloat ? 'From CSFloat' : null}
           />
           {platform === 'other' && (
             <div className="mt-2">
@@ -158,13 +150,16 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
           )}
         </div>
 
-        <div className="mt-auto flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5">
+          {/* As in Portfolio's sell form; the percentage is on hover. */}
           {estProfit !== null && (
-            <div className="flex items-baseline justify-between text-[12px]">
-              <span className={theme.subtext}>Profit after {Math.round(fee * 1000) / 10}% fee</span>
+            <div
+              className="flex items-baseline justify-between gap-2 text-[12px] whitespace-nowrap"
+              title={estPct !== null ? `${estPct >= 0 ? '+' : ''}${estPct.toFixed(1)}% on cost` : undefined}
+            >
+              <span className={theme.subtext}>After {Math.round(fee * 1000) / 10}% fee</span>
               <span className={`font-mono font-semibold ${estProfit >= 0 ? 'text-profit' : 'text-loss'}`}>
                 {estProfit >= 0 ? '+' : '−'}{fmtUsd(estProfit)}
-                {estPct !== null && <span className="opacity-70 font-normal"> · {estPct >= 0 ? '+' : ''}{estPct.toFixed(0)}%</span>}
               </span>
             </div>
           )}
@@ -178,7 +173,6 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
             Mark sold
           </ActionButton>
         </div>
-      </div>
-    </Card>
+    </TradeCard>
   );
 }
