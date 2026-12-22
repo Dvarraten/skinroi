@@ -23,6 +23,9 @@ export const SAP_CHART_COLORS = {
 export const PROFIT_COLOR = '#22c55e';
 export const LOSS_COLOR   = '#ef4444';
 export const WARN_COLOR   = '#f59e0b';
+// The arrow beside "Added" in Trades' Recent activity (an event, not a gain,
+// so it isn't green). Data colour only, never chrome.
+export const ADDED_COLOR  = '#3b82f6';
 
 // Colours of each Doppler phase, picked from the Steam pictures: the two that
 // dominate the blade (from, to) and a lighter one for text on a dark chip.
