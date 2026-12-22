@@ -386,9 +386,9 @@ cheapest listing is closest under what they sell for, keeps them 24 h (fresh 1 h
 (`skinroi:snipes:csm:{name}`) and stops at `CSMARKETAPI_SNIPES_DAILY_CREDITS`
 (default 480 of the day's 640). Dopplers are skipped. Page filters v6 add
 them as buy markets (`CSMARKET_MARKETS` in `src/utils/snipes.js`); fees in
-`platformFees.js` (Market.CSGO 5 %, Waxpeer 6 %, White.market 5 %, editable in
-Settings). Icons in `src/assets/platforms/` (CSMarketAPI's icon set; Waxpeer's
-from its site; LIS-SKINS has none yet).
+`platformFees.js` (Market.CSGO 5 %, Waxpeer 6 %, White.market 5 %,
+Buff.market and LIS-SKINS 1 %, editable in Settings). Icons in `src/assets/platforms/` (CSMarketAPI's icon set; Waxpeer's
+and LIS-SKINS' are their favicons).
 
 **Compare markets** (Portfolio card / list ⋯ menu, shown when the server has
 `CSMARKETAPI_KEY`; `compareMarkets` in the sell-prices answer): one item's lowest
