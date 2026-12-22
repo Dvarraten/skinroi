@@ -362,6 +362,10 @@ lists every market with a price, best after fees first: YouPin / CSFloat plus,
 with `CSMARKETAPI_KEY`, the Compare markets rows fetched when the card opens
 (`hooks/useMarketRows.js`, 30 min in memory; each new item costs credits).
 Steam is listed last and never "best".
+The list view (`ListRow` in `ItemGrid.jsx`) shows the same facts as the cards and
+reuses their parts (`SellPriceRow`, `SellForm`, `StickerRow`, `PhaseChip`, `HoldChip`):
+anything added to a card goes in the row too. Below `lg` its columns fold in
+under the name.
 Cards show the paint seed as "Pattern #123" on the right of the float line. YouPin comes from SteamDT on the server (`loadSteamDtRows` in
 `snipes/reference.js`, same 30 min cache and 1-call-a-minute gate as Snipes),
 added on each site `GET /api/items?sellPrices=1`; never use the user's own
