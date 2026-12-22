@@ -57,8 +57,9 @@ export function Input({ theme, prefix, suffix, mono = false, compact = false, ba
 
 // Dropdown. options: [{ value, label }]. `compact` is the 32px header size;
 // `toolbar` is the outlined, unfilled look of the Portfolio toolbar buttons
-// (for page headers, next to segmented controls).
-export function Select({ theme, value, onChange, options, ariaLabel, compact = false, toolbar = false, align = "left", className = "" }) {
+// (for page headers, next to segmented controls); `plain` is the same without
+// the outline (Snipes header).
+export function Select({ theme, value, onChange, options, ariaLabel, compact = false, toolbar = false, plain = false, align = "left", className = "" }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const selected = options.find((o) => o.value === value) || options[0];
@@ -94,7 +95,9 @@ export function Select({ theme, value, onChange, options, ariaLabel, compact = f
         onClick={() => setOpen((o) => !o)}
         onKeyDown={onKeyDown}
         className={`field w-full flex items-center justify-between gap-2 rounded-lg border ${
-          toolbar
+          plain
+            ? `h-8 pl-2.5 pr-2 text-xs font-medium bg-transparent border-transparent ${theme.itemHoverBg} ${open ? theme.text : `${theme.textSecondary} ${theme.textHover}`}`
+            : toolbar
             ? `h-8 pl-2.5 pr-2 text-xs font-medium bg-transparent ${theme.cardBorder} ${theme.cardHover} ${open ? theme.text : `${theme.textSecondary} ${theme.textHover}`}`
             : `${compact ? "h-8 pl-2.5 pr-2 text-xs" : "h-9 pl-3 pr-2.5 text-sm"} ${theme.input} ${theme.cardHover} ${theme.text}`
         }`}
@@ -168,10 +171,11 @@ export function SlideThumb({ theme, style, className = "rounded-md" }) {
 }
 
 // `small` is the Portfolio toolbar size (32px outside, 26px options, 12px text).
-export function Segmented({ theme, value, onChange, options, full = false, small = false, ariaLabel }) {
+// `plain` drops the outline, so only the selected option's fill shows.
+export function Segmented({ theme, value, onChange, options, full = false, small = false, plain = false, ariaLabel }) {
   const [ref, thumb] = useSlideThumb(value);
   return (
-    <div ref={ref} role="radiogroup" aria-label={ariaLabel} className={`relative ${full ? "flex" : "inline-flex"} rounded-lg border p-0.5 ${theme.cardBorder}`}>
+    <div ref={ref} role="radiogroup" aria-label={ariaLabel} className={`relative ${full ? "flex" : "inline-flex"} rounded-lg border p-0.5 ${plain ? "border-transparent" : theme.cardBorder}`}>
       <SlideThumb theme={theme} style={thumb} />
       {options.map((o) => {
         const on = o.value === value;
@@ -252,13 +256,14 @@ export function SectionTitle({ theme, children, aside }) {
 // (Portfolio's sort control). value: array of the selected values.
 // `small` uses the platform-badge size (10px text, 14px icon); `onIcon` is an
 // icon shown on the selected choices (e.g. EyeOff for "hidden"); `columns`
-// lays the choices out in a grid of that many columns.
-export function ToggleGroup({ theme, value, onChange, options, ariaLabel, small = false, columns, onIcon: OnIcon }) {
+// lays the choices out in a grid of that many columns; `plain` drops the
+// outline (inside a panel, where the surface already groups them).
+export function ToggleGroup({ theme, value, onChange, options, ariaLabel, small = false, plain = false, columns, onIcon: OnIcon }) {
   return (
     <div
       role="group"
       aria-label={ariaLabel}
-      className={`${columns ? "grid" : "flex"} rounded-lg border p-0.5 gap-0.5 ${theme.cardBorder}`}
+      className={`${columns ? "grid" : "flex"} rounded-lg gap-0.5 ${plain ? "" : `border p-0.5 ${theme.cardBorder}`}`}
       style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}
     >
       {options.map((o) => {

@@ -166,7 +166,9 @@ picture, 12px between columns and 16px between rows.
 Tables of numbers (Snipes): every number column is two lines, the number on
 the first and its context (market, liquidity, ROI) on the second, so the
 numbers in a row share one baseline. Columns have fixed widths so they line up
-from row to row, on phones too.
+from row to row, on phones too. Rows are parted by space and a hover fill, not
+lines; the header's sort and currency are `plain` (no outline). Only Profit is
+large and coloured, ROI beside it is neutral.
 
 Small multiples (the Analytics daily grid) fill their row with even cells
 (`grid-cols-[repeat(n,minmax(0,1fr))]` + `aspect-square`) instead of wrapping.
@@ -249,6 +251,9 @@ hairline border; a check icon for success, a red alert icon for errors.
   then a small landing pop) while the card fades. When the list isn't on
   screen (phones, scrolled away) or motion is reduced, the card plays the
   check-and-lift exit instead.
+- The Snipes filter panel is the exception that animates size (380 ms): its
+  column closes while the panel slides out, so the list widens with it. Rows use
+  `content-visibility: auto` to keep that cheap.
 - Animate only `transform`, `opacity`, colours, blur and shadows.
 - `prefers-reduced-motion`: movement becomes a short fade; feedback stays.
 
