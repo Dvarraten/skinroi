@@ -37,8 +37,8 @@ export function ItemGridSkeleton({ theme, viewMode = 'grid', count = 8 }) {
       {viewMode === 'list' ? (
         <div className={`border-t ${theme.cardBorder}`}>
           {slots.map(i => (
-            <div key={i} className={`flex items-center gap-3 px-3 py-3 border-b ${theme.cardBorder}`}>
-              <Bone theme={theme} className="h-9 w-9 shrink-0" />
+            <div key={i} className={`flex items-center gap-3 px-2 sm:px-3 py-2 border-b ${theme.cardBorder}`}>
+              <div className={`h-[42px] w-[54px] sm:h-[52px] sm:w-[72px] rounded-lg shrink-0 ${theme.inset}`} />
               <div className="flex-1 min-w-0 space-y-2">
                 <Bone theme={theme} className="h-3 w-1/3" />
                 <Bone theme={theme} className="h-2.5 w-1/5" />

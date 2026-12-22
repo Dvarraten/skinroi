@@ -21,7 +21,7 @@ export function parseItemName(name) {
 }
 
 // Short wear labels for the chip on the card image.
-const WEAR_SHORT = {
+export const WEAR_SHORT = {
   'Factory New': 'FN', 'Minimal Wear': 'MW', 'Field-Tested': 'FT', 'Well-Worn': 'WW', 'Battle-Scarred': 'BS',
 };
 
@@ -46,7 +46,7 @@ function ItemThumbnail({ item }) {
 }
 
 // Trade-hold chip shown on the card image for pending items.
-function HoldChip({ countdown }) {
+export function HoldChip({ countdown }) {
   return (
     <span
       title={countdown.title || (countdown.overdue ? 'Trade hold is over' : `Trade-locked, tradeable in ${countdown.label}`)}
