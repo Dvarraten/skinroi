@@ -35,7 +35,7 @@ export function useMarketRows(item, { enabled = true, demo = false } = {}) {
   const [state, setState] = useState({ loading: enabled, error: null, rows: [] });
   useEffect(() => {
     if (!enabled) { setState({ loading: false, error: null, rows: [] }); return undefined; }
-    if (demo) { setState({ loading: false, error: null, rows: buildDemoMarketRows(name) }); return undefined; }
+    if (demo) { setState({ loading: false, error: null, rows: buildDemoMarketRows(name, phase) }); return undefined; }
     let alive = true;
     setState((s) => ({ ...s, loading: true, error: null }));
     load(name, phase)
