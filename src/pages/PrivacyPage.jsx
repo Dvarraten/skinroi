@@ -9,11 +9,12 @@ import { LEGAL_NAME, CONTACT_EMAIL, POLICY_UPDATED } from "../utils/legal";
 
 const STORAGE = [
   { name: "cs2-session", kind: "Cookie", why: "Keeps you signed in. Holds your Steam ID with a signature, nothing else.", lasts: "30 days or until you sign out" },
-  { name: "cs2-theme, skinroi-currency, skinroi-settings, sort and view settings", kind: "Local storage", why: "Remembers your choices (Dark or Light, currency, sorting, the Settings page).", lasts: "Until you clear site data" },
+  { name: "cs2-theme, skinroi-currency, skinroi-settings, sort, view and filter settings", kind: "Local storage", why: "Remembers your choices (Dark or Light, currency, sorting, Snipes filters, the Settings page).", lasts: "Until you clear site data" },
   { name: "cs2-trading-items", kind: "Local storage", why: "Your portfolio when you use SkinROI as a guest, without an account.", lasts: "Until you clear site data" },
   { name: "cs2-auth-dismissed, onboarding and save stamps", kind: "Local storage", why: "Remembers that you chose guest mode, closed the checklist, or when the app last saved.", lasts: "Until you clear site data" },
+  { name: "skinroi-trades-recent, skinroi-import-dismissed", kind: "Local storage", why: "The Recent activity list on Trades, and the Steam items you chose to hide on Import inventory (by item id).", lasts: "Until you clear site data" },
   { name: "cs2-login-state", kind: "Cookie", why: "Set only while you sign in with Steam. Stops forged sign-ins and holds a label for the kind of site that sent you (for example \"reddit\"), so a new account can be counted per source.", lasts: "10 minutes" },
-  { name: "skinroi-demo, recently added", kind: "Session storage", why: "Keeps the demo and the Trades side panel during this tab.", lasts: "Until you close the tab" },
+  { name: "skinroi-demo", kind: "Session storage", why: "Keeps the demo, and its Recent activity list, during this tab.", lasts: "Until you close the tab" },
 ];
 
 const SERVICES = [
@@ -142,8 +143,9 @@ export default function PrivacyPage({ theme }) {
           <H2 theme={theme}>The Chrome extension</H2>
           <P theme={theme}>
             The extension reads your accepted trades and inventory with the Steam session already
-            in your browser, and CSFloat listings with your own CSFloat session. It sends only
-            trades accepted after you paired it, plus listing prices, to your SkinROI account. It
+            in your browser, and CSFloat listings with your own CSFloat session. It sends your
+            accepted trades, your CS2 inventory and listing prices to SkinROI. Of trades accepted
+            before you paired it, only the trade id is kept, so they aren't added later. It
             refuses to send anything if the Steam account in the browser isn't the one you paired.
             Disconnecting it in the account menu revokes its access at once.
           </P>
@@ -151,7 +153,7 @@ export default function PrivacyPage({ theme }) {
           <H2 theme={theme}>How long we keep it</H2>
           <ul className="mt-3 space-y-2 list-disc pl-5">
             <Li theme={theme}>Account data: as long as you have an account. A daily backup is kept for 30 days.</Li>
-            <Li theme={theme}>Cached profile, inventory and prices: from 10 minutes to 48 hours.</Li>
+            <Li theme={theme}>Cached profile, inventory and prices: from 10 minutes to 30 days.</Li>
             <Li theme={theme}>Visitor statistics: daily totals only, as described above.</Li>
           </ul>
 
@@ -159,7 +161,7 @@ export default function PrivacyPage({ theme }) {
           <P theme={theme}>
             You can ask for a copy of your data, have it corrected or deleted, object to the
             statistics, or ask us to stop using it. You can export your portfolio as CSV yourself
-            from the account menu at any time. To delete your account and everything tied to your
+            from Settings at any time. To delete your account and everything tied to your
             Steam ID, write to {contact}; we answer within 30 days. If you think we handle your data
             wrongly you can complain to the Swedish Authority for Privacy Protection (IMY,{" "}
             <a href="https://www.imy.se" target="_blank" rel="noreferrer" className={`underline underline-offset-2 ${theme.text}`}>imy.se</a>)
