@@ -25,7 +25,7 @@ const PAGES = [
   { title: 'Portfolio', desc: 'What you hold, what it cost and what it is worth now. Each unsold skin shows its lowest YouPin and CSFloat price after fees, and Compare markets lists more markets. Update inventory finds skins that have left your Steam inventory. The Sold tab keeps every sale.' },
   { title: 'Trades',    desc: 'Steam trades picked up by the extension, as cards with float, pattern and stickers. Incoming skins get their 7-day trade hold worked out for you, and outgoing ones are matched to the exact copy you own. CSFloat trades are filled in, or added and sold automatically, at the price you paid or got.' },
   { title: 'Snipes',    desc: 'Fresh CSFloat and DMarket listings priced under YouPin, Buff163, CSFloat, DMarket and other markets. Only very liquid skins are kept; you filter by fees, return and liquidity. Needs an account.' },
-  { title: 'Analytics', desc: 'Total profit, return, share of profitable sales and average per sale, plus your profit curve, portfolio value over time, buy and sell activity and latest sales.' },
+  { title: 'Analytics', desc: 'Total profit, return, share of profitable sales and average per sale, plus your profit curve, portfolio value over time, a daily profit calendar you can step back through by year and month, buy and sell activity and latest sales.' },
   { title: 'Add',       desc: 'Opens from the + Add button. Log a purchase by hand, import from Steam, or record deposits and withdrawals so your cash flow adds up.' },
   { title: 'Settings',  desc: 'In the account menu: Dark or Light, display currency, YouPin and Buff163 prices in ¥, your own seller fees, hiding amounts, CSV export and import. Marketplace connections lets you link a CSFloat API key.' },
 ];
