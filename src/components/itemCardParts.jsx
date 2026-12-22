@@ -1,0 +1,163 @@
+// The item card's parts shared by Portfolio (ItemGrid) and Trades: the picture
+// with its chips, the name with float and pattern, and the cost row. Change
+// them here and both pages stay the same.
+import React, { useState } from "react";
+import { Lock, Unlock, ArrowDownUp } from "lucide-react";
+import { PlatformBadge } from "./PlatformBadge";
+import PhaseChip from "./PhaseChip";
+import StickerRow from "./StickerRow";
+import { sellPriceTarget } from "../shared/dopplerPhase";
+import { useItemImage } from "../utils/itemImages";
+
+const WEAR_SUFFIXES = ['Factory New', 'Minimal Wear', 'Field-Tested', 'Well-Worn', 'Battle-Scarred'];
+
+export function parseItemName(name) {
+  for (const wear of WEAR_SUFFIXES) {
+    if (name.endsWith(`(${wear})`)) {
+      return { baseName: name.slice(0, -(wear.length + 3)).trim(), wear };
+    }
+  }
+  return { baseName: name, wear: null };
+}
+
+// Short wear labels for the chip on the card image.
+const WEAR_SHORT = {
+  'Factory New': 'FN', 'Minimal Wear': 'MW', 'Field-Tested': 'FT', 'Well-Worn': 'WW', 'Battle-Scarred': 'BS',
+};
+
+export function formatShortDate(value) {
+  return value ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—';
+}
+
+function ItemThumbnail({ item }) {
+  const url = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
+  const [failed, setFailed] = useState(false);
+  if (item.isTransaction) {
+    return (
+      <div className="h-20 w-full flex items-center justify-center">
+        <ArrowDownUp size={28} className={item.transactionType === 'deposit' ? 'text-profit/60' : 'text-loss/60'} />
+      </div>
+    );
+  }
+  if (!url || failed) return <div data-fly-source className="w-14 h-14 rounded-lg bg-white/5" />;
+  return (
+    <img data-fly-source src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="h-24 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />
+  );
+}
+
+// Trade-hold chip shown on the card image for pending items.
+function HoldChip({ countdown }) {
+  return (
+    <span
+      title={countdown.title || (countdown.overdue ? 'Trade hold is over' : `Trade-locked, tradeable in ${countdown.label}`)}
+      className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md border backdrop-blur-sm inline-flex items-center gap-1 ${
+        countdown.overdue
+          ? 'bg-blue-500/20 text-blue-300 border-blue-500/30'
+          : 'bg-black/60 text-warn border-warn/30'
+      }`}
+    >
+      {countdown.overdue ? <Unlock size={10} /> : <Lock size={10} />}
+      {countdown.overdue ? 'Tradeable' : `Hold ${countdown.label}`}
+    </span>
+  );
+}
+
+// Image area shared by ItemCard and StackedCard: wear chip top-left, notes
+// chip top-right, stickers / charms and trade-hold chip bottom-left, Doppler
+// phase and stack count bottom-right.
+// The action menu / close buttons also sit top-right, so the notes chip fades
+// out on hover when there is a menu (keepNotesOnHover=false) and hides with hideNotes.
+export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, theme }) {
+  const wearShort = wear ? WEAR_SHORT[wear] : null;
+  // A full sticker row would run into the phase chip, so it moves up a line
+  // (it already sits a line up when the hold chip is under it).
+  const applied = (item.stickers?.length || 0) + (item.keychains?.length || 0);
+  const liftStickers = applied > 3 && !countdown && !!sellPriceTarget(item).phase;
+  return (
+    <div className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${theme.inset}`}>
+      <ItemThumbnail item={item} />
+      {wearShort && !hideWear && (
+        <span title={wear} className="absolute top-2 left-2 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200">
+          {wearShort}
+        </span>
+      )}
+      {item.notes && !hideNotes && (
+        <span
+          title={item.notes}
+          className={`absolute top-2 right-2 max-w-[60%] truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/50 text-warn transition-opacity ${
+            keepNotesOnHover ? '' : 'group-hover:opacity-0 group-focus-within:opacity-0'
+          }`}
+        >
+          {item.notes}
+        </span>
+      )}
+      <div className="absolute bottom-2 right-2 flex items-center gap-1">
+        <PhaseChip name={item.itemName} paintIndex={item.paintIndex} />
+        {count > 1 && (
+          <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${theme.accentBg} text-white leading-tight`}>
+            ×{count}
+          </span>
+        )}
+      </div>
+      {(countdown || item.stickers || item.keychains) && (
+        <div className={`absolute left-2 flex flex-col items-start gap-1 ${liftStickers ? 'bottom-8' : 'bottom-2'}`}>
+          <StickerRow stickers={item.stickers} keychains={item.keychains} size={18} theme={theme} />
+          {countdown && <HoldChip countdown={countdown} />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Name (up to two lines), then float on the left and the pattern (paint
+// seed) on the right. Wear, phase and notes are badges on the image,
+// so the wear is only repeated here when that badge is hidden (select mode).
+// A stack shows one copy's name, so it leaves out the per-copy facts.
+export function CardTitle({ item, baseName, wear, showWear, perCopy = true, theme }) {
+  const sub = [
+    showWear ? wear : null,
+    perCopy && typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null,
+  ].filter(Boolean).join(' · ');
+  const pattern = perCopy && typeof item.paintSeed === 'number' ? `Pattern #${item.paintSeed}` : null;
+  return (
+    <div className="min-w-0">
+      <h3 title={item.itemName} className={`text-[14px] font-semibold tracking-[-0.01em] ${theme.text} leading-tight line-clamp-2`}>
+        {baseName}
+      </h3>
+      <p className={`flex items-baseline justify-between gap-2 text-[11px] ${theme.subtext} leading-tight mt-1`}>
+        <span className="min-w-0 truncate">{sub || '\u00a0'}</span>
+        {pattern && <span title="Paint seed" className="shrink-0">{pattern}</span>}
+      </p>
+    </div>
+  );
+}
+
+// "Cost" block for active / pending cards: big price left, platform + date right.
+// `aside` sits next to the label (Trades' "Change" link).
+export function CostRow({ item, theme, aside = null }) {
+  return (
+    <div className="flex items-end justify-between gap-2">
+      <div className="min-w-0">
+        <p className={`text-[11px] font-medium ${theme.subtext}`}>Cost{aside}</p>
+        <p className={`font-mono text-base font-semibold ${theme.text} leading-tight`}>${item.purchasePrice.toFixed(2)}</p>
+      </div>
+      <div className={`flex flex-col items-end gap-0.5 text-[11px] ${theme.textSecondary} min-w-0`}>
+        {item.platform && <PlatformBadge platform={item.platform} size="xs" />}
+        <span className={`${theme.subtext} pr-1.5`}>{formatShortDate(item.datePurchased)}</span>
+      </div>
+    </div>
+  );
+}
+
+export function formatDeliveryCountdown(expectedDelivery) {
+  if (!expectedDelivery) return null;
+  const ts = typeof expectedDelivery === 'string'
+    ? new Date(expectedDelivery).getTime()
+    : expectedDelivery;
+  if (isNaN(ts)) return null;
+  const days = Math.round((ts - Date.now()) / (24 * 60 * 60 * 1000));
+  if (days > 1) return { label: `${days}d`, overdue: false };
+  if (days === 1) return { label: '1d', overdue: false };
+  if (days === 0) return { label: 'today', overdue: false };
+  return { label: 'Tradeable', overdue: true };
+}

@@ -169,7 +169,8 @@ export default function HandleItemsPage({
 
   const list = tab === 'incoming' ? incoming : outgoing;
   const shown = tab === 'incoming' ? visibleIncomingGroups : visibleOutgoing;
-  const gridCls = 'grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(240px,1fr))]';
+  // The same grid as Portfolio's cards (ItemGrid).
+  const gridCls = 'grid gap-x-3 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(176px,1fr))]';
 
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing]);
