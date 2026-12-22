@@ -317,6 +317,12 @@ the page to compare with (off by default, fee
 `1 - 1/1.15`, Steam funds can't be cashed out), but the server never makes a
 deal from it (`SELL_MARKETS` in `scan.js` leaves it out) and skips Dopplers.
 
+The page is two panels without lines: the deal list (column labels on the
+frame, rows on the inset; wear on the second line) and the filters. "Hide
+filters" slides the filter panel away (`.snipe-filters` in `index.css`): beside
+the list from `xl` (remembered in `skinroi-snipes-filters-open`), above it and
+closed at first on smaller screens.
+
 **Liquidity prefilter** (`snipes/liquidity.js`): Snipes only keeps very
 liquid items (Ludvig's Pricempire habit: liquidity >75 %, no cases, capsules,
 stickers, souvenirs or Well-Worn, ROI >5 %). Before any listing is priced,
