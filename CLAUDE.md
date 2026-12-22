@@ -241,9 +241,10 @@ this page or by `useCsfloatAutoSync`, both tabs in one list; the log is
 `utils/recentActivity.js`, localStorage, sessionStorage in the demo, merged with
 portfolio items marked `addedVia` / `soldVia` or added from a trade, so other
 browsers and older auto-adds show too) sits
-beside the cards in the same frame + inset as they have: full name, wear,
-float, time, price, market logo and a ⚡ for automatic ones; added rows carry a blue badge (`ADDED_COLOR`), sold rows green
-or red by profit (grey when the cost is unknown). Cards look like the
+beside the cards in the same frame + inset as they have: picture with a
+wear chip, then three lines that never wrap (name, cut with … if too long;
+Added / Sold + price, market logo and a ⚡ for automatic ones; float and time).
+The only colour is a sold row's profit, right-aligned with its ROI. Cards look like the
 Analytics panels: grey frame with a title row (name, time), the picture and
 float / seed in a darker inset, then a soft price field without an outline and
 the market as small buttons (`components/MarketPills.jsx`: CSFloat, Youpin,
