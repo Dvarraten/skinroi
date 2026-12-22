@@ -446,7 +446,7 @@ export default function CS2TradingTracker() {
         />
       )}
 
-      {isAboutPage && <AboutPage theme={themeStyles} />}
+      {isAboutPage && <AboutPage theme={themeStyles} onOpenSettings={() => openPage('settings')} />}
 
       {isAdminPage && <AdminPage theme={themeStyles} />}
 
