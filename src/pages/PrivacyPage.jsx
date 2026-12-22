@@ -143,8 +143,9 @@ export default function PrivacyPage({ theme }) {
           <H2 theme={theme}>The Chrome extension</H2>
           <P theme={theme}>
             The extension reads your accepted trades and inventory with the Steam session already
-            in your browser, and CSFloat listings with your own CSFloat session. It sends only
-            trades accepted after you paired it, plus listing prices, to your SkinROI account. It
+            in your browser, and CSFloat listings with your own CSFloat session. It sends your
+            accepted trades, your CS2 inventory and listing prices to SkinROI. Of trades accepted
+            before you paired it, only the trade id is kept, so they aren't added later. It
             refuses to send anything if the Steam account in the browser isn't the one you paired.
             Disconnecting it in the account menu revokes its access at once.
           </P>
@@ -152,7 +153,7 @@ export default function PrivacyPage({ theme }) {
           <H2 theme={theme}>How long we keep it</H2>
           <ul className="mt-3 space-y-2 list-disc pl-5">
             <Li theme={theme}>Account data: as long as you have an account. A daily backup is kept for 30 days.</Li>
-            <Li theme={theme}>Cached profile, inventory and prices: from 10 minutes to 48 hours.</Li>
+            <Li theme={theme}>Cached profile, inventory and prices: from 10 minutes to 30 days.</Li>
             <Li theme={theme}>Visitor statistics: daily totals only, as described above.</Li>
           </ul>
 
@@ -160,7 +161,7 @@ export default function PrivacyPage({ theme }) {
           <P theme={theme}>
             You can ask for a copy of your data, have it corrected or deleted, object to the
             statistics, or ask us to stop using it. You can export your portfolio as CSV yourself
-            from the account menu at any time. To delete your account and everything tied to your
+            from Settings at any time. To delete your account and everything tied to your
             Steam ID, write to {contact}; we answer within 30 days. If you think we handle your data
             wrongly you can complain to the Swedish Authority for Privacy Protection (IMY,{" "}
             <a href="https://www.imy.se" target="_blank" rel="noreferrer" className={`underline underline-offset-2 ${theme.text}`}>imy.se</a>)
