@@ -9,11 +9,12 @@ import { LEGAL_NAME, CONTACT_EMAIL, POLICY_UPDATED } from "../utils/legal";
 
 const STORAGE = [
   { name: "cs2-session", kind: "Cookie", why: "Keeps you signed in. Holds your Steam ID with a signature, nothing else.", lasts: "30 days or until you sign out" },
-  { name: "cs2-theme, skinroi-currency, skinroi-settings, sort and view settings", kind: "Local storage", why: "Remembers your choices (Dark or Light, currency, sorting, the Settings page).", lasts: "Until you clear site data" },
+  { name: "cs2-theme, skinroi-currency, skinroi-settings, sort, view and filter settings", kind: "Local storage", why: "Remembers your choices (Dark or Light, currency, sorting, Snipes filters, the Settings page).", lasts: "Until you clear site data" },
   { name: "cs2-trading-items", kind: "Local storage", why: "Your portfolio when you use SkinROI as a guest, without an account.", lasts: "Until you clear site data" },
   { name: "cs2-auth-dismissed, onboarding and save stamps", kind: "Local storage", why: "Remembers that you chose guest mode, closed the checklist, or when the app last saved.", lasts: "Until you clear site data" },
+  { name: "skinroi-trades-recent, skinroi-import-dismissed", kind: "Local storage", why: "The Recent activity list on Trades, and the Steam items you chose to hide on Import inventory (by item id).", lasts: "Until you clear site data" },
   { name: "cs2-login-state", kind: "Cookie", why: "Set only while you sign in with Steam. Stops forged sign-ins and holds a label for the kind of site that sent you (for example \"reddit\"), so a new account can be counted per source.", lasts: "10 minutes" },
-  { name: "skinroi-demo, recently added", kind: "Session storage", why: "Keeps the demo and the Trades side panel during this tab.", lasts: "Until you close the tab" },
+  { name: "skinroi-demo", kind: "Session storage", why: "Keeps the demo, and its Recent activity list, during this tab.", lasts: "Until you close the tab" },
 ];
 
 const SERVICES = [
