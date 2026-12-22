@@ -18,6 +18,7 @@ colors:
   profit: "#22c55e"
   loss: "#ef4444"
   warn: "#f59e0b"
+  added: "#3b82f6"
 typography:
   body:
     fontFamily: "Inter, system-ui, sans-serif"
@@ -124,7 +125,8 @@ and card hover.
 ### Data colours (the only colour)
 `profit`, `loss`, `warn`, imported in components as `PROFIT_COLOR`,
 `LOSS_COLOR`, `WARN_COLOR`. In Trades' Recent activity only a sold item's
-profit or loss is coloured; "Added" and "Sold" are plain text. Never use them for decoration, selection or
+profit or loss and the small arrow beside "Added" (`ADDED_COLOR`, blue) are
+coloured; the words are plain text. Never use them for decoration, selection or
 buttons (a destructive confirm button is the one exception).
 
 ### Named rules

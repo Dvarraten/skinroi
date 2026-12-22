@@ -2,7 +2,7 @@
 // date helpers, the card (Portfolio's, with trade fields), price inputs and the hooks that
 // fill them.
 import React, { useEffect, useRef } from 'react';
-import { X, Check } from 'lucide-react';
+import { X, Check, Zap } from 'lucide-react';
 import { CardMedia, CardTitle, parseItemName, formatDeliveryCountdown } from '../../components/itemCardParts';
 import { panelFrame } from '../../components/Panel';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
@@ -50,7 +50,7 @@ const asItem = (entry) => ({ ...entry, itemName: entry.marketHashName || '' });
 export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }) {
   const item = asItem(entry);
   const { baseName, wear } = parseItemName(item.itemName);
-  // The same "Hold 6d" chip as in Portfolio; the exact time is on hover.
+  // The same hold chip as in Portfolio; the exact time is on hover.
   const countdown = hold?.onHold
     ? { ...formatDeliveryCountdown(hold.endsAt), title: `Steam trade protection ends ${new Date(hold.endsAt).toLocaleString()}` }
     : null;
@@ -68,7 +68,7 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
       >
         <X size={13} />
       </button>
-      <CardMedia item={item} wear={wear} countdown={countdown} count={count} theme={theme} />
+      <CardMedia item={item} wear={wear} countdown={countdown} count={count} corner="touch" theme={theme} />
       {/* Where Portfolio's card has its accent bar, so both have one height. */}
       <div className="h-[3px] mt-1" />
       <div className="flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
@@ -76,6 +76,17 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
         <div className="mt-auto flex flex-col gap-3">{children}</div>
       </div>
     </article>
+  );
+}
+
+// Inside the price field when the price was filled in from the CSFloat trade
+// (⚡ marks automatic things on this page, as in Recent activity).
+// A long price needs the room, so then it is only the ⚡.
+export function FromCsfloat({ price = '' }) {
+  return (
+    <span title="Filled in automatically from your CSFloat trade" className="inline-flex items-center gap-0.5 text-[11px] whitespace-nowrap">
+      <Zap size={10} />{String(price).length < 8 && ' CSFloat'}
+    </span>
   );
 }
 

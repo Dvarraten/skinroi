@@ -2,6 +2,7 @@
 // filter, and the demo's example inventory.
 import { demoImage } from './demoImages';
 import { demoApplied } from './demoPortfolio';
+import { PAINT_INDEX_PHASES } from '../shared/dopplerPhase';
 
 // Same-name copies become one row, so 40 cases are one price, not 40.
 // Copies with a known float stay separate, since their prices differ.
@@ -70,14 +71,17 @@ export const CATEGORY_OPTIONS = [
 
 // Example inventory for the demo. The demo portfolio starts with no held
 // items (buildDemoPortfolio held: false); its skins are here instead, the
-// first five already picked with a price so one click adds them. Three carry
+// first seven already picked with a price so one click adds them. Four carry
 // the asset ids of the demo's outgoing trades (utils/demoTrades.js), so once
 // imported those trades find their item. All images are built in
 // (utils/demoImages.js). Same shape as GET /api/inventory/state?steamInventory=1
 // rows (iconUrl without a size suffix) plus `demoPrice`.
-// [name, float, paint seed, demo price, asset id, days since it was bought]
+// [name, float, paint seed, demo price, asset id, days since it was bought,
+//  paint index of a Ruby (415) or Emerald (568, Glock 1119)]
 // (days set acquiredAt, so the imported items keep the demo's history)
 const DEMO_ROWS = [
+  ['★ Karambit | Doppler (Factory New)', 0.0091, 264, 4280, 'demo-11', 6, 415],
+  ['★ Butterfly Knife | Gamma Doppler (Factory New)', 0.0214, 547, 6150, null, 11, 568],
   ['★ Karambit | Doppler (Factory New)', 0.0123, 382, 812.4, null, 4],
   ['★ Sport Gloves | Vice (Field-Tested)', 0.2245, 611, 1188, null, 33],
   ['AWP | Asiimov (Field-Tested)', 0.2861, 318, 104.9, 'demo-6', 9],
@@ -86,6 +90,8 @@ const DEMO_ROWS = [
   ['M4A1-S | Printstream (Minimal Wear)', 0.0942, 527, null, null, 12],
   ['Desert Eagle | Blaze (Factory New)', 0.0281, 73, null, null, 21],
   ['AK-47 | Slate (Field-Tested)', 0.2511, 806, null, null, 2],
+  ['★ M9 Bayonet | Doppler (Factory New)', 0.0176, 93, null, null, null, 415],
+  ['Glock-18 | Gamma Doppler (Factory New)', 0.0312, 701, null, null, null, 1119],
   ['★ Butterfly Knife | Doppler (Factory New)', 0.0087, 418],
   ['★ Skeleton Knife | Case Hardened (Field-Tested)', 0.2196, 661],
   ['★ Specialist Gloves | Fade (Field-Tested)', 0.2911, 207],
@@ -100,17 +106,18 @@ const DEMO_ROWS = [
 ];
 
 export function buildDemoInventory(now = Date.now()) {
-  return DEMO_ROWS.map(([name, floatValue, paintSeed, demoPrice, assetid, boughtAgo], i) => {
+  return DEMO_ROWS.map(([name, floatValue, paintSeed, demoPrice, assetid, boughtAgo, paintIndex], i) => {
     const row = {
       assetid: assetid || `demo-inv-${i + 1}`,
       name,
-      iconUrl: (demoImage(name) || '').replace(/\/256fx256f$/, '') || null,
+      iconUrl: (demoImage(name, PAINT_INDEX_PHASES[paintIndex]) || '').replace(/\/256fx256f$/, '') || null,
       tradable: true,
       type: '',
       ...demoApplied(name),
     };
     if (floatValue != null) row.floatValue = floatValue;
     if (paintSeed != null) row.paintSeed = paintSeed;
+    if (paintIndex != null) row.paintIndex = paintIndex;
     if (demoPrice != null) row.demoPrice = demoPrice;
     if (boughtAgo != null) row.acquiredAt = now - boughtAgo * 24 * 60 * 60 * 1000;
     return row;
