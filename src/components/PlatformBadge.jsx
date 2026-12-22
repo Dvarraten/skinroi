@@ -18,6 +18,7 @@ import whitemarketIcon from "../assets/platforms/whitemarket.webp";
 import buffmarketIcon from "../assets/platforms/buffmarket.webp";
 import csdealsIcon  from "../assets/platforms/csdeals.webp";
 import skinbaronIcon from "../assets/platforms/skinbaron.webp";
+import lisskinsIcon from "../assets/platforms/lisskins.webp";
 import steamIcon    from "../assets/platforms/steam.svg";
 
 // Colors sourced from SAP Fiori Morning Horizon chart palette
@@ -34,7 +35,8 @@ export const PLATFORM_CONFIG = {
   steam:    { label: "Steam",    icon: steamIcon    },
   tradeit:  { label: "Tradeit",   icon: null        },
   // Markets from CSMarketAPI (Snipes and Compare markets). Logos from
-  // CSMarketAPI's icon set, Waxpeer's from its own site.
+  // CSMarketAPI's icon set, Waxpeer's and LIS-SKINS' are
+  // their own, Buff.market's was supplied by the owner.
   skinport:    { label: "Skinport",     icon: skinportIcon    },
   marketcsgo:  { label: "Market.CSGO",  icon: marketcsgoIcon  },
   waxpeer:     { label: "Waxpeer",      icon: waxpeerIcon     },
@@ -42,7 +44,7 @@ export const PLATFORM_CONFIG = {
   buffmarket:  { label: "Buff.market",  icon: buffmarketIcon  },
   csdeals:     { label: "CS.Deals",     icon: csdealsIcon     },
   skinbaron:   { label: "SkinBaron",    icon: skinbaronIcon   },
-  lisskins:    { label: "LIS-SKINS",    icon: null            },
+  lisskins:    { label: "LIS-SKINS",    icon: lisskinsIcon    },
   facebook: { label: "Facebook", icon: null         },
   other:    { label: "Other",    icon: null         },
 };

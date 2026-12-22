@@ -83,7 +83,7 @@ skinroi/
 ## UI structure
 
 Four pages in the navigation: **Portfolio** (start page: holding
-value, profit curve, Holding / Sold tabs), **Trades** (`HandleItemsPage`,
+value, Overview, Holding / Sold tabs), **Trades** (`HandleItemsPage`,
 called "Handle Items" in the data-flow notes below), **Snipes**, **Analytics**
 (profit curve, figures, heatmap, activity, latest sales). **Add** (item or
 deposit / withdrawal) is not in the navigation: it opens from the lighter grey
@@ -388,9 +388,9 @@ cheapest listing is closest under what they sell for, keeps them 24 h (fresh 1 h
 (`skinroi:snipes:csm:{name}`) and stops at `CSMARKETAPI_SNIPES_DAILY_CREDITS`
 (default 480 of the day's 640). Dopplers are skipped. Page filters v6 add
 them as buy markets (`CSMARKET_MARKETS` in `src/utils/snipes.js`); fees in
-`platformFees.js` (Market.CSGO 5 %, Waxpeer 6 %, White.market 5 %, editable in
-Settings). Icons in `src/assets/platforms/` (CSMarketAPI's icon set; Waxpeer's
-from its site; LIS-SKINS has none yet).
+`platformFees.js` (Market.CSGO 5 %, Waxpeer 6 %, White.market 5 %,
+Buff.market and LIS-SKINS 1 %, editable in Settings). Icons in `src/assets/platforms/` (CSMarketAPI's icon set; Waxpeer's
+and LIS-SKINS' are their favicons).
 
 **Compare markets** (Portfolio card / list ⋯ menu, shown when the server has
 `CSMARKETAPI_KEY`; `compareMarkets` in the sell-prices answer): one item's lowest
@@ -419,6 +419,13 @@ image URLs.
 **Fees**: `utils/platformFees.js` holds seller fees only (buying is free, so
 the Add page shows no fee); `SELL_PLATFORMS` in `utils/platforms.js` adds the
 fee label for sell pickers. CS.MONEY is 3% above $1000 (pass the sale price).
+
+**Portfolio Overview** (`components/OverviewFigures.jsx`, numbers from
+`periodOverview` in `utils/portfolioStats.js`): only Profit, ROI, Bought and
+Sold, no descriptive lines. Profit is one bar per step of the period (max 30
+steps, a day each up to 30d), ROI the running return ending at the headline
+number, Bought / Sold two bars on one scale. Hovering a chart shows that step's
+number and date in the headline.
 
 **Portfolio value history**: Portfolio works out today's market value (best
 fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,

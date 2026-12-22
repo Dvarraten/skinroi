@@ -6,7 +6,7 @@ afterEach(() => setFeeOverrides({}));
 
 test('after-fee price and profit only where the fee is known; best by net', () => {
   const rows = [
-    { market: 'lisskins', label: 'LIS-SKINS', askUsd: 100, available: true },
+    { market: 'gamerpay', label: 'GamerPay', askUsd: 100, available: true },
     { market: 'csfloat', label: 'CSFloat', askUsd: 99, available: true },
     { market: 'youpin', label: 'Youpin', askUsd: 98.5, available: true },
     { market: 'skinbaron', label: 'SkinBaron', askUsd: null, available: true },
