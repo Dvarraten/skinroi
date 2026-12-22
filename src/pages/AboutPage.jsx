@@ -1,6 +1,6 @@
 import React from 'react';
 import { panelFrame, panelInset } from "../components/Panel";
-import { LogIn, Puzzle, Inbox, ShieldCheck, KeyRound, HardDrive } from 'lucide-react';
+import { LogIn, Puzzle, Download, ShieldCheck, KeyRound, HardDrive } from 'lucide-react';
 import { SELL_PLATFORMS as PLATFORMS } from "../utils/platforms";
 
 const STEPS = [
@@ -10,30 +10,31 @@ const STEPS = [
     desc: 'Steam OpenID confirms who you are. SkinROI never sees your password, and your portfolio is saved to your account.',
   },
   {
-    icon: Puzzle,
-    title: 'Pair the extension',
-    desc: 'Open your account menu, generate a code and paste it into the SkinROI Chrome extension. Pairing takes a few seconds.',
+    icon: Download,
+    title: 'Import your inventory',
+    desc: 'Pick the skins you already own from your Steam inventory (it has to be public) and type what you paid. Float, pattern and stickers come along.',
   },
   {
-    icon: Inbox,
-    title: 'Confirm your trades',
-    desc: 'Accepted trades show up under Trades with float, paint seed and stickers. Confirm a buy or a sale and the numbers update.',
+    icon: Puzzle,
+    title: 'Pair the extension',
+    desc: 'Generate a code in your account menu and paste it into the SkinROI Chrome extension. From then on new Steam trades show up under Trades by themselves.',
   },
 ];
 
 const PAGES = [
-  { title: 'Portfolio', desc: 'What you hold and what it cost, your profit curve, and the current lowest YouPin and CSFloat price for every unsold item. The Sold tab keeps every sale.' },
-  { title: 'Trades',    desc: 'Steam trades detected by the extension. CSFloat trades are prefilled with the price you paid or received.' },
-  { title: 'Snipes',    desc: 'Live CSFloat and DMarket listings priced below YouPin, Buff163 and CSFloat, filtered by fees, return and liquidity.' },
-  { title: 'Analytics', desc: 'Profit over time, return, share of profitable sales, a daily profit calendar you can step back through by year and month, buy/sell activity and your latest sales.' },
-  { title: 'Add',       desc: 'Log a purchase by hand or import your Steam inventory, and record deposits and withdrawals so your cash flow adds up.' },
+  { title: 'Portfolio', desc: 'What you hold, what it cost and what it is worth now. Each unsold skin shows its lowest YouPin and CSFloat price after fees, and Compare markets lists more markets. Update inventory finds skins that have left your Steam inventory. The Sold tab keeps every sale.' },
+  { title: 'Trades',    desc: 'Steam trades picked up by the extension, as cards with float, pattern and stickers. Incoming skins get their 7-day trade hold worked out for you, and outgoing ones are matched to the exact copy you own. CSFloat trades are filled in, or added and sold automatically, at the price you paid or got.' },
+  { title: 'Snipes',    desc: 'Fresh CSFloat and DMarket listings priced under YouPin, Buff163, CSFloat, DMarket and other markets. Only very liquid skins are kept; you filter by fees, return and liquidity. Needs an account.' },
+  { title: 'Analytics', desc: 'Total profit, return, share of profitable sales and average per sale, plus your profit curve, portfolio value over time, buy and sell activity and latest sales.' },
+  { title: 'Add',       desc: 'Opens from the + Add button. Log a purchase by hand, import from Steam, or record deposits and withdrawals so your cash flow adds up.' },
+  { title: 'Settings',  desc: 'In the account menu: Dark or Light, display currency, YouPin and Buff163 prices in ¥, your own seller fees, hiding amounts, CSV export and import. Marketplace connections lets you link a CSFloat API key.' },
 ];
 
 const TRUST = [
   {
     icon: KeyRound,
-    title: 'No Steam password or API key',
-    desc: 'The extension reads trades with the Steam session already in your browser. Nothing you type in is stored.',
+    title: 'No Steam password or Steam API key',
+    desc: 'The extension reads trades with the Steam session already in your browser. Marketplace keys you choose to link are encrypted and never sent back to the browser.',
   },
   {
     icon: ShieldCheck,
@@ -43,16 +44,18 @@ const TRUST = [
   {
     icon: HardDrive,
     title: 'Works without an account',
-    desc: 'As a guest, everything stays in your browser. Export or import your portfolio as CSV at any time.',
+    desc: 'As a guest, your portfolio stays in your browser. No tracking cookies anywhere, so there is no cookie banner.',
   },
 ];
 
 const SOURCES = [
-  { name: 'Steam',          use: 'Sign-in, trade offers and inventory, read by the extension' },
+  { name: 'Steam',          use: 'Sign-in, trades and inventory, read by the extension' },
   { name: 'CSFloat',        use: 'Your trades, listings and lowest prices' },
-  { name: 'DMarket',        use: 'Listings for Snipes' },
-  { name: 'Buff163',        use: 'Reference prices and lowest listings' },
-  { name: 'ByMykel/CSGO-API', use: 'Skin names and images', href: 'https://github.com/ByMykel/CSGO-API' },
+  { name: 'DMarket',        use: 'Listings and prices for Snipes' },
+  { name: 'SteamDT',        use: 'YouPin and Buff163 prices and listing counts', href: 'https://steamdt.com' },
+  { name: 'CSMarketAPI',    use: 'Prices from Skinport, Waxpeer and more', href: 'https://csmarketapi.com' },
+  { name: 'csgotrader.app', use: 'Buff163 prices when SteamDT has none', href: 'https://csgotrader.app' },
+  { name: 'ByMykel/CSGO-API', use: 'Skin names, images and stickers', href: 'https://github.com/ByMykel/CSGO-API' },
   { name: 'ExchangeRate-API', use: 'Live currency rates', href: 'https://www.exchangerate-api.com' },
 ];
 
@@ -79,9 +82,10 @@ export default function AboutPage({ theme }) {
             Know what your CS2 skins really return.
           </h1>
           <p className={`mt-4 text-sm sm:text-base leading-relaxed max-w-2xl ${theme?.textSecondary}`}>
-            SkinROI tracks every skin you buy and sell across third-party markets and shows
-            your profit after platform fees. A Chrome extension picks up your Steam trades,
-            so you spend less time typing prices and more time trading.
+            SkinROI tracks every skin you buy and sell across markets and shows your profit
+            after each market's seller fee. Import what you own from Steam, and a Chrome
+            extension picks up new trades, so you spend less time typing prices and more
+            time trading.
           </p>
 
           <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -99,7 +103,7 @@ export default function AboutPage({ theme }) {
 
         {/* ── How it works ──────────────────────────────────────────── */}
         <section className={`${rule} py-10`}>
-          <SectionTitle theme={theme} hint="From sign-in to synced trades in about a minute.">
+          <SectionTitle theme={theme} hint="From sign-in to synced trades in a few minutes.">
             How it works
           </SectionTitle>
           <ol className="grid grid-cols-1 md:grid-cols-3 gap-3">
