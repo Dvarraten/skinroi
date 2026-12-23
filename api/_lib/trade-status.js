@@ -8,6 +8,8 @@
 // Reads three keys (state, portfolio, sell prices) once per popup open.
 
 import { sellPriceTarget } from './doppler-phase.js';
+import { BLUE_TABLE } from '../../src/shared/blueTable.js';
+import { patternPercent } from '../../src/shared/patternPercent.js';
 
 export const MAX_STATUS_KEYS = 40;
 const DAY = 24 * 60 * 60 * 1000;
@@ -34,6 +36,9 @@ function normaliseKey(raw) {
   return { type, assetid, name, detectedAt: timeOf(raw.detectedAt) };
 }
 
+// "Fade 96.4%" / "Blue 43.2%", or undefined (left out of the JSON).
+const patternText = (name, seed) => patternPercent(name, seed, BLUE_TABLE)?.text;
+
 // Rough value of a held item: its stored CSFloat price after the fee.
 function valueOf(item, sellPrices, now) {
   const entry = sellPrices?.prices?.[sellPriceTarget(item).key]?.csfloat;
@@ -45,6 +50,7 @@ function valueOf(item, sellPrices, now) {
 function soldFields(item) {
   return {
     status: 'sold',
+    pattern: patternText(item.itemName, item.paintSeed),
     cost: num(item.purchasePrice),
     salePrice: num(item.salePrice),
     profit: num(item.profit) != null ? round2(item.profit) : null,
@@ -62,6 +68,7 @@ function heldFields(item, sellPrices, now, detectedAt) {
   const holdEndsAt = received ? received + TRADE_HOLD_MS : null;
   return {
     status: 'added',
+    pattern: patternText(item.itemName, item.paintSeed),
     cost,
     value,
     unrealized: value != null && cost != null ? round2(value - cost) : null,
@@ -90,7 +97,7 @@ export function tradeStatuses({ keys, state, items, sellPrices, now = Date.now()
     const waiting = pending.get(key);
     if (waiting) {
       const holdEndsAt = k.type === 'incoming' ? (timeOf(waiting.detectedAt) || 0) + TRADE_HOLD_MS : 0;
-      results.push({ key, status: 'waiting', holdEndsAt: holdEndsAt > now ? holdEndsAt : null });
+      results.push({ key, status: 'waiting', pattern: patternText(waiting.marketHashName, waiting.paintSeed), holdEndsAt: holdEndsAt > now ? holdEndsAt : null });
       continue;
     }
     const item = byAssetid.get(k.assetid);
@@ -99,7 +106,7 @@ export function tradeStatuses({ keys, state, items, sellPrices, now = Date.now()
       if (item.sold) results.push({ key, ...soldFields(item) });
       else if (k.type === 'incoming') results.push({ key, ...heldFields(item, sellPrices, now, k.detectedAt) });
       // Sent away but still unsold in the portfolio: Trades hasn't matched it.
-      else results.push({ key, status: 'unsold', cost: num(item.purchasePrice) });
+      else results.push({ key, status: 'unsold', pattern: patternText(item.itemName, item.paintSeed), cost: num(item.purchasePrice) });
       continue;
     }
     if (k.type === 'outgoing' && k.name) {

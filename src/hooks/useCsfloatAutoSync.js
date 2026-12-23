@@ -25,7 +25,7 @@ export function useCsfloatAutoSync({ enabled, pending, items, addItemDirect, sel
         added.push(entry.assetid);
         log.push({
           key: `auto-in-${entry.assetid}`, kind: 'added', auto: true, name: entry.marketHashName,
-          iconUrl: payload.iconUrl, price: entry.csfloatPrice, count: 1, platform: 'csfloat', floatValue: entry.floatValue, paintIndex: entry.paintIndex,
+          iconUrl: payload.iconUrl, price: entry.csfloatPrice, count: 1, platform: 'csfloat', floatValue: entry.floatValue, paintIndex: entry.paintIndex, paintSeed: entry.paintSeed,
         });
       }
     }
@@ -37,7 +37,7 @@ export function useCsfloatAutoSync({ enabled, pending, items, addItemDirect, sel
         log.push({
           key: `auto-out-${entry.assetid}`, kind: 'sold', auto: true, name: entry.marketHashName,
           iconUrl: addPayloadFor(entry).iconUrl, price: entry.csfloatPrice, count: 1, platform: 'csfloat',
-          floatValue: entry.floatValue, paintIndex: entry.paintIndex, itemId,
+          floatValue: entry.floatValue, paintIndex: entry.paintIndex, paintSeed: entry.paintSeed, itemId,
         });
       }
     }

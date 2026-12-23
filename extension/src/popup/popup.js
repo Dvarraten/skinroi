@@ -331,8 +331,17 @@ function tradeRow(row, st, loading) {
   main.appendChild(el('span', 'name', base));
   const meta = el('span', 'meta');
   const bits = [];
-  if (wear) bits.push(el('span', '', wear));
-  if (typeof row.floatValue === 'number') bits.push(el('span', 'mono', row.floatValue.toFixed(4)));
+  const float = typeof row.floatValue === 'number' ? row.floatValue.toFixed(4) : null;
+  if (st?.pattern) {
+    // Fade % or blue %, worked out by SkinROI from the paint seed. The line is
+    // too short for all three, so wear and float are on hover then.
+    const pattern = el('span', '', st.pattern);
+    pattern.title = [wear, float && `float ${float}`].filter(Boolean).join(', ');
+    bits.push(pattern);
+  } else {
+    if (wear) bits.push(el('span', '', wear));
+    if (float) bits.push(el('span', 'mono', float));
+  }
   const at = row.detectedAt ? new Date(row.detectedAt).getTime() : row.at;
   const when = el('span', '', shortAgo(Number.isNaN(at) ? row.at : at));
   when.title = new Date(Number.isNaN(at) ? row.at : at).toLocaleString();

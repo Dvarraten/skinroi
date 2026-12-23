@@ -6,6 +6,7 @@ import React, { useEffect, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import Panel from "../components/Panel";
 import PageHeader, { Page } from "../components/PageHeader";
+import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
 import { parseItemName } from "../components/itemCardParts";
@@ -166,6 +167,7 @@ function AlertRow({ alert: a, theme, now }) {
         <p className={`text-sm font-medium leading-snug break-words ${theme.text}`}>
           {baseName}
           <PhaseChip small name={a.name} phase={a.phase} className="ml-1.5 align-[1px]" />
+          <PatternChip small name={a.name} seed={a.paintSeed} className="ml-1.5 align-[1px]" />
         </p>
         <p className={`mt-0.5 flex flex-wrap gap-x-2.5 text-[11px] ${theme.subtext}`}>
           {wear && <span>{wear}</span>}

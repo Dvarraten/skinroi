@@ -31,7 +31,7 @@ describe('planCsfloatDetails', () => {
 
   test('skips trades whose float another item already has, and never overwrites', () => {
     const items = [
-      { id: 1, itemName: name, platform: 'csfloat', purchasePrice: 412.5, floatValue: 0.2512 },
+      { id: 1, itemName: name, platform: 'csfloat', purchasePrice: 412.5, floatValue: 0.2512, paintSeed: 5 },
       { id: 2, itemName: name, platform: 'csfloat', purchasePrice: 412.5 },
       { id: 3, itemName: name, platform: 'youpin', purchasePrice: 412.5 },
     ];
