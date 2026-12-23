@@ -21,7 +21,7 @@ export function launchOptions({ headless = config.headless } = {}) {
   };
 }
 
-export function createCsfloatPage({ gate, log = console.log }) {
+export function createCsfloatPage({ gate, log = console.log, profileDir = PROFILE_DIR, loginCommand = 'npm run login' }) {
   let context = null;
   let page = null;
   let loadedAt = 0;
@@ -30,7 +30,7 @@ export function createCsfloatPage({ gate, log = console.log }) {
   // the page load itself, so it must not run inside another gated call).
   async function prepare() {
     if (!context) {
-      context = await chromium.launchPersistentContext(PROFILE_DIR, launchOptions());
+      context = await chromium.launchPersistentContext(profileDir, launchOptions());
       context.on('close', () => { context = null; page = null; });
     }
     if (!page || page.isClosed()) {
@@ -65,7 +65,7 @@ export function createCsfloatPage({ gate, log = console.log }) {
     if (r.status === 403 && /text\/html/.test(r.headers['content-type'] || '')) {
       // Cloudflare challenge instead of JSON: reload next time, and tell the user.
       loadedAt = 0;
-      log('CSFloat answered with a Cloudflare page. Try `npm run login`, or HEADLESS=false in .env.');
+      log(`CSFloat answered with a Cloudflare page. Try \`${loginCommand}\`, or HEADLESS=false in .env.`);
     }
     return new Response(r.status === 204 ? null : r.body, { status: r.status, headers: r.headers });
   }

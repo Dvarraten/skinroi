@@ -1,0 +1,339 @@
+// The listing watch: reads the newest CSFloat listings with the owner's
+// filters and alerts when one is cheap against Buff163, against the next
+// cheapest CSFloat listing, or close to the top buy order
+// (src/shared/listingWatch.js has the rules and the default filters).
+//
+// CSFloat only takes a few calls a minute, so per round:
+//   1. one call for the 50 newest listings;
+//   2. new ones are checked against Buff163 at once (prices come from SkinROI
+//      and are cached here, no CSFloat call);
+//   3. what is left of the round goes to lookups for the most promising
+//      listings: the cheapest listings of that item, then its buy orders.
+// A listing that already hit a rule is announced straight away. What later
+// lookups find is edited into that message, never sent as a second one.
+//
+// No network or clock of its own: everything comes in through createWatch(),
+// so the tests run without CSFloat. watch-main.js wires up the real things.
+
+import { normalizeCsfloatListings } from '../../api/_lib/snipes/csfloat.js';
+import { itemKey } from '../../api/_lib/snipes/normalize.js';
+import { liquidityScore } from '../../src/shared/liquidity.js';
+import { DEFAULT_WATCH_SETTINGS, cleanWatchSettings, watchReasons } from '../../src/shared/listingWatch.js';
+import { csfloatListingsPath } from './config.js';
+import { CsfloatPausedError } from './gate.js';
+import { NotPairedError } from './skinroi.js';
+
+const MIN = 60 * 1000;
+// Older listings in the first answer aren't news (they have been up for
+// anyone to buy), so they are only remembered.
+const NEW_FOR_MS = 15 * MIN;
+// A listing still waiting for its lookups after this long is let go.
+const WAIT_MAX_MS = 10 * MIN;
+const SEEN_MAX = 3000;
+// Buff163 / YouPin prices: used up to 6 h, asked for again after 3 h, and
+// after 10 min when there was no price. At most one call per 75 s, which is
+// also how often the server can ask SteamDT.
+const REF_USE_MS = 6 * 60 * MIN;
+const REF_REFRESH_MS = 3 * 60 * MIN;
+const REF_EMPTY_MS = 10 * MIN;
+const REF_CALL_GAP_MS = 75 * 1000;
+const REF_BATCH = 100;
+// An item's cheapest listings are looked up again after this long.
+const LOWEST_USE_MS = 30 * MIN;
+// SkinROI hears from the program at least this often (status on the page).
+const CHECK_IN_MS = 5 * MIN;
+const ORDERS_OFF_MS = 60 * MIN;
+
+const rowsOf = (json) => (Array.isArray(json) ? json : json?.data || []);
+
+export function watchFeedPath(s) {
+  const params = new URLSearchParams({
+    category: '1',
+    sort_by: 'most_recent',
+    max_float: String(s.maxFloat),
+    min_price: String(Math.round(s.minPrice * 100)),
+    max_price: String(Math.round(s.maxPrice * 100)),
+    type: 'buy_now',
+    limit: '50',
+  });
+  return `${csfloatListingsPath}?${params}`;
+}
+
+// Raw CSFloat rows → listings the rules can use. Rows outside the filters are
+// dropped here too, in case CSFloat ignores a parameter.
+export function toWatchListings(rows, s) {
+  const raw = new Map((rows || []).filter((r) => r?.id).map((r) => [r.id, r]));
+  return normalizeCsfloatListings(rows)
+    .map((l) => {
+      const r = raw.get(l.listingId);
+      const appraisal = r.reference?.predicted_price || r.reference?.base_price;
+      return {
+        id: String(l.listingId),
+        name: l.name,
+        phase: l.phase,
+        key: itemKey(l.name, l.phase),
+        paintIndex: r.item.paint_index ?? null,
+        priceUsd: l.priceUsd,
+        float: l.float,
+        paintSeed: l.paintSeed,
+        stickers: l.stickers.length,
+        image: l.image,
+        listedAt: l.listedAt,
+        // CSFloat's own estimate for this copy; only decides who is looked up first.
+        appraisalUsd: appraisal > 0 ? appraisal / 100 : null,
+        steamVolume: l.marketInfo.steamVolume,
+        auction: r.type === 'auction',
+      };
+    })
+    .filter((l) => !l.auction && l.priceUsd >= s.minPrice && l.priceUsd <= s.maxPrice &&
+      (l.float == null || l.float <= s.maxFloat));
+}
+
+// store: { read(), write(obj) } keeps settings, seen ids and prices between runs.
+// notify: { enabled, send(alert) → message id, update(id, alert) } (discord.js).
+export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_000, feedMs = 30_000, now = Date.now, log = () => {} }) {
+  const saved = store.read();
+  let settings = cleanWatchSettings(saved.settings || DEFAULT_WATCH_SETTINGS);
+  const seen = new Set(saved.seen || []);
+  const refs = new Map(Object.entries(saved.refs || {}));
+  const lowest = new Map(); // item key → { rows: [{ id, priceUsd }], at }
+  const waiting = new Map(); // listing id → listing being checked
+  const outbox = new Map(); // listing id → alert the page doesn't have yet
+  const startedAt = now();
+  let round = 0;
+  let checked = 0;
+  let skipped = 0;
+  let account = null;
+  let discordError = null;
+  let priceError = null;
+  let lastCheckIn = 0;
+  let lastRefCall = 0;
+  let ordersOffUntil = 0;
+
+  const save = () => store.write({
+    settings,
+    seen: [...seen].slice(-SEEN_MAX),
+    refs: Object.fromEntries([...refs].filter(([, r]) => now() - r.at < REF_USE_MS)),
+  });
+
+  const buffRef = (l) => {
+    const r = refs.get(l.key);
+    return r && now() - r.at < REF_USE_MS ? r : null;
+  };
+  const lowestFor = (l) => {
+    const e = lowest.get(l.key);
+    return e && now() - e.at < LOWEST_USE_MS ? e : null;
+  };
+  // The cheapest other listing of the same item, or null.
+  const nextUsd = (l) => {
+    const others = (lowestFor(l)?.rows || []).filter((r) => r.id !== l.id).map((r) => r.priceUsd);
+    return others.length ? Math.min(...others) : null;
+  };
+
+  // Price over the best known value: the lower, the sooner it is looked up.
+  const ratio = (l) => {
+    const values = [l.appraisalUsd, buffRef(l)?.buff163?.askUsd, nextUsd(l)].filter((v) => v > 0);
+    return values.length ? l.priceUsd / Math.max(...values) : 1;
+  };
+
+  function nextLookup(l) {
+    // Dearer than everything it is compared with: not worth a call.
+    if (ratio(l) > 1) return null;
+    if (settings.nextOn && !lowestFor(l) && !l.lowestTried) return 'lowest';
+    // Only the cheapest copy can be near the buy orders.
+    const next = nextUsd(l);
+    if (settings.orderOn && !l.ordersTried && now() >= ordersOffUntil && (next == null || l.priceUsd <= next)) return 'orders';
+    return null;
+  }
+
+  async function judge(l) {
+    const r = buffRef(l);
+    const prices = { buffUsd: r?.buff163?.askUsd ?? null, nextUsd: nextUsd(l), orderUsd: l.orderUsd ?? null };
+    const reasons = watchReasons(l.priceUsd, prices, settings);
+    if (!reasons.length) return;
+    const first = !l.alertedAt;
+    // Nothing new since the last time it was sent.
+    const facts = JSON.stringify([prices, r?.youpin?.askUsd]);
+    if (!first && facts === l.sentFacts) return;
+    l.sentFacts = facts;
+    l.alertedAt = l.alertedAt || now();
+    const alert = {
+      id: l.id, name: l.name, phase: l.phase, priceUsd: l.priceUsd, float: l.float, paintSeed: l.paintSeed,
+      stickers: l.stickers, image: l.image, listedAt: l.listedAt, foundAt: l.alertedAt,
+      ...prices,
+      youpinUsd: r?.youpin?.askUsd ?? null,
+      liquidity: r ? liquidityScore({ ...r, csfloat: { steamVolume: l.steamVolume } }) : null,
+      reasons,
+    };
+    outbox.set(l.id, alert);
+    if (first) log(`ALERT $${l.priceUsd.toFixed(2)} ${l.name} https://csfloat.com/item/${l.id}`);
+    if (!notify.enabled) return;
+    try {
+      if (first) l.messageId = await notify.send(alert);
+      else if (l.messageId) await notify.update(l.messageId, alert);
+      discordError = null;
+    } catch (err) {
+      discordError = err.message || String(err);
+      log(`notification failed: ${discordError}`);
+    }
+  }
+
+  // Sends alerts and status, and fetches the prices that are missing or old.
+  async function checkIn() {
+    const t = now();
+    const due = new Map();
+    if (settings.buffOn && t - lastRefCall >= REF_CALL_GAP_MS) {
+      for (const l of waiting.values()) {
+        const r = refs.get(l.key);
+        const maxAge = r?.buff163 || r?.youpin ? REF_REFRESH_MS : REF_EMPTY_MS;
+        if (!r || t - r.at >= maxAge) due.set(l.key, { name: l.name, phase: l.phase });
+        if (due.size >= REF_BATCH) break;
+      }
+    }
+    const statusDue = t - lastCheckIn >= CHECK_IN_MS;
+    if (!due.size && !outbox.size && !statusDue) return;
+    if (due.size) lastRefCall = t;
+    const sent = [...outbox.values()];
+    const body = { items: [...due.values()], alerts: sent };
+    if (statusDue || sent.length) {
+      body.status = { account, checked, skipped, startedAt, discord: !!notify.enabled, error: discordError || priceError };
+    }
+    let answer;
+    try {
+      answer = await skinroi.watchCheckIn(body);
+    } catch (err) {
+      if (err instanceof NotPairedError) throw err;
+      // Alerts stay in the outbox; Discord already has them.
+      log(`SkinROI: ${err.message || err}`);
+      return;
+    }
+    if (body.status) lastCheckIn = t;
+    for (const a of sent) if (outbox.get(a.id) === a) outbox.delete(a.id);
+    settings = cleanWatchSettings(answer.settings);
+    priceError = answer.warning || null;
+    for (const [key, r] of Object.entries(answer.refs || {})) refs.set(key, { ...r, at: t });
+    if (due.size) for (const l of waiting.values()) if (due.has(l.key)) await judge(l);
+  }
+
+  async function lookUp(l, kind) {
+    if (kind === 'lowest') {
+      l.lowestTried = true;
+      const params = new URLSearchParams({ market_hash_name: l.name, sort_by: 'lowest_price', type: 'buy_now', limit: '5' });
+      // Doppler phases share a name but not a price.
+      if (l.phase && l.paintIndex != null) params.set('paint_index', String(l.paintIndex));
+      const res = await csfetch(`${csfloatListingsPath}?${params}`);
+      if (!res.ok) throw new Error(`CSFloat lookup HTTP ${res.status}`);
+      const rows = normalizeCsfloatListings(rowsOf(await res.json()))
+        .filter((r) => r.name === l.name && r.phase === l.phase)
+        .map((r) => ({ id: String(r.listingId), priceUsd: r.priceUsd }));
+      lowest.set(l.key, { rows, at: now() });
+      return;
+    }
+    l.ordersTried = true;
+    const res = await csfetch(`${csfloatListingsPath}/${l.id}/buy-orders?limit=10`);
+    if (res.status === 400 || res.status === 404) {
+      // The listing is gone: sold or taken down.
+      waiting.delete(l.id);
+      return;
+    }
+    if (!res.ok) {
+      const text = await res.text();
+      ordersOffUntil = now() + ORDERS_OFF_MS;
+      throw new Error(/vpn/i.test(text)
+        ? 'CSFloat hides buy orders from this network (it thinks it is a VPN). That rule is off for an hour.'
+        : `CSFloat buy orders HTTP ${res.status}, that rule is off for an hour`);
+    }
+    const prices = rowsOf(await res.json()).map((o) => o?.price).filter((p) => p > 0);
+    l.orderUsd = prices.length ? Math.max(...prices) / 100 : null;
+  }
+
+  async function readFeed() {
+    const res = await csfetch(watchFeedPath(settings));
+    if (!res.ok) throw new Error(`CSFloat listings HTTP ${res.status}`);
+    const rows = toWatchListings(rowsOf(await res.json()), settings);
+    const t = now();
+    const fresh = rows.filter((l) => !seen.has(l.id));
+    if (round > 1 && rows.length >= 50 && fresh.length === rows.length) {
+      log('every listing was new, some may have been missed between two checks');
+    }
+    for (const l of fresh) {
+      seen.add(l.id);
+      if (l.listedAt && t - l.listedAt > NEW_FOR_MS) continue;
+      checked += 1;
+      waiting.set(l.id, { ...l, addedAt: t });
+      const e = lowestFor(l);
+      if (e && !e.rows.some((r) => r.id === l.id)) e.rows.push({ id: l.id, priceUsd: l.priceUsd });
+    }
+    while (seen.size > SEEN_MAX) seen.delete(seen.values().next().value);
+    return waiting.size ? fresh.length : 0;
+  }
+
+  // One round: the feed, prices, then as many lookups as fit before the next
+  // feed call. Returns a line for the log.
+  async function runRound() {
+    round += 1;
+    const fresh = await readFeed();
+    await checkIn();
+    for (const l of [...waiting.values()]) await judge(l);
+
+    // When CSFloat gives us few calls, every other round still gets a lookup.
+    let left = Math.max(round % 2, Math.floor(feedMs / gapMs()) - 1);
+    let lookups = 0;
+    let error = null;
+    while (left > 0) {
+      const next = [...waiting.values()]
+        .map((l) => ({ l, kind: nextLookup(l), ratio: ratio(l) }))
+        .filter((c) => c.kind)
+        .sort((a, b) => a.ratio - b.ratio)[0];
+      if (!next) break;
+      left -= 1;
+      lookups += 1;
+      try {
+        await lookUp(next.l, next.kind);
+      } catch (err) {
+        if (err instanceof CsfloatPausedError) throw err;
+        error = err.message || String(err);
+        break;
+      }
+      for (const l of [...waiting.values()]) if (l.key === next.l.key) await judge(l);
+    }
+
+    // Done with, or waited too long.
+    for (const l of [...waiting.values()]) {
+      const needsPrice = settings.buffOn && !buffRef(l);
+      const lookup = nextLookup(l);
+      if (!lookup && !needsPrice) waiting.delete(l.id);
+      else if (now() - l.addedAt > WAIT_MAX_MS) {
+        if (lookup) skipped += 1;
+        waiting.delete(l.id);
+      }
+    }
+    if (outbox.size) await checkIn();
+    save();
+    return `${fresh} new, ${lookups} lookups, ${waiting.size} waiting${error ? ` (${error})` : ''}`;
+  }
+
+  return {
+    runRound,
+    checkIn,
+    // The signed-in CSFloat account, for the page. null when signed out.
+    async readAccount() {
+      const res = await csfetch('/api/v1/me');
+      const me = res.ok ? await res.json() : null;
+      account = me?.user?.username || me?.user?.steam_id || null;
+      return account;
+    },
+    // Tells the page why nothing is coming in (e.g. a CSFloat pause).
+    async report({ error = null, pausedUntil = null }) {
+      if (now() - lastCheckIn < CHECK_IN_MS) return;
+      const answer = await skinroi.watchCheckIn({
+        alerts: [...outbox.values()],
+        status: { account, checked, skipped, startedAt, discord: !!notify.enabled, error, pausedUntil },
+      });
+      outbox.clear();
+      lastCheckIn = now();
+      settings = cleanWatchSettings(answer.settings);
+    },
+    settings: () => settings,
+  };
+}

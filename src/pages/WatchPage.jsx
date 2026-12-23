@@ -1,0 +1,217 @@
+// CSFloat watch (owner only, account menu): new CSFloat listings that are
+// cheap against Buff163, the next lowest CSFloat listing or the buy orders.
+// The program on the owner's computer (worker/, `npm run watch`) finds them
+// and sends the Discord messages; this page lists them and holds its filters.
+import React, { useEffect, useState } from "react";
+import { AlertTriangle } from "lucide-react";
+import Panel from "../components/Panel";
+import PageHeader, { Page } from "../components/PageHeader";
+import PhaseChip from "../components/PhaseChip";
+import { EmptyState, Spinner, useFeedback } from "../components/feedback";
+import { parseItemName } from "../components/itemCardParts";
+import { Field, Input, SectionTitle, Switch } from "../components/ui";
+import { useListingWatch } from "../hooks/useListingWatch";
+import { cleanWatchSettings, reasonText } from "../shared/listingWatch";
+import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
+import { useItemImage } from "../utils/itemImages";
+import { watchProfits } from "../utils/watchProfit";
+
+// The program checks in every 5 min; past this it has stopped.
+const RUNNING_MS = 11 * 60 * 1000;
+const usd = (n) => (n == null ? "–" : `$${n.toFixed(2)}`);
+const signed = (n) => `${n < 0 ? "-" : "+"}$${Math.abs(n).toFixed(2)}`;
+
+function ago(ms, now) {
+  const s = Math.max(0, Math.round((now - ms) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return `${Math.floor(s / 86400)} d ago`;
+}
+
+export default function WatchPage({ theme }) {
+  const { data, error, load, saveSettings } = useListingWatch();
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(id);
+  }, []);
+
+  return (
+    <Page>
+      <PageHeader theme={theme} title="CSFloat watch" hint="New listings that are cheap right now. Only you can see this page.">
+        {data && <Status theme={theme} status={data.status} now={now} />}
+      </PageHeader>
+
+      {error && !data && (
+        <EmptyState
+          theme={theme}
+          title="Could not load the watch"
+          text={error}
+          action={<button onClick={load} className={`h-9 px-3 rounded-lg text-[13px] font-medium ${theme.soft}`}>Try again</button>}
+        />
+      )}
+      {!data && !error && <div className={`py-24 flex justify-center ${theme.subtext}`}><Spinner size={18} /></div>}
+
+      {data && (
+        <div className="flex flex-col lg:flex-row lg:items-start gap-4">
+          <Panel theme={theme} title="Alerts" className="lg:flex-1" bodyClassName="p-1.5">
+            {data.alerts.length === 0 ? (
+              <p className={`px-3 py-8 text-[13px] ${theme.subtext}`}>
+                {data.status
+                  ? "Nothing cheap enough yet. Alerts show up here and on Discord as they are found."
+                  : "The watch has not run yet. Start it on your computer with npm run watch in the worker folder."}
+              </p>
+            ) : (
+              <ul>{data.alerts.map((a) => <AlertRow key={a.id} alert={a} theme={theme} now={now} />)}</ul>
+            )}
+          </Panel>
+          <SettingsPanel theme={theme} settings={data.settings} onSave={saveSettings} />
+        </div>
+      )}
+    </Page>
+  );
+}
+
+function Status({ theme, status, now }) {
+  const running = status && now - status.at < RUNNING_MS;
+  const paused = running && status.pausedUntil > now;
+  const color = !running ? LOSS_COLOR : paused || status.error ? WARN_COLOR : PROFIT_COLOR;
+  const text = !status ? "Not started"
+    : !running ? `Stopped, last seen ${ago(status.at, now)}`
+      : paused ? `Paused by CSFloat for ${Math.ceil((status.pausedUntil - now) / 60000)} min`
+        : `Running, ${status.checked} listings checked`;
+  return (
+    <div className={`text-xs sm:text-right ${theme.subtext}`}>
+      <p className={`flex items-center sm:justify-end gap-2 ${theme.textSecondary}`}>
+        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
+        {text}
+      </p>
+      {running && (
+        <p className="mt-0.5">
+          {status.account ? `CSFloat account: ${status.account}` : "Not signed in to CSFloat"}
+          {!status.discord && " · Discord is not set up"}
+          {status.skipped > 0 && ` · ${status.skipped} not fully checked in time`}
+        </p>
+      )}
+      {running && status.error && !paused && (
+        <p className="mt-0.5 flex items-start sm:justify-end gap-1.5 text-warn">
+          <AlertTriangle size={12} className="mt-0.5 shrink-0" /> <span className="max-w-md">{status.error}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function AlertRow({ alert: a, theme, now }) {
+  const { baseName, wear } = parseItemName(a.name);
+  const fallback = useItemImage({ name: a.name });
+  const [failed, setFailed] = useState(false);
+  const image = (!failed && a.image) || fallback;
+  const best = watchProfits(a)[0];
+  return (
+    <li className={`flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-3 py-3 rounded-lg ${theme.itemHoverBg}`}>
+      <span className="w-16 h-12 shrink-0">
+        {image && <img src={image} alt="" loading="lazy" onError={() => setFailed(true)} className="w-full h-full object-contain" />}
+      </span>
+      <div className="flex-1 min-w-0 basis-[calc(100%-5.5rem)] sm:basis-0">
+        <p className={`text-sm font-medium leading-snug break-words ${theme.text}`}>
+          {baseName}
+          <PhaseChip small name={a.name} phase={a.phase} className="ml-1.5 align-[1px]" />
+        </p>
+        <p className={`mt-0.5 flex flex-wrap gap-x-2.5 text-[11px] ${theme.subtext}`}>
+          {wear && <span>{wear}</span>}
+          {a.float != null && <span className="font-mono" data-amounts-visible>{a.float.toFixed(4)}</span>}
+          {a.stickers > 0 && <span>{a.stickers} {a.stickers === 1 ? "sticker" : "stickers"}</span>}
+          <span>Liquidity {a.liquidity ?? "?"}</span>
+          <span>{ago(a.foundAt, now)}</span>
+        </p>
+        <p className={`mt-1 text-xs ${theme.textSecondary}`}>{a.reasons.map(reasonText).join(" · ")}</p>
+      </div>
+      <dl className="flex-1 sm:flex-none grid grid-cols-2 sm:grid-cols-[76px_132px] gap-x-3 sm:text-right">
+        <div>
+          <dt className={`text-[11px] ${theme.subtext}`}>Price</dt>
+          <dd className={`text-[13px] font-mono ${theme.text}`}>{usd(a.priceUsd)}</dd>
+        </div>
+        <div title={watchProfits(a).map((p) => `${p.label} ${usd(p.priceUsd)}: ${signed(p.profitUsd)}`).join("\n") || undefined}>
+          <dt className={`text-[11px] ${theme.subtext}`}>{best ? `Sell on ${best.label}` : "Profit"}</dt>
+          <dd className="text-[13px] font-mono" style={best ? { color: best.profitUsd > 0 ? PROFIT_COLOR : LOSS_COLOR } : undefined}>
+            {best ? `${signed(best.profitUsd)} (${(best.roi * 100).toFixed(1)}%)` : "–"}
+          </dd>
+        </div>
+      </dl>
+      <a
+        href={`https://csfloat.com/item/${a.id}`}
+        target="_blank"
+        rel="noreferrer"
+        className={`press shrink-0 w-14 h-8 flex items-center justify-center rounded-md text-xs font-medium ${theme.soft}`}
+      >
+        Buy
+      </a>
+    </li>
+  );
+}
+
+const toForm = (s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, typeof v === "number" ? String(v) : v]));
+const RULES = [
+  ["buffOn", "buffPct", "Under Buff163", "At least this far under Buff163's lowest listing"],
+  ["nextOn", "nextPct", "Under next lowest", "At least this far under the next cheapest CSFloat listing"],
+  ["orderOn", "orderPct", "Near buy order", "At most this far over the highest CSFloat buy order"],
+];
+
+function SettingsPanel({ theme, settings, onSave }) {
+  const { toast } = useFeedback();
+  const [form, setForm] = useState(() => toForm(settings));
+  const [saving, setSaving] = useState(false);
+  const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
+  const parsed = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, typeof v === "string" ? parseFloat(v) : v]));
+  const valid = Object.values(parsed).every((v) => typeof v === "boolean" || Number.isFinite(v));
+  const dirty = Object.keys(settings).some((k) => parsed[k] !== settings[k]);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      setForm(toForm(await onSave(cleanWatchSettings(parsed))));
+      toast("Filters saved. The watch uses them within 5 minutes.");
+    } catch (err) {
+      toast(`Could not save: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const number = (key, props) => (
+    <Input theme={theme} type="number" min="0" step="any" value={form[key]} onChange={(e) => set(key)(e.target.value)} {...props} />
+  );
+
+  return (
+    <Panel theme={theme} title="Filters" className="lg:w-[300px] lg:shrink-0">
+      <form onSubmit={submit} className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <Field theme={theme} label="Min price">{number("minPrice", { prefix: "$", "aria-label": "Min price" })}</Field>
+          <Field theme={theme} label="Max price">{number("maxPrice", { prefix: "$", "aria-label": "Max price" })}</Field>
+        </div>
+        <Field theme={theme} label="Max float" hint="Normal items, Buy Now only.">
+          {number("maxFloat", { max: "1", "aria-label": "Max float" })}
+        </Field>
+        <div className="space-y-3">
+          <SectionTitle theme={theme}>Alert me when any of these is true</SectionTitle>
+          {RULES.map(([on, pct, label, hint]) => (
+            <div key={on}>
+              <Switch theme={theme} checked={form[on]} onChange={set(on)} label={label} hint={hint} />
+              {form[on] && number(pct, { suffix: "%", compact: true, className: "w-24 mt-1", "aria-label": `${label}, percent` })}
+            </div>
+          ))}
+        </div>
+        <button
+          type="submit"
+          disabled={!dirty || !valid || saving}
+          className={`w-full h-9 rounded-lg text-[13px] font-medium ${theme.primary} disabled:opacity-40`}
+        >
+          {saving ? "Saving…" : "Save filters"}
+        </button>
+      </form>
+    </Panel>
+  );
+}

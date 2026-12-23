@@ -5,7 +5,7 @@
   "description": "Runs at home: fetches CSFloat listings and sell prices with Playwright and pushes them to SkinROI, like the extension does, without Chrome open.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19"
   },
   "scripts": {
     "setup": "npm install && npx playwright install chromium",
@@ -13,6 +13,10 @@
     "pair": "node src/pair.js",
     "start": "node src/index.js",
     "once": "node src/index.js --once",
+    "watch:login": "node src/login.js --watch",
+    "watch": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/watch-main.js",
+    "watch:once": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/watch-main.js --once",
+    "watch:test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/watch-main.js --test-alert",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

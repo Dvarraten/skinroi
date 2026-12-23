@@ -6,7 +6,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import {
   BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
-  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download,
+  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing,
 } from "lucide-react";
 import steamLogo from "../assets/platforms/steam.png";
 import Logo from "./Logo";
@@ -282,6 +282,11 @@ export default function Sidebar({
                 {user.isAdmin && (
                   <button onClick={() => { onNavigate("forum"); setAccountOpen(false); }} className={menuRow}>
                     <MessageSquareText size={14} /> Forum post
+                  </button>
+                )}
+                {user.isAdmin && (
+                  <button onClick={() => { onNavigate("watch"); setAccountOpen(false); }} className={menuRow}>
+                    <BellRing size={14} /> CSFloat watch
                   </button>
                 )}
                 <a

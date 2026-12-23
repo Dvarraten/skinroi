@@ -28,6 +28,8 @@ export function createSkinroiClient({ baseUrl, secret, fetchImpl = fetch }) {
     // Cheapest listings for the names the server asked about: [{ name, rows }].
     pushCsfloatLowest: (lowest) =>
       request('/api/snipes', { method: 'POST', body: { market: 'csfloat', lowest, extVersion: WORKER_VERSION } }),
+    // Listing watch: { items, alerts, status } → { settings, refs, warning }.
+    watchCheckIn: (body) => request('/api/snipes?watch=1', { method: 'POST', body }),
     getSellPriceState: () => request('/api/items?sellPrices=1'),
     pushSellPrices: ({ results, status }) =>
       request('/api/items?sellPrices=1', { method: 'POST', body: { results, status, extVersion: WORKER_VERSION } }),

@@ -1,0 +1,184 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { DEFAULT_WATCH_SETTINGS, watchReasons } from '../../src/shared/listingWatch.js';
+import { alertMessage, createDiscord } from '../src/discord.js';
+import { createGate, spreadGapMs } from '../src/gate.js';
+import { memoryStore } from '../src/state.js';
+import { createWatch, watchFeedPath } from '../src/watch.js';
+
+const T0 = 1_800_000_000_000;
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
+const AK = 'AK-47 | Redline (Field-Tested)';
+const row = (id, usd, extra = {}) => ({
+  id: String(id), type: 'buy_now', price: Math.round(usd * 100), created_at: new Date(T0 - 30_000).toISOString(),
+  reference: { predicted_price: 20000 },
+  item: { market_hash_name: AK, float_value: 0.2, paint_index: 282, icon_url: 'x', scm: { volume: 50 } },
+  ...extra,
+});
+
+// A fake CSFloat + SkinROI. feed / lowest / orders can be changed per round.
+function setup({ feed = [], lowest = [], orders = [], buff = null, settings = {}, ordersStatus = 200, gapMs = 10_000 } = {}) {
+  let t = T0;
+  const w = { feed, lowest, orders, paths: [], sent: [], checkIns: [], ordersStatus };
+  const csfetch = async (p) => {
+    w.paths.push(p);
+    if (p.includes('/buy-orders')) return json(w.ordersStatus === 200 ? w.orders : { message: 'Disable your VPN to view buy orders' }, w.ordersStatus);
+    if (p.includes('market_hash_name')) return json({ data: w.lowest });
+    return json({ data: w.feed });
+  };
+  const skinroi = {
+    watchCheckIn: async (b) => {
+      w.checkIns.push(b);
+      return {
+        settings: { ...DEFAULT_WATCH_SETTINGS, ...settings },
+        refs: Object.fromEntries((b.items || []).map((i) => [i.name, { buff163: buff && { askUsd: buff, priceUsd: buff, bidUsd: buff * 0.9, count: 300 }, youpin: null }])),
+      };
+    },
+  };
+  w.edits = [];
+  const notify = {
+    enabled: true,
+    send: async (a) => { w.sent.push(a); return `m${a.id}`; },
+    update: async (id, a) => { w.edits.push([id, a]); },
+  };
+  w.watch = createWatch({ csfetch, skinroi, notify, store: memoryStore(), now: () => t, gapMs: () => gapMs, feedMs: 30_000 });
+  w.advance = (ms) => { t += ms; };
+  return w;
+}
+
+test('the feed call uses the filters from the CSFloat search', () => {
+  const q = new URL(watchFeedPath(DEFAULT_WATCH_SETTINGS), 'https://csfloat.com').searchParams;
+  assert.deepEqual(Object.fromEntries(q), {
+    category: '1', sort_by: 'most_recent', max_float: '0.36', min_price: '10067', max_price: '208054', type: 'buy_now', limit: '50',
+  });
+});
+
+test('the three rules, at and around their limits', () => {
+  const types = (price, prices) => watchReasons(price, prices, DEFAULT_WATCH_SETTINGS).map((r) => r.type);
+  assert.deepEqual(types(190, { buffUsd: 200 }), ['buff']);
+  assert.deepEqual(types(190.5, { buffUsd: 200 }), []);
+  assert.deepEqual(types(190, { nextUsd: 200 }), ['next']);
+  assert.deepEqual(types(103, { orderUsd: 100 }), ['order']);
+  assert.deepEqual(types(103.5, { orderUsd: 100 }), []);
+  assert.deepEqual(types(99, { orderUsd: 100 }), ['order']);
+  assert.deepEqual(types(100, {}), []);
+});
+
+test('a listing under Buff163 alerts at once, and only one message is sent', async () => {
+  const w = setup({ feed: [row(1, 180)], buff: 200, lowest: [row(1, 180), row(2, 195)], orders: [{ price: 17900 }, { price: 17000 }] });
+  await w.watch.runRound();
+  await w.watch.runRound();
+  assert.equal(w.sent.length, 1);
+  assert.deepEqual(w.sent[0].reasons.map((r) => r.type), ['buff']);
+  const last = w.checkIns.flatMap((c) => c.alerts || []).at(-1);
+  assert.deepEqual(last.reasons.map((r) => r.type), ['buff', 'next', 'order'], 'the page gets what the lookups added');
+  assert.deepEqual(w.edits.at(-1)[0], 'm1', 'and the message is edited, not sent again');
+  assert.equal(w.edits.at(-1)[1].orderUsd, 179);
+  assert.equal(last.nextUsd, 195);
+  assert.equal(last.orderUsd, 179);
+  assert.ok(last.liquidity > 0);
+});
+
+test('next lowest never compares a listing with itself', async () => {
+  const w = setup({ feed: [row(1, 190)], buff: 190, lowest: [row(1, 190), row(2, 192)], orders: [{ price: 15000 }] });
+  await w.watch.runRound();
+  assert.equal(w.sent.length, 0);
+  assert.equal(w.paths.length, 3);
+});
+
+test('listings dearer than everything known cost no lookups', async () => {
+  const w = setup({ feed: [row(1, 260)], buff: 210 });
+  await w.watch.runRound();
+  assert.equal(w.paths.length, 1);
+});
+
+test('old listings and ones outside the filters are ignored; a seen one is not checked again', async () => {
+  const w = setup({
+    feed: [row(1, 150, { created_at: new Date(T0 - 3600_000).toISOString() }), row(2, 50), row(3, 150)],
+    buff: 200, lowest: [], orders: [],
+  });
+  await w.watch.runRound();
+  await w.watch.runRound();
+  assert.deepEqual(w.sent.map((a) => a.id), ['3']);
+});
+
+test('a listing that is gone when its buy orders are read is dropped', async () => {
+  const w = setup({ feed: [row(1, 190)], buff: 190, lowest: [row(1, 190)], ordersStatus: 404 });
+  await w.watch.runRound();
+  assert.match(await w.watch.runRound(), /0 waiting/);
+  assert.equal(w.sent.length, 0);
+});
+
+test('refused buy orders turn that rule off for an hour, the others go on', async () => {
+  const w = setup({ feed: [row(1, 190)], buff: 190, lowest: [row(1, 190)], ordersStatus: 403 });
+  assert.match(await w.watch.runRound(), /VPN/);
+  w.feed = [row(5, 150)];
+  await w.watch.runRound();
+  assert.equal(w.paths.filter((p) => p.includes('buy-orders')).length, 1);
+  assert.deepEqual(w.sent.map((a) => a.id), ['5']);
+});
+
+test('lookups fit in the round: 4 calls a minute = the feed and one lookup per 30 s', async () => {
+  const w = setup({ feed: [row(1, 150), row(2, 160), row(3, 170)], gapMs: 15_000 });
+  await w.watch.runRound();
+  assert.equal(w.paths.length, 2);
+});
+
+test('SkinROI is only called when there is something to ask or tell', async () => {
+  const w = setup({ feed: [], buff: 200 });
+  for (let i = 0; i < 10; i += 1) { await w.watch.runRound(); w.advance(30_000); }
+  assert.equal(w.checkIns.length, 1, 'one status, the next after 5 minutes');
+  await w.watch.runRound();
+  assert.equal(w.checkIns.length, 2);
+});
+
+test('the gate spreads the calls that are left until the reset', async () => {
+  const h = new Headers({ 'x-ratelimit-remaining': '10', 'x-ratelimit-reset': String((T0 + 600_000) / 1000) });
+  assert.equal(spreadGapMs(h, T0), 60_000);
+  assert.equal(spreadGapMs(new Headers(), T0), 0);
+  let t = T0;
+  const times = [];
+  const gate = createGate({
+    store: memoryStore(), now: () => t, sleep: async (ms) => { t += ms; }, gapMs: 15_000, spread: true,
+    doFetch: async () => { times.push(t); return new Response('[]', { headers: h }); },
+  });
+  await gate.fetch('a');
+  await gate.fetch('b');
+  assert.equal(times[1] - times[0], 60_000);
+});
+
+test('Discord DM: opens the channel once, waits when told to, then edits the same message', async () => {
+  const calls = [];
+  const waits = [];
+  const answers = [json({ id: 'c1' }), json({ retry_after: 2 }, 429), json({ id: 'm1' }), json({ id: 'm1' })];
+  const d = createDiscord({
+    token: 't', userId: '42',
+    fetchImpl: async (url, o) => { calls.push([o.method, url.replace('https://discord.com/api/v10', ''), JSON.parse(o.body)]); return answers.shift(); },
+    sleep: async (ms) => { waits.push(ms); },
+  });
+  const alert = { id: '7', name: AK, priceUsd: 100, float: 0.2, liquidity: 80, buffUsd: 110, youpinUsd: null, nextUsd: null, orderUsd: null, reasons: [{ type: 'buff', pct: 9.1 }] };
+  const id = await d.send(alert);
+  await d.update(id, { ...alert, nextUsd: 120 });
+  assert.deepEqual(calls.map((c) => `${c[0]} ${c[1]}`), [
+    'POST /users/@me/channels', 'POST /channels/c1/messages', 'POST /channels/c1/messages', 'PATCH /channels/c1/messages/m1',
+  ]);
+  assert.equal(calls[0][2].recipient_id, '42');
+  assert.deepEqual(waits, [2000]);
+  assert.match(calls[3][2].content, /\+\$17\.60 on CSFloat/);
+});
+
+test('the message has the buy link, liquidity and profit after fees', () => {
+  const m = alertMessage({ id: '7', name: AK, priceUsd: 100, float: 0.2, liquidity: 80, buffUsd: 110, youpinUsd: 90, nextUsd: null, orderUsd: 98, reasons: [{ type: 'buff', pct: 9.1 }] });
+  assert.equal(m.components[0].components[0].url, 'https://csfloat.com/item/7');
+  const text = JSON.stringify(m);
+  assert.match(text, /80\/100/);
+  // Buff163 takes 1.5 %, YouPin 1 %.
+  assert.match(text, /Buff163: \*\*\+\$8\.35\*\* \(8\.3% ROI\)/);
+  assert.match(text, /YouPin: \*\*-\$10\.90\*\*/);
+});
+
+test('a wrong token says so', async () => {
+  const d = createDiscord({ token: 't', userId: '42', fetchImpl: async () => json({}, 401) });
+  await assert.rejects(d.send({ id: '1', name: AK, priceUsd: 1, reasons: [] }), /DISCORD_BOT_TOKEN/);
+  assert.equal(createDiscord({ token: '', userId: '' }).enabled, false);
+});
