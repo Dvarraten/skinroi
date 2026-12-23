@@ -92,7 +92,10 @@ Portfolio and Trades toolbars. Every button that adds to the portfolio (+ Add,
 Add to portfolio on Trades and Import, Add item, Record, Import inventory /
 Import from Steam), and Update inventory's "Update N items", uses that same `theme.soft`; `theme.primary` (white) is
 left for other actions. About opens from the ⓘ button, Connections from the
-account menu ("Marketplace connections").
+account menu ("Marketplace connections"). The owner's private pages (CSFloat
+watch, Forum post, Site statistics; `PRIVATE_ITEMS` in `Sidebar.jsx`) are an
+"Only you" group above the sidebar's tool buttons; on phones CSFloat watch is a
+tab and the other two are in the account menu.
 Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
 localStorage `skinroi-settings` (`hooks/useSettings.js`, shared through
 `SettingsContext` with the live rates; App reads them early via
@@ -364,7 +367,7 @@ CSFloat call that bypasses `csfloatFetch` (in `worker/`: `gate.fetch`, same
 rules, state in `worker/.state/`; it skips its round while the user's Chrome
 is open so the two don't double up).
 
-**CSFloat watch** (owner only, account menu → "CSFloat watch",
+**CSFloat watch** (owner only, in the sidebar's private group / phone tab bar,
 `src/pages/WatchPage.jsx`): `npm run watch` in `worker/` (`src/watch.js`,
 wired up in `watch-main.js`) runs on the owner's PC with a second CSFloat
 account (own profile `.profile-watch`, own gate state, 15 s gap, spread out
@@ -372,12 +375,18 @@ after the `X-RateLimit` headers). Every 30 s it reads the newest listings with
 the page's filters and alerts when one is ≥ 5 % under Buff163, ≥ 5 % under the
 next cheapest CSFloat listing or ≤ 3 % over the top buy order
 (`GET /api/v1/listings/{id}/buy-orders`, undocumented). Rules and defaults are
-in `src/shared/listingWatch.js`, profit after fees in `utils/watchProfit.js`.
+in `src/shared/listingWatch.js` (`minLiquidity`, 0 = any: items under the
+score, or without one, get no alert and no CSFloat lookup), profit after fees in `utils/watchProfit.js`.
 Alerts go out as Discord DMs from the owner's own bot (`worker/src/discord.js`;
 later lookups edit the message). `/api/snipes?watch=1`
 (`api/_lib/snipes/watch.js`, admin only, 404 for others) gives the program
 Buff163 / YouPin prices from the Snipes caches (at most every 75 s) and stores
-settings, the last 100 alerts and status.
+settings, the last 100 alerts and status. Every rate limit (429 or quota used
+up, `onLimit` in `gate.js`) is reported at once and kept in
+`skinroi:watch:limits:*`; `useWatchLimits` (App.js, one small read per 5 min,
+owner only) shows a toast and a dot on the page's nav item, and the page lists
+them. `npm run watch:autostart` puts a launcher in Windows' Startup folder that
+runs `watch-loop.cmd` (restarts after a crash; a second copy stops itself).
 
 **Sell prices on Portfolio**: each unsold item shows the lowest YouPin and
 CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h), with a dot on the one that pays more after
@@ -465,7 +474,7 @@ then at most every 6 h if it moved. Analytics draws the market value alone
 (7 / 30 / 90 days or all time; the demo makes snapshots up with
 `buildDemoValueHistory`).
 
-**Site statistics and privacy**: an owner-only page (account menu → "Site
+**Site statistics and privacy**: an owner-only page (sidebar → "Site
 statistics", `src/pages/AdminPage.jsx`, shown when `/api/auth/me` returns
 `isAdmin`, i.e. the Steam ID is in `ADMIN_STEAM_IDS`, comma list) reads
 `GET /api/auth/me?stats=1` (404 for everyone else). Counting is cookieless and
@@ -494,7 +503,7 @@ Fonts are bundled with `@fontsource` (no Google Fonts request). If you add a
 cookie, a tracker or a service that sees user data, update the policy too:
 the "no cookie banner" promise depends on it.
 
-**Forum post** (owner-only, account menu → "Forum post", same `isAdmin`
+**Forum post** (owner-only, sidebar → "Forum post", same `isAdmin`
 gate as Site statistics): `src/pages/ForumPostPage.jsx` turns held items into
 a Steam CS2 trading forum post (`src/utils/forumPost.js`: title like
 "🔥 $20,000 inv - Butterfly EMERALD, ... 🔥", BBCode body with a directory
@@ -698,6 +707,7 @@ npm run items:update
 | `skinroi:snipes:dmp:gate`        | DMarket price call gate (30 s, 5–15 min after an error) |
 | `skinroi:watch:cfg:{steamId}`    | CSFloat watch filters (written by the page)       |
 | `skinroi:watch:log:{steamId}`    | CSFloat watch alerts + status (written by worker, 7 d TTL) |
+| `skinroi:watch:limits:{steamId}` | Last 20 times CSFloat rate limited the watch (30 d TTL) |
 | `skinroi:csm:{name}`             | CSMarketAPI prices per item (Dopplers add the phase) for Compare markets (30 min TTL) |
 | `skinroi:csm:credits:{day}`      | CSMarketAPI credits used today (2 d TTL)          |
 | `skinroi:csm:pause`              | CSMarketAPI paused after a 429 (1 h TTL)          |

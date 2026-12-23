@@ -5,7 +5,8 @@
 //   npm run watch:once    one round, then exit
 //   npm run watch:test    send yourself a test DM on Discord, then exit
 
-import { config, WATCH_MIN_GAP_MS, WATCH_PROFILE_DIR } from './config.js';
+import { createServer } from 'node:net';
+import { config, WATCH_LOCK_PORT, WATCH_MIN_GAP_MS, WATCH_PROFILE_DIR } from './config.js';
 import { createCsfloatPage } from './browser.js';
 import { createDiscord } from './discord.js';
 import { CsfloatPausedError, createGate } from './gate.js';
@@ -34,17 +35,27 @@ if (has('--test-alert')) {
 const secret = config.secret || fileStore('pairing').read().secret || '';
 if (!secret) fail('Not paired. Put SKINROI_SECRET in worker/.env, or run: npm run pair -- ABCD-EFGH');
 
+// Only one watch at a time: two would share the browser profile and double the
+// calls. A port instead of a pid file, since Windows frees it after a crash.
+const lock = createServer();
+await new Promise((resolve) => {
+  lock.once('error', () => fail('The listing watch is already running on this computer.'));
+  lock.listen(WATCH_LOCK_PORT, '127.0.0.1', resolve);
+});
+
 let csf = null;
+let watch = null;
 const gate = createGate({
   store: fileStore('csfloat-gate-watch'),
   doFetch: (path) => csf.pageFetch(path),
   gapMs: WATCH_MIN_GAP_MS,
   spread: true,
+  onLimit: (event) => watch.noteLimit(event),
 });
 csf = createCsfloatPage({ gate, log, profileDir: WATCH_PROFILE_DIR, loginCommand: 'npm run watch:login' });
 
 const feedMs = config.watchSeconds * 1000;
-const watch = createWatch({
+watch = createWatch({
   csfetch: (path) => gate.fetch(path),
   skinroi: createSkinroiClient({ baseUrl: config.skinroiUrl, secret }),
   notify: discord,

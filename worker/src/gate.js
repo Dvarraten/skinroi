@@ -52,14 +52,22 @@ export function spreadGapMs(headers, now) {
 }
 
 // spread: true also slows down as the window's calls run out (spreadGapMs).
+// onLimit({ at, until, kind, path, calls10m, limit }) is told every time CSFloat
+// makes us stop: kind '429' (refused) or 'quota' (the window's last call used).
 // store: { read(), write(obj) }. doFetch(url) → Response-like (status, ok, headers).
-export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, gapMs = CSFLOAT_MIN_GAP_MS, spread = false }) {
+export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, gapMs = CSFLOAT_MIN_GAP_MS, spread = false, onLimit = () => {} }) {
   let queue = Promise.resolve();
   const patch = (p) => {
     const next = { ...store.read(), ...p };
     store.write(next);
     return next;
   };
+
+  let callTimes = []; // the last 10 minutes
+  const count = (t) => { callTimes = [...callTimes.filter((c) => t - c < 10 * 60 * 1000), t]; };
+  const tellLimit = (kind, path, headers, at, until) => onLimit({
+    at, until, kind, path, calls10m: callTimes.length, limit: Number(headers.get('x-ratelimit-limit')) || null,
+  });
 
   const gap = () => Math.max(gapMs, spread ? store.read().spreadMs || 0 : 0);
 
@@ -70,6 +78,7 @@ export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, 
     const wait = (state.lastCallAt || 0) + gap() - now();
     if (wait > 0) await sleep(Math.min(wait, gap()));
     state = patch({ lastCallAt: now() });
+    count(now());
 
     const res = await doFetch(url);
     const t = now();
@@ -79,6 +88,7 @@ export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, 
       const until = resumeTimeFrom(res.headers, t) ?? t + fallbackPauseMs(strikes);
       const pausedUntil = Math.min(Math.max(until, t + 60 * 1000), t + CSFLOAT_PAUSE_MAX_MS);
       patch({ pausedUntil, strikes });
+      tellLimit('429', url, res.headers, t, pausedUntil);
       throw new CsfloatPausedError(pausedUntil, t);
     }
 
@@ -87,7 +97,10 @@ export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, 
     if (res.ok && state.strikes) p.strikes = 0;
     if (res.headers.get('x-ratelimit-remaining') === '0') {
       const until = resumeTimeFrom(res.headers, t);
-      if (until && until > t) p.pausedUntil = Math.min(until, t + CSFLOAT_PAUSE_MAX_MS);
+      if (until && until > t) {
+        p.pausedUntil = Math.min(until, t + CSFLOAT_PAUSE_MAX_MS);
+        tellLimit('quota', url, res.headers, t, p.pausedUntil);
+      }
     }
     if (Object.keys(p).length) patch(p);
     return res;
@@ -105,6 +118,7 @@ export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, 
         const wait = (store.read().lastCallAt || 0) + gap() - now();
         if (wait > 0) await sleep(Math.min(wait, gap()));
         patch({ lastCallAt: now() });
+        count(now());
       });
       queue = run.catch(() => {});
       return run;

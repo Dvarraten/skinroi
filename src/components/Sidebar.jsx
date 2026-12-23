@@ -1,12 +1,12 @@
 // App navigation. On desktop a fixed left sidebar: logo, the four pages and Import, then
-// tools (currency converter, theme, About) and the account. Add is not here:
+// for the site owner their private pages, then tools (currency converter, theme, About) and the account. Add is not here:
 // it opens from the "+ Add" button in the Portfolio and Trades toolbars.
 // On phones the same component is a slim top bar (logo, tools, account) and
 // MobileTabBar carries the pages along the bottom edge.
 import React, { useRef, useState, useEffect } from "react";
 import {
   BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
-  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing,
+  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock,
 } from "lucide-react";
 import steamLogo from "../assets/platforms/steam.png";
 import Logo from "./Logo";
@@ -21,6 +21,14 @@ export const NAV_ITEMS = [
   { key: "snipes",      label: "Snipes",    icon: Crosshair },
   { key: "analytics",   label: "Analytics", icon: BarChart3 },
 ];
+// The site owner's own pages: a group of their own at the bottom of the
+// sidebar. On phones the watch is a tab and the others are in the account menu.
+const WATCH_ITEM = { key: "watch", label: "CSFloat watch", icon: BellRing };
+const PRIVATE_ITEMS = [
+  WATCH_ITEM,
+  { key: "forum", label: "Forum post",      icon: MessageSquareText },
+  { key: "admin", label: "Site statistics", icon: BarChart3 },
+];
 
 function Badge({ count }) {
   if (!count) return null;
@@ -29,6 +37,10 @@ function Badge({ count }) {
       {count > 99 ? "99+" : count}
     </span>
   );
+}
+
+function WarnDot() {
+  return <span role="img" aria-label="Rate limited by CSFloat" title="Rate limited by CSFloat" className="h-2 w-2 rounded-full bg-warn" />;
 }
 
 // Closes a popover on a click outside `ref`. The currency picker's list is
@@ -58,6 +70,8 @@ export default function Sidebar({
   activePage = null,
   onNavigate,
   pendingCount = 0,
+  // The owner's CSFloat watch was rate limited and it hasn't been looked at yet.
+  watchWarning = false,
   // New users get "Import inventory" under the four pages, with a red dot.
   showImport = false,
   // Steam items not yet imported or dismissed; the red dot shows only above 0.
@@ -172,6 +186,27 @@ export default function Sidebar({
 
       <div className="flex-1" />
 
+      {user?.isAdmin && (
+        <nav aria-label="Private pages" className="hidden md:flex flex-col gap-0.5 mb-3">
+          <p className={`flex items-center gap-1.5 px-2.5 mb-1 text-[11px] ${theme.subtext}`}>
+            <Lock size={11} /> Only you
+          </p>
+          {PRIVATE_ITEMS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              onClick={() => onNavigate(key)}
+              data-nav-target={key}
+              aria-current={activePage === key ? "page" : undefined}
+              className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${activePage === key ? theme.navActive : quiet}`}
+            >
+              <Icon size={16} strokeWidth={1.75} />
+              <span className="flex-1 text-left">{label}</span>
+              {key === "watch" && watchWarning && <WarnDot />}
+            </button>
+          ))}
+        </nav>
+      )}
+
       {/* Tools */}
       <div className="flex items-center gap-0.5 md:mb-2 md:px-0.5">
         {user && freshness && (
@@ -275,18 +310,13 @@ export default function Sidebar({
                   <KeyRound size={14} /> Marketplace connections
                 </button>
                 {user.isAdmin && (
-                  <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={menuRow}>
+                  <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>
                     <BarChart3 size={14} /> Site statistics
                   </button>
                 )}
                 {user.isAdmin && (
-                  <button onClick={() => { onNavigate("forum"); setAccountOpen(false); }} className={menuRow}>
+                  <button onClick={() => { onNavigate("forum"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>
                     <MessageSquareText size={14} /> Forum post
-                  </button>
-                )}
-                {user.isAdmin && (
-                  <button onClick={() => { onNavigate("watch"); setAccountOpen(false); }} className={menuRow}>
-                    <BellRing size={14} /> CSFloat watch
                   </button>
                 )}
                 <a
@@ -330,9 +360,9 @@ export default function Sidebar({
   );
 }
 
-// Bottom tab bar on phones: the four pages. Add opens from the "+ Add" button
+// Bottom tab bar on phones: the four pages, and CSFloat watch for the owner. Add opens from the "+ Add" button
 // in the Portfolio and Trades toolbars.
-export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCount = 0 }) {
+export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCount = 0, isAdmin = false, watchWarning = false }) {
   const tab = (key, label, Icon, extra = null) => {
     const active = (activePage || null) === key;
     return (
@@ -358,6 +388,9 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
       ))}
       {tab(snipes.key, snipes.label, snipes.icon)}
       {tab(analytics.key, analytics.label, analytics.icon)}
+      {isAdmin && tab(WATCH_ITEM.key, "Watch", WATCH_ITEM.icon, watchWarning && (
+        <span className="absolute top-2 left-1/2 ml-2.5 flex"><WarnDot /></span>
+      ))}
     </nav>
   );
 }

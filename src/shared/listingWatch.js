@@ -9,6 +9,8 @@ export const DEFAULT_WATCH_SETTINGS = {
   minPrice: 100.67,
   maxPrice: 2080.54,
   maxFloat: 0.36,
+  // Lowest liquidity score (src/shared/liquidity.js) worth an alert, 0 = any.
+  minLiquidity: 0,
   // Alert when the listing is at least this far under Buff163's lowest ask.
   buffOn: true,
   buffPct: 5,
@@ -24,6 +26,7 @@ const LIMITS = {
   minPrice: [0, 100000],
   maxPrice: [1, 100000],
   maxFloat: [0.01, 1],
+  minLiquidity: [0, 100],
   buffPct: [0, 90],
   nextPct: [0, 90],
   orderPct: [0, 50],

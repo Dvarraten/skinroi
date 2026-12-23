@@ -149,7 +149,8 @@ läser nya listings ungefär var 30:e sekund. Du får ett Discord-DM när en lis
 - ligger högst 3 % över den högsta buy ordern (eller under den).
 
 Filtren (från början $100.67 till $2080.54, float högst 0.36, Normal, Buy Now)
-och procenten ändrar du på skinroi.com: kontomenyn, **CSFloat watch**. Där syns
+och procenten ändrar du på skinroi.com: **CSFloat watch** i sidebaren. Där väljer du också
+lägsta liquidity: items under den ger inget larm och kostar inga uppslag. Där syns
 också alla larm och om programmet är igång.
 
 DM:et har köpknapp, liquidity, float, högsta buy order och profit efter avgift
@@ -175,6 +176,24 @@ programmet har kollat resten.
       `.env`: `DISCORD_USER_ID=...`
 4. Testa: `npm run watch:test` skickar ett låtsaslarm till dig.
 5. Kör: `npm run watch` (Ctrl+C stänger av).
+
+### Starta automatiskt med datorn
+
+```powershell
+npm run watch:autostart
+```
+
+Lägger en genväg i Windows Autostart-mapp (ingen administratör behövs). Nästa
+gång du loggar in i Windows startar bevakningen i ett minimerat fönster som
+heter **CSFloat watch**. Kraschar den startar den om efter en minut. Stäng
+fönstret för att stoppa den. Den kan bara köra när datorn är på, inte i viloläge.
+Ta bort autostarten: `npm run watch:autostart -- off`
+
+### Om CSFloat bromsar
+
+När CSFloat svarar 429 eller kvoten tar slut pausar programmet och säger till på
+skinroi.com: en notis och en gul prick vid **CSFloat watch**. Sidan visar när
+det hände, vilket anrop det var och hur många anrop som gjordes innan.
 
 ### Takt
 

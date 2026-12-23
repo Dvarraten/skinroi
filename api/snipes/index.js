@@ -20,7 +20,8 @@
 //
 // ?watch=1 — the owner's CSFloat listing watch (_lib/snipes/watch.js). Only
 //        for ADMIN_STEAM_IDS, 404 for everyone else. With the session cookie:
-//        GET alerts + settings (&since=<updatedAt>), POST { settings }. With
+//        GET alerts + settings (&since=<updatedAt>; &limits=1 for only the rate
+//        limits), POST { settings }. With
 //        the Bearer secret: POST { items, alerts, status } from worker/.
 //
 // All live in one file because the Vercel Hobby plan allows 12 functions.
@@ -34,7 +35,7 @@ import {
 import { DEMO_DELAY_MS, demoDeals } from '../_lib/snipes/demo.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { adminIds, isAdmin } from '../_lib/stats.js';
-import { loadWatch, saveWatchSettings, watchCheckIn } from '../_lib/snipes/watch.js';
+import { loadWatch, loadWatchLimits, saveWatchSettings, watchCheckIn } from '../_lib/snipes/watch.js';
 
 const MAX_LISTINGS = 200;
 const MAX_LOOKUPS = 10;
@@ -101,6 +102,7 @@ async function handleWatch(req, res) {
     }
     const steamId = await getSessionSteamId(req);
     if (!isAdmin(steamId)) return res.status(404).json({ error: 'not found' });
+    if (req.method === 'GET' && req.query.limits) return res.json(await loadWatchLimits(steamId));
     if (req.method === 'GET') return res.json(await loadWatch(steamId, Number(req.query.since) || 0));
     if (!req.body?.settings || typeof req.body.settings !== 'object') {
       return res.status(400).json({ error: 'settings missing' });

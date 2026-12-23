@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_WATCH_SETTINGS, watchReasons } from '../../src/shared/listingWatch.js';
 import { alertMessage, createDiscord } from '../src/discord.js';
-import { createGate, spreadGapMs } from '../src/gate.js';
+import { startupScript } from '../src/autostart.js';
+import { CsfloatPausedError, createGate, spreadGapMs } from '../src/gate.js';
 import { memoryStore } from '../src/state.js';
 import { createWatch, watchFeedPath } from '../src/watch.js';
 
@@ -124,6 +125,28 @@ test('lookups fit in the round: 4 calls a minute = the feed and one lookup per 3
   assert.equal(w.paths.length, 2);
 });
 
+test('min liquidity: items under it get no alert and no lookup, liquid ones do', async () => {
+  // 300 listings (25) + 90 % gap (33) + 1500 Steam sales (20) = 78.
+  const low = setup({ feed: [row(1, 150)], buff: 200, settings: { minLiquidity: 80 } });
+  assert.match(await low.watch.runRound(), /0 lookups, 0 waiting/);
+  assert.equal(low.sent.length, 0);
+  assert.equal(low.paths.length, 1);
+  const ok = setup({ feed: [row(1, 150)], buff: 200, settings: { minLiquidity: 75 } });
+  await ok.watch.runRound();
+  assert.deepEqual(ok.sent.map((a) => a.liquidity), [78]);
+});
+
+test('min liquidity: an item without prices waits, is asked for again, then let go', async () => {
+  const w = setup({ feed: [row(1, 150)], buff: null, lowest: [row(2, 200)], settings: { minLiquidity: 50 } });
+  assert.match(await w.watch.runRound(), /0 lookups, 1 waiting/);
+  w.advance(130_000);
+  await w.watch.runRound();
+  assert.equal(w.checkIns.filter((c) => c.items.length).length, 2);
+  w.advance(10 * 60_000);
+  assert.match(await w.watch.runRound(), /0 waiting/);
+  assert.equal(w.sent.length, 0);
+});
+
 test('SkinROI is only called when there is something to ask or tell', async () => {
   const w = setup({ feed: [], buff: 200 });
   for (let i = 0; i < 10; i += 1) { await w.watch.runRound(); w.advance(30_000); }
@@ -145,6 +168,52 @@ test('the gate spreads the calls that are left until the reset', async () => {
   await gate.fetch('a');
   await gate.fetch('b');
   assert.equal(times[1] - times[0], 60_000);
+});
+
+test('the gate tells about a 429 and about a used-up quota, with the calls before it', async () => {
+  let t = T0;
+  const told = [];
+  const answers = [
+    new Response('[]'),
+    new Response('', { status: 429, headers: { 'retry-after': '600', 'x-ratelimit-limit': '200' } }),
+    new Response('[]', { headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '300' } }),
+  ];
+  const gate = createGate({
+    store: memoryStore(), now: () => t, sleep: async (ms) => { t += ms; }, gapMs: 15_000,
+    doFetch: async () => answers.shift(), onLimit: (e) => told.push(e),
+  });
+  await gate.fetch('/a');
+  await assert.rejects(gate.fetch('/b'), CsfloatPausedError);
+  await assert.rejects(gate.fetch('/c'), CsfloatPausedError);
+  assert.deepEqual(told, [{ at: T0 + 15_000, until: T0 + 615_000, kind: '429', path: '/b', calls10m: 2, limit: 200 }]);
+  t += 700_000;
+  await gate.fetch('/d');
+  assert.equal(told[1].kind, 'quota');
+  assert.equal(told[1].calls10m, 1);
+});
+
+test('a rate limit reaches SkinROI at once, once, and is kept while SkinROI is away', async () => {
+  const bodies = [];
+  let up = false;
+  const store = memoryStore();
+  const make = () => createWatch({
+    csfetch: async () => json({ data: [] }), notify: { enabled: false }, store, now: () => T0,
+    skinroi: { watchCheckIn: async (b) => { if (!up) throw new Error('down'); bodies.push(b); return { settings: {} }; } },
+  });
+  const first = make();
+  first.noteLimit({ at: 1, until: 2, kind: '429', path: '/api/v1/listings/5/buy-orders?limit=10', calls10m: 30, limit: null });
+  await assert.rejects(first.report({ error: 'paused', pausedUntil: 2 }), /down/);
+  up = true;
+  const second = make(); // restarted
+  await second.report({ error: 'paused', pausedUntil: 2 });
+  await second.report({ error: 'paused', pausedUntil: 2 });
+  assert.equal(bodies.length, 1);
+  assert.deepEqual(bodies[0].limits, [{ at: 1, until: 2, kind: '429', calls10m: 30, limit: null, call: 'orders' }]);
+});
+
+test('the autostart file opens the loop from the worker folder', () => {
+  assert.equal(startupScript('C:\\Mina projekt\\100%\\worker\\'),
+    '@echo off\r\nchcp 65001 >nul\r\nstart "CSFloat watch" /min /d "C:\\Mina projekt\\100%%\\worker" cmd /c watch-loop.cmd\r\n');
 });
 
 test('Discord DM: opens the channel once, waits when told to, then edits the same message', async () => {
