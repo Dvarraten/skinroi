@@ -57,13 +57,13 @@ export default function PortfolioPage({
         <TabButton
           label="Holding" count={loading ? '' : stats.totalActiveCount}
           isActive={portfolioTab === 'active'} onClick={() => setPortfolioTab('active')}
-          theme={theme} accentColor={theme.accentColor}
+          theme={theme}
           badgeClass={theme.subtext}
         />
         <TabButton
           label="Sold" count={loading ? '' : stats.totalSoldCount}
           isActive={portfolioTab === 'sold'} onClick={() => setPortfolioTab('sold')}
-          theme={theme} accentColor={theme.accentColor}
+          theme={theme}
           badgeClass={theme.subtext}
         />
         {!loading && portfolioTab === 'active' && (
