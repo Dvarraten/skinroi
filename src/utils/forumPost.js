@@ -2,8 +2,8 @@
 // body) from the items the user holds. Used by the owner-only Forum post page
 // (pages/ForumPostPage.jsx). Pure: reads items, never changes them.
 //
-// Copies of the same item (same name, wear and Doppler phase) are grouped
-// into one line ("2x ..."). Items worth less than `minPrice` are left out.
+// Copies of the same item (same name, wear, Doppler phase and stickers) are
+// grouped into one line ("2x ..."). Items worth less than `minPrice` are left out.
 // Icons are the user's own: emoji (🔪 🧤 🔥) and Steam emoticons such as
 // :emeraldgem:, which Steam shows when the poster owns that emoticon.
 import { sellPricesFor } from "./sellPrices";
@@ -14,7 +14,8 @@ export const TITLE_MAX = 100;
 export const DEFAULT_ICONS = {
   knife: "🔪",
   glove: "🧤",
-  title: "🔥",
+  // Titles take turns with these, space separated.
+  titles: "🔥 💎 🚨 😱 💰 👀 ⚡ 🚀",
   // One rule a line: "<text in the item's name> = <emoticon>".
   rare: "Gamma Doppler Emerald = :emeraldgem:",
 };
@@ -25,6 +26,8 @@ const WEARS = {
 };
 const WEAR_RE = /\s*\((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)\s*$/;
 const RARE_PHASES = ["Emerald", "Ruby", "Sapphire", "Black Pearl"];
+
+const GEM_ICONS = { EMERALD: "💚", RUBY: "❤️", SAPPHIRE: "💙", "BLACK PEARL": "🖤" };
 
 const isGlove = (name) => /Gloves|Hand Wraps/i.test(name);
 
@@ -75,14 +78,34 @@ export function listPrice(prices, item, now = Date.now()) {
 
 const money = (n) => `$${n >= 100 ? Math.round(n).toLocaleString("en-US") : n.toFixed(2)}`;
 
-// Whole-inventory figure for the title: $20,000, $8,400, $950.
+// Whole-inventory figure for the title: $20K, $8.4K, $950.
 export function roundTotal(n) {
-  if (n >= 1000) return `$${(Math.round(n / 100) * 100).toLocaleString("en-US")}`;
+  if (n >= 9950) return `$${Math.round(n / 1000)}K`;
+  if (n >= 1000) return `$${Number((n / 1000).toFixed(1))}K`;
   return `$${Math.round(n)}`;
 }
 
-// Held items (not sold, not transactions) grouped by name + wear + phase.
-// Each group: { key, label, title, category, items, count, price, unit, onHold }.
+// "Hellraisers (Holo) | Katowice 2015" four times →
+// "4x Hellraisers (Holo) Katowice 2015"; different ones are joined with " + ".
+// Stickers whose name is unknown are only counted ("2 stickers").
+export function stickerText(stickers) {
+  const byName = new Map();
+  let unnamed = 0;
+  for (const s of Array.isArray(stickers) ? stickers : []) {
+    const name = String(s?.name || "").replace(/^Sticker \| /, "").replace(/ \| /g, " ").trim();
+    if (!name || name === "Sticker") unnamed += 1;
+    else byName.set(name, (byName.get(name) || 0) + 1);
+  }
+  const parts = [...byName]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .map(([name, n]) => (n > 1 ? `${n}x ${name}` : name));
+  if (unnamed) parts.push(`${unnamed} sticker${unnamed === 1 ? "" : "s"}`);
+  return parts.join(" + ");
+}
+
+// Held items (not sold, not transactions) grouped by name + wear + phase +
+// stickers, so a copy with stickers gets a line of its own.
+// Each group: { key, label, stickers, title, category, items, count, price, unit, onHold }.
 // `unit` is the per-copy value used for sorting, the $ filter and the title
 // total: the listing price, else what it cost, else null (unknown).
 export function forumGroups(items, prices, { holds = true, minPrice = 0 } = {}, now = Date.now()) {
@@ -90,12 +113,14 @@ export function forumGroups(items, prices, { holds = true, minPrice = 0 } = {}, 
   for (const item of items || []) {
     if (item.sold || item.isTransaction || !item.itemName) continue;
     if (!holds && item.pending) continue;
-    const key = sellPriceTarget(item).key;
+    const stickers = stickerText(item.stickers);
+    const key = `${sellPriceTarget(item).key}#${stickers}`;
     let g = groups.get(key);
     if (!g) {
       g = {
         key,
         label: itemLabel(item),
+        stickers,
         title: titleLabel(item),
         category: categoryOf(item.itemName),
         items: [],
@@ -117,12 +142,14 @@ export function forumGroups(items, prices, { holds = true, minPrice = 0 } = {}, 
 }
 
 // Steam inventory rows (GET /api/inventory/state?steamInventory=1) as items
-// for forumGroups. They carry float, seed, stickers and the Doppler paint
+// for forumGroups. They carry float, stickers and the Doppler paint
 // index read from the icon. What was paid comes from the portfolio (same
 // assetid, else the average of unsold items with that name); items still in
-// trade protection count as "on hold".
+// trade protection count as "on hold". Copies already marked sold in the
+// portfolio are left out, also while the Steam copy still shows them.
 export function itemsFromInventory(rows, portfolio = []) {
   const owned = (portfolio || []).filter((i) => !i.sold && !i.isTransaction && i.itemName);
+  const soldIds = new Set((portfolio || []).filter((i) => i.sold && i.assetid != null).map((i) => String(i.assetid)));
   const byAsset = new Map(owned.filter((i) => i.assetid != null).map((i) => [String(i.assetid), i]));
   const costByName = new Map();
   for (const i of owned) {
@@ -132,7 +159,7 @@ export function itemsFromInventory(rows, portfolio = []) {
     c.n += 1;
     costByName.set(k, c);
   }
-  return (rows || []).filter((r) => r?.name).map((r) => {
+  return (rows || []).filter((r) => r?.name && !soldIds.has(String(r.assetid))).map((r) => {
     const mine = byAsset.get(String(r.assetid));
     const c = costByName.get(r.name.toLowerCase());
     return {
@@ -141,7 +168,6 @@ export function itemsFromInventory(rows, portfolio = []) {
       itemName: r.name,
       purchasePrice: mine ? mine.purchasePrice : (c ? c.sum / c.n : 0),
       floatValue: r.floatValue,
-      paintSeed: r.paintSeed,
       paintIndex: r.paintIndex ?? mine?.paintIndex,
       stickers: r.stickers,
       keychains: r.keychains,
@@ -151,7 +177,7 @@ export function itemsFromInventory(rows, portfolio = []) {
   });
 }
 
-// Portfolio items with the Doppler phase (and float / seed when missing)
+// Portfolio items with the Doppler phase (and float / stickers when missing)
 // taken from the Steam inventory: by assetid, or by name when every copy of
 // that name in the inventory has the same phase.
 export function withInventoryDetails(items, rows) {
@@ -172,9 +198,39 @@ export function withInventoryDetails(items, rows) {
       if (pi != null) patch.paintIndex = pi;
     }
     if (row && typeof i.floatValue !== "number" && Number.isFinite(row.floatValue)) patch.floatValue = row.floatValue;
-    if (row && typeof i.paintSeed !== "number" && Number.isFinite(row.paintSeed)) patch.paintSeed = row.paintSeed;
+    if (row?.stickers?.length && !i.stickers?.length) patch.stickers = row.stickers;
     return Object.keys(patch).length ? { ...i, ...patch } : i;
   });
+}
+
+// What the list is made of, as { "name|phase": copies }. Saved when the post is
+// copied, so the page can say what came and went since then. By name, not
+// assetid: Steam gives an item a new assetid when trade protection ends.
+export function heldCounts(items) {
+  const out = {};
+  for (const i of items || []) {
+    if (i.sold || i.isTransaction || !i.itemName) continue;
+    const { key } = sellPriceTarget(i);
+    out[key] = (out[key] || 0) + 1;
+  }
+  return out;
+}
+
+export function countChanges(before, after) {
+  let added = 0;
+  let removed = 0;
+  for (const key of new Set([...Object.keys(before || {}), ...Object.keys(after || {})])) {
+    const d = (after?.[key] || 0) - (before?.[key] || 0);
+    if (d > 0) added += d;
+    else removed -= d;
+  }
+  return { added, removed };
+}
+
+// A real "Who can send me trade offers" link, or "" when it isn't one.
+export function cleanTradeUrl(text = "") {
+  const url = String(text || "").trim();
+  return /^https:\/\/steamcommunity\.com\/tradeoffer\/new\/?\?partner=\d+(&token=[\w-]+)?$/.test(url) ? url : "";
 }
 
 // "Gamma Doppler Emerald = :emeraldgem:" lines → [{ match, icon }].
@@ -197,20 +253,18 @@ function lineIcon(group, icons, rules) {
 
 function groupText(group, opts, icons, rules) {
   const icon = lineIcon(group, icons, rules);
-  const parts = [`${icon ? `${icon} ` : ""}${group.count > 1 ? `${group.count}x ` : ""}${group.label}`];
-  const one = group.items[0];
+  const stickers = group.stickers ? ` (${group.stickers})` : "";
+  const parts = [`${icon ? `${icon} ` : ""}${group.count > 1 ? `${group.count}x ` : ""}${group.label}${stickers}`];
   if (opts.floats) {
     const floats = group.items.map((i) => i.floatValue).filter((f) => typeof f === "number").sort((a, b) => a - b);
     if (floats.length) {
       const shown = floats.slice(0, 3).map((f) => f.toFixed(4)).join(" / ");
       parts.push(floats.length > 3 ? `${shown} …` : shown);
     }
-    if (group.count === 1 && typeof one.paintSeed === "number") parts.push(`seed ${one.paintSeed}`);
   }
-  if (group.count === 1) {
-    const stickers = one.stickers?.length || 0;
-    if (stickers) parts.push(`${stickers} sticker${stickers === 1 ? "" : "s"}`);
-    if (one.keychains?.length) parts.push("charm");
+  if (group.count === 1 && group.items[0].keychains?.length) {
+    const charm = String(group.items[0].keychains[0]?.name || "").replace(/^Charm \| /, "");
+    parts.push(charm && charm !== "Charm" ? `${charm} charm` : "charm");
   }
   if (opts.prices && group.price != null) parts.push(`${money(group.price)}${group.count > 1 ? " ea" : ""}`);
   if (group.onHold) parts.push("on hold");
@@ -249,42 +303,31 @@ export function inventoryTree(groups, opts = {}) {
 }
 
 const fit = (t) => (t.length > TITLE_MAX ? `${t.slice(0, TITLE_MAX - 1)}…` : t);
+const SHORT_TITLE = 60;
 const totalOf = (groups) => groups.reduce((s, g) => s + (g.unit || 0) * g.count, 0);
 
-// Main title: "🔥 $20,000 inv - Butterfly EMERALD, Karambit RUBY, etc 🔥",
-// as many of the most valuable items (knives and gloves first) as fit.
-export function mainTitle(groups, icons = DEFAULT_ICONS) {
-  const fire = icons.title ? `${icons.title} ` : "";
-  const end = icons.title ? ` ${icons.title}` : "";
-  const ordered = [
-    ...groups.filter((g) => g.category !== "skins"),
-    ...groups.filter((g) => g.category === "skins"),
-  ];
-  const head = `${fire}${roundTotal(totalOf(groups))} inv - `;
-  const names = [];
-  for (const g of ordered) {
-    const name = g.count > 1 ? `${g.count}x ${g.title}` : g.title;
-    const more = names.length + 1 < ordered.length ? ", etc" : "";
-    if ((head + [...names, name].join(", ") + more + end).length > TITLE_MAX) break;
-    names.push(name);
-  }
-  const rest = names.length < ordered.length ? ", etc" : "";
-  return fit(`${head}${names.join(", ")}${rest}${end}`);
-}
-
-// The main title first, then a few other clickbait styles (shuffle button).
+// Short clickbait titles, one per style (the shuffle button steps through
+// them). They lead with the most valuable item and the total, because the forum
+// list cuts long titles, and each has its own emotes from `icons.titles`.
 export function titleOptions(groups, icons = DEFAULT_ICONS) {
   if (!groups.length) return [];
-  const fire = icons.title || "";
-  const wrap = (t) => (fire ? `${fire} ${t} ${fire}` : t);
-  const big = groups.filter((g) => g.category !== "skins").slice(0, 2).map((g) => g.title);
+  const pool = String(icons.titles || "").split(/\s+/).filter(Boolean);
+  const e = (i) => (pool.length ? pool[i % pool.length] : "");
+  const names = [...new Set(groups.map((g) => g.title))];
+  const gem = Object.entries(GEM_ICONS).find(([k]) => names[0].endsWith(k))?.[1];
+  const hero = pool.length && gem ? `${names[0]} ${gem}` : names[0];
   const total = roundTotal(totalOf(groups));
-  const n = copies(groups);
-  const out = [mainTitle(groups, icons)];
-  if (big.length) out.push(wrap(`[H] ${big.join(" + ")} + ${count(Math.max(0, n - big.length), "more skin")} [W] Offers`));
-  out.push(wrap(`CLEARING ${total} INVENTORY - ${groups[0].title} & more - fast trades`));
-  out.push(wrap(`[H] ${count(n, "skin")} worth ${total} [W] Your best offer`));
-  return [...new Set(out.map(fit))];
+  const more = copies(groups) - 1;
+  const two = names[1] ? `${e(0)} ${names[0]} + ${names[1]} ${e(1)} ${total} INV` : "";
+  const out = [
+    two && two.length <= SHORT_TITLE ? two : `${e(0)} ${hero} ${e(1)} ${total} INV`,
+    `${e(2)} [H] ${hero} [W] OFFERS ${e(2)}`,
+    `${e(3)} ${total} INVENTORY ${e(3)} ${hero}${more > 0 ? " & MORE" : ""}`,
+    `${e(4)} ${total} ${e(4)} ALL UP FOR TRADE`,
+    `${e(5)} WHO WANTS THIS ${hero}? ${e(5)}`,
+    `${e(6)} ${hero}${more > 0 ? ` + ${count(more, "SKIN", "SKINS")}` : ""} ${e(7)} SEND OFFER`,
+  ];
+  return [...new Set(out.map((t) => fit(t.replace(/\s+/g, " ").trim())))];
 }
 
 // BBCode body for the post.
@@ -298,10 +341,14 @@ export function forumBody(groups, opts = {}) {
     gloves && count(gloves, "GLOVE", "GLOVES"),
     skins && count(skins, "SKIN", "SKINS"),
   ].filter(Boolean).join(" ✦ ");
-  const fire = icons.title || "";
+  const fire = String(icons.titles || "").split(/\s+/)[0];
+  // The trade link opens and closes the post.
+  const url = cleanTradeUrl(opts.tradeUrl);
+  const tradeLine = url && `[h2]➤ [url=${url}]SEND ME A TRADE OFFER[/url][/h2]`;
   const tree = inventoryTree(groups, opts);
 
   const lines = [
+    ...(tradeLine ? [tradeLine, ""] : []),
     `[h1]${[fire, headline, "✦ ALL UP FOR TRADE", fire].filter(Boolean).join(" ")}[/h1]`,
     "[b]➤ Everything below is tradable. Send your best offer, quick replies guaranteed.[/b]",
     "",
@@ -314,14 +361,10 @@ export function forumBody(groups, opts = {}) {
     "[/list]",
   ];
   if (opts.note?.trim()) lines.push("", opts.note.trim());
-  if (opts.tradeUrl?.trim()) {
-    lines.push("", `[h2]➤ [url=${opts.tradeUrl.trim()}]SEND ME A TRADE OFFER[/url][/h2]`);
-  } else {
-    lines.push("", "[h2]➤ Add me or comment with your offer[/h2]");
-  }
-  lines.push(opts.prices
+  lines.push("", opts.prices
     ? "[i]No lowballs, no scam links. Prices are the lowest YouPin / CSFloat listings.[/i]"
     : "[i]No lowballs, no scam links.[/i]");
+  lines.push("", tradeLine || "[h2]➤ Add me or comment with your offer[/h2]");
   return lines.join("\n");
 }
 
