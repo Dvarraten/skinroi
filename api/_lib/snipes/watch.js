@@ -155,7 +155,7 @@ function cleanLimit(l) {
     at,
     until: num(l.until),
     kind: l.kind,
-    call: ['feed', 'lowest', 'orders', 'account'].includes(l.call) ? l.call : null,
+    call: ['feed', 'lowest', 'orders', 'check', 'account'].includes(l.call) ? l.call : null,
     calls10m: num(l.calls10m),
     limit: num(l.limit),
   };

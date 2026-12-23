@@ -11,6 +11,9 @@
 //   3. buy orders are read for the most promising listings (their own CSFloat
 //      budget), and what is left of the round goes to looking up an item's
 //      cheapest listings.
+// A listing can sell while it waits for its lookup, so it is checked again
+// right before that lookup and before it is announced (a third CSFloat budget,
+// a very big one).
 // A listing that hit a rule has its buy orders read and is then announced
 // straight away. What later lookups find is edited into that message, never
 // sent as a second one.
@@ -49,6 +52,8 @@ const LOWEST_USE_MS = 30 * MIN;
 // SkinROI hears from the program at least this often (status on the page).
 const CHECK_IN_MS = 5 * MIN;
 const ORDERS_OFF_MS = 60 * MIN;
+// A check that a listing is still for sale counts for this long.
+const CHECK_USE_MS = 15 * 1000;
 // Buy order lookups before and after a round's listings lookups.
 const ORDERS_PER_PASS = 3;
 
@@ -99,7 +104,7 @@ export function toWatchListings(rows, s) {
 
 // store: { read(), write(obj) } keeps settings, seen ids and prices between runs.
 // notify: { enabled, send(alert) → message id, update(id, alert) } (discord.js).
-export function createWatch({ csfetch, ordersFetch = csfetch, skinroi, notify, store, gapMs = () => 15_000, feedMs = 30_000, now = Date.now, log = () => {} }) {
+export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfetch, skinroi, notify, store, gapMs = () => 15_000, feedMs = 30_000, now = Date.now, log = () => {} }) {
   const saved = store.read();
   let settings = cleanWatchSettings(saved.settings || DEFAULT_WATCH_SETTINGS);
   const seen = new Set(saved.seen || []);
@@ -119,6 +124,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, skinroi, notify, s
   let lastRefCall = 0;
   let ordersOffUntil = 0;
   let ordersError = null;
+  let gone = 0; // sold before they were announced, this round
 
   const save = () => store.write({
     settings,
@@ -177,12 +183,14 @@ export function createWatch({ csfetch, ordersFetch = csfetch, skinroi, notify, s
     let reasons = watchReasons(l.priceUsd, prices, settings);
     if (!reasons.length) return;
     const first = !l.alertedAt;
-    if (first && canReadOrders(l)) {
+    if (first) {
       // Takes a few seconds, and the message then has the top buy order.
-      await readOrders(l);
-      if (!waiting.has(l.id)) return; // already sold
+      if (canReadOrders(l)) await readOrders(l);
+      if (!(await stillListed(l))) return;
       prices.orderUsd = l.orderUsd ?? null;
+      // The seller may have changed the price meanwhile.
       reasons = watchReasons(l.priceUsd, prices, settings);
+      if (!reasons.length) return;
     }
     // Nothing new since the last time it was sent.
     const facts = JSON.stringify([prices, r?.youpin?.askUsd]);
@@ -270,17 +278,36 @@ export function createWatch({ csfetch, ordersFetch = csfetch, skinroi, notify, s
     lowest.set(rangeKey(l), { rows, at: now() });
   }
 
+  // Asks CSFloat whether the listing is still for sale and takes over a changed
+  // price. Sold or taken down: it is dropped, → false. When CSFloat doesn't
+  // answer it counts as for sale.
+  async function stillListed(l) {
+    if (!waiting.has(l.id)) return false;
+    if (now() - (l.checkedAt || 0) < CHECK_USE_MS) return true;
+    try {
+      const res = await checkFetch(`${csfloatListingsPath}/${l.id}`);
+      const row = res.ok ? await res.json() : null;
+      if (res.status === 404 || (row?.state && row.state !== 'listed')) {
+        gone += 1;
+        waiting.delete(l.id);
+        return false;
+      }
+      if (row?.price > 0) l.priceUsd = row.price / 100;
+      if (row) l.checkedAt = now();
+    } catch (err) {
+      log(`listing check: ${err.message || err}`);
+    }
+    return true;
+  }
+
   // The highest buy order this very listing could be sold to. Never throws:
   // a listing is worth announcing without it.
   async function readOrders(l) {
     l.ordersTried = true;
     try {
+      // Answers for sold listings too, so stillListed() is what notices those.
       const res = await ordersFetch(`${csfloatListingsPath}/${l.id}/buy-orders?limit=10`);
-      if (res.status === 400 || res.status === 404) {
-        // The listing is gone: sold or taken down.
-        waiting.delete(l.id);
-        return;
-      }
+      if (res.status === 400 || res.status === 404) return;
       if (!res.ok) {
         ordersOffUntil = now() + ORDERS_OFF_MS;
         ordersError = /vpn/i.test(await res.text())
@@ -339,6 +366,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, skinroi, notify, s
   // feed call. Returns a line for the log.
   async function runRound() {
     round += 1;
+    gone = 0;
     const fresh = await readFeed();
     await checkIn();
     for (const l of [...waiting.values()]) await judge(l);
@@ -351,6 +379,8 @@ export function createWatch({ csfetch, ordersFetch = csfetch, skinroi, notify, s
     while (left > 0) {
       const next = best(wantsLowest);
       if (!next) break;
+      // These lookups are the scarce ones: none for a listing already sold.
+      if (!(await stillListed(next))) continue;
       left -= 1;
       lookups += 1;
       try {
@@ -378,7 +408,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, skinroi, notify, s
     }
     if (outbox.size) await checkIn();
     save();
-    return `${fresh} new, ${lookups} lookups, ${orders} buy orders, ${waiting.size} waiting${error ? ` (${error})` : ''}`;
+    return `${fresh} new, ${lookups} lookups, ${orders} buy orders, ${waiting.size} waiting${gone ? `, ${gone} already sold` : ''}${error ? ` (${error})` : ''}`;
   }
 
   return {
@@ -393,7 +423,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, skinroi, notify, s
     },
     // CSFloat made us stop (gate.js onLimit). Kept on disk until SkinROI has it.
     noteLimit({ path, ...event }) {
-      const call = /buy-orders/.test(path) ? 'orders' : /market_hash_name/.test(path) ? 'lowest' : /\/me$/.test(path) ? 'account' : 'feed';
+      const call = /buy-orders/.test(path) ? 'orders' : /market_hash_name/.test(path) ? 'lowest' : /listings\/[^/?]+$/.test(path) ? 'check' : /\/me$/.test(path) ? 'account' : 'feed';
       limits = [...limits, { ...event, call }].slice(-20);
       save();
       log(`CSFloat ${event.kind === '429' ? 'refused a call (429)' : 'quota used up'}, ${event.calls10m} calls in the last 10 min`);
