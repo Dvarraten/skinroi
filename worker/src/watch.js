@@ -8,10 +8,12 @@
 //   2. new ones are checked against Buff163 at once (prices come from SkinROI
 //      and are cached here, no CSFloat call). With a min liquidity set, items
 //      under it are dropped here, before they cost a lookup;
-//   3. what is left of the round goes to lookups for the most promising
-//      listings: the cheapest listings of that item, then its buy orders.
-// A listing that already hit a rule is announced straight away. What later
-// lookups find is edited into that message, never sent as a second one.
+//   3. buy orders are read for the most promising listings (their own CSFloat
+//      budget), and what is left of the round goes to looking up an item's
+//      cheapest listings.
+// A listing that hit a rule has its buy orders read and is then announced
+// straight away. What later lookups find is edited into that message, never
+// sent as a second one.
 //
 // No network or clock of its own: everything comes in through createWatch(),
 // so the tests run without CSFloat. watch-main.js wires up the real things.
@@ -47,6 +49,8 @@ const LOWEST_USE_MS = 30 * MIN;
 // SkinROI hears from the program at least this often (status on the page).
 const CHECK_IN_MS = 5 * MIN;
 const ORDERS_OFF_MS = 60 * MIN;
+// Buy order lookups before and after a round's listings lookups.
+const ORDERS_PER_PASS = 3;
 
 const rowsOf = (json) => (Array.isArray(json) ? json : json?.data || []);
 
@@ -95,7 +99,7 @@ export function toWatchListings(rows, s) {
 
 // store: { read(), write(obj) } keeps settings, seen ids and prices between runs.
 // notify: { enabled, send(alert) → message id, update(id, alert) } (discord.js).
-export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_000, feedMs = 30_000, now = Date.now, log = () => {} }) {
+export function createWatch({ csfetch, ordersFetch = csfetch, skinroi, notify, store, gapMs = () => 15_000, feedMs = 30_000, now = Date.now, log = () => {} }) {
   const saved = store.read();
   let settings = cleanWatchSettings(saved.settings || DEFAULT_WATCH_SETTINGS);
   const seen = new Set(saved.seen || []);
@@ -114,6 +118,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   let lastCheckIn = 0;
   let lastRefCall = 0;
   let ordersOffUntil = 0;
+  let ordersError = null;
 
   const save = () => store.write({
     settings,
@@ -152,25 +157,33 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
     return values.length ? l.priceUsd / Math.max(...values) : 1;
   };
 
-  function nextLookup(l) {
-    if (!l.alertedAt && !liquidEnough(l)) return null;
-    // Dearer than everything it is compared with: not worth a call.
-    if (ratio(l) > 1) return null;
-    if (settings.nextOn && !lowestFor(l) && !l.lowestTried) return 'lowest';
+  // Dearer than everything it is compared with: not worth a call.
+  const promising = (l) => (l.alertedAt || liquidEnough(l)) && ratio(l) <= 1;
+  const wantsLowest = (l) => settings.nextOn && !lowestFor(l) && !l.lowestTried && promising(l);
+  const canReadOrders = (l) => !l.ordersTried && now() >= ordersOffUntil;
+  const wantsOrders = (l) => {
+    if (!settings.orderOn || !canReadOrders(l) || !promising(l)) return false;
     // Only the cheapest copy can be near the buy orders.
     const next = nextUsd(l);
-    if (settings.orderOn && !l.ordersTried && now() >= ordersOffUntil && (next == null || l.priceUsd <= next)) return 'orders';
-    return null;
-  }
+    return next == null || l.priceUsd <= next;
+  };
+  const best = (wants) => [...waiting.values()].filter(wants).sort((a, b) => ratio(a) - ratio(b))[0];
 
   async function judge(l) {
     // One already announced keeps its message up to date.
     if (!l.alertedAt && !liquidEnough(l)) return;
     const r = buffRef(l);
     const prices = { buffUsd: r?.buff163?.askUsd ?? null, nextUsd: nextUsd(l), nextRange: floatRange(l.float)?.label ?? null, orderUsd: l.orderUsd ?? null };
-    const reasons = watchReasons(l.priceUsd, prices, settings);
+    let reasons = watchReasons(l.priceUsd, prices, settings);
     if (!reasons.length) return;
     const first = !l.alertedAt;
+    if (first && canReadOrders(l)) {
+      // Takes a few seconds, and the message then has the top buy order.
+      await readOrders(l);
+      if (!waiting.has(l.id)) return; // already sold
+      prices.orderUsd = l.orderUsd ?? null;
+      reasons = watchReasons(l.priceUsd, prices, settings);
+    }
     // Nothing new since the last time it was sent.
     const facts = JSON.stringify([prices, r?.youpin?.askUsd]);
     if (!first && facts === l.sentFacts) return;
@@ -219,7 +232,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
     const sentLimits = limits;
     const body = { items: [...due.values()], alerts: sent, limits: sentLimits };
     if (statusDue || sent.length) {
-      body.status = { account, checked, skipped, startedAt, discord: !!notify.enabled, error: discordError || priceError };
+      body.status = { account, checked, skipped, startedAt, discord: !!notify.enabled, error: discordError || ordersError || priceError };
     }
     let answer;
     try {
@@ -239,41 +252,66 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
     if (due.size) for (const l of waiting.values()) if (due.has(l.key)) await judge(l);
   }
 
-  async function lookUp(l, kind) {
-    if (kind === 'lowest') {
-      l.lowestTried = true;
-      const params = new URLSearchParams({ market_hash_name: l.name, sort_by: 'lowest_price', type: 'buy_now', limit: '5' });
-      // Doppler phases share a name but not a price.
-      if (l.phase && l.paintIndex != null) params.set('paint_index', String(l.paintIndex));
-      const range = floatRange(l.float);
-      if (range) {
-        params.set('min_float', String(range.min));
-        params.set('max_float', String(range.max));
-      }
-      const res = await csfetch(`${csfloatListingsPath}?${params}`);
-      if (!res.ok) throw new Error(`CSFloat lookup HTTP ${res.status}`);
-      const rows = normalizeCsfloatListings(rowsOf(await res.json()))
-        .filter((r) => r.name === l.name && r.phase === l.phase && floatRange(r.float)?.label === range?.label)
-        .map((r) => ({ id: String(r.listingId), priceUsd: r.priceUsd }));
-      lowest.set(rangeKey(l), { rows, at: now() });
-      return;
+  async function readLowest(l) {
+    l.lowestTried = true;
+    const params = new URLSearchParams({ market_hash_name: l.name, sort_by: 'lowest_price', type: 'buy_now', limit: '5' });
+    // Doppler phases share a name but not a price.
+    if (l.phase && l.paintIndex != null) params.set('paint_index', String(l.paintIndex));
+    const range = floatRange(l.float);
+    if (range) {
+      params.set('min_float', String(range.min));
+      params.set('max_float', String(range.max));
     }
+    const res = await csfetch(`${csfloatListingsPath}?${params}`);
+    if (!res.ok) throw new Error(`CSFloat lookup HTTP ${res.status}`);
+    const rows = normalizeCsfloatListings(rowsOf(await res.json()))
+      .filter((r) => r.name === l.name && r.phase === l.phase && floatRange(r.float)?.label === range?.label)
+      .map((r) => ({ id: String(r.listingId), priceUsd: r.priceUsd }));
+    lowest.set(rangeKey(l), { rows, at: now() });
+  }
+
+  // The highest buy order this very listing could be sold to. Never throws:
+  // a listing is worth announcing without it.
+  async function readOrders(l) {
     l.ordersTried = true;
-    const res = await csfetch(`${csfloatListingsPath}/${l.id}/buy-orders?limit=10`);
-    if (res.status === 400 || res.status === 404) {
-      // The listing is gone: sold or taken down.
-      waiting.delete(l.id);
-      return;
+    try {
+      const res = await ordersFetch(`${csfloatListingsPath}/${l.id}/buy-orders?limit=10`);
+      if (res.status === 400 || res.status === 404) {
+        // The listing is gone: sold or taken down.
+        waiting.delete(l.id);
+        return;
+      }
+      if (!res.ok) {
+        ordersOffUntil = now() + ORDERS_OFF_MS;
+        ordersError = /vpn/i.test(await res.text())
+          ? 'CSFloat hides buy orders from this network (it thinks it is a VPN). That rule is off for an hour.'
+          : `CSFloat buy orders HTTP ${res.status}, that rule is off for an hour`;
+        log(ordersError);
+        return;
+      }
+      const prices = rowsOf(await res.json()).map((o) => o?.price).filter((p) => p > 0);
+      l.orderUsd = prices.length ? Math.max(...prices) / 100 : null;
+      ordersError = null;
+    } catch (err) {
+      // Rate limited: this one can be tried again after the pause.
+      if (err instanceof CsfloatPausedError) {
+        l.ordersTried = false;
+        ordersOffUntil = err.until;
+      }
+      log(`buy orders: ${err.message || err}`);
     }
-    if (!res.ok) {
-      const text = await res.text();
-      ordersOffUntil = now() + ORDERS_OFF_MS;
-      throw new Error(/vpn/i.test(text)
-        ? 'CSFloat hides buy orders from this network (it thinks it is a VPN). That rule is off for an hour.'
-        : `CSFloat buy orders HTTP ${res.status}, that rule is off for an hour`);
+  }
+
+  // Reads buy orders for the most promising listings. → how many.
+  async function ordersPass() {
+    let n = 0;
+    for (; n < ORDERS_PER_PASS; n += 1) {
+      const l = best(wantsOrders);
+      if (!l) break;
+      await readOrders(l);
+      if (waiting.has(l.id)) await judge(l);
     }
-    const prices = rowsOf(await res.json()).map((o) => o?.price).filter((p) => p > 0);
-    l.orderUsd = prices.length ? Math.max(...prices) / 100 : null;
+    return n;
   }
 
   async function readFeed() {
@@ -309,28 +347,29 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
     let left = Math.max(round % 2, Math.floor(feedMs / gapMs()) - 1);
     let lookups = 0;
     let error = null;
+    let orders = await ordersPass();
     while (left > 0) {
-      const next = [...waiting.values()]
-        .map((l) => ({ l, kind: nextLookup(l), ratio: ratio(l) }))
-        .filter((c) => c.kind)
-        .sort((a, b) => a.ratio - b.ratio)[0];
+      const next = best(wantsLowest);
       if (!next) break;
       left -= 1;
       lookups += 1;
       try {
-        await lookUp(next.l, next.kind);
+        await readLowest(next);
       } catch (err) {
         if (err instanceof CsfloatPausedError) throw err;
         error = err.message || String(err);
         break;
       }
-      for (const l of [...waiting.values()]) if (l.key === next.l.key) await judge(l);
+      for (const l of [...waiting.values()]) if (l.key === next.key) await judge(l);
     }
+    orders += await ordersPass();
 
     // Done with, or waited too long.
     for (const l of [...waiting.values()]) {
       const needsPrice = (settings.buffOn && !buffRef(l)) || (!l.alertedAt && liquidEnough(l) === null);
-      const lookup = nextLookup(l);
+      // A short buy order pause: worth waiting for.
+      const pausedOrders = settings.orderOn && !l.ordersTried && ordersOffUntil > now() && ordersOffUntil - now() < WAIT_MAX_MS && promising(l);
+      const lookup = wantsLowest(l) || wantsOrders(l) || pausedOrders;
       if (!lookup && !needsPrice) waiting.delete(l.id);
       else if (now() - l.addedAt > WAIT_MAX_MS) {
         if (lookup) skipped += 1;
@@ -339,7 +378,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
     }
     if (outbox.size) await checkIn();
     save();
-    return `${fresh} new, ${lookups} lookups, ${waiting.size} waiting${error ? ` (${error})` : ''}`;
+    return `${fresh} new, ${lookups} lookups, ${orders} buy orders, ${waiting.size} waiting${error ? ` (${error})` : ''}`;
   }
 
   return {
