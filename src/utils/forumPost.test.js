@@ -1,6 +1,6 @@
 import { buildDemoPortfolio, buildDemoSellPrices } from './demoPortfolio';
 import {
-  categoryOf, shortName, itemLabel, titleLabel, forumGroups, inventoryTree, titleOptions, stickerText,
+  categoryOf, shortName, itemLabel, titleLabel, forumGroups, inventoryTree, titleOptions, stickerText, textEm,
   heldCounts, countChanges, cleanTradeUrl,
   forumBody, parseRareRules, roundTotal, DEFAULT_ICONS, itemsFromInventory, withInventoryDetails,
 } from './forumPost';
@@ -120,4 +120,30 @@ test('follows the inventory: sold copies leave, changes are counted', () => {
   ));
   expect(countChanges(before, after)).toEqual({ added: 1, removed: 1 });
   expect(countChanges(before, before)).toEqual({ added: 0, removed: 0 });
+});
+
+test('keeps every row inside the forum column', () => {
+  const st = (name, n = 1) => Array(n).fill({ name });
+  const items = [
+    item('AK-47 | Inheritance (Well-Worn)', { floatValue: 0.4443, stickers: [...st('FURIA (Holo) | Copenhagen 2024', 4), ...st('FalleN | Austin 2025')] }),
+    item('AK-47 | Redline (Field-Tested)', { floatValue: 0.1595, stickers: st('HellRaisers (Holo) | Katowice 2015', 4), keychains: [{ name: 'Charm | Hot Sauce' }] }),
+    item('AWP | Asiimov (Battle-Scarred)', { floatValue: 0.9979, stickers: st('Qikert (Holo) | Stockholm 2021', 4) }),
+    item('Five-SeveN | Berries And Cherries (Factory New)', {
+      floatValue: 0.0411, pending: true, stickers: [...st('Approaching Site (Foil)'), ...st("Romanov's Fire (Foil)"), ...st('Tornado Chaos (Foil)'), ...st('Natus Vincere (Holo) | Stockholm 2021', 2)],
+    }),
+  ];
+  const groups = forumGroups(items, null);
+  const text = (row) => row.replace(/^[\s│]*[├└]── /, '');
+  const below = inventoryTree(groups, { floats: true });
+  const short = inventoryTree(groups, { floats: true, longRows: 'short' });
+  [below, short].forEach((tree) => tree.split('\n').forEach((row) => expect(textEm(text(row))).toBeLessThanOrEqual(34.5)));
+
+  // A row that fits is left alone in both.
+  [below, short].forEach((tree) => expect(tree).toContain('AWP | Asiimov (BS) (4x Qikert (Holo) Stockholm 2021) · 0.9979'));
+  expect(below).toMatch(/├── AK-47 \| Redline \(FT\) · 0\.1595\n.*│.*└── 4x HellRaisers \(Holo\) Katowice 2015 · Hot Sauce charm\n/);
+  // Nothing is left out below the item.
+  ['Approaching Site (Foil)', "Romanov's Fire (Foil)", 'Tornado Chaos (Foil)', '2x Natus Vincere (Holo) Stockholm 2021', 'on hold'].forEach((t) => expect(below).toContain(t));
+  expect(short.split('\n')).toHaveLength(2 + items.length);
+  expect(short).toContain('AK-47 | Inheritance (WW) (4x FURIA Holo CPH 24 + 1 more) · 0.4443');
+  expect(short).toMatch(/Five-SeveN .*(more|stickers)\)/);
 });

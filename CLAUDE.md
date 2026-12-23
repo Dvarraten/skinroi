@@ -526,6 +526,10 @@ Doppler phase and stickers are grouped ("2x"), stickers are named
 (localStorage, `cleanTradeUrl`) is the first and last line; items under a $ limit (default 5, listing
 price else cost) left out. Icons are the owner's: emoji per category and
 Steam emoticons per name rule (`Gamma Doppler Emerald = :emeraldgem:`).
+Rows are measured (`textEm`) against Steam's column, since a wrapped row falls
+back to the left edge: one that is too long puts stickers and charm on their
+own rows under the item, or is shortened to one row (`longRows`: `below` /
+`short`, picked on the page).
 Without the optional [code] box the tree indent uses no-break spaces, since
 Steam squashes spaces and emoticons don't render in [code]. Read-only,
 settings in localStorage. Items come from the public Steam inventory by

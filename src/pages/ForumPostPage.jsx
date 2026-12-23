@@ -25,7 +25,7 @@ const TRADE_LINK_PAGE = "https://steamcommunity.com/my/tradeoffers/privacy";
 const REFRESH_MS = 5 * 60 * 1000;
 const FOCUS_MS = 60 * 1000;
 const DEFAULTS = {
-  source: "steam", floats: true, prices: false, holds: true, minPrice: 5, monospace: false,
+  source: "steam", floats: true, prices: false, holds: true, minPrice: 5, monospace: false, longRows: "below",
   tradeUrl: "", note: "", icons: DEFAULT_ICONS,
 };
 const readSettings = () => {
@@ -248,6 +248,22 @@ export default function ForumPostPage({ theme, items, prices }) {
                 hint="Monospace tree in [code]. Emoticons don't show inside it"
               />
             </div>
+            <Field
+              theme={theme}
+              label="Rows too long for the forum"
+              hint={settings.longRows === "short"
+                ? "One row each: shorter sticker names, the last ones left out if needed"
+                : "Stickers and charm go on their own row under the item"}
+            >
+              <Segmented
+                theme={theme}
+                full
+                value={settings.longRows}
+                onChange={(v) => set({ longRows: v })}
+                options={[{ value: "below", label: "Under the item" }, { value: "short", label: "Shorten" }]}
+                ariaLabel="Rows too long for the forum"
+              />
+            </Field>
             <Field
               theme={theme}
               label="Leave out items under"
