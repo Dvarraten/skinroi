@@ -1,12 +1,12 @@
 // App navigation. On desktop a fixed left sidebar: logo, the four pages and Import, then
-// tools (currency converter, theme, About) and the account. Add is not here:
+// for the site owner their private pages, then tools (currency converter, theme, About) and the account. Add is not here:
 // it opens from the "+ Add" button in the Portfolio and Trades toolbars.
 // On phones the same component is a slim top bar (logo, tools, account) and
 // MobileTabBar carries the pages along the bottom edge.
 import React, { useRef, useState, useEffect } from "react";
 import {
   BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
-  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing,
+  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock,
 } from "lucide-react";
 import steamLogo from "../assets/platforms/steam.png";
 import Logo from "./Logo";
@@ -21,8 +21,14 @@ export const NAV_ITEMS = [
   { key: "snipes",      label: "Snipes",    icon: Crosshair },
   { key: "analytics",   label: "Analytics", icon: BarChart3 },
 ];
-// The site owner's extra page, last in the list.
+// The site owner's own pages: a group of their own at the bottom of the
+// sidebar. On phones the watch is a tab and the others are in the account menu.
 const WATCH_ITEM = { key: "watch", label: "CSFloat watch", icon: BellRing };
+const PRIVATE_ITEMS = [
+  WATCH_ITEM,
+  { key: "forum", label: "Forum post",      icon: MessageSquareText },
+  { key: "admin", label: "Site statistics", icon: BarChart3 },
+];
 
 function Badge({ count }) {
   if (!count) return null;
@@ -144,7 +150,7 @@ export default function Sidebar({
       </button>
 
       <nav aria-label="Main" className="hidden md:flex flex-col gap-0.5">
-        {(user?.isAdmin ? [...NAV_ITEMS, WATCH_ITEM] : NAV_ITEMS).map(({ key, label, icon: Icon }) => {
+        {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
           const active = (activePage || null) === key;
           return (
             <button
@@ -157,7 +163,6 @@ export default function Sidebar({
               <Icon size={16} strokeWidth={1.75} data-fly-target={key === null ? "nav-portfolio" : undefined} />
               <span className="flex-1 text-left">{label}</span>
               {key === "handleItems" && <Badge count={pendingCount} />}
-              {key === "watch" && watchWarning && <WarnDot />}
             </button>
           );
         })}
@@ -180,6 +185,27 @@ export default function Sidebar({
       </nav>
 
       <div className="flex-1" />
+
+      {user?.isAdmin && (
+        <nav aria-label="Private pages" className="hidden md:flex flex-col gap-0.5 mb-3">
+          <p className={`flex items-center gap-1.5 px-2.5 mb-1 text-[11px] ${theme.subtext}`}>
+            <Lock size={11} /> Only you
+          </p>
+          {PRIVATE_ITEMS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              onClick={() => onNavigate(key)}
+              data-nav-target={key}
+              aria-current={activePage === key ? "page" : undefined}
+              className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${activePage === key ? theme.navActive : quiet}`}
+            >
+              <Icon size={16} strokeWidth={1.75} />
+              <span className="flex-1 text-left">{label}</span>
+              {key === "watch" && watchWarning && <WarnDot />}
+            </button>
+          ))}
+        </nav>
+      )}
 
       {/* Tools */}
       <div className="flex items-center gap-0.5 md:mb-2 md:px-0.5">
@@ -284,12 +310,12 @@ export default function Sidebar({
                   <KeyRound size={14} /> Marketplace connections
                 </button>
                 {user.isAdmin && (
-                  <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={menuRow}>
+                  <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>
                     <BarChart3 size={14} /> Site statistics
                   </button>
                 )}
                 {user.isAdmin && (
-                  <button onClick={() => { onNavigate("forum"); setAccountOpen(false); }} className={menuRow}>
+                  <button onClick={() => { onNavigate("forum"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>
                     <MessageSquareText size={14} /> Forum post
                   </button>
                 )}
