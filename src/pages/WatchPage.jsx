@@ -10,15 +10,16 @@ import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
 import { parseItemName } from "../components/itemCardParts";
-import { Field, Input, SectionTitle, Slider, Switch } from "../components/ui";
+import { Field, Input, SectionTitle, Select, Slider, Switch } from "../components/ui";
 import { useListingWatch } from "../hooks/useListingWatch";
 import { cleanWatchSettings, reasonText } from "../shared/listingWatch";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
-import { watchProfits } from "../utils/watchProfit";
+import { sortAlerts, watchProfits, WATCH_SORTS } from "../utils/watchProfit";
 
 // The program checks in every 5 min; past this it has stopped.
 const RUNNING_MS = 11 * 60 * 1000;
+const SORT_KEY = "skinroi-watch-sort";
 const usd = (n) => (n == null ? "–" : `$${n.toFixed(2)}`);
 const signed = (n) => `${n < 0 ? "-" : "+"}$${Math.abs(n).toFixed(2)}`;
 
@@ -38,12 +39,20 @@ export default function WatchPage({ theme, onLimitsSeen }) {
     return () => clearInterval(id);
   }, []);
 
+  const [sortBy, setSortBy] = useState(() => {
+    try { return localStorage.getItem(SORT_KEY) || "newest"; } catch { return "newest"; }
+  });
+  const changeSort = (value) => {
+    setSortBy(value);
+    try { localStorage.setItem(SORT_KEY, value); } catch {}
+  };
+
   const newestLimit = data?.limits?.[0]?.at;
   useEffect(() => { if (newestLimit) onLimitsSeen(newestLimit); }, [newestLimit, onLimitsSeen]);
 
   // Earlier alerts under the min liquidity are hidden, not deleted.
   const minLiquidity = data?.settings.minLiquidity || 0;
-  const alerts = (data?.alerts || []).filter((a) => !minLiquidity || a.liquidity >= minLiquidity);
+  const alerts = sortAlerts((data?.alerts || []).filter((a) => !minLiquidity || a.liquidity >= minLiquidity), sortBy);
   const hidden = (data?.alerts.length || 0) - alerts.length;
 
   return (
@@ -65,7 +74,15 @@ export default function WatchPage({ theme, onLimitsSeen }) {
       {data && <RateLimits theme={theme} limits={data.limits || []} now={now} />}
       {data && (
         <div className="flex flex-col lg:flex-row lg:items-start gap-4">
-          <Panel theme={theme} title="Alerts" className="lg:flex-1" bodyClassName="p-1.5">
+          <Panel
+            theme={theme}
+            title="Alerts"
+            aside={alerts.length > 1 && (
+              <Select theme={theme} plain align="right" ariaLabel="Sort alerts by" className="w-[128px]" value={sortBy} onChange={changeSort} options={WATCH_SORTS} />
+            )}
+            className="lg:flex-1"
+            bodyClassName="p-1.5"
+          >
             {alerts.length === 0 ? (
               <p className={`px-3 py-8 text-[13px] ${theme.subtext}`}>
                 {hidden > 0 ? "No alerts at this liquidity yet." : data.status
@@ -118,7 +135,7 @@ function Status({ theme, status, now }) {
   );
 }
 
-const CALL_NAMES = { feed: "reading new listings", lowest: "looking up lowest listings", orders: "looking up buy orders", account: "checking the account" };
+const CALL_NAMES = { feed: "reading new listings", lowest: "looking up lowest listings", orders: "looking up buy orders", check: "checking a listing", account: "checking the account" };
 const clock = (ms) => new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // Every time CSFloat made the watch stop during the last day, with what is
@@ -183,7 +200,7 @@ function AlertRow({ alert: a, theme, now }) {
           <dt className={`text-[11px] ${theme.subtext}`}>Price</dt>
           <dd className={`text-[13px] font-mono ${theme.text}`}>{usd(a.priceUsd)}</dd>
         </div>
-        <div title={watchProfits(a).map((p) => `${p.label} ${usd(p.priceUsd)}: ${signed(p.profitUsd)}`).join("\n") || undefined}>
+        <div title={watchProfits(a).map((p) => `${p.label} ${usd(p.priceUsd)}: ${signed(p.profitUsd)} after fees`).join("\n") || undefined}>
           <dt className={`text-[11px] ${theme.subtext}`}>{best ? `Sell on ${best.label}` : "Profit"}</dt>
           <dd className="text-[13px] font-mono" style={best ? { color: best.profitUsd > 0 ? PROFIT_COLOR : LOSS_COLOR } : undefined}>
             {best ? `${signed(best.profitUsd)} (${(best.roi * 100).toFixed(1)}%)` : "–"}
@@ -205,7 +222,7 @@ function AlertRow({ alert: a, theme, now }) {
 const toForm = (s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, typeof v === "number" ? String(v) : v]));
 const RULES = [
   ["buffOn", "buffPct", "Under Buff163", "At least this far under Buff163's lowest listing"],
-  ["nextOn", "nextPct", "Under next lowest", "At least this far under the next cheapest CSFloat listing"],
+  ["nextOn", "nextPct", "Under next lowest", "At least this far under the next cheapest CSFloat listing in the same float range"],
   ["orderOn", "orderPct", "Near buy order", "At most this far over the highest CSFloat buy order"],
 ];
 

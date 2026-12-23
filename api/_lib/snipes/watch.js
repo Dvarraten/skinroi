@@ -114,6 +114,9 @@ function slimRef(r) {
   return { askUsd: r.askUsd, priceUsd: r.priceUsd, bidUsd: r.bidUsd ?? null, count: r.count ?? null };
 }
 
+// "0.15-0.18", the float range a price was compared in.
+const floatLabel = (v) => (/^\d\.\d\d-\d\.\d\d$/.test(v) ? v : null);
+
 function cleanAlert(a) {
   const id = str(a?.id, 40);
   const name = str(a?.name);
@@ -134,12 +137,13 @@ function cleanAlert(a) {
     buffUsd: num(a.buffUsd),
     youpinUsd: num(a.youpinUsd),
     nextUsd: num(a.nextUsd),
+    nextRange: floatLabel(a.nextRange),
     orderUsd: num(a.orderUsd),
     liquidity: num(a.liquidity),
     reasons: (Array.isArray(a.reasons) ? a.reasons : [])
       .filter((r) => ['buff', 'next', 'order'].includes(r?.type) && num(r.pct) != null)
       .slice(0, 3)
-      .map((r) => ({ type: r.type, pct: r.pct, refUsd: num(r.refUsd) })),
+      .map((r) => ({ type: r.type, pct: r.pct, refUsd: num(r.refUsd), range: floatLabel(r.range) })),
   };
 }
 
@@ -151,7 +155,7 @@ function cleanLimit(l) {
     at,
     until: num(l.until),
     kind: l.kind,
-    call: ['feed', 'lowest', 'orders', 'account'].includes(l.call) ? l.call : null,
+    call: ['feed', 'lowest', 'orders', 'check', 'account'].includes(l.call) ? l.call : null,
     calls10m: num(l.calls10m),
     limit: num(l.limit),
   };

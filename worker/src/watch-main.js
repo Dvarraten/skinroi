@@ -6,18 +6,22 @@
 //   npm run watch:test    send yourself a test DM on Discord, then exit
 
 import { createServer } from 'node:net';
-import { config, WATCH_LOCK_PORT, WATCH_MIN_GAP_MS, WATCH_PROFILE_DIR } from './config.js';
+import { config, WATCH_CHECK_GAP_MS, WATCH_LOCK_PORT, WATCH_MIN_GAP_MS, WATCH_ITEM_GAP_MS, WATCH_PROFILE_DIR } from './config.js';
 import { createCsfloatPage } from './browser.js';
 import { createDiscord } from './discord.js';
 import { CsfloatPausedError, createGate } from './gate.js';
 import { NotPairedError, createSkinroiClient } from './skinroi.js';
 import { fileStore } from './state.js';
 import { createWatch } from './watch.js';
+import { setFeeOverrides } from '../../src/utils/platformFees.js';
 
 const has = (flag) => process.argv.includes(flag);
 const log = (...a) => console.log(new Date().toLocaleTimeString('sv-SE'), ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (msg) => { console.error(msg); process.exit(1); };
+
+// Settings on the site are saved in the browser, so the messages can't see them.
+setFeeOverrides({ youpin: config.youpinFee });
 
 const discord = createDiscord({ token: config.discordBotToken, userId: config.discordUserId });
 
@@ -25,7 +29,7 @@ if (has('--test-alert')) {
   if (!discord.enabled) fail('Put DISCORD_BOT_TOKEN and DISCORD_USER_ID in worker/.env first (see README).');
   await discord.send({
     id: '1', name: 'TEST AK-47 | Redline (Field-Tested)', phase: null, priceUsd: 100, float: 0.1534, image: null, stickers: 0,
-    buffUsd: 110, youpinUsd: 108, nextUsd: 106, orderUsd: 98, liquidity: 90,
+    buffUsd: 110, youpinUsd: 108, nextUsd: 106, nextRange: '0.15-0.18', orderUsd: 98, liquidity: 90,
     reasons: [{ type: 'buff', pct: 9.1 }, { type: 'order', pct: 2 }],
   }).catch((err) => fail(`Could not send: ${err.message}`));
   console.log('Sent. Check your Discord messages.');
@@ -45,23 +49,28 @@ await new Promise((resolve) => {
 
 let csf = null;
 let watch = null;
-const gate = createGate({
-  store: fileStore('csfloat-gate-watch'),
+const makeGate = (name, gapMs) => createGate({
+  store: fileStore(name),
   doFetch: (path) => csf.pageFetch(path),
-  gapMs: WATCH_MIN_GAP_MS,
+  gapMs,
   spread: true,
   onLimit: (event) => watch.noteLimit(event),
 });
+const gate = makeGate('csfloat-gate-watch', WATCH_MIN_GAP_MS);
+const similarGate = makeGate('csfloat-gate-watch-similar', WATCH_ITEM_GAP_MS);
+const ordersGate = makeGate('csfloat-gate-watch-orders', WATCH_ITEM_GAP_MS);
+const checkGate = makeGate('csfloat-gate-watch-check', WATCH_CHECK_GAP_MS);
 csf = createCsfloatPage({ gate, log, profileDir: WATCH_PROFILE_DIR, loginCommand: 'npm run watch:login' });
 
 const feedMs = config.watchSeconds * 1000;
 watch = createWatch({
   csfetch: (path) => gate.fetch(path),
+  similarFetch: (path) => similarGate.fetch(path),
+  ordersFetch: (path) => ordersGate.fetch(path),
+  checkFetch: (path) => checkGate.fetch(path),
   skinroi: createSkinroiClient({ baseUrl: config.skinroiUrl, secret }),
   notify: discord,
   store: fileStore('watch'),
-  gapMs: gate.gapMs,
-  feedMs,
   log,
 });
 

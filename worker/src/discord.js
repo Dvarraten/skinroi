@@ -13,7 +13,13 @@ const AMBER = 0xf59e0b;
 const usd = (n) => (n == null ? '–' : `$${n.toFixed(2)}`);
 const signed = (n) => `${n < 0 ? '-' : '+'}$${Math.abs(n).toFixed(2)}`;
 
-export function alertMessage(a) {
+// orderAt is set while the price is one saved from an earlier copy.
+const orderAge = (at, now) => {
+  const min = Math.round((now - at) / 60000);
+  return min < 60 ? `${Math.max(1, min)} min old` : `${Math.round(min / 60)} h old`;
+};
+
+export function alertMessage(a, now = Date.now()) {
   const name = a.phase ? `${a.name} ${a.phase}` : a.name;
   const url = `https://csfloat.com/item/${a.id}`;
   const profits = watchProfits(a);
@@ -40,7 +46,9 @@ export function alertMessage(a) {
         field('Profit after fees', profits.length
           ? profits.map((p) => `${p.label}: **${signed(p.profitUsd)}** (${(p.roi * 100).toFixed(1)}% ROI), sells for ${usd(p.priceUsd)}`).join('\n')
           : 'No prices to compare with yet', false),
-        field('Top buy order', usd(a.orderUsd)),
+        // Edited in when they are known.
+        ...(a.nextUsd ? [field(`Next lowest${a.nextRange ? `, float ${a.nextRange}` : ''}`, usd(a.nextUsd))] : []),
+        ...(a.orderUsd ? [field(`Top buy order${a.orderAt ? `, ${orderAge(a.orderAt, now)}` : ''}`, usd(a.orderUsd))] : []),
         ...(a.stickers ? [field('Stickers', String(a.stickers))] : []),
       ],
     }],

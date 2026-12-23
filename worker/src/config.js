@@ -56,7 +56,9 @@ export const config = {
   skipWhenChromeOpen: flag(env.SKIP_WHEN_CHROME_OPEN, true),
   runSnipes: flag(env.RUN_SNIPES, true),
   runSellPrices: flag(env.RUN_SELL_PRICES, true),
-  watchSeconds: Math.max(20, Number(env.WATCH_SECONDS) || 30),
+  watchSeconds: Math.max(20, Number(env.WATCH_SECONDS) || 20),
+  // The owner's own YouPin seller fee, in percent (the site's standard is 1).
+  youpinFee: (env.YOUPIN_FEE || '0.5').trim(),
   discordBotToken: (env.DISCORD_BOT_TOKEN || '').trim(),
   discordUserId: (env.DISCORD_USER_ID || '').trim(),
 };
@@ -84,5 +86,14 @@ export const csfloatListingsPath = '/api/v1/listings';
 // X-RateLimit headers: when few calls are left in the window it spreads them
 // out until the reset, so the watch slows down instead of running into a 429.
 export const WATCH_MIN_GAP_MS = 15 * 1000;
+// CSFloat counts each endpoint by itself (X-RateLimit headers, 2026-12-23):
+// /listings 200 an hour or so, /listings/{id}/similar and .../buy-orders 20 a
+// minute each. So those two get a gate of their own with this gap.
+export const WATCH_ITEM_GAP_MS = 4 * 1000;
+
+// GET /listings/{id} (is it still for sale?) has by far the biggest budget:
+// X-RateLimit-Limit 50000, seen 2026-12-23.
+export const WATCH_CHECK_GAP_MS = 1000;
+
 // Held while the watch runs, so a second copy sees it and stops.
 export const WATCH_LOCK_PORT = 47821;

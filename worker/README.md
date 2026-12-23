@@ -134,7 +134,8 @@ använder datorn, eller acceptera att listningar skickas två gånger då.
 | `HEADLESS` | `true` | `false` = synligt fönster |
 | `BROWSER_CHANNEL` | | `msedge` = Microsoft Edge, `chrome` = din installerade Chrome |
 | `SKIP_WHEN_CHROME_OPEN` | `1` | Windows: hoppa över rundan när Chrome är öppen |
-| `WATCH_SECONDS` | `30` | Bevakningen: sekunder mellan kollarna (minst 20) |
+| `WATCH_SECONDS` | `20` | Bevakningen: sekunder mellan kollarna (minst 20) |
+| `YOUPIN_FEE` | `0.5` | Din säljavgift på YouPin i procent, för profiten i DM:en |
 | `DISCORD_BOT_TOKEN` / `DISCORD_USER_ID` | | Bevakningen: boten som skickar DM och ditt Discord-ID |
 | `RUN_SNIPES` / `RUN_SELL_PRICES` | `1` | `0` stänger av den delen |
 
@@ -142,10 +143,11 @@ använder datorn, eller acceptera att listningar skickas två gånger då.
 
 Ett eget program bredvid workern. Det loggar in med ett **annat CSFloat-konto**
 (egen webbläsarprofil i `worker\.profile-watch\`, egen kö och egen paus) och
-läser nya listings ungefär var 30:e sekund. Du får ett Discord-DM när en listing
+läser nya listings ungefär var 20:e sekund. Du får ett Discord-DM när en listing
 
 - ligger minst 5 % under Buff163:s lägsta pris, **eller**
-- ligger minst 5 % under nästa lägsta listing av samma item på CSFloat, **eller**
+- ligger minst 5 % under nästa lägsta listing av samma item i samma
+  float-intervall på CSFloat (t.ex. 0.15-0.18, står i DM:et), **eller**
 - ligger högst 3 % över den högsta buy ordern (eller under den).
 
 Filtren (från början $100.67 till $2080.54, float högst 0.36, Normal, Buy Now)
@@ -154,8 +156,8 @@ lägsta liquidity: items under den ger inget larm och kostar inga uppslag. Där 
 också alla larm och om programmet är igång.
 
 DM:et har köpknapp, liquidity, float, högsta buy order och profit efter avgift
-på Buff163, YouPin och CSFloat (standardavgifterna, inte dina egna från
-Settings). Det skickas så fort en regel slår till, och fylls sedan på när
+på Buff163, YouPin och CSFloat (YouPin 0,5 %, ändras med `YOUPIN_FEE`; de
+andra har standardavgiften, inte dina egna från Settings). Det skickas så fort en regel slår till, och fylls sedan på när
 programmet har kollat resten.
 
 ### Kom igång (en gång)
@@ -197,8 +199,19 @@ det hände, vilket anrop det var och hur många anrop som gjordes innan.
 
 ### Takt
 
-- Högst 4 anrop i minuten: flödet två gånger, resten till uppslag för de mest
-  lovande listingarna. Listings som är dyrare än allt de jämförs med slås inte upp.
+- CSFloat räknar varje sorts anrop för sig, så de står inte i vägen för varandra:
+  nya listings (ungefär 200 i timmen), liknande items och buy orders (20 i minuten
+  var) och koll av en enskild listing (50 000).
+- DM:et skickas direkt när en regel slår till. Buy order och annat som kommer
+  senare fylls på i samma DM.
+- Buy orders sparas i 48 timmar per item och float-intervall. DM:et visar den
+  sparade med ålder ("3 h old") tills den färska är hämtad. Regeln "nära buy
+  order" går bara på färska.
+- Nästa lägsta kommer från CSFloats liknande items. Saknas någon i samma
+  float-intervall hoppas den regeln över, så att nya listings får hela sin gräns.
+- Har en listing väntat, till exempel på Buff-pris, kollar programmet att den
+  fortfarande är till salu och att priset stämmer innan DM:et skickas.
+- Listings som är dyrare än allt de jämförs med slås inte upp.
 - Programmet läser CSFloats `X-RateLimit`-svar och sprider ut anropen när det
   börjar ta slut. Vid 429 pausar det, precis som workern.
 - Körs vanliga workern samtidigt går båda ut från samma IP-adress. Pausas de
