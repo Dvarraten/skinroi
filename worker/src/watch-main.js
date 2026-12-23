@@ -6,7 +6,7 @@
 //   npm run watch:test    send yourself a test DM on Discord, then exit
 
 import { createServer } from 'node:net';
-import { config, WATCH_LOCK_PORT, WATCH_MIN_GAP_MS, WATCH_PROFILE_DIR } from './config.js';
+import { config, WATCH_LOCK_PORT, WATCH_MIN_GAP_MS, WATCH_ORDERS_GAP_MS, WATCH_PROFILE_DIR } from './config.js';
 import { createCsfloatPage } from './browser.js';
 import { createDiscord } from './discord.js';
 import { CsfloatPausedError, createGate } from './gate.js';
@@ -52,11 +52,19 @@ const gate = createGate({
   spread: true,
   onLimit: (event) => watch.noteLimit(event),
 });
+const ordersGate = createGate({
+  store: fileStore('csfloat-gate-watch-orders'),
+  doFetch: (path) => csf.pageFetch(path),
+  gapMs: WATCH_ORDERS_GAP_MS,
+  spread: true,
+  onLimit: (event) => watch.noteLimit(event),
+});
 csf = createCsfloatPage({ gate, log, profileDir: WATCH_PROFILE_DIR, loginCommand: 'npm run watch:login' });
 
 const feedMs = config.watchSeconds * 1000;
 watch = createWatch({
   csfetch: (path) => gate.fetch(path),
+  ordersFetch: (path) => ordersGate.fetch(path),
   skinroi: createSkinroiClient({ baseUrl: config.skinroiUrl, secret }),
   notify: discord,
   store: fileStore('watch'),

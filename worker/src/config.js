@@ -84,5 +84,10 @@ export const csfloatListingsPath = '/api/v1/listings';
 // X-RateLimit headers: when few calls are left in the window it spreads them
 // out until the reset, so the watch slows down instead of running into a 429.
 export const WATCH_MIN_GAP_MS = 15 * 1000;
+// Buy orders have their own, roomier budget (seen 2026-12-23: X-RateLimit-Limit
+// 20 with a reset within half a minute, while /listings says 200 with a reset
+// within the hour), so they get a gate of their own.
+export const WATCH_ORDERS_GAP_MS = 4 * 1000;
+
 // Held while the watch runs, so a second copy sees it and stops.
 export const WATCH_LOCK_PORT = 47821;

@@ -198,8 +198,11 @@ det hände, vilket anrop det var och hur många anrop som gjordes innan.
 
 ### Takt
 
-- Högst 4 anrop i minuten: flödet två gånger, resten till uppslag för de mest
-  lovande listingarna. Listings som är dyrare än allt de jämförs med slås inte upp.
+- Högst 4 listings-anrop i minuten (CSFloat tillåter ungefär 200 i timmen):
+  flödet två gånger, resten till uppslag för de mest lovande listingarna.
+- Buy orders har en egen gräns hos CSFloat och en egen kö, minst 4 s mellan
+  anropen. De hämtas innan ett DM skickas.
+- Listings som är dyrare än allt de jämförs med slås inte upp.
 - Programmet läser CSFloats `X-RateLimit`-svar och sprider ut anropen när det
   börjar ta slut. Vid 429 pausar det, precis som workern.
 - Körs vanliga workern samtidigt går båda ut från samma IP-adress. Pausas de
