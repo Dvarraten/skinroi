@@ -64,6 +64,21 @@ test('alerts are cleaned, merged by id and shown on the page; settings reach the
   assert.equal(again.body.unchanged, true);
 });
 
+test('rate limits are cleaned, counted once and served on their own', async () => {
+  const redis = freshEnv();
+  redis.data.set('skinroi:ext-secret:owner-secret', OWNER);
+  const push = (limits) => call({ method: 'POST', body: { limits }, headers: { authorization: 'Bearer owner-secret' } });
+  await push([{ at: 10, until: 20, kind: '429', call: 'orders', calls10m: 40, x: 1 }, { at: 11, kind: 'nope' }]);
+  await push([{ at: 10, until: 20, kind: '429', call: 'orders', calls10m: 40 }, { at: 30, until: 40, kind: 'quota', call: '<b>' }]);
+  const r = await call({ headers: session(OWNER), query: { limits: '1' } });
+  assert.deepEqual(r.body, { limits: [
+    { at: 30, until: 40, kind: 'quota', call: null, calls10m: null, limit: null },
+    { at: 10, until: 20, kind: '429', call: 'orders', calls10m: 40, limit: null },
+  ] });
+  assert.equal((await call({ headers: session(OWNER) })).body.limits.length, 2);
+  assert.equal((await call({ headers: session(OTHER), query: { limits: '1' } })).statusCode, 404);
+});
+
 test('a price question writes no alert log', async () => {
   const redis = freshEnv();
   redis.data.set('skinroi:ext-secret:owner-secret', OWNER);

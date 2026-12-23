@@ -6,7 +6,8 @@
 // CSFloat only takes a few calls a minute, so per round:
 //   1. one call for the 50 newest listings;
 //   2. new ones are checked against Buff163 at once (prices come from SkinROI
-//      and are cached here, no CSFloat call);
+//      and are cached here, no CSFloat call). With a min liquidity set, items
+//      under it are dropped here, before they cost a lookup;
 //   3. what is left of the round goes to lookups for the most promising
 //      listings: the cheapest listings of that item, then its buy orders.
 // A listing that already hit a rule is announced straight away. What later
@@ -36,6 +37,9 @@ const SEEN_MAX = 3000;
 const REF_USE_MS = 6 * 60 * MIN;
 const REF_REFRESH_MS = 3 * 60 * MIN;
 const REF_EMPTY_MS = 10 * MIN;
+// Sooner with a min liquidity set: without prices the score is unknown and the
+// listing can't be announced.
+const REF_EMPTY_LIQUIDITY_MS = 2 * MIN;
 const REF_CALL_GAP_MS = 75 * 1000;
 const REF_BATCH = 100;
 // An item's cheapest listings are looked up again after this long.
@@ -98,6 +102,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   const refs = new Map(Object.entries(saved.refs || {}));
   const lowest = new Map(); // item key → { rows: [{ id, priceUsd }], at }
   const waiting = new Map(); // listing id → listing being checked
+  let limits = saved.limits || []; // rate limits SkinROI hasn't heard of yet
   const outbox = new Map(); // listing id → alert the page doesn't have yet
   const startedAt = now();
   let round = 0;
@@ -113,12 +118,22 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   const save = () => store.write({
     settings,
     seen: [...seen].slice(-SEEN_MAX),
+    limits,
     refs: Object.fromEntries([...refs].filter(([, r]) => now() - r.at < REF_USE_MS)),
   });
 
   const buffRef = (l) => {
     const r = refs.get(l.key);
     return r && now() - r.at < REF_USE_MS ? r : null;
+  };
+  const score = (l, r = buffRef(l)) => (r ? liquidityScore({ ...r, csfloat: { steamVolume: l.steamVolume } }) : null);
+  // Against the min liquidity: true, false, or null while the prices the score
+  // is counted from are missing.
+  const liquidEnough = (l) => {
+    if (!settings.minLiquidity) return true;
+    const r = buffRef(l);
+    if (!r?.buff163 && !r?.youpin) return null;
+    return score(l, r) >= settings.minLiquidity;
   };
   const lowestFor = (l) => {
     const e = lowest.get(l.key);
@@ -137,6 +152,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   };
 
   function nextLookup(l) {
+    if (!l.alertedAt && !liquidEnough(l)) return null;
     // Dearer than everything it is compared with: not worth a call.
     if (ratio(l) > 1) return null;
     if (settings.nextOn && !lowestFor(l) && !l.lowestTried) return 'lowest';
@@ -147,6 +163,8 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   }
 
   async function judge(l) {
+    // One already announced keeps its message up to date.
+    if (!l.alertedAt && !liquidEnough(l)) return;
     const r = buffRef(l);
     const prices = { buffUsd: r?.buff163?.askUsd ?? null, nextUsd: nextUsd(l), orderUsd: l.orderUsd ?? null };
     const reasons = watchReasons(l.priceUsd, prices, settings);
@@ -162,7 +180,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
       stickers: l.stickers, image: l.image, listedAt: l.listedAt, foundAt: l.alertedAt,
       ...prices,
       youpinUsd: r?.youpin?.askUsd ?? null,
-      liquidity: r ? liquidityScore({ ...r, csfloat: { steamVolume: l.steamVolume } }) : null,
+      liquidity: score(l, r),
       reasons,
     };
     outbox.set(l.id, alert);
@@ -178,23 +196,27 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
     }
   }
 
+  const markSent = (sent) => { limits = limits.filter((l) => !sent.includes(l)); };
+
   // Sends alerts and status, and fetches the prices that are missing or old.
   async function checkIn() {
     const t = now();
     const due = new Map();
-    if (settings.buffOn && t - lastRefCall >= REF_CALL_GAP_MS) {
+    if ((settings.buffOn || settings.minLiquidity) && t - lastRefCall >= REF_CALL_GAP_MS) {
       for (const l of waiting.values()) {
         const r = refs.get(l.key);
-        const maxAge = r?.buff163 || r?.youpin ? REF_REFRESH_MS : REF_EMPTY_MS;
+        const maxAge = r?.buff163 || r?.youpin ? REF_REFRESH_MS
+          : settings.minLiquidity ? REF_EMPTY_LIQUIDITY_MS : REF_EMPTY_MS;
         if (!r || t - r.at >= maxAge) due.set(l.key, { name: l.name, phase: l.phase });
         if (due.size >= REF_BATCH) break;
       }
     }
-    const statusDue = t - lastCheckIn >= CHECK_IN_MS;
+    const statusDue = limits.length > 0 || t - lastCheckIn >= CHECK_IN_MS;
     if (!due.size && !outbox.size && !statusDue) return;
     if (due.size) lastRefCall = t;
     const sent = [...outbox.values()];
-    const body = { items: [...due.values()], alerts: sent };
+    const sentLimits = limits;
+    const body = { items: [...due.values()], alerts: sent, limits: sentLimits };
     if (statusDue || sent.length) {
       body.status = { account, checked, skipped, startedAt, discord: !!notify.enabled, error: discordError || priceError };
     }
@@ -208,6 +230,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
       return;
     }
     if (body.status) lastCheckIn = t;
+    markSent(sentLimits);
     for (const a of sent) if (outbox.get(a.id) === a) outbox.delete(a.id);
     settings = cleanWatchSettings(answer.settings);
     priceError = answer.warning || null;
@@ -300,7 +323,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
 
     // Done with, or waited too long.
     for (const l of [...waiting.values()]) {
-      const needsPrice = settings.buffOn && !buffRef(l);
+      const needsPrice = (settings.buffOn && !buffRef(l)) || (!l.alertedAt && liquidEnough(l) === null);
       const lookup = nextLookup(l);
       if (!lookup && !needsPrice) waiting.delete(l.id);
       else if (now() - l.addedAt > WAIT_MAX_MS) {
@@ -323,14 +346,26 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
       account = me?.user?.username || me?.user?.steam_id || null;
       return account;
     },
-    // Tells the page why nothing is coming in (e.g. a CSFloat pause).
+    // CSFloat made us stop (gate.js onLimit). Kept on disk until SkinROI has it.
+    noteLimit({ path, ...event }) {
+      const call = /buy-orders/.test(path) ? 'orders' : /market_hash_name/.test(path) ? 'lowest' : /\/me$/.test(path) ? 'account' : 'feed';
+      limits = [...limits, { ...event, call }].slice(-20);
+      save();
+      log(`CSFloat ${event.kind === '429' ? 'refused a call (429)' : 'quota used up'}, ${event.calls10m} calls in the last 10 min`);
+    },
+    // Tells the page why nothing is coming in (e.g. a CSFloat pause). A new
+    // rate limit is told at once, the rest every 5 minutes.
     async report({ error = null, pausedUntil = null }) {
-      if (now() - lastCheckIn < CHECK_IN_MS) return;
+      if (!limits.length && now() - lastCheckIn < CHECK_IN_MS) return;
+      const sentLimits = limits;
       const answer = await skinroi.watchCheckIn({
         alerts: [...outbox.values()],
+        limits: sentLimits,
         status: { account, checked, skipped, startedAt, discord: !!notify.enabled, error, pausedUntil },
       });
       outbox.clear();
+      markSent(sentLimits);
+      save();
       lastCheckIn = now();
       settings = cleanWatchSettings(answer.settings);
     },

@@ -1,4 +1,4 @@
-// CSFloat watch (owner only, account menu): new CSFloat listings that are
+// CSFloat watch (owner only, in the navigation): new CSFloat listings that are
 // cheap against Buff163, the next lowest CSFloat listing or the buy orders.
 // The program on the owner's computer (worker/, `npm run watch`) finds them
 // and sends the Discord messages; this page lists them and holds its filters.
@@ -9,7 +9,7 @@ import PageHeader, { Page } from "../components/PageHeader";
 import PhaseChip from "../components/PhaseChip";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
 import { parseItemName } from "../components/itemCardParts";
-import { Field, Input, SectionTitle, Switch } from "../components/ui";
+import { Field, Input, SectionTitle, Slider, Switch } from "../components/ui";
 import { useListingWatch } from "../hooks/useListingWatch";
 import { cleanWatchSettings, reasonText } from "../shared/listingWatch";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
@@ -29,13 +29,21 @@ function ago(ms, now) {
   return `${Math.floor(s / 86400)} d ago`;
 }
 
-export default function WatchPage({ theme }) {
+export default function WatchPage({ theme, onLimitsSeen }) {
   const { data, error, load, saveSettings } = useListingWatch();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 15000);
     return () => clearInterval(id);
   }, []);
+
+  const newestLimit = data?.limits?.[0]?.at;
+  useEffect(() => { if (newestLimit) onLimitsSeen(newestLimit); }, [newestLimit, onLimitsSeen]);
+
+  // Earlier alerts under the min liquidity are hidden, not deleted.
+  const minLiquidity = data?.settings.minLiquidity || 0;
+  const alerts = (data?.alerts || []).filter((a) => !minLiquidity || a.liquidity >= minLiquidity);
+  const hidden = (data?.alerts.length || 0) - alerts.length;
 
   return (
     <Page>
@@ -53,17 +61,23 @@ export default function WatchPage({ theme }) {
       )}
       {!data && !error && <div className={`py-24 flex justify-center ${theme.subtext}`}><Spinner size={18} /></div>}
 
+      {data && <RateLimits theme={theme} limits={data.limits || []} now={now} />}
       {data && (
         <div className="flex flex-col lg:flex-row lg:items-start gap-4">
           <Panel theme={theme} title="Alerts" className="lg:flex-1" bodyClassName="p-1.5">
-            {data.alerts.length === 0 ? (
+            {alerts.length === 0 ? (
               <p className={`px-3 py-8 text-[13px] ${theme.subtext}`}>
-                {data.status
+                {hidden > 0 ? "No alerts at this liquidity yet." : data.status
                   ? "Nothing cheap enough yet. Alerts show up here and on Discord as they are found."
                   : "The watch has not run yet. Start it on your computer with npm run watch in the worker folder."}
               </p>
             ) : (
-              <ul>{data.alerts.map((a) => <AlertRow key={a.id} alert={a} theme={theme} now={now} />)}</ul>
+              <ul>{alerts.map((a) => <AlertRow key={a.id} alert={a} theme={theme} now={now} />)}</ul>
+            )}
+            {hidden > 0 && (
+              <p className={`px-3 pb-3 pt-1 text-xs ${theme.subtext}`}>
+                {hidden} earlier {hidden === 1 ? "alert" : "alerts"} under liquidity {minLiquidity} hidden
+              </p>
             )}
           </Panel>
           <SettingsPanel theme={theme} settings={data.settings} onSave={saveSettings} />
@@ -100,6 +114,40 @@ function Status({ theme, status, now }) {
         </p>
       )}
     </div>
+  );
+}
+
+const CALL_NAMES = { feed: "reading new listings", lowest: "looking up lowest listings", orders: "looking up buy orders", account: "checking the account" };
+const clock = (ms) => new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+// Every time CSFloat made the watch stop during the last day, with what is
+// needed to fix it: which call, how many came before it, CSFloat's own limit.
+function RateLimits({ theme, limits, now }) {
+  const recent = limits.filter((l) => now - l.at < 24 * 3600 * 1000);
+  if (!recent.length) return null;
+  return (
+    <Panel theme={theme} title="CSFloat rate limits, last 24 hours" className="mb-4">
+      <p className={`flex items-start gap-2 text-[13px] ${theme.text}`}>
+        <AlertTriangle size={14} className="mt-[3px] shrink-0 text-warn" />
+        <span>
+          CSFloat stopped the watch {recent.length === 1 ? "once" : `${recent.length} times`}. It starts again by itself after each pause.
+          If this keeps happening, set WATCH_SECONDS to a higher number in worker/.env and restart the watch.
+        </span>
+      </p>
+      <ul className={`mt-2.5 space-y-1 text-xs ${theme.subtext}`}>
+        {recent.slice(0, 5).map((l) => (
+          <li key={l.at}>
+            <span className={theme.textSecondary}>{clock(l.at)}</span>
+            {": "}
+            {l.kind === "429" ? "refused" : "quota used up"}
+            {CALL_NAMES[l.call] && ` while ${CALL_NAMES[l.call]}`}
+            {l.until > l.at && `, paused ${Math.max(1, Math.round((l.until - l.at) / 60000))} min`}
+            {l.calls10m > 0 && `, ${l.calls10m} calls in the 10 min before`}
+            {l.limit > 0 && `, CSFloat's limit ${l.limit}`}
+          </li>
+        ))}
+      </ul>
+    </Panel>
   );
 }
 
@@ -195,6 +243,17 @@ function SettingsPanel({ theme, settings, onSave }) {
         <Field theme={theme} label="Max float" hint="Normal items, Buy Now only.">
           {number("maxFloat", { max: "1", "aria-label": "Max float" })}
         </Field>
+        <div>
+          <Slider
+            theme={theme}
+            label="Min liquidity"
+            display={Number(form.minLiquidity) ? `${form.minLiquidity}` : "Any"}
+            step={5}
+            value={Number(form.minLiquidity)}
+            onChange={set("minLiquidity")}
+          />
+          <p className={`mt-1 text-[11px] ${theme.subtext}`}>Same 0-100 score as on Snipes. Items without a score get no alert.</p>
+        </div>
         <div className="space-y-3">
           <SectionTitle theme={theme}>Alert me when any of these is true</SectionTitle>
           {RULES.map(([on, pct, label, hint]) => (
