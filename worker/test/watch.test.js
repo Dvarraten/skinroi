@@ -22,12 +22,11 @@ const row = (id, usd, extra = {}) => ({
 // A fake CSFloat + SkinROI. feed / lowest / orders can be changed per round.
 function setup({ feed = [], lowest = [], orders = [], buff = null, settings = {}, ordersStatus = 200, states = {} } = {}) {
   let t = T0;
-  const w = { feed, lowest, similar: null, buff, orders, paths: [], sent: [], checkIns: [], ordersStatus };
+  const w = { feed, lowest, buff, orders, paths: [], sent: [], checkIns: [], ordersStatus };
   const csfetch = async (p) => {
     w.paths.push(p);
     if (p.includes('/buy-orders')) return json(w.ordersStatus === 200 ? w.orders : { message: 'Disable your VPN to view buy orders' }, w.ordersStatus);
-    if (p.endsWith('/similar')) return json(w.similar || w.lowest);
-    if (p.includes('market_hash_name')) return json({ data: w.lowest });
+    if (p.endsWith('/similar')) return json(w.lowest);
     return json({ data: w.feed });
   };
   const checkFetch = async (p) => json(states[p.split('/').pop()] || { state: 'listed' });
@@ -102,25 +101,24 @@ test('float ranges: borders belong to the range above', () => {
   assert.equal(floatRange(null), null);
 });
 
-test('next lowest is looked up and compared inside the float range, and the alert names it', async () => {
-  const at = (id, usd, f) => row(id, usd, { item: { ...row(1, 1).item, float_value: f } });
-  // The 0.25 copy is cheaper but in another range, in case CSFloat ignores the parameters.
-  const w = setup({ feed: [at(1, 150, 0.16)], buff: 150, lowest: [at(9, 140, 0.25), at(1, 150, 0.16), at(2, 170, 0.17)] });
-  // Similar items has none in the range, so the listings are searched.
-  w.similar = [at(9, 140, 0.25), { ...at(8, 160, 0.16), type: 'auction' }];
+test('next lowest is compared inside the float range, and the alert names it', async () => {
+  const at = (id, usd, f, extra) => ({ ...row(id, usd, { item: { ...row(1, 1).item, float_value: f } }), ...extra });
+  // Cheaper, but in another range or an auction.
+  const others = [at(9, 140, 0.25), at(8, 155, 0.16, { type: 'auction' }), at(1, 150, 0.16)];
+  const w = setup({ feed: [at(1, 150, 0.16)], buff: 150, lowest: [...others, at(2, 170, 0.17)] });
   await w.watch.runRound();
-  const q = new URL(w.paths.find((p) => p.includes('market_hash_name')), 'https://csfloat.com').searchParams;
-  assert.deepEqual([q.get('min_float'), q.get('max_float')], ['0.15', '0.18']);
   assert.equal(w.sent[0].nextUsd, 170);
   assert.equal(reasonText(w.sent[0].reasons[0]), '11.8% under next lowest in float 0.15-0.18');
   assert.match(JSON.stringify(alertMessage(w.sent[0])), /Next lowest, float 0\.15-0\.18/);
+  const none = setup({ feed: [at(1, 150, 0.16)], buff: 150, lowest: others });
+  await none.watch.runRound();
+  assert.equal(none.sent.length, 0, 'no copy in the range: the rule is skipped');
 });
 
-test('similar items gives next lowest without a search', async () => {
+test('similar items gives next lowest', async () => {
   const w = setup({ feed: [row(1, 150)], buff: 150, lowest: [row(1, 150), row(2, 170)] });
   await w.watch.runRound();
   assert.equal(w.sent[0].nextUsd, 170);
-  assert.equal(w.paths.filter((p) => p.includes('market_hash_name')).length, 0);
 });
 
 test('a buy order is kept 48 h: shown with its age until the fresh one is read', async () => {
@@ -198,7 +196,7 @@ test('paused buy orders do not hold up an alert; they are added after the pause'
   const sent = [];
   const edits = [];
   const watch = createWatch({
-    csfetch: async (p) => json({ data: p.includes('market_hash_name') ? [] : [row(1, 150)] }),
+    csfetch: async (p) => json({ data: p.endsWith('/similar') ? [] : [row(1, 150)] }),
     ordersFetch: async () => { if (paused) throw new CsfloatPausedError(t + 60_000, t); return json([{ price: 14800 }]); },
     skinroi: { watchCheckIn: async (b) => ({ settings: {}, refs: Object.fromEntries((b.items || []).map((i) => [i.name, { buff163: { askUsd: 200, priceUsd: 200 } }])) }) },
     notify: { enabled: true, send: async (a) => { sent.push(a); return 'm'; }, update: async (id, a) => { edits.push(a); } },
@@ -245,14 +243,14 @@ test('refused buy orders turn that rule off for an hour, the others go on', asyn
   assert.match(w.checkIns.at(-1).status.error, /VPN/, 'and the page says so');
 });
 
-test('a round takes at most 4 lookups of each kind, one search per 4 minutes', async () => {
+test('a round takes at most 4 lookups of each kind, and only the feed uses /listings', async () => {
   const w = setup({ feed: [1, 2, 3, 4, 5, 6].map((i) => row(i, 150 + i)) });
   const count = (part) => w.paths.filter((p) => p.includes(part)).length;
   await w.watch.runRound();
-  assert.deepEqual([count('/similar'), count('/buy-orders'), count('market_hash_name')], [4, 4, 1]);
-  w.advance(22_000);
+  assert.deepEqual([count('/similar'), count('/buy-orders'), count('/listings?')], [4, 4, 1]);
+  w.advance(20_000);
   await w.watch.runRound();
-  assert.deepEqual([count('/similar'), count('/buy-orders'), count('market_hash_name')], [6, 6, 1]);
+  assert.deepEqual([count('/similar'), count('/buy-orders'), count('/listings?')], [6, 6, 2]);
 });
 
 test('min liquidity: items under it get no alert and no lookup, liquid ones do', async () => {
