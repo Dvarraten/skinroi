@@ -79,6 +79,37 @@ test('rate limits are cleaned, counted once and served on their own', async () =
   assert.equal((await call({ headers: session(OTHER), query: { limits: '1' } })).statusCode, 404);
 });
 
+test('results are kept per day and changed one by one; a buy with the main account is found by listing id', async () => {
+  const redis = freshEnv();
+  redis.data.set('skinroi:ext-secret:owner-secret', OWNER);
+  const push = (body) => call({ method: 'POST', body, headers: { authorization: 'Bearer owner-secret' } });
+  const now = Date.now();
+  const today = { ...alert, foundAt: now - 1000, score: 71, trendPct: 1.5 };
+  await push({ results: [today, { ...today, id: '124' }, { ...today, id: '125', foundAt: now - 3 * 86400000 }, { ...today, id: '126', foundAt: 5 }] });
+  await push({ results: [{ ...today, state: 'sold', soldAt: now, soldUsd: 149, evil: 1 }] });
+  redis.data.set(`skinroi:csfloat:trades:${OWNER}`, [{ side: 'incoming', listingId: '124', priceUsd: 148 }, { side: 'outgoing', listingId: '123', priceUsd: 1 }]);
+
+  const { results } = (await call({ headers: session(OWNER), query: { results: '1' } })).body;
+  const by = Object.fromEntries(results.map((r) => [r.id, r]));
+  assert.deepEqual(Object.keys(by), ['123', '124']);
+  assert.equal(by['123'].soldUsd, 149);
+  assert.equal(by['123'].score, 71);
+  assert.equal(by['123'].evil, undefined);
+  assert.equal(by['123'].boughtUsd, undefined);
+  assert.equal(by['124'].boughtUsd, 148);
+  assert.equal((await call({ headers: session(OWNER), query: { results: '7' } })).body.results.length, 3);
+  assert.equal((await call({ headers: session(OTHER), query: { results: '7' } })).statusCode, 404);
+});
+
+test('the program can ask for the alerts stored here', async () => {
+  const redis = freshEnv();
+  redis.data.set('skinroi:ext-secret:owner-secret', OWNER);
+  const push = (body) => call({ method: 'POST', body, headers: { authorization: 'Bearer owner-secret' } });
+  await push({ alerts: [alert] });
+  assert.equal((await push({ history: true })).body.history[0].id, '123');
+  assert.equal((await push({})).body.history, undefined);
+});
+
 test('a price question writes no alert log', async () => {
   const redis = freshEnv();
   redis.data.set('skinroi:ext-secret:owner-secret', OWNER);

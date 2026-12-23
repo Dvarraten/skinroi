@@ -62,6 +62,7 @@ function slimTrade(t, steamId) {
     assetId: item.asset_id != null ? String(item.asset_id) : '',
     marketHashName: typeof item.market_hash_name === 'string' ? item.market_hash_name : '',
     csfloatTradeId: String(t.id),
+    ...(t.contract_id != null ? { listingId: String(t.contract_id) } : {}),
     ...itemDetails(item),
   };
 }
