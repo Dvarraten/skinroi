@@ -1,0 +1,92 @@
+// Starts the CSFloat listing watch with its own CSFloat account.
+//
+//   npm run watch:login   sign in with the account to use (once)
+//   npm run watch         run until Ctrl+C
+//   npm run watch:once    one round, then exit
+//   npm run watch:test    send yourself a test DM on Discord, then exit
+
+import { config, WATCH_MIN_GAP_MS, WATCH_PROFILE_DIR } from './config.js';
+import { createCsfloatPage } from './browser.js';
+import { createDiscord } from './discord.js';
+import { CsfloatPausedError, createGate } from './gate.js';
+import { NotPairedError, createSkinroiClient } from './skinroi.js';
+import { fileStore } from './state.js';
+import { createWatch } from './watch.js';
+
+const has = (flag) => process.argv.includes(flag);
+const log = (...a) => console.log(new Date().toLocaleTimeString('sv-SE'), ...a);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const fail = (msg) => { console.error(msg); process.exit(1); };
+
+const discord = createDiscord({ token: config.discordBotToken, userId: config.discordUserId });
+
+if (has('--test-alert')) {
+  if (!discord.enabled) fail('Put DISCORD_BOT_TOKEN and DISCORD_USER_ID in worker/.env first (see README).');
+  await discord.send({
+    id: '1', name: 'TEST AK-47 | Redline (Field-Tested)', phase: null, priceUsd: 100, float: 0.1534, image: null, stickers: 0,
+    buffUsd: 110, youpinUsd: 108, nextUsd: 106, orderUsd: 98, liquidity: 90,
+    reasons: [{ type: 'buff', pct: 9.1 }, { type: 'order', pct: 2 }],
+  }).catch((err) => fail(`Could not send: ${err.message}`));
+  console.log('Sent. Check your Discord messages.');
+  process.exit(0);
+}
+
+const secret = config.secret || fileStore('pairing').read().secret || '';
+if (!secret) fail('Not paired. Put SKINROI_SECRET in worker/.env, or run: npm run pair -- ABCD-EFGH');
+
+let csf = null;
+const gate = createGate({
+  store: fileStore('csfloat-gate-watch'),
+  doFetch: (path) => csf.pageFetch(path),
+  gapMs: WATCH_MIN_GAP_MS,
+  spread: true,
+});
+csf = createCsfloatPage({ gate, log, profileDir: WATCH_PROFILE_DIR, loginCommand: 'npm run watch:login' });
+
+const feedMs = config.watchSeconds * 1000;
+const watch = createWatch({
+  csfetch: (path) => gate.fetch(path),
+  skinroi: createSkinroiClient({ baseUrl: config.skinroiUrl, secret }),
+  notify: discord,
+  store: fileStore('watch'),
+  gapMs: gate.gapMs,
+  feedMs,
+  log,
+});
+
+async function shutdown(code = 0) {
+  await csf.close();
+  process.exit(code);
+}
+process.on('SIGINT', () => { log('Stopping…'); shutdown(0); });
+
+log(`Listing watch → ${config.skinroiUrl}, about every ${config.watchSeconds} s, ${discord.enabled ? 'alerts as Discord DMs' : 'Discord is not set up: alerts only on the page'}`);
+
+let checkedAccount = false;
+for (;;) {
+  const started = Date.now();
+  try {
+    const paused = gate.pausedUntil();
+    if (paused) throw new CsfloatPausedError(paused);
+    await csf.prepare();
+    if (!checkedAccount) {
+      const account = await watch.readAccount();
+      checkedAccount = true;
+      log(account ? `signed in to CSFloat as ${account}` : 'not signed in to CSFloat, run: npm run watch:login');
+    }
+    log(await watch.runRound());
+  } catch (err) {
+    if (err instanceof NotPairedError) {
+      console.error(`SkinROI refused the secret: ${err.message}. Pair again (see README).`);
+      await shutdown(1);
+    }
+    log(err.message || String(err));
+    const pausedUntil = err instanceof CsfloatPausedError ? err.until : null;
+    await watch.report({ error: err.message || String(err), pausedUntil }).catch(() => {});
+    if (pausedUntil && !has('--once')) await sleep(Math.min(pausedUntil - Date.now(), 5 * 60_000));
+    // A crashed browser is reopened next round.
+    else if (!pausedUntil) await csf.close();
+  }
+  if (has('--once')) await shutdown(0);
+  await sleep(Math.max(1000, feedMs - (Date.now() - started)));
+}
