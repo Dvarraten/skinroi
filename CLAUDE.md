@@ -378,7 +378,12 @@ Alerts go out as Discord DMs from the owner's own bot (`worker/src/discord.js`;
 later lookups edit the message). `/api/snipes?watch=1`
 (`api/_lib/snipes/watch.js`, admin only, 404 for others) gives the program
 Buff163 / YouPin prices from the Snipes caches (at most every 75 s) and stores
-settings, the last 100 alerts and status.
+settings, the last 100 alerts and status. Every rate limit (429 or quota used
+up, `onLimit` in `gate.js`) is reported at once and kept in
+`skinroi:watch:limits:*`; `useWatchLimits` (App.js, one small read per 5 min,
+owner only) shows a toast and a dot on the page's nav item, and the page lists
+them. `npm run watch:autostart` puts a launcher in Windows' Startup folder that
+runs `watch-loop.cmd` (restarts after a crash; a second copy stops itself).
 
 **Sell prices on Portfolio**: each unsold item shows the lowest YouPin and
 CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h), with a dot on the one that pays more after
@@ -699,6 +704,7 @@ npm run items:update
 | `skinroi:snipes:dmp:gate`        | DMarket price call gate (30 s, 5–15 min after an error) |
 | `skinroi:watch:cfg:{steamId}`    | CSFloat watch filters (written by the page)       |
 | `skinroi:watch:log:{steamId}`    | CSFloat watch alerts + status (written by worker, 7 d TTL) |
+| `skinroi:watch:limits:{steamId}` | Last 20 times CSFloat rate limited the watch (30 d TTL) |
 | `skinroi:csm:{name}`             | CSMarketAPI prices per item (Dopplers add the phase) for Compare markets (30 min TTL) |
 | `skinroi:csm:credits:{day}`      | CSMarketAPI credits used today (2 d TTL)          |
 | `skinroi:csm:pause`              | CSMarketAPI paused after a 429 (1 h TTL)          |

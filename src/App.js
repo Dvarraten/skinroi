@@ -13,6 +13,7 @@ import { useCsfloatDetails } from './hooks/useCsfloatDetails';
 import { useSellPrices } from './hooks/useSellPrices';
 import { freshnessRows } from './utils/freshness';
 import { useValueHistory } from './hooks/useValueHistory';
+import { useWatchLimits } from './hooks/useWatchLimits';
 import { portfolioSnapshot } from './utils/portfolioValue';
 import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
@@ -307,6 +308,12 @@ export default function CS2TradingTracker() {
   const isWatchPage        = activePage === 'watch' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
   const openPage = (name) => setActivePage(name || null);
+  // The owner hears about it when CSFloat rate limits the listing watch.
+  const watchLimits = useWatchLimits(!!user?.isAdmin, () => toast({
+    message: 'CSFloat rate limited the watch',
+    tone: 'error',
+    action: { label: 'Show', onClick: () => openPage('watch') },
+  }));
   const isImportPage       = activePage === 'import' && (!!user || demo);
   const isUpdateInvPage    = activePage === 'update-inventory' && (!!user || demo);
   const showImportNav = (!!user || demo) && (isImportPage || (!importHidden && !(user && importDone(user.steamId))));
@@ -365,6 +372,7 @@ export default function CS2TradingTracker() {
         activePage={activePage}
         onNavigate={openPage}
         pendingCount={steamSync.pendingCount}
+        watchWarning={watchLimits.unseen}
         showImport={showImportNav}
         importPending={importPending}
         user={user}
@@ -477,7 +485,7 @@ export default function CS2TradingTracker() {
       )}
       {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} />}
 
-      {isWatchPage && <WatchPage theme={themeStyles} />}
+      {isWatchPage && <WatchPage theme={themeStyles} onLimitsSeen={watchLimits.markSeen} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
 
@@ -538,6 +546,7 @@ export default function CS2TradingTracker() {
         onNavigate={openPage}
         pendingCount={steamSync.pendingCount}
         isAdmin={!!user?.isAdmin}
+        watchWarning={watchLimits.unseen}
       />
       <SaveStatusChip theme={themeStyles} status={saveStatus} onRetry={retrySave} onDismiss={dismissConflict} />
       </>)}

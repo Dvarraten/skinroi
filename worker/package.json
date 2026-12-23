@@ -17,6 +17,7 @@
     "watch": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/watch-main.js",
     "watch:once": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/watch-main.js --once",
     "watch:test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON src/watch-main.js --test-alert",
+    "watch:autostart": "node src/autostart.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {

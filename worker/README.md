@@ -177,6 +177,24 @@ programmet har kollat resten.
 4. Testa: `npm run watch:test` skickar ett låtsaslarm till dig.
 5. Kör: `npm run watch` (Ctrl+C stänger av).
 
+### Starta automatiskt med datorn
+
+```powershell
+npm run watch:autostart
+```
+
+Lägger en genväg i Windows Autostart-mapp (ingen administratör behövs). Nästa
+gång du loggar in i Windows startar bevakningen i ett minimerat fönster som
+heter **CSFloat watch**. Kraschar den startar den om efter en minut. Stäng
+fönstret för att stoppa den. Den kan bara köra när datorn är på, inte i viloläge.
+Ta bort autostarten: `npm run watch:autostart -- off`
+
+### Om CSFloat bromsar
+
+När CSFloat svarar 429 eller kvoten tar slut pausar programmet och säger till på
+skinroi.com: en notis och en gul prick vid **CSFloat watch**. Sidan visar när
+det hände, vilket anrop det var och hur många anrop som gjordes innan.
+
 ### Takt
 
 - Högst 4 anrop i minuten: flödet två gånger, resten till uppslag för de mest

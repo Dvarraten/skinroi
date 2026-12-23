@@ -102,6 +102,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   const refs = new Map(Object.entries(saved.refs || {}));
   const lowest = new Map(); // item key → { rows: [{ id, priceUsd }], at }
   const waiting = new Map(); // listing id → listing being checked
+  let limits = saved.limits || []; // rate limits SkinROI hasn't heard of yet
   const outbox = new Map(); // listing id → alert the page doesn't have yet
   const startedAt = now();
   let round = 0;
@@ -117,6 +118,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   const save = () => store.write({
     settings,
     seen: [...seen].slice(-SEEN_MAX),
+    limits,
     refs: Object.fromEntries([...refs].filter(([, r]) => now() - r.at < REF_USE_MS)),
   });
 
@@ -194,6 +196,8 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
     }
   }
 
+  const markSent = (sent) => { limits = limits.filter((l) => !sent.includes(l)); };
+
   // Sends alerts and status, and fetches the prices that are missing or old.
   async function checkIn() {
     const t = now();
@@ -207,11 +211,12 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
         if (due.size >= REF_BATCH) break;
       }
     }
-    const statusDue = t - lastCheckIn >= CHECK_IN_MS;
+    const statusDue = limits.length > 0 || t - lastCheckIn >= CHECK_IN_MS;
     if (!due.size && !outbox.size && !statusDue) return;
     if (due.size) lastRefCall = t;
     const sent = [...outbox.values()];
-    const body = { items: [...due.values()], alerts: sent };
+    const sentLimits = limits;
+    const body = { items: [...due.values()], alerts: sent, limits: sentLimits };
     if (statusDue || sent.length) {
       body.status = { account, checked, skipped, startedAt, discord: !!notify.enabled, error: discordError || priceError };
     }
@@ -225,6 +230,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
       return;
     }
     if (body.status) lastCheckIn = t;
+    markSent(sentLimits);
     for (const a of sent) if (outbox.get(a.id) === a) outbox.delete(a.id);
     settings = cleanWatchSettings(answer.settings);
     priceError = answer.warning || null;
@@ -340,14 +346,26 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
       account = me?.user?.username || me?.user?.steam_id || null;
       return account;
     },
-    // Tells the page why nothing is coming in (e.g. a CSFloat pause).
+    // CSFloat made us stop (gate.js onLimit). Kept on disk until SkinROI has it.
+    noteLimit({ path, ...event }) {
+      const call = /buy-orders/.test(path) ? 'orders' : /market_hash_name/.test(path) ? 'lowest' : /\/me$/.test(path) ? 'account' : 'feed';
+      limits = [...limits, { ...event, call }].slice(-20);
+      save();
+      log(`CSFloat ${event.kind === '429' ? 'refused a call (429)' : 'quota used up'}, ${event.calls10m} calls in the last 10 min`);
+    },
+    // Tells the page why nothing is coming in (e.g. a CSFloat pause). A new
+    // rate limit is told at once, the rest every 5 minutes.
     async report({ error = null, pausedUntil = null }) {
-      if (now() - lastCheckIn < CHECK_IN_MS) return;
+      if (!limits.length && now() - lastCheckIn < CHECK_IN_MS) return;
+      const sentLimits = limits;
       const answer = await skinroi.watchCheckIn({
         alerts: [...outbox.values()],
+        limits: sentLimits,
         status: { account, checked, skipped, startedAt, discord: !!notify.enabled, error, pausedUntil },
       });
       outbox.clear();
+      markSent(sentLimits);
+      save();
       lastCheckIn = now();
       settings = cleanWatchSettings(answer.settings);
     },

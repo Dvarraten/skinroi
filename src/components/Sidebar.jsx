@@ -33,6 +33,10 @@ function Badge({ count }) {
   );
 }
 
+function WarnDot() {
+  return <span role="img" aria-label="Rate limited by CSFloat" title="Rate limited by CSFloat" className="h-2 w-2 rounded-full bg-warn" />;
+}
+
 // Closes a popover on a click outside `ref`. The currency picker's list is
 // portaled to <body>, so clicks inside it must not count as outside.
 function useClickOutside(ref, open, close) {
@@ -60,6 +64,8 @@ export default function Sidebar({
   activePage = null,
   onNavigate,
   pendingCount = 0,
+  // The owner's CSFloat watch was rate limited and it hasn't been looked at yet.
+  watchWarning = false,
   // New users get "Import inventory" under the four pages, with a red dot.
   showImport = false,
   // Steam items not yet imported or dismissed; the red dot shows only above 0.
@@ -151,6 +157,7 @@ export default function Sidebar({
               <Icon size={16} strokeWidth={1.75} data-fly-target={key === null ? "nav-portfolio" : undefined} />
               <span className="flex-1 text-left">{label}</span>
               {key === "handleItems" && <Badge count={pendingCount} />}
+              {key === "watch" && watchWarning && <WarnDot />}
             </button>
           );
         })}
@@ -329,7 +336,7 @@ export default function Sidebar({
 
 // Bottom tab bar on phones: the four pages, and CSFloat watch for the owner. Add opens from the "+ Add" button
 // in the Portfolio and Trades toolbars.
-export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCount = 0, isAdmin = false }) {
+export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCount = 0, isAdmin = false, watchWarning = false }) {
   const tab = (key, label, Icon, extra = null) => {
     const active = (activePage || null) === key;
     return (
@@ -355,7 +362,9 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
       ))}
       {tab(snipes.key, snipes.label, snipes.icon)}
       {tab(analytics.key, analytics.label, analytics.icon)}
-      {isAdmin && tab(WATCH_ITEM.key, "Watch", WATCH_ITEM.icon)}
+      {isAdmin && tab(WATCH_ITEM.key, "Watch", WATCH_ITEM.icon, watchWarning && (
+        <span className="absolute top-2 left-1/2 ml-2.5 flex"><WarnDot /></span>
+      ))}
     </nav>
   );
 }

@@ -9,6 +9,8 @@
 // Redis keys, one writer each so nothing overwrites anything else:
 //   skinroi:watch:cfg:{steamId}   settings (written by the page)
 //   skinroi:watch:log:{steamId}   { alerts, status, updatedAt } (written by the program, 7 d TTL)
+//   skinroi:watch:limits:{steamId} the last 20 times CSFloat rate limited it (30 d TTL).
+//                                 Small and on its own, since every page asks for it.
 
 import { getRedis } from '../redis.js';
 import { cleanWatchSettings } from '../../../src/shared/listingWatch.js';
@@ -17,6 +19,9 @@ import { getReferencePrices } from './reference.js';
 
 const cfgKey = (steamId) => `skinroi:watch:cfg:${steamId}`;
 const logKey = (steamId) => `skinroi:watch:log:${steamId}`;
+const limitsKey = (steamId) => `skinroi:watch:limits:${steamId}`;
+const LIMITS_TTL_S = 30 * 24 * 60 * 60;
+const MAX_LIMITS = 20;
 const LOG_TTL_S = 7 * 24 * 60 * 60;
 const MAX_ALERTS = 100;
 const MAX_ITEMS = 100;
@@ -27,10 +32,15 @@ const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
 // What the page shows. since: the updatedAt it already has.
 export async function loadWatch(steamId, since = 0) {
-  const [cfg, log] = await getRedis().mget(cfgKey(steamId), logKey(steamId));
+  const [cfg, log, limits] = await getRedis().mget(cfgKey(steamId), logKey(steamId), limitsKey(steamId));
   const settings = cleanWatchSettings(cfg);
   if (since && log?.updatedAt === since) return { unchanged: true, settings, updatedAt: since };
-  return { settings, alerts: log?.alerts || [], status: log?.status || null, updatedAt: log?.updatedAt || 0 };
+  return { settings, alerts: log?.alerts || [], status: log?.status || null, limits: limits || [], updatedAt: log?.updatedAt || 0 };
+}
+
+// For the warning in the navigation, asked for on every page: one small read.
+export async function loadWatchLimits(steamId) {
+  return { limits: (await getRedis().get(limitsKey(steamId))) || [] };
 }
 
 export async function saveWatchSettings(steamId, raw) {
@@ -39,7 +49,7 @@ export async function saveWatchSettings(steamId, raw) {
   return { settings };
 }
 
-// One call from the program: { items: [{ name, phase }], alerts, status }.
+// One call from the program: { items: [{ name, phase }], alerts, limits, status }.
 // Everything is optional. The answer always has the current settings, so an
 // edit on the page reaches the program with its next call.
 export async function watchCheckIn(steamId, body, now = Date.now()) {
@@ -60,6 +70,13 @@ export async function watchCheckIn(steamId, body, now = Date.now()) {
       status: cleanStatus(body.status, now) || log?.status || null,
       updatedAt: now,
     }, { ex: LOG_TTL_S });
+  }
+
+  const limits = (Array.isArray(body?.limits) ? body.limits : []).map(cleanLimit).filter(Boolean);
+  if (limits.length) {
+    // Keyed by time, so one sent twice (its answer got lost) counts once.
+    const byAt = new Map([...((await redis.get(limitsKey(steamId))) || []), ...limits].map((l) => [l.at, l]));
+    await redis.set(limitsKey(steamId), [...byAt.values()].sort((a, b) => b.at - a.at).slice(0, MAX_LIMITS), { ex: LIMITS_TTL_S });
   }
 
   const { refs, warning } = await watchPrices(redis, body?.items);
@@ -123,6 +140,20 @@ function cleanAlert(a) {
       .filter((r) => ['buff', 'next', 'order'].includes(r?.type) && num(r.pct) != null)
       .slice(0, 3)
       .map((r) => ({ type: r.type, pct: r.pct, refUsd: num(r.refUsd) })),
+  };
+}
+
+// kind: '429' = refused, 'quota' = the last call of CSFloat's window was used.
+function cleanLimit(l) {
+  const at = num(l?.at);
+  if (!(at > 0) || !['429', 'quota'].includes(l.kind)) return null;
+  return {
+    at,
+    until: num(l.until),
+    kind: l.kind,
+    call: ['feed', 'lowest', 'orders', 'account'].includes(l.call) ? l.call : null,
+    calls10m: num(l.calls10m),
+    limit: num(l.limit),
   };
 }
 

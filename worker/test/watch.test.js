@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_WATCH_SETTINGS, watchReasons } from '../../src/shared/listingWatch.js';
 import { alertMessage, createDiscord } from '../src/discord.js';
-import { createGate, spreadGapMs } from '../src/gate.js';
+import { startupScript } from '../src/autostart.js';
+import { CsfloatPausedError, createGate, spreadGapMs } from '../src/gate.js';
 import { memoryStore } from '../src/state.js';
 import { createWatch, watchFeedPath } from '../src/watch.js';
 
@@ -167,6 +168,52 @@ test('the gate spreads the calls that are left until the reset', async () => {
   await gate.fetch('a');
   await gate.fetch('b');
   assert.equal(times[1] - times[0], 60_000);
+});
+
+test('the gate tells about a 429 and about a used-up quota, with the calls before it', async () => {
+  let t = T0;
+  const told = [];
+  const answers = [
+    new Response('[]'),
+    new Response('', { status: 429, headers: { 'retry-after': '600', 'x-ratelimit-limit': '200' } }),
+    new Response('[]', { headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': '300' } }),
+  ];
+  const gate = createGate({
+    store: memoryStore(), now: () => t, sleep: async (ms) => { t += ms; }, gapMs: 15_000,
+    doFetch: async () => answers.shift(), onLimit: (e) => told.push(e),
+  });
+  await gate.fetch('/a');
+  await assert.rejects(gate.fetch('/b'), CsfloatPausedError);
+  await assert.rejects(gate.fetch('/c'), CsfloatPausedError);
+  assert.deepEqual(told, [{ at: T0 + 15_000, until: T0 + 615_000, kind: '429', path: '/b', calls10m: 2, limit: 200 }]);
+  t += 700_000;
+  await gate.fetch('/d');
+  assert.equal(told[1].kind, 'quota');
+  assert.equal(told[1].calls10m, 1);
+});
+
+test('a rate limit reaches SkinROI at once, once, and is kept while SkinROI is away', async () => {
+  const bodies = [];
+  let up = false;
+  const store = memoryStore();
+  const make = () => createWatch({
+    csfetch: async () => json({ data: [] }), notify: { enabled: false }, store, now: () => T0,
+    skinroi: { watchCheckIn: async (b) => { if (!up) throw new Error('down'); bodies.push(b); return { settings: {} }; } },
+  });
+  const first = make();
+  first.noteLimit({ at: 1, until: 2, kind: '429', path: '/api/v1/listings/5/buy-orders?limit=10', calls10m: 30, limit: null });
+  await assert.rejects(first.report({ error: 'paused', pausedUntil: 2 }), /down/);
+  up = true;
+  const second = make(); // restarted
+  await second.report({ error: 'paused', pausedUntil: 2 });
+  await second.report({ error: 'paused', pausedUntil: 2 });
+  assert.equal(bodies.length, 1);
+  assert.deepEqual(bodies[0].limits, [{ at: 1, until: 2, kind: '429', calls10m: 30, limit: null, call: 'orders' }]);
+});
+
+test('the autostart file opens the loop from the worker folder', () => {
+  assert.equal(startupScript('C:\\Mina projekt\\100%\\worker\\'),
+    '@echo off\r\nchcp 65001 >nul\r\nstart "CSFloat watch" /min /d "C:\\Mina projekt\\100%%\\worker" cmd /c watch-loop.cmd\r\n');
 });
 
 test('Discord DM: opens the channel once, waits when told to, then edits the same message', async () => {
