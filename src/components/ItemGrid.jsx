@@ -75,7 +75,6 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
   const more = useMarketRows(item, { enabled: compare, demo });
   const list = mergeMarketRows(rows, more.rows, item.purchasePrice, name);
   const best = list.find((r) => r.net != null && r.market !== 'steam')?.market;
-  const light = theme.name === 'Light';
   return (
     <div className="min-w-[340px] max-w-[92vw] p-1.5">
       <div className={`grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(58px,auto))] whitespace-nowrap gap-x-1 px-1.5 pt-0.5 pb-1.5 text-[11px] ${theme.subtext}`}>
@@ -99,7 +98,7 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
                 r.anyPhase ? '* lowest of any Doppler phase' : null,
               ].filter(Boolean).join(' · ') || undefined}
               className={`grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(58px,auto))] whitespace-nowrap gap-x-1 items-center h-7 px-1.5 rounded-md ${
-                light ? 'hover:bg-black/[0.05]' : 'hover:bg-white/[0.05]'
+                theme.itemHoverBg
               }`}
             >
               <span className={`flex items-center gap-1.5 min-w-0 text-[12px] ${theme.text}`}>
@@ -112,8 +111,7 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
                 {r.net != null ? shortUsd(r.net) : '?'}
               </span>
               <span
-                className={`text-right font-mono text-[11px] ${r.profit == null ? theme.subtext : ''}`}
-                style={r.profit != null ? { color: r.profit >= 0 ? PROFIT_COLOR : LOSS_COLOR } : undefined}
+                className={`text-right font-mono text-[11px] ${r.profit == null ? theme.subtext : r.profit >= 0 ? 'text-profit' : 'text-loss'}`}
               >
                 {r.profit != null ? `${r.profit >= 0 ? '+' : '−'}${shortUsd(r.profit)}` : '—'}
               </span>
@@ -150,7 +148,7 @@ function SellPriceRow({ item, sellPrices, theme }) {
       trigger="click"
       label={top ? `Sell prices: best ${top.label} $${top.priceUsd.toFixed(2)}` : 'Sell prices'}
       className={`relative z-10 w-full min-w-0 overflow-hidden flex items-center gap-1.5 h-8 pl-1.5 pr-2 rounded-lg text-left transition-colors ${
-        light ? 'bg-black/[0.04] hover:bg-black/[0.08]' : 'bg-white/[0.04] hover:bg-white/[0.08]'
+        light ? 'bg-[color:var(--t-hover)] hover:bg-[color:var(--t-active)]' : 'bg-white/[0.04] hover:bg-white/[0.08]'
       } focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-400`}
       content={<SellPricesCard item={item} rows={rows} theme={theme} compare={!!sellPrices.compareMarkets} demo={!!sellPrices.demo} />}
     >
@@ -165,8 +163,7 @@ function SellPriceRow({ item, sellPrices, theme }) {
           <BestDot show={best === top.id} />
           <span
             title={signedUsd(profit)}
-            className="ml-auto min-w-0 truncate whitespace-nowrap font-mono text-[11px]"
-            style={{ color: profit >= 0 ? PROFIT_COLOR : LOSS_COLOR }}
+            className={`ml-auto min-w-0 truncate whitespace-nowrap font-mono text-[11px] ${profit >= 0 ? 'text-profit' : 'text-loss'}`}
           >
             {profit >= 0 ? '+' : '−'}{shortUsd(profit, 10)}
           </span>
@@ -1064,11 +1061,11 @@ export default function ItemGrid({
   };
 
   const loadMore = hasMore ? (
-    <div ref={sentinelRef} className="w-full text-center py-6 text-xs text-slate-500">
+    <div ref={sentinelRef} className={`w-full text-center py-6 text-xs ${theme.subtext}`}>
       Loading more… ({visibleCount} of {flatRows.length})
     </div>
   ) : flatRows.length > INITIAL_VISIBLE ? (
-    <div className="w-full text-center py-4 text-xs text-slate-600">
+    <div className={`w-full text-center py-4 text-xs ${theme.subtext}`}>
       Showing all {flatRows.length} item{flatRows.length !== 1 ? 's' : ''}
     </div>
   ) : null;
