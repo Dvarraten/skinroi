@@ -35,6 +35,7 @@ export function alertMessage(a) {
         field('Profit after fees', profits.length
           ? profits.map((p) => `${p.label}: **${signed(p.profitUsd)}** (${(p.roi * 100).toFixed(1)}% ROI), sells for ${usd(p.priceUsd)}`).join('\n')
           : 'No prices to compare with yet', false),
+        field(`Next lowest${a.nextRange ? `, float ${a.nextRange}` : ''}`, usd(a.nextUsd)),
         field('Top buy order', usd(a.orderUsd)),
         ...(a.stickers ? [field('Stickers', String(a.stickers))] : []),
       ],

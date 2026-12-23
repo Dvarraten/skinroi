@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_WATCH_SETTINGS, watchReasons } from '../../src/shared/listingWatch.js';
+import { DEFAULT_WATCH_SETTINGS, floatRange, reasonText, watchReasons } from '../../src/shared/listingWatch.js';
 import { alertMessage, createDiscord } from '../src/discord.js';
 import { startupScript } from '../src/autostart.js';
 import { CsfloatPausedError, createGate, spreadGapMs } from '../src/gate.js';
@@ -85,6 +85,25 @@ test('next lowest never compares a listing with itself', async () => {
   await w.watch.runRound();
   assert.equal(w.sent.length, 0);
   assert.equal(w.paths.length, 3);
+});
+
+test('float ranges: borders belong to the range above', () => {
+  const label = (f) => floatRange(f)?.label;
+  assert.deepEqual([0, 0.0099, 0.01, 0.0699, 0.07, 0.15, 0.1799, 0.18, 0.36, 1].map(label),
+    ['0.00-0.01', '0.00-0.01', '0.01-0.02', '0.04-0.07', '0.07-0.08', '0.15-0.18', '0.15-0.18', '0.18-0.21', '0.27-0.38', '0.45-1.00']);
+  assert.equal(floatRange(null), null);
+});
+
+test('next lowest is looked up and compared inside the float range, and the alert names it', async () => {
+  const at = (id, usd, f) => row(id, usd, { item: { ...row(1, 1).item, float_value: f } });
+  // The 0.25 copy is cheaper but in another range, in case CSFloat ignores the parameters.
+  const w = setup({ feed: [at(1, 150, 0.16)], buff: 150, lowest: [at(9, 140, 0.25), at(1, 150, 0.16), at(2, 170, 0.17)] });
+  await w.watch.runRound();
+  const q = new URL(w.paths[1], 'https://csfloat.com').searchParams;
+  assert.deepEqual([q.get('min_float'), q.get('max_float')], ['0.15', '0.18']);
+  assert.equal(w.sent[0].nextUsd, 170);
+  assert.equal(reasonText(w.sent[0].reasons[0]), '11.8% under next lowest in float 0.15-0.18');
+  assert.match(JSON.stringify(alertMessage(w.sent[0])), /Next lowest, float 0\.15-0\.18/);
 });
 
 test('listings dearer than everything known cost no lookups', async () => {

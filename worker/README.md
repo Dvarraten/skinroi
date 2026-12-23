@@ -145,7 +145,8 @@ Ett eget program bredvid workern. Det loggar in med ett **annat CSFloat-konto**
 läser nya listings ungefär var 30:e sekund. Du får ett Discord-DM när en listing
 
 - ligger minst 5 % under Buff163:s lägsta pris, **eller**
-- ligger minst 5 % under nästa lägsta listing av samma item på CSFloat, **eller**
+- ligger minst 5 % under nästa lägsta listing av samma item i samma
+  float-intervall på CSFloat (t.ex. 0.15-0.18, står i DM:et), **eller**
 - ligger högst 3 % över den högsta buy ordern (eller under den).
 
 Filtren (från början $100.67 till $2080.54, float högst 0.36, Normal, Buy Now)

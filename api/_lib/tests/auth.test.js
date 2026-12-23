@@ -75,14 +75,16 @@ test('login: /api/auth/steam sets a state cookie that is in return_to', () => {
 
 test('callback: valid login sets a session; replaying the same response is refused', async () => {
   const cookie = `cs2-login-state=${STATE}`;
+  // Built once: the nonce holds the current second, so a second call could differ.
+  const query = assertion();
   const r1 = res();
-  await callback(req({ query: assertion(), headers: { cookie } }), r1);
+  await callback(req({ query, headers: { cookie } }), r1);
   assert.equal(r1.statusCode, 302);
   const token = cookieFrom(r1, 'cs2-session');
   assert.equal(verifyToken(token).steamId, VICTIM);
 
   const r2 = res();
-  await callback(req({ query: assertion(), headers: { cookie } }), r2);
+  await callback(req({ query, headers: { cookie } }), r2);
   assert.equal(r2.statusCode, 401);
   assert.equal(cookieFrom(r2, 'cs2-session'), null);
 });

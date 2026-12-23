@@ -203,7 +203,7 @@ function AlertRow({ alert: a, theme, now }) {
 const toForm = (s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, typeof v === "number" ? String(v) : v]));
 const RULES = [
   ["buffOn", "buffPct", "Under Buff163", "At least this far under Buff163's lowest listing"],
-  ["nextOn", "nextPct", "Under next lowest", "At least this far under the next cheapest CSFloat listing"],
+  ["nextOn", "nextPct", "Under next lowest", "At least this far under the next cheapest CSFloat listing in the same float range"],
   ["orderOn", "orderPct", "Near buy order", "At most this far over the highest CSFloat buy order"],
 ];
 

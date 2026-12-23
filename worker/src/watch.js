@@ -19,7 +19,7 @@
 import { normalizeCsfloatListings } from '../../api/_lib/snipes/csfloat.js';
 import { itemKey } from '../../api/_lib/snipes/normalize.js';
 import { liquidityScore } from '../../src/shared/liquidity.js';
-import { DEFAULT_WATCH_SETTINGS, cleanWatchSettings, watchReasons } from '../../src/shared/listingWatch.js';
+import { DEFAULT_WATCH_SETTINGS, cleanWatchSettings, floatRange, watchReasons } from '../../src/shared/listingWatch.js';
 import { csfloatListingsPath } from './config.js';
 import { CsfloatPausedError } from './gate.js';
 import { NotPairedError } from './skinroi.js';
@@ -100,7 +100,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   let settings = cleanWatchSettings(saved.settings || DEFAULT_WATCH_SETTINGS);
   const seen = new Set(saved.seen || []);
   const refs = new Map(Object.entries(saved.refs || {}));
-  const lowest = new Map(); // item key → { rows: [{ id, priceUsd }], at }
+  const lowest = new Map(); // item key + float range → { rows: [{ id, priceUsd }], at }
   const waiting = new Map(); // listing id → listing being checked
   let limits = saved.limits || []; // rate limits SkinROI hasn't heard of yet
   const outbox = new Map(); // listing id → alert the page doesn't have yet
@@ -135,11 +135,12 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
     if (!r?.buff163 && !r?.youpin) return null;
     return score(l, r) >= settings.minLiquidity;
   };
+  const rangeKey = (l) => `${l.key}|${floatRange(l.float)?.label || ''}`;
   const lowestFor = (l) => {
-    const e = lowest.get(l.key);
+    const e = lowest.get(rangeKey(l));
     return e && now() - e.at < LOWEST_USE_MS ? e : null;
   };
-  // The cheapest other listing of the same item, or null.
+  // The cheapest other listing of the same item in the same float range, or null.
   const nextUsd = (l) => {
     const others = (lowestFor(l)?.rows || []).filter((r) => r.id !== l.id).map((r) => r.priceUsd);
     return others.length ? Math.min(...others) : null;
@@ -166,7 +167,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
     // One already announced keeps its message up to date.
     if (!l.alertedAt && !liquidEnough(l)) return;
     const r = buffRef(l);
-    const prices = { buffUsd: r?.buff163?.askUsd ?? null, nextUsd: nextUsd(l), orderUsd: l.orderUsd ?? null };
+    const prices = { buffUsd: r?.buff163?.askUsd ?? null, nextUsd: nextUsd(l), nextRange: floatRange(l.float)?.label ?? null, orderUsd: l.orderUsd ?? null };
     const reasons = watchReasons(l.priceUsd, prices, settings);
     if (!reasons.length) return;
     const first = !l.alertedAt;
@@ -244,12 +245,17 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
       const params = new URLSearchParams({ market_hash_name: l.name, sort_by: 'lowest_price', type: 'buy_now', limit: '5' });
       // Doppler phases share a name but not a price.
       if (l.phase && l.paintIndex != null) params.set('paint_index', String(l.paintIndex));
+      const range = floatRange(l.float);
+      if (range) {
+        params.set('min_float', String(range.min));
+        params.set('max_float', String(range.max));
+      }
       const res = await csfetch(`${csfloatListingsPath}?${params}`);
       if (!res.ok) throw new Error(`CSFloat lookup HTTP ${res.status}`);
       const rows = normalizeCsfloatListings(rowsOf(await res.json()))
-        .filter((r) => r.name === l.name && r.phase === l.phase)
+        .filter((r) => r.name === l.name && r.phase === l.phase && floatRange(r.float)?.label === range?.label)
         .map((r) => ({ id: String(r.listingId), priceUsd: r.priceUsd }));
-      lowest.set(l.key, { rows, at: now() });
+      lowest.set(rangeKey(l), { rows, at: now() });
       return;
     }
     l.ordersTried = true;

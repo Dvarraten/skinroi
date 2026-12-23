@@ -378,7 +378,7 @@ wired up in `watch-main.js`) runs on the owner's PC with a second CSFloat
 account (own profile `.profile-watch`, own gate state, 15 s gap, spread out
 after the `X-RateLimit` headers). Every 30 s it reads the newest listings with
 the page's filters and alerts when one is ≥ 5 % under Buff163, ≥ 5 % under the
-next cheapest CSFloat listing or ≤ 3 % over the top buy order
+next cheapest CSFloat listing in its float range (`floatRange`) or ≤ 3 % over the top buy order
 (`GET /api/v1/listings/{id}/buy-orders`, undocumented). Rules and defaults are
 in `src/shared/listingWatch.js` (`minLiquidity`, 0 = any: items under the
 score, or without one, get no alert and no CSFloat lookup), profit after fees in `utils/watchProfit.js`.
