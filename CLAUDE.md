@@ -510,18 +510,24 @@ the "no cookie banner" promise depends on it.
 
 **Forum post** (owner-only, sidebar → "Forum post", same `isAdmin`
 gate as Site statistics): `src/pages/ForumPostPage.jsx` turns held items into
-a Steam CS2 trading forum post (`src/utils/forumPost.js`: title like
-"🔥 $20,000 inv - Butterfly EMERALD, ... 🔥", BBCode body with a directory
-tree, sections knives / gloves / skins). Copies with the same name, wear and
-Doppler phase are grouped ("2x"), items under a $ limit (default 5, listing
+a Steam CS2 trading forum post (`src/utils/forumPost.js`: short titles like
+"🔥 Butterfly EMERALD + Karambit RUBY 💎 $20K INV", six styles behind the
+shuffle button, each with its own emotes from the `titles` icon list; BBCode body with a directory
+tree, sections knives / gloves / skins). Copies with the same name, wear,
+Doppler phase and stickers are grouped ("2x"), stickers are named
+("(4x Hellraisers (Holo) Katowice 2015)"), no paint seed; the trade offer link
+(localStorage, `cleanTradeUrl`) is the first and last line; items under a $ limit (default 5, listing
 price else cost) left out. Icons are the owner's: emoji per category and
 Steam emoticons per name rule (`Gamma Doppler Emerald = :emeraldgem:`).
 Without the optional [code] box the tree indent uses no-break spaces, since
 Steam squashes spaces and emoticons don't render in [code]. Read-only,
 settings in localStorage. Items come from the public Steam inventory by
-default (`?steamInventory=1`, float, seed and Doppler phase from the icon;
+default (`?steamInventory=1`, float, stickers and Doppler phase from the icon;
 cost from the portfolio by assetid or name), or from the portfolio with
-phases filled in from the inventory. "Copy post & open forum" copies the body and opens the trading forum; the
+phases filled in from the inventory. The inventory is read again every 5 min
+while the page is visible, on coming back to the tab and with Refresh; copies
+marked sold (by assetid) are left out, and the page says what changed since the
+post was last copied. "Copy post & open forum" copies the body and opens the trading forum; the
 owner pastes and posts. No extension part (removed in 0.7.1).
 
 **Item persistence**: Logged-in users → `GET/POST /api/items` backed by Redis.
