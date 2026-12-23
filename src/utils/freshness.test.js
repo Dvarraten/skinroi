@@ -23,11 +23,11 @@ it("puts failures first", () => {
     now: NOW,
   });
   expect(f.state).toBe("bad");
-  expect(f.summary).toBe("CSFloat prices: 429 paused until 15:40");
+  expect(f.summary).toBe("CSFloat prices: Failed · 429 paused until 15:40");
 });
 
 it("flags a failed save and treats unchecked prices as unknown", () => {
   const f = freshnessRows({ extension: ext, sellPrices: null, saveStatus: "failed", now: NOW });
   expect(f.rows.find((r) => r.id === "youpin").state).toBe("unknown");
-  expect(f.summary).toBe("Portfolio: Not saved · retrying");
+  expect(f.summary).toBe("Portfolio: Not saved · Trying again automatically");
 });

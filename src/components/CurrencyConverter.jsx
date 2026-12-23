@@ -1,192 +1,206 @@
-// Free-form currency converter — both fields have their own currency
-// selector. The right field's currency also drives the display currency
-// used in all price pair inputs across the app.
-import React, { useState, useRef, useEffect } from "react";
+// Currency converter popover (sidebar): two amounts on the panel's insets, the
+// rate and its date on the frame below. Both amounts can be typed in. The
+// lower currency is also the one prices are shown in across the app.
+import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { Copy, Check, ChevronDown } from "lucide-react";
 import { CURRENCIES } from "../hooks/useExchangeRate";
+import { panelFrame, panelInset } from "./Panel";
 
-function CopyButton({ value }) {
+const MENU_HEIGHT = 264;
+const MENU_GAP = 4;
+
+const currencyNames = typeof Intl !== "undefined" && Intl.DisplayNames
+  ? new Intl.DisplayNames(["en"], { type: "currency" })
+  : null;
+const currencyName = (code) => currencyNames?.of(code) || code;
+
+function CopyButton({ theme, value, label }) {
   const [copied, setCopied] = useState(false);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
   const handleCopy = () => {
-    if (!value) return;
     navigator.clipboard.writeText(value).then(() => {
       setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    });
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 1500);
+    }).catch(() => {});
   };
   return (
     <button
+      type="button"
       onClick={handleCopy}
       disabled={!value}
-      title="Copy value"
-      className={`p-1.5 rounded-md transition shrink-0 ${
-        copied
-          ? "text-profit bg-profit/10"
-          : "text-slate-600 hover:text-slate-300 hover:bg-white/8 disabled:opacity-30 disabled:cursor-not-allowed"
+      title={copied ? "Copied" : "Copy"}
+      aria-label={copied ? "Copied" : label}
+      className={`shrink-0 w-7 h-7 flex items-center justify-center rounded-md disabled:opacity-30 disabled:cursor-not-allowed ${
+        copied ? theme.text : `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`
       }`}
     >
-      {copied ? <Check size={13} /> : <Copy size={13} />}
+      {copied ? <Check size={14} /> : <Copy size={14} />}
     </button>
   );
 }
 
-function CurrencySelect({ value, onChange, theme }) {
+// The list is portaled to <body> so it can run past the popover's edge, and
+// opens upward when there is no room below (the sidebar's popover sits low).
+function CurrencySelect({ theme, value, onChange, label }) {
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState({ top: 0, right: 0 });
+  const [pos, setPos] = useState(null);
   const btnRef = useRef(null);
   const menuRef = useRef(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const r = btnRef.current?.getBoundingClientRect();
-    if (r) setPos({ top: r.bottom + 4, right: window.innerWidth - r.right });
-    const handler = (e) => {
-      if (!btnRef.current?.contains(e.target) && !menuRef.current?.contains(e.target)) setOpen(false);
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const place = () => {
+      const r = btnRef.current?.getBoundingClientRect();
+      if (!r) return;
+      const below = window.innerHeight - r.bottom - MENU_GAP >= MENU_HEIGHT;
+      setPos(below
+        ? { left: r.left, top: r.bottom + MENU_GAP }
+        : { left: r.left, top: Math.max(8, r.top - MENU_GAP - MENU_HEIGHT) });
     };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
   }, [open]);
 
+  useEffect(() => {
+    if (!open || !pos) return;
+    menuRef.current?.querySelector('[aria-selected="true"]')?.focus();
+  }, [open, pos]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e) => {
+      if (!btnRef.current?.contains(e.target) && !menuRef.current?.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  const close = () => { setOpen(false); btnRef.current?.focus(); };
+
+  const onMenuKey = (e) => {
+    if (e.key === "Escape") {
+      // Closes the list only, not the converter behind it.
+      e.stopPropagation();
+      close();
+    } else if (e.key === "Tab") {
+      setOpen(false);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = e.key === "ArrowDown" ? "nextElementSibling" : "previousElementSibling";
+      document.activeElement?.[next]?.focus();
+    }
+  };
+
   return (
-    <div className="relative">
+    <>
       <button
         ref={btnRef}
         type="button"
-        onClick={() => setOpen(o => !o)}
-        className={`flex items-center gap-1 px-1.5 h-7 rounded border text-[10px] font-mono font-medium transition-colors ${theme.input} ${theme.text}`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={`${label}: ${currencyName(value)}`}
+        onClick={() => setOpen((o) => !o)}
+        className={`shrink-0 flex items-center gap-1 h-8 pl-2 pr-1.5 rounded-md text-[13px] font-medium ${theme.text} ${open ? theme.navActive : theme.itemHoverBg}`}
       >
         {value}
-        <ChevronDown size={9} className={`text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown size={14} className={`transition-transform ${theme.subtext} ${open ? "rotate-180" : ""}`} />
       </button>
-      {open && createPortal(
+      {open && pos && createPortal(
         <div
           ref={menuRef}
+          role="listbox"
+          aria-label={label}
           data-currency-menu
-          style={{ position: 'fixed', top: pos.top, right: pos.right, zIndex: 9999 }}
-          className={`w-20 max-h-52 overflow-y-auto rounded-lg border ${theme.panelBorder} ${theme.panel} shadow-xl`}
+          onKeyDown={onMenuKey}
+          style={{ position: "fixed", ...pos, maxHeight: MENU_HEIGHT, zIndex: 9999 }}
+          className={`w-60 overflow-y-auto py-1 rounded-lg border shadow-xl ${theme.panel} ${theme.panelBorder}`}
         >
-          {CURRENCIES.map(c => (
-            <button
-              key={c.code}
-              type="button"
-              onClick={() => { onChange(c.code); setOpen(false); }}
-              className={`w-full text-left px-2.5 py-1.5 text-xs font-mono transition-colors ${
-                c.code === value ? `${theme.text} bg-white/10` : `${theme.textSecondary} ${theme.itemHoverBg}`
-              }`}
-            >
-              {c.code}
-            </button>
-          ))}
+          {CURRENCIES.map(({ code }) => {
+            const on = code === value;
+            return (
+              <button
+                key={code}
+                type="button"
+                role="option"
+                aria-selected={on}
+                onClick={() => { onChange(code); close(); }}
+                className={`w-full flex items-center gap-2 px-3 h-8 text-left text-[13px] ${theme.text} ${theme.itemHoverBg}`}
+              >
+                <span className="w-9 shrink-0 font-medium">{code}</span>
+                <span className={`flex-1 min-w-0 truncate text-xs ${theme.subtext}`}>{currencyName(code)}</span>
+                {on && <Check size={13} className="shrink-0" />}
+              </button>
+            );
+          })}
         </div>,
         document.body
       )}
+    </>
+  );
+}
+
+function AmountRow({ theme, label, currency, onCurrency, symbol, amount, onAmount, disabled = false, inputRef }) {
+  return (
+    <div className={`field flex items-center gap-1 h-14 pl-1.5 pr-2 border border-transparent ${panelInset(theme)}`}>
+      <CurrencySelect theme={theme} value={currency} onChange={onCurrency} label={`${label} currency`} />
+      <input
+        ref={inputRef}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        aria-label={`Amount in ${currencyName(currency)}`}
+        value={amount}
+        onChange={(e) => onAmount(e.target.value)}
+        placeholder="0.00"
+        disabled={disabled}
+        className={`flex-1 min-w-0 h-full bg-transparent text-right text-lg font-mono tabular-nums ${theme.text} placeholder:text-zinc-500 focus:outline-none disabled:opacity-50`}
+      />
+      <span className={`shrink-0 pl-1 text-xs ${theme.subtext}`}>{symbol}</span>
+      <CopyButton theme={theme} value={amount} label={`Copy ${currency} amount`} />
     </div>
   );
 }
 
-function symbolPad(symbol) {
-  return symbol.length > 1 ? 'pl-9' : 'pl-7';
-}
+const rateFormat = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 5 });
 
 export default function CurrencyConverter({
-  usdAmount, rmbAmount,
-  sidebarRate,
-  handleUsdChange, handleRmbChange, theme,
+  theme, className = "",
+  usdAmount, rmbAmount, sidebarRate, lastUpdated,
+  handleUsdChange, handleRmbChange,
   currency1, setCurrency1, currency1Symbol,
   displayCurrency, setDisplayCurrency, currencySymbol,
-  horizontal = false,
 }) {
-  if (horizontal) {
-    return (
-      <div className="grid grid-cols-2 gap-2 w-full">
-        {/* Field 1 */}
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <CurrencySelect value={currency1} onChange={setCurrency1} theme={theme} />
-            <CopyButton value={usdAmount} />
-          </div>
-          <div className="relative">
-            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-[10px] font-mono pointer-events-none z-10">
-              {currency1Symbol}
-            </span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={usdAmount}
-              onChange={(e) => handleUsdChange(e.target.value)}
-              placeholder="0.00"
-              className={`w-full ${theme.card} border ${theme.cardBorder} ${symbolPad(currency1Symbol)} pr-2 py-1.5 rounded-lg text-xs font-mono ${theme.textSecondary} placeholder-slate-600 focus:outline-none transition-colors`}
-            />
-          </div>
-        </div>
-
-        {/* Field 2 */}
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <CurrencySelect value={displayCurrency} onChange={setDisplayCurrency} theme={theme} />
-            <CopyButton value={rmbAmount} />
-          </div>
-          <div className="relative">
-            <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500 text-[10px] font-mono pointer-events-none z-10">
-              {currencySymbol}
-            </span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={rmbAmount}
-              onChange={(e) => handleRmbChange(e.target.value)}
-              placeholder="0.00"
-              disabled={!sidebarRate}
-              className={`w-full ${theme.card} border ${theme.cardBorder} ${symbolPad(currencySymbol)} pr-2 py-1.5 rounded-lg text-xs font-mono ${theme.textSecondary} placeholder-slate-600 focus:outline-none transition-colors ${!sidebarRate ? 'opacity-50' : ''}`}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const firstRef = useRef(null);
+  // Ready to type at once, but not on touch, where it would raise the keyboard.
+  useEffect(() => {
+    if (window.matchMedia?.("(hover: hover)").matches) firstRef.current?.focus();
+  }, []);
 
   return (
-    <div className="space-y-2">
-      {/* Field 1: currency1 */}
-      <div className="relative">
-        <div className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none z-10">
-          <span className="text-slate-500 text-xs font-mono">{currency1Symbol}</span>
-        </div>
-        <input
-          type="text"
-          inputMode="decimal"
-          value={usdAmount}
-          onChange={(e) => handleUsdChange(e.target.value)}
-          placeholder={currency1}
-          className={`w-full ${theme.card} border ${theme.cardBorder} ${symbolPad(currency1Symbol)} pr-20 py-2 rounded-lg text-sm font-mono ${theme.textSecondary} placeholder-slate-600 focus:outline-none transition-colors`}
+    <section aria-label="Currency converter" className={`${panelFrame(theme)} ${className}`}>
+      <h2 className={`flex items-center h-8 pl-3 pb-1 text-[13px] font-semibold ${theme.text}`}>Currency converter</h2>
+      <div className="space-y-1.5">
+        <AmountRow
+          theme={theme} label="From" inputRef={firstRef}
+          currency={currency1} onCurrency={setCurrency1} symbol={currency1Symbol}
+          amount={usdAmount} onAmount={handleUsdChange}
         />
-        <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-          <CurrencySelect value={currency1} onChange={setCurrency1} theme={theme} />
-          <CopyButton value={usdAmount} />
-        </div>
-      </div>
-
-      {/* Field 2: displayCurrency */}
-      <div className="relative">
-        <div className="absolute left-2 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none z-10">
-          <span className="text-slate-500 text-xs font-mono">{currencySymbol}</span>
-        </div>
-        <input
-          type="text"
-          inputMode="decimal"
-          value={rmbAmount}
-          onChange={(e) => handleRmbChange(e.target.value)}
-          placeholder={displayCurrency}
-          disabled={!sidebarRate}
-          className={`w-full ${theme.card} border ${theme.cardBorder} ${symbolPad(currencySymbol)} pr-20 py-2 rounded-lg text-sm font-mono ${theme.textSecondary} placeholder-slate-600 focus:outline-none transition-colors ${!sidebarRate ? 'opacity-50' : ''}`}
+        <AmountRow
+          theme={theme} label="To" disabled={!sidebarRate}
+          currency={displayCurrency} onCurrency={setDisplayCurrency} symbol={currencySymbol}
+          amount={rmbAmount} onAmount={handleRmbChange}
         />
-        <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
-          <CurrencySelect value={displayCurrency} onChange={setDisplayCurrency} theme={theme} />
-          <CopyButton value={rmbAmount} />
-        </div>
       </div>
-
-    </div>
+      <div className={`flex items-center justify-between gap-3 min-h-[32px] px-3 pt-1 text-[11px] ${theme.subtext}`}>
+        <span data-amounts-visible className="font-mono tabular-nums whitespace-nowrap">
+          {sidebarRate ? `1 ${currency1} = ${rateFormat.format(sidebarRate)} ${displayCurrency}` : "Loading rate…"}
+        </span>
+        {lastUpdated && <span className="text-right" title="When the rate was published">{lastUpdated}</span>}
+      </div>
+    </section>
   );
 }

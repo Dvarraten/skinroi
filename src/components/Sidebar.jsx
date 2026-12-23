@@ -5,12 +5,13 @@
 // MobileTabBar carries the pages along the bottom edge.
 import React, { useRef, useState, useEffect } from "react";
 import {
-  BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
+  Activity, BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
   AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock,
 } from "lucide-react";
 import steamLogo from "../assets/platforms/steam.png";
 import Logo from "./Logo";
 import CurrencyConverter from "./CurrencyConverter";
+import DataStatus, { statusColor } from "./DataStatus";
 import ExtensionPairPanel from "./ExtensionPairPanel";
 import { PROFIT_COLOR, WARN_COLOR, LOSS_COLOR } from "../themes/themes";
 
@@ -43,27 +44,29 @@ function WarnDot() {
   return <span role="img" aria-label="Rate limited by CSFloat" title="Rate limited by CSFloat" className="h-2 w-2 rounded-full bg-warn" />;
 }
 
-// Closes a popover on a click outside `ref`. The currency picker's list is
+// Closes a popover on Escape or a click outside `ref`. The currency picker's list is
 // portaled to <body>, so clicks inside it must not count as outside.
-function useClickOutside(ref, open, close) {
+function useDismiss(ref, open, close) {
   useEffect(() => {
     if (!open) return undefined;
     const handler = (e) => {
       if (e.target.closest?.("[data-currency-menu]")) return;
       if (ref.current && !ref.current.contains(e.target)) close();
     };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
     document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", handler);
+      document.removeEventListener("keydown", onKey);
+    };
   }, [ref, open, close]);
 }
 
-// Dot colours for the data status button (utils/freshness.js states).
-const STATE_COLOR = { ok: PROFIT_COLOR, warn: WARN_COLOR, bad: LOSS_COLOR };
-
-// Popovers drop down from the top bar on phones and open upward from the
-// bottom of the sidebar on desktop.
+// Popovers hang from the top bar on phones, at the screen's edge whichever
+// button opened them, and open upward from the bottom of the sidebar on desktop.
 const POPOVER_POS =
-  "absolute z-[60] right-0 top-full mt-2 origin-top-right md:right-auto md:left-0 md:top-auto md:mt-0 md:bottom-full md:mb-2 md:origin-bottom-left";
+  "fixed z-[60] right-3 top-[60px] origin-top-right md:absolute md:right-auto md:left-0 md:top-auto md:bottom-full md:mb-2 md:origin-bottom-left";
 
 export default function Sidebar({
   theme,
@@ -103,17 +106,17 @@ export default function Sidebar({
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [freshOpen, setFreshOpen] = useState(false);
   const freshRef = useRef(null);
-  useClickOutside(freshRef, freshOpen, () => setFreshOpen(false));
+  useDismiss(freshRef, freshOpen, () => setFreshOpen(false));
   // A broken Steam avatar URL falls back to the placeholder icon.
   const [avatarFailed, setAvatarFailed] = useState(false);
   useEffect(() => { setAvatarFailed(false); }, [user?.avatarUrl]);
   const accountRef = useRef(null);
   const currencyRef = useRef(null);
-  useClickOutside(accountRef, accountOpen, () => setAccountOpen(false));
-  useClickOutside(currencyRef, currencyOpen, () => setCurrencyOpen(false));
+  useDismiss(accountRef, accountOpen, () => setAccountOpen(false));
+  useDismiss(currencyRef, currencyOpen, () => setCurrencyOpen(false));
 
   const quiet = `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
-  const stateColor = (state) => STATE_COLOR[state] || theme.chartAxis;
+  const popover = `pop-in ${POPOVER_POS} max-w-[calc(100vw-1.5rem)] border ${theme.panelBorder} shadow-2xl`;
   const toolBtn = (active) =>
     `p-2 rounded-lg transition-colors ${active ? theme.navActive : quiet}`;
   const menuRow = `w-full flex items-center gap-3 px-4 py-2 text-[13px] ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg} transition-colors`;
@@ -215,26 +218,19 @@ export default function Sidebar({
               onClick={() => setFreshOpen((o) => !o)}
               title={freshness.summary}
               aria-label={`Data status: ${freshness.summary}`}
-              className={`${toolBtn(freshOpen)} flex items-center justify-center`}
+              aria-expanded={freshOpen}
+              className={`relative ${toolBtn(freshOpen)}`}
             >
-              <span className="relative flex w-4 h-4 items-center justify-center">
+              <Activity size={16} strokeWidth={1.75} />
+              <span className="absolute top-1 right-1 flex w-2 h-2" aria-hidden="true">
                 {freshness.state !== "ok" && (
-                  <span className="absolute inset-0.5 rounded-full opacity-30 motion-safe:animate-ping" style={{ backgroundColor: stateColor(freshness.state) }} />
+                  <span className="absolute inset-0 rounded-full opacity-40 motion-safe:animate-ping" style={{ backgroundColor: statusColor(theme, freshness.state) }} />
                 )}
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: stateColor(freshness.state) }} />
+                <span className="relative w-2 h-2 rounded-full" style={{ backgroundColor: statusColor(theme, freshness.state) }} />
               </span>
             </button>
             {freshOpen && (
-              <div className={`pop-in ${POPOVER_POS} w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border ${theme.panelBorder} ${theme.panel} shadow-2xl p-1.5`}>
-                <p className={`px-2.5 pt-1.5 pb-2 text-xs font-medium ${theme.subtext}`}>Data status</p>
-                {freshness.rows.map((r) => (
-                  <div key={r.id} className="flex items-start gap-2.5 px-2.5 py-1.5">
-                    <span className="mt-[5px] w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: stateColor(r.state) }} />
-                    <span className={`w-28 shrink-0 text-[13px] ${theme.text}`}>{r.label}</span>
-                    <span className={`flex-1 min-w-0 text-[12px] leading-5 break-words ${r.state === "bad" ? "text-loss" : theme.subtext}`}>{r.text}</span>
-                  </div>
-                ))}
-              </div>
+              <DataStatus theme={theme} freshness={freshness} className={`${popover} w-80`} />
             )}
           </div>
         )}
@@ -243,18 +239,13 @@ export default function Sidebar({
             onClick={() => setCurrencyOpen((o) => !o)}
             title="Currency converter"
             aria-label="Currency converter"
+            aria-expanded={currencyOpen}
             className={toolBtn(currencyOpen)}
           >
             <ArrowLeftRight size={16} strokeWidth={1.75} />
           </button>
           {currencyOpen && (
-            <div className={`pop-in ${POPOVER_POS} w-72 rounded-xl border ${theme.panelBorder} ${theme.panel} shadow-2xl p-4`}>
-              <p className={`text-xs font-medium ${theme.subtext} mb-3`}>Currency converter</p>
-              <CurrencyConverter theme={theme} {...converter} />
-              {lastUpdated && (
-                <p className={`text-[10px] ${theme.subtext} mt-2 text-center`}>Rate from: {lastUpdated}</p>
-              )}
-            </div>
+            <CurrencyConverter theme={theme} {...converter} lastUpdated={lastUpdated} className={`${popover} w-80`} />
           )}
         </div>
         <button
