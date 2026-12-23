@@ -399,6 +399,17 @@ up, `onLimit` in `gate.js`) is reported at once and kept in
 owner only) shows a toast and a dot on the page's nav item, and the page lists
 them. `npm run watch:autostart` puts a launcher in Windows' Startup folder that
 runs `watch-loop.cmd` (restarts after a crash; a second copy stops itself).
+Every alert has a score 0-100 (`alertScore` in `utils/watchProfit.js`: ROI after fees
+50, liquidity 30, price trend 20), in the DM's first line at once; the trend
+(`GET /api/v1/history/{name}/graph`, 500 calls a day, kept 24 h per item) is edited in.
+How alerts turned out: `worker/src/followup.js` asks about each one for a week
+(`state`, `sold_at`), reads the watch account's own `/me/trades` after one has sold
+(`contract_id` = listing id) and sends the records with the 5 min status to
+`skinroi:watch:day:*`. `GET ?watch=1&results={days}` adds buys from the main
+account's CSFloat trades; the page also matches portfolio items by name + float
+(`utils/watchResults.js`). The page's Results tab shows how fast alerts sell per score / rule,
+its Daily tab a day's profit, buys, inventory value and best missed (`pages/watch/`).
+Follow-up and trend calls run beside the lookups and must never make the feed or a DM late.
 
 **Sell prices on Portfolio**: each unsold item shows the lowest YouPin and
 CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h), with a dot on the one that pays more after
@@ -745,6 +756,7 @@ npm run items:update
 | `skinroi:snipes:dmp:gate`        | DMarket price call gate (30 s, 5–15 min after an error) |
 | `skinroi:watch:cfg:{steamId}`    | CSFloat watch filters (written by the page)       |
 | `skinroi:watch:log:{steamId}`    | CSFloat watch alerts + status (written by worker, 7 d TTL) |
+| `skinroi:watch:day:{steamId}:{day}` | That UTC day's CSFloat watch alerts with their outcome (hash per listing, 45 d TTL) |
 | `skinroi:watch:limits:{steamId}` | Last 20 times CSFloat rate limited the watch (30 d TTL) |
 | `skinroi:csm:{name}`             | CSMarketAPI prices per item (Dopplers add the phase) for Compare markets (30 min TTL) |
 | `skinroi:csm:credits:{day}`      | CSMarketAPI credits used today (2 d TTL)          |

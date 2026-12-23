@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { DEFAULT_WATCH_SETTINGS, floatRange, reasonText, watchReasons } from '../../src/shared/listingWatch.js';
 import { alertMessage, createDiscord } from '../src/discord.js';
 import { startupScript } from '../src/autostart.js';
+import { createFollowUp, nextCheckAt } from '../src/followup.js';
 import { CsfloatPausedError, createGate, spreadGapMs } from '../src/gate.js';
 import { memoryStore } from '../src/state.js';
 import { createWatch, watchFeedPath } from '../src/watch.js';
@@ -20,12 +21,13 @@ const row = (id, usd, extra = {}) => ({
 });
 
 // A fake CSFloat + SkinROI. feed / lowest / orders can be changed per round.
-function setup({ feed = [], lowest = [], orders = [], buff = null, settings = {}, ordersStatus = 200, states = {} } = {}) {
+function setup({ feed = [], lowest = [], orders = [], buff = null, settings = {}, ordersStatus = 200, states = {}, graph = [] } = {}) {
   let t = T0;
   const w = { feed, lowest, buff, orders, paths: [], sent: [], checkIns: [], ordersStatus };
   const csfetch = async (p) => {
     w.paths.push(p);
     if (p.includes('/buy-orders')) return json(w.ordersStatus === 200 ? w.orders : { message: 'Disable your VPN to view buy orders' }, w.ordersStatus);
+    if (p.includes('/history/')) return json(graph);
     if (p.endsWith('/similar')) return json(w.lowest);
     return json({ data: w.feed });
   };
@@ -385,4 +387,82 @@ test('a wrong token says so', async () => {
   const d = createDiscord({ token: 't', userId: '42', fetchImpl: async () => json({}, 401) });
   await assert.rejects(d.send({ id: '1', name: AK, priceUsd: 1, reasons: [] }), /DISCORD_BOT_TOKEN/);
   assert.equal(createDiscord({ token: '', userId: '' }).enabled, false);
+});
+
+test('the score and the price trend are edited in after the message went out', async () => {
+  const day = (n, avg) => ({ day: new Date(T0 - n * 86400000).toISOString(), count: 5, avg_price: avg });
+  const graph = [...Array(28)].map((_, i) => day(i, i < 8 ? 10500 : 10000));
+  const w = setup({ feed: [row(1, 180)], buff: 200, graph });
+  await w.watch.runRound();
+  assert.equal(w.sent[0].trendPct, null);
+  assert.ok(w.sent[0].score > 0);
+  const last = w.edits.at(-1)[1];
+  assert.equal(last.trendPct, 5);
+  assert.ok(last.score > w.sent[0].score);
+  // The next copy has it at once, without another call.
+  const calls = () => w.paths.filter((p) => p.includes('/history/')).length;
+  assert.equal(calls(), 1);
+  w.advance(30_000);
+  w.feed = [row(2, 178)];
+  await w.watch.runRound();
+  assert.equal(w.sent[1].trendPct, 5);
+  assert.equal(calls(), 1);
+});
+
+test('results reach SkinROI, with the alerts it already had', async () => {
+  const w = setup({ feed: [row(1, 180)], buff: 200 });
+  await w.watch.runRound();
+  assert.equal(w.checkIns[0].history, true);
+  w.advance(6 * 60_000);
+  await w.watch.runRound();
+  const sent = w.checkIns.flatMap((b) => b.results || []);
+  assert.equal(sent.at(-1).id, '1');
+  assert.equal(sent.at(-1).state, 'listed');
+  assert.ok(w.checkIns.slice(1).every((b) => !b.history));
+});
+
+test('follow-up: a sold alert gets its time and price, and is found among the purchases', async () => {
+  let t = T0;
+  const store = memoryStore();
+  const calls = [];
+  const states = { 1: { state: 'listed', price: 9000 }, 2: { state: 'listed', price: 9000 } };
+  const make = () => createFollowUp({
+    checkFetch: async (p) => { calls.push(p); return json(states[p.split('/').pop()]); },
+    tradesFetch: async (p) => { calls.push(p); return json({ trades: p.includes('state=queued') ? [{ contract_id: '2', created_at: new Date(T0 + 60_000).toISOString(), contract: { price: 8800 } }] : [] }); },
+    store, now: () => t,
+  });
+  let f = make();
+  f.add({ id: '1', name: AK, priceUsd: 90, foundAt: T0, image: 'x' });
+  f.add({ id: '2', name: AK, priceUsd: 90, foundAt: T0 });
+  await f.run();
+  assert.equal(calls.length, 0, 'not before a minute has passed');
+  f.sent(f.pending());
+  t += 61_000;
+  await f.run();
+  assert.equal(calls.length, 2);
+  assert.equal(f.pending().length, 0, 'nothing new to tell');
+  f.save();
+
+  // The computer was off when it sold.
+  states[2] = { state: 'sold', sold_at: new Date(T0 + 90_000).toISOString(), price: 8800 };
+  t += 5 * 3600_000;
+  f = make();
+  await f.run();
+  const [r] = f.pending();
+  assert.equal(r.id, '2');
+  assert.equal(r.soldAt, T0 + 90_000);
+  assert.equal(r.soldUsd, 88);
+  assert.equal(r.boughtUsd, 88);
+  // An edit of the alert keeps the outcome.
+  f.add({ id: '2', name: AK, priceUsd: 90, foundAt: T0, trendPct: 3 });
+  assert.equal(f.pending()[0].state, 'sold');
+  assert.equal(calls.filter((p) => p.includes('/me/trades')).length, 3);
+});
+
+test('follow-up: later checks are further apart and stop after a week', () => {
+  const at = (h) => nextCheckAt({ foundAt: 0, checkedAt: h * 3600_000 }) / 3600_000;
+  assert.equal(at(0), 1 / 60);
+  assert.equal(at(4), 6);
+  assert.equal(at(30), 48);
+  assert.equal(at(24 * 7), Infinity);
 });

@@ -91,6 +91,9 @@ export const WATCH_MIN_GAP_MS = 15 * 1000;
 // minute each. So those two get a gate of their own with this gap.
 export const WATCH_ITEM_GAP_MS = 4 * 1000;
 
+// The same gap for /history/{name}/graph (500 a day) and /me/trades (100 a
+// minute), both seen 2026-12-23.
+
 // GET /listings/{id} (is it still for sale?) has by far the biggest budget:
 // X-RateLimit-Limit 50000, seen 2026-12-23.
 export const WATCH_CHECK_GAP_MS = 1000;

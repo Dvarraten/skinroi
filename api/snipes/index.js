@@ -35,7 +35,7 @@ import {
 import { DEMO_DELAY_MS, demoDeals } from '../_lib/snipes/demo.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { adminIds, isAdmin } from '../_lib/stats.js';
-import { loadWatch, loadWatchLimits, saveWatchSettings, watchCheckIn } from '../_lib/snipes/watch.js';
+import { loadWatch, loadWatchLimits, loadWatchResults, saveWatchSettings, watchCheckIn } from '../_lib/snipes/watch.js';
 
 const MAX_LISTINGS = 200;
 const MAX_LOOKUPS = 10;
@@ -103,6 +103,7 @@ async function handleWatch(req, res) {
     const steamId = await getSessionSteamId(req);
     if (!isAdmin(steamId)) return res.status(404).json({ error: 'not found' });
     if (req.method === 'GET' && req.query.limits) return res.json(await loadWatchLimits(steamId));
+    if (req.method === 'GET' && req.query.results) return res.json(await loadWatchResults(steamId, Number(req.query.results)));
     if (req.method === 'GET') return res.json(await loadWatch(steamId, Number(req.query.since) || 0));
     if (!req.body?.settings || typeof req.body.settings !== 'object') {
       return res.status(400).json({ error: 'settings missing' });

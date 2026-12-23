@@ -2,7 +2,7 @@
 // cheap against Buff163, the next lowest CSFloat listing or the buy orders.
 // The program on the owner's computer (worker/, `npm run watch`) finds them
 // and sends the Discord messages; this page lists them and holds its filters.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import Panel from "../components/Panel";
 import PageHeader, { Page } from "../components/PageHeader";
@@ -10,18 +10,26 @@ import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
 import { parseItemName } from "../components/itemCardParts";
-import { Field, Input, SectionTitle, Select, Slider, Switch } from "../components/ui";
+import { Field, Input, SectionTitle, Segmented, Select, Slider, Switch } from "../components/ui";
 import { useListingWatch } from "../hooks/useListingWatch";
+import { useWatchResults } from "../hooks/useWatchResults";
 import { cleanWatchSettings, reasonText } from "../shared/listingWatch";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
-import { sortAlerts, watchProfits, WATCH_SORTS } from "../utils/watchProfit";
+import { scoreOf, sortAlerts, watchProfits, WATCH_SORTS } from "../utils/watchProfit";
+import { matchPurchases } from "../utils/watchResults";
+import DailyTab from "./watch/DailyTab";
+import ResultsTab from "./watch/ResultsTab";
+import { Outcome, signed, usd } from "./watch/parts";
 
 // The program checks in every 5 min; past this it has stopped.
 const RUNNING_MS = 11 * 60 * 1000;
 const SORT_KEY = "skinroi-watch-sort";
-const usd = (n) => (n == null ? "–" : `$${n.toFixed(2)}`);
-const signed = (n) => `${n < 0 ? "-" : "+"}$${Math.abs(n).toFixed(2)}`;
+const TABS = [
+  { value: "alerts", label: "Alerts" },
+  { value: "results", label: "Results" },
+  { value: "daily", label: "Daily" },
+];
 
 function ago(ms, now) {
   const s = Math.max(0, Math.round((now - ms) / 1000));
@@ -31,7 +39,7 @@ function ago(ms, now) {
   return `${Math.floor(s / 86400)} d ago`;
 }
 
-export default function WatchPage({ theme, onLimitsSeen }) {
+export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) {
   const { data, error, load, saveSettings } = useListingWatch();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -46,6 +54,12 @@ export default function WatchPage({ theme, onLimitsSeen }) {
     setSortBy(value);
     try { localStorage.setItem(SORT_KEY, value); } catch {}
   };
+
+  const [tab, setTab] = useState("alerts");
+  const [days, setDays] = useState(7);
+  const { results: raw, error: resultsError, load: loadResults } = useWatchResults(days);
+  const results = useMemo(() => raw && matchPurchases(raw, items), [raw, items]);
+  const outcomes = useMemo(() => new Map((results || []).map((r) => [r.id, r])), [results]);
 
   const newestLimit = data?.limits?.[0]?.at;
   useEffect(() => { if (newestLimit) onLimitsSeen(newestLimit); }, [newestLimit, onLimitsSeen]);
@@ -73,6 +87,21 @@ export default function WatchPage({ theme, onLimitsSeen }) {
 
       {data && <RateLimits theme={theme} limits={data.limits || []} now={now} />}
       {data && (
+        <div className="mb-3">
+          <Segmented theme={theme} value={tab} onChange={setTab} options={TABS} ariaLabel="CSFloat watch view" />
+        </div>
+      )}
+      {data && tab !== "alerts" && !results && (resultsError ? (
+        <EmptyState
+          theme={theme}
+          title="Could not load the results"
+          text={resultsError}
+          action={<button onClick={loadResults} className={`h-9 px-3 rounded-lg text-[13px] font-medium ${theme.soft}`}>Try again</button>}
+        />
+      ) : <div className={`py-24 flex justify-center ${theme.subtext}`}><Spinner size={18} /></div>)}
+      {data && tab === "results" && results && <ResultsTab theme={theme} results={results} days={days} onDays={setDays} />}
+      {data && tab === "daily" && results && <DailyTab theme={theme} results={results} items={items} valueHistory={valueHistory} />}
+      {data && tab === "alerts" && (
         <div className="flex flex-col lg:flex-row lg:items-start gap-4">
           <Panel
             theme={theme}
@@ -90,7 +119,7 @@ export default function WatchPage({ theme, onLimitsSeen }) {
                   : "The watch has not run yet. Start it on your computer with npm run watch in the worker folder."}
               </p>
             ) : (
-              <ul>{alerts.map((a) => <AlertRow key={a.id} alert={a} theme={theme} now={now} />)}</ul>
+              <ul>{alerts.map((a) => <AlertRow key={a.id} alert={a} outcome={outcomes.get(a.id)} theme={theme} now={now} />)}</ul>
             )}
             {hidden > 0 && (
               <p className={`px-3 pb-3 pt-1 text-xs ${theme.subtext}`}>
@@ -135,7 +164,7 @@ function Status({ theme, status, now }) {
   );
 }
 
-const CALL_NAMES = { feed: "reading new listings", lowest: "looking up lowest listings", orders: "looking up buy orders", check: "checking a listing", account: "checking the account" };
+const CALL_NAMES = { feed: "reading new listings", lowest: "looking up lowest listings", orders: "looking up buy orders", check: "checking a listing", account: "checking the account", trend: "reading price history", trades: "reading your purchases" };
 const clock = (ms) => new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // Every time CSFloat made the watch stop during the last day, with what is
@@ -169,12 +198,13 @@ function RateLimits({ theme, limits, now }) {
   );
 }
 
-function AlertRow({ alert: a, theme, now }) {
+function AlertRow({ alert: a, outcome, theme, now }) {
   const { baseName, wear } = parseItemName(a.name);
   const fallback = useItemImage({ name: a.name });
   const [failed, setFailed] = useState(false);
   const image = (!failed && a.image) || fallback;
   const best = watchProfits(a)[0];
+  const score = scoreOf(a);
   return (
     <li className={`flex flex-wrap sm:flex-nowrap items-center gap-x-3 gap-y-2 px-3 py-3 rounded-lg ${theme.itemHoverBg}`}>
       <span className="w-16 h-12 shrink-0">
@@ -191,11 +221,13 @@ function AlertRow({ alert: a, theme, now }) {
           {a.float != null && <span className="font-mono" data-amounts-visible>{a.float.toFixed(4)}</span>}
           {a.stickers > 0 && <span>{a.stickers} {a.stickers === 1 ? "sticker" : "stickers"}</span>}
           <span>Liquidity {a.liquidity ?? "?"}</span>
+          {a.trendPct != null && <span>Trend {a.trendPct > 0 ? "+" : ""}{a.trendPct}%</span>}
           <span>{ago(a.foundAt, now)}</span>
+          <Outcome result={outcome} theme={theme} />
         </p>
         <p className={`mt-1 text-xs ${theme.textSecondary}`}>{a.reasons.map(reasonText).join(" · ")}</p>
       </div>
-      <dl className="flex-1 sm:flex-none grid grid-cols-2 sm:grid-cols-[76px_132px] gap-x-3 sm:text-right">
+      <dl className="flex-1 sm:flex-none grid grid-cols-[1fr_1.6fr_auto] sm:grid-cols-[76px_132px_40px] gap-x-3 sm:text-right">
         <div>
           <dt className={`text-[11px] ${theme.subtext}`}>Price</dt>
           <dd className={`text-[13px] font-mono ${theme.text}`}>{usd(a.priceUsd)}</dd>
@@ -206,6 +238,10 @@ function AlertRow({ alert: a, theme, now }) {
             {best ? `${signed(best.profitUsd)} (${(best.roi * 100).toFixed(1)}%)` : "–"}
           </dd>
         </div>
+        <div title="ROI, liquidity and price trend together, 0-100">
+          <dt className={`text-[11px] ${theme.subtext}`}>Score</dt>
+          <dd className={`text-[13px] font-mono font-semibold ${theme.text}`} data-amounts-visible>{score ?? "–"}</dd>
+        </div>
       </dl>
       <a
         href={`https://csfloat.com/item/${a.id}`}
@@ -213,7 +249,7 @@ function AlertRow({ alert: a, theme, now }) {
         rel="noreferrer"
         className={`press shrink-0 w-14 h-8 flex items-center justify-center rounded-md text-xs font-medium ${theme.soft}`}
       >
-        Buy
+        {outcome?.state === "sold" || outcome?.state === "gone" ? "View" : "Buy"}
       </a>
     </li>
   );
