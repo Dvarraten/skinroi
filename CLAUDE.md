@@ -376,7 +376,7 @@ is open so the two don't double up).
 `src/pages/WatchPage.jsx`): `npm run watch` in `worker/` (`src/watch.js`,
 wired up in `watch-main.js`) runs on the owner's PC with a second CSFloat
 account (own profile `.profile-watch`, own gate state, 15 s gap, spread out
-after the `X-RateLimit` headers). Every 22 s it reads the newest listings with
+after the `X-RateLimit` headers). Every 20 s it reads the newest listings with
 the page's filters and alerts when one is ≥ 5 % under Buff163, ≥ 5 % under the
 next cheapest CSFloat listing in its float range (`floatRange`) or ≤ 3 % over the top buy order
 (`GET /api/v1/listings/{id}/buy-orders`, undocumented). The alert goes out the
@@ -386,7 +386,7 @@ counts each endpoint by itself, so each has its own gate: `/listings` about 200 
 hour (the feed), `/listings/{id}/similar` (next lowest) and `.../buy-orders` 20 a minute
 each, `/listings/{id}` 50000 (a listing that waited must still say `state: 'listed'`;
 buy-orders answers 200 for sold ones too). When similar has no copy in the float
-range, `/listings` is searched, at most every 4 min. Rules and defaults are
+range that rule is skipped: only the feed may use `/listings`. Rules and defaults are
 in `src/shared/listingWatch.js` (`minLiquidity`, 0 = any: items under the
 score, or without one, get no alert and no CSFloat lookup), profit after fees in `utils/watchProfit.js`.
 Alerts go out as Discord DMs from the owner's own bot (`worker/src/discord.js`;

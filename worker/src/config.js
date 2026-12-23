@@ -56,7 +56,7 @@ export const config = {
   skipWhenChromeOpen: flag(env.SKIP_WHEN_CHROME_OPEN, true),
   runSnipes: flag(env.RUN_SNIPES, true),
   runSellPrices: flag(env.RUN_SELL_PRICES, true),
-  watchSeconds: Math.max(20, Number(env.WATCH_SECONDS) || 22),
+  watchSeconds: Math.max(20, Number(env.WATCH_SECONDS) || 20),
   // The owner's own YouPin seller fee, in percent (the site's standard is 1).
   youpinFee: (env.YOUPIN_FEE || '0.5').trim(),
   discordBotToken: (env.DISCORD_BOT_TOKEN || '').trim(),

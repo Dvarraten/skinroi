@@ -134,7 +134,7 @@ använder datorn, eller acceptera att listningar skickas två gånger då.
 | `HEADLESS` | `true` | `false` = synligt fönster |
 | `BROWSER_CHANNEL` | | `msedge` = Microsoft Edge, `chrome` = din installerade Chrome |
 | `SKIP_WHEN_CHROME_OPEN` | `1` | Windows: hoppa över rundan när Chrome är öppen |
-| `WATCH_SECONDS` | `22` | Bevakningen: sekunder mellan kollarna (minst 20) |
+| `WATCH_SECONDS` | `20` | Bevakningen: sekunder mellan kollarna (minst 20) |
 | `YOUPIN_FEE` | `0.5` | Din säljavgift på YouPin i procent, för profiten i DM:en |
 | `DISCORD_BOT_TOKEN` / `DISCORD_USER_ID` | | Bevakningen: boten som skickar DM och ditt Discord-ID |
 | `RUN_SNIPES` / `RUN_SELL_PRICES` | `1` | `0` stänger av den delen |
@@ -143,7 +143,7 @@ använder datorn, eller acceptera att listningar skickas två gånger då.
 
 Ett eget program bredvid workern. Det loggar in med ett **annat CSFloat-konto**
 (egen webbläsarprofil i `worker\.profile-watch\`, egen kö och egen paus) och
-läser nya listings ungefär var 22:a sekund. Du får ett Discord-DM när en listing
+läser nya listings ungefär var 20:e sekund. Du får ett Discord-DM när en listing
 
 - ligger minst 5 % under Buff163:s lägsta pris, **eller**
 - ligger minst 5 % under nästa lägsta listing av samma item i samma
@@ -208,7 +208,7 @@ det hände, vilket anrop det var och hur många anrop som gjordes innan.
   sparade med ålder ("3 h old") tills den färska är hämtad. Regeln "nära buy
   order" går bara på färska.
 - Nästa lägsta kommer från CSFloats liknande items. Saknas någon i samma
-  float-intervall görs en sökning, högst en var fjärde minut.
+  float-intervall hoppas den regeln över, så att nya listings får hela sin gräns.
 - Har en listing väntat, till exempel på Buff-pris, kollar programmet att den
   fortfarande är till salu och att priset stämmer innan DM:et skickas.
 - Listings som är dyrare än allt de jämförs med slås inte upp.
