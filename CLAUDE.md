@@ -127,8 +127,8 @@ steps Undo can't reverse (disconnect extension, remove an API key) use
 Surfaces: page `theme.bg`, card / panel frame `theme.card`, the area inside a card
 (item picture, panel body) `theme.inset`, and the sidebar / tab bar `theme.sidebar`,
 so cards stand apart from the page (Dark: page #111114, card #1a1a1e, inset #0e0e11,
-sidebar #0c0c0f; Light: page #495057, card #e9ecef, inset #dee2e6, popover #f8f9fa,
-sidebar #343a40, all from one nine-grey palette listed in `themes.js`).
+sidebar #0c0c0f; Light: page #6c757d, card #adb5bd, inset #ced4da, popover #dee2e6,
+sidebar #495057, all from one nine-grey palette listed in `themes.js`).
 Light therefore has light text on the page and dark text on cards. Its surface
 tokens carry `tone-dark` / `tone-light` (`index.css`), which set the `--t-*`
 colours that `theme.text`, `theme.subtext`, borders, fields and `text-profit` /
