@@ -281,6 +281,7 @@ export default function HandleItemsPage({
                   platform: payloads[0]?.platform,
                   floatValue: payloads.length === 1 ? payloads[0].floatValue : undefined,
                   paintIndex: payloads.length === 1 ? payloads[0].paintIndex : undefined,
+                  paintSeed: payloads.length === 1 ? payloads[0].paintSeed : undefined,
                 }, () => {
                   let added = 0;
                   for (const p of payloads) if (addItemDirect(p) != null) added++;
@@ -311,7 +312,8 @@ export default function HandleItemsPage({
                 displayCurrency={displayCurrency}
                 onMatch={({ trackedId, salePrice, platform, customFee, assetid }) => {
                   if (!(parseFloat(salePrice) > 0)) return;
-                  const sold = soldSnapshot(items.find((i) => i.id === trackedId), salePrice, platform, customFee);
+                  const tracked = items.find((i) => i.id === trackedId);
+                  const sold = soldSnapshot(tracked, salePrice, platform, customFee);
                   handOff(key, {
                     key: `${key}-${Date.now()}`,
                     kind: 'sold',
@@ -322,6 +324,7 @@ export default function HandleItemsPage({
                     platform,
                     floatValue: entry.floatValue,
                     paintIndex: entry.paintIndex,
+                    paintSeed: entry.paintSeed ?? tracked?.paintSeed,
                     itemId: trackedId,
                     ...sold,
                   }, () => {

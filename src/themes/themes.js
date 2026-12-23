@@ -49,6 +49,13 @@ export const DOPPLER_PHASE_COLORS = {
   },
 };
 
+// Fade % and blue % on Fade / Case Hardened / Heat Treated pictures: the skin's
+// own colours for the gem and one for the text. See PatternChip.jsx.
+export const PATTERN_COLORS = {
+  fade: { from: '#f7c744', via: '#e0508f', to: '#7b52d6', text: '#ffb48f' },
+  blue: { from: '#6fb1ff', via: '#2f6df0', to: '#1a3fb0', text: '#8fc0ff' },
+};
+
 // Two monochrome themes. Colour is kept for data (profit, loss, warnings) and
 // for the skins themselves; chrome, selection and primary buttons are neutral.
 export const themes = {

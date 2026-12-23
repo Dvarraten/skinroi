@@ -9,6 +9,7 @@ import {
 import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { panelFrame, panelInset } from "../components/Panel";
 import { parseItemName } from "../components/itemCardParts";
+import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { Field, Input, RangeSlider, Segmented, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
@@ -357,6 +358,7 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
           {wear && <span>{wear}</span>}
           {d.itemLevel && <span>Lowest listing</span>}
           {d.float != null && <span className="font-mono" title="Float" data-amounts-visible>{Number(d.float).toFixed(4)}</span>}
+          <PatternChip small name={d.name} seed={d.paintSeed} />
           {d.stickers?.length > 0 && (
             <span className="flex items-center gap-0.5" title={d.stickers.map((s) => s.name).join(", ")}>
               <Sticker size={11} /> {d.stickers.length}

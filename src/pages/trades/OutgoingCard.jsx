@@ -2,19 +2,23 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { X, Search } from 'lucide-react';
 import { CostRow } from '../../components/itemCardParts';
 import { Input, Select } from '../../components/ui';
+import { useBlueTable } from '../../hooks/useBlueTable';
 import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
+import { patternKind, patternPercent } from '../../shared/patternPercent';
 import { SELL_PLATFORMS } from '../../utils/platforms';
 import { getPlatformFee } from '../../utils/platformFees';
 import { matchOutgoing } from '../../utils/tradeMatch';
 import { splitName, fmtUsd, fmtDate, TradeCard, PriceLabel, FromCsfloat, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Outgoing ───────────────────────────────────────────────────────────────
-// Same-name copies leave the name out: the card is narrow, and the price and
-// date are what tells them apart.
-function candidateLabel(c) {
+// Same-name copies leave the name out: the card is narrow, and the price,
+// date and fade / blue % are what tells them apart.
+function candidateLabel(c, blueTable) {
   const parts = [`$${c.purchasePrice.toFixed(2)}`];
   if (c.matchType !== 'name') parts.unshift(splitName(c.itemName).base);
   if (c.datePurchased) parts.push(fmtDate(c.datePurchased));
+  const pattern = patternPercent(c.itemName, c.paintSeed, blueTable);
+  if (pattern) parts.push(pattern.text);
   if (c.matchType === 'fuzzy' && typeof c.matchScore === 'number') parts.push(`${Math.round(c.matchScore * 100)}% match`);
   return parts.join(' · ');
 }
@@ -43,6 +47,8 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
     if (options.length === 0) { setSelectedId(''); return; }
     if (!options.some((c) => String(c.id) === selectedId)) setSelectedId(String(options[0].id));
   }, [exact, options, selectedId, setSelectedId]);
+
+  const blueTable = useBlueTable(options.some((c) => patternKind(c.itemName) === 'blue'));
 
   const known = exact || (single && !picking ? single : null);
   if (known) {
@@ -86,7 +92,7 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
             value={selectedId}
             onChange={setSelectedId}
             ariaLabel="Portfolio item"
-            options={options.map((c) => ({ value: String(c.id), label: candidateLabel(c) }))}
+            options={options.map((c) => ({ value: String(c.id), label: candidateLabel(c, blueTable) }))}
           />
         )}
         {searching && query.trim() && options.length === 0 && (

@@ -7,6 +7,8 @@
 import React, { useState } from "react";
 import { Check, PackageOpen, PackageCheck, AlertTriangle, EyeOff } from "lucide-react";
 import { Input } from "../components/ui";
+import PatternChip from "../components/PatternChip";
+import PhaseChip from "../components/PhaseChip";
 import PlatformPicker from "../components/PlatformPicker";
 import { panelFrame, panelInset } from "../components/Panel";
 import { EmptyState } from "../components/feedback";
@@ -48,6 +50,8 @@ function GoneCard({ theme, item, picked, price, onToggle, onPrice }) {
         <div className="absolute top-2 left-2 flex gap-1">
           {wear && <span className={`px-1.5 h-5 inline-flex items-center rounded-md text-[10px] font-semibold ${theme.card} ${theme.textSecondary}`}>{wear}</span>}
         </div>
+        <PhaseChip name={item.itemName} paintIndex={item.paintIndex} className="absolute bottom-2 right-2" />
+        <PatternChip name={item.itemName} seed={item.paintSeed} className="absolute bottom-2 right-2" />
         <span
           aria-hidden
           className={`absolute top-2 right-2 h-5 w-5 rounded-full inline-flex items-center justify-center transition-colors ${picked ? "" : "border border-zinc-500/50"}`}
