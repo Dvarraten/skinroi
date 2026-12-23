@@ -59,6 +59,33 @@
   ::-webkit-scrollbar-thumb:hover { background: #34343b; }
 }
 
+/* Light theme (themes.js): a dark page with light cards. Every surface sets the
+   colours of what sits on it, so a component's text is right on either one.
+   --t-icon*: the Steam logo is white on a near-black tile, so it is flipped where
+   needed and blended until the tile disappears. */
+@layer components {
+  .tone-dark {
+    --t-text: #f8f9fa; --t-text-2: #e9ecef; --t-subtext: #ced4da; --t-placeholder: #adb5bd;
+    --t-line: #6c757d; --t-field: #343a40;
+    --t-active: rgb(248 249 250 / 0.14); --t-hover: rgb(248 249 250 / 0.08);
+    --t-primary: #f8f9fa; --t-on-primary: #212529; --t-primary-hover: #dee2e6;
+    --t-icon: contrast(1.4); --t-icon-blend: screen; --t-icon-on-primary: invert(1) brightness(1.2);
+    --t-profit: #4ade80; --t-loss: #ffa8a8; --t-warn: #fbbf24;
+    --accent: #f8f9fa;
+    color: var(--t-text);
+  }
+  .tone-light {
+    --t-text: #212529; --t-text-2: #343a40; --t-subtext: #495057; --t-placeholder: #6c757d;
+    --t-line: #ced4da; --t-field: #f8f9fa;
+    --t-active: #ced4da; --t-hover: rgb(33 37 41 / 0.06);
+    --t-primary: #212529; --t-on-primary: #f8f9fa; --t-primary-hover: #343a40;
+    --t-icon: invert(1) brightness(1.2); --t-icon-blend: multiply; --t-icon-on-primary: none;
+    --t-profit: #22c55e; --t-loss: #ef4444; --t-warn: #f59e0b;
+    --accent: #212529;
+    color: var(--t-text);
+  }
+}
+
 @layer utilities {
   /* Shared field frame (components/ui.jsx): focus shows on the border. */
   .field { transition: border-color 160ms var(--ease-out); }
@@ -141,6 +168,14 @@
   .tour-progress { transform-origin: left; animation: tour-progress var(--tour-ms, 7000ms) linear forwards; }
   .tour-shot { transition: opacity 300ms var(--ease-out), filter 300ms var(--ease-out), scale 300ms var(--ease-out); }
 }
+
+/* The page tone needs lighter data colours and its own placeholder; without a
+   tone (Dark) the fallbacks are the normal ones. */
+.text-profit { color: var(--t-profit, #22c55e); }
+.text-loss { color: var(--t-loss, #ef4444); }
+.text-warn { color: var(--t-warn, #f59e0b); }
+.tone-dark input::placeholder, .tone-dark textarea::placeholder,
+.tone-light input::placeholder, .tone-light textarea::placeholder { color: var(--t-placeholder); }
 
 @keyframes card-done {
   0%, 40% { opacity: 1; transform: none; filter: none; }
