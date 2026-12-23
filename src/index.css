@@ -59,34 +59,50 @@
   ::-webkit-scrollbar-thumb:hover { background: #34343b; }
 }
 
-/* Light theme (themes.js): a mid-grey page with lighter cards. Every surface sets the
-   colours of what sits on it, so a component's text is right on either one.
+/* Light theme (themes.js): a grey page, a near-black sidebar and cards with a darker
+   frame around a lighter inside. Every surface sets the colours of what sits on it, so
+   a component's text is right on any of them. tone-page and tone-frame adjust tone-light.
    --t-icon*: the Steam logo is white on a near-black tile, so it is flipped where
    needed and blended until the tile disappears. */
 @layer components {
   .tone-dark {
-    --t-text: #f8f9fa; --t-text-2: #f8f9fa; --t-subtext: #e9ecef; --t-placeholder: #ced4da;
-    --t-line: rgb(248 249 250 / 0.24); --t-field: #495057;
-    --t-active: rgb(248 249 250 / 0.18); --t-hover: rgb(33 37 41 / 0.2);
-    --t-primary: #f8f9fa; --t-on-primary: #212529; --t-primary-hover: #dee2e6;
-    --t-icon: contrast(1.4); --t-icon-blend: screen; --t-icon-on-primary: invert(1) brightness(1.2);
-    --t-profit: #86efac; --t-loss: #fecaca; --t-warn: #fde68a;
-    --accent: #f8f9fa;
+    --t-text: #f4f4f4; --t-text-2: #f4f4f4; --t-subtext: #c9c9c9; --t-placeholder: #b5b5b5;
+    --t-line: rgb(255 255 255 / 0.18); --t-field: #333333;
+    --t-active: rgb(255 255 255 / 0.13); --t-hover: rgb(255 255 255 / 0.07);
+    --t-soft: #3a3a3a; --t-soft-hover: #464646;
+    --t-primary: #f4f4f4; --t-on-primary: #202020; --t-primary-hover: #dcdcdc;
+    --t-icon: contrast(1.4); --t-icon-blend: screen; --t-icon-on-primary: invert(1) brightness(1.2); --t-logo: none;
+    --t-profit: #4ade80; --t-loss: #fca5a5; --t-warn: #fcd34d;
+    --accent: #f4f4f4;
     color: var(--t-text);
   }
   .tone-light {
-    --t-text: #212529; --t-text-2: #212529; --t-subtext: #343a40; --t-placeholder: #495057;
-    --t-line: rgb(33 37 41 / 0.16); --t-field: #e9ecef;
-    --t-active: rgb(33 37 41 / 0.16); --t-hover: rgb(33 37 41 / 0.08);
-    --t-primary: #212529; --t-on-primary: #f8f9fa; --t-primary-hover: #343a40;
-    --t-icon: invert(1) brightness(1.2); --t-icon-blend: multiply; --t-icon-on-primary: none;
-    --t-profit: #14532d; --t-loss: #991b1b; --t-warn: #78350f;
-    --accent: #212529;
+    --t-text: #202020; --t-text-2: #202020; --t-subtext: #505050; --t-placeholder: #5c5c5c;
+    --t-line: rgb(32 32 32 / 0.15); --t-field: #f4f4f4;
+    --t-active: rgb(32 32 32 / 0.2); --t-hover: rgb(32 32 32 / 0.07);
+    --t-soft: #c2c2c2; --t-soft-hover: #b4b4b4;
+    --t-primary: #202020; --t-on-primary: #f4f4f4; --t-primary-hover: #3a3a3a;
+    --t-icon: invert(1) brightness(1.2); --t-icon-blend: multiply; --t-icon-on-primary: none; --t-logo: invert(1);
+    --t-profit: #14693a; --t-loss: #b3201f; --t-warn: #8a4b08;
+    --accent: #202020;
     color: var(--t-text);
+  }
+  .tone-page {
+    --t-subtext: #464646; --t-field: #f0f0f0; --t-active: rgb(32 32 32 / 0.28);
+    --t-soft: #b0b0b0; --t-soft-hover: #a4a4a4;
+    --t-profit: #115c32; --t-loss: #9b1c1c; --t-warn: #75400a;
+  }
+  .tone-frame {
+    --t-subtext: #383838; --t-placeholder: #505050; --t-field: #e6e6e6;
+    --t-active: rgb(32 32 32 / 0.2);
+    --t-soft: #e0e0e0; --t-soft-hover: #ebebeb;
+    --t-profit: #0b4524; --t-loss: #7d1212; --t-warn: #5f3304;
   }
 }
 
 @layer utilities {
+  /* White logos (YouPin): flipped on light surfaces, also when greyed out. */
+  img.logo-white { filter: var(--t-logo, none); }
   /* Shared field frame (components/ui.jsx): focus shows on the border. */
   .field { transition: border-color 160ms var(--ease-out); }
   .field:focus-within, button.field:focus-visible, button.field[aria-expanded='true'] {

@@ -4,7 +4,7 @@
 import React from "react";
 import { Puzzle, RefreshCw, Wallet } from "lucide-react";
 import Panel from "./Panel";
-import { PLATFORM_CONFIG } from "./PlatformBadge";
+import { PLATFORM_CONFIG, logoClass } from "./PlatformBadge";
 import { PROFIT_COLOR, WARN_COLOR, LOSS_COLOR } from "../themes/themes";
 
 const STATE_COLOR = { ok: PROFIT_COLOR, warn: WARN_COLOR, bad: LOSS_COLOR };
@@ -14,8 +14,7 @@ export const statusColor = (theme, state) => STATE_COLOR[state] || theme.chartAx
 
 function SourceIcon({ theme, id }) {
   const logo = PLATFORM_CONFIG[id]?.icon;
-  // YouPin's logo is white line art, like Steam's: flip it on Light's surfaces.
-  if (logo) return <img src={logo} alt="" className={`w-4 h-4 rounded-sm object-contain ${id === "youpin" ? theme.iconOnSurface : ""}`} />;
+  if (logo) return <img src={logo} alt="" className={`w-4 h-4 rounded-sm object-contain ${logoClass(logo)}`} />;
   const Icon = ROW_ICON[id];
   return Icon ? <Icon size={16} strokeWidth={1.75} className={theme.subtext} /> : null;
 }

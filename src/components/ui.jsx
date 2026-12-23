@@ -3,6 +3,7 @@
 // instead of native <select> / checkbox so every page reads the same.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Plus } from "lucide-react";
+import { logoClass } from "./PlatformBadge";
 
 // Label above a control, with an optional hint under it or value on the right.
 export function Field({ theme, label, hint, aside, className = "", children }) {
@@ -236,7 +237,7 @@ export function Chip({ theme, selected, onClick, icon, children }) {
         selected ? `${theme.navActive} border-transparent hover:brightness-125` : `${theme.cardBorder} ${theme.cardHover} ${theme.subtext} ${theme.textHover}`
       }`}
     >
-      {icon && <img src={icon} alt="" className={`w-3.5 h-3.5 rounded-sm object-contain ${selected ? "" : "opacity-50 grayscale"}`} />}
+      {icon && <img src={icon} alt="" className={`w-3.5 h-3.5 rounded-sm object-contain ${logoClass(icon)} ${selected ? "" : "opacity-50 grayscale"}`} />}
       {children}
     </button>
   );
@@ -279,7 +280,7 @@ export function ToggleGroup({ theme, value, onChange, options, ariaLabel, small 
               on ? theme.navActive : `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`
             }`}
           >
-            {o.icon && <img src={o.icon} alt="" className={`w-3.5 h-3.5 rounded-sm object-contain shrink-0 ${on ? "" : "opacity-40 grayscale"}`} />}
+            {o.icon && <img src={o.icon} alt="" className={`w-3.5 h-3.5 rounded-sm object-contain shrink-0 ${logoClass(o.icon)} ${on ? "" : "opacity-40 grayscale"}`} />}
             {OnIcon && on && <OnIcon size={12} className="shrink-0" aria-hidden="true" />}
             <span className="truncate">{o.label}</span>
           </button>
