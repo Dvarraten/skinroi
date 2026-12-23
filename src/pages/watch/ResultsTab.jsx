@@ -81,7 +81,7 @@ export default function ResultsTab({ theme, results: all, days, onDays }) {
                     key={r.id} theme={theme} name={r.name} phase={r.phase} seed={r.paintSeed} href={itemUrl(r)}
                     facts={<><span>Bought for {usd(r.boughtUsd)}</span><span>Score {scoreOf(r) ?? "–"}</span></>}
                     value={profit == null ? "–" : signed(profit)}
-                    valueStyle={moneyColor(profit)}
+                    tone={moneyColor(profit)}
                     valueNote={done ? "earned" : "estimated"}
                   />
                 );
@@ -106,7 +106,7 @@ export function MissedLine({ theme, result: r }) {
       theme={theme} name={r.name} phase={r.phase} seed={r.paintSeed} href={itemUrl(r)}
       facts={<><span>{usd(r.priceUsd)}</span><span>Score {scoreOf(r) ?? "–"}</span><Outcome result={r} theme={theme} /></>}
       value={est ? signed(est.profitUsd) : "–"}
-      valueStyle={moneyColor(est?.profitUsd)}
+      tone={moneyColor(est?.profitUsd)}
       valueNote={est && `on ${est.label}`}
     />
   );

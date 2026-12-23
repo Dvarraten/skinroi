@@ -40,7 +40,7 @@ export default function DailyTab({ theme, results, items, valueHistory }) {
       </div>
 
       <Figures theme={theme} items={[
-        { label: "Profit", value: signed(d.profit), style: moneyColor(d.profit), note: d.sold.length ? `${d.sold.length} sold, ${percent(d.roi, 1)} ROI` : "Nothing sold" },
+        { label: "Profit", value: signed(d.profit), tone: moneyColor(d.profit), note: d.sold.length ? `${d.sold.length} sold, ${percent(d.roi, 1)} ROI` : "Nothing sold" },
         { label: "Bought", value: usd(d.spent), note: `${d.bought.length} ${d.bought.length === 1 ? "item" : "items"}` },
         {
           label: "Inventory value", value: usd(d.value),
@@ -60,7 +60,7 @@ export default function DailyTab({ theme, results, items, valueHistory }) {
             <ul>{open.slice(0, 5).map((r) => <MissedLine key={r.id} theme={theme} result={r} />)}</ul>
           )}
         </Panel>
-        <Trades theme={theme} title="Sold" items={d.sold} empty="Nothing sold." line={(i) => ({ value: signed(i.profit), valueStyle: moneyColor(i.profit), facts: <span>Cost {usd(i.purchasePrice)}</span> })} />
+        <Trades theme={theme} title="Sold" items={d.sold} empty="Nothing sold." line={(i) => ({ value: signed(i.profit), tone: moneyColor(i.profit), facts: <span>Cost {usd(i.purchasePrice)}</span> })} />
         <Trades theme={theme} title="Bought" items={d.bought} empty="Nothing bought." line={(i) => ({ value: usd(i.purchasePrice) })} />
       </div>
     </>

@@ -20,7 +20,7 @@ import { scoreOf, sortAlerts, watchProfits, WATCH_SORTS } from "../utils/watchPr
 import { matchPurchases } from "../utils/watchResults";
 import DailyTab from "./watch/DailyTab";
 import ResultsTab from "./watch/ResultsTab";
-import { Outcome, signed, usd } from "./watch/parts";
+import { moneyColor, Outcome, signed, usd } from "./watch/parts";
 
 // The program checks in every 5 min; past this it has stopped.
 const RUNNING_MS = 11 * 60 * 1000;
@@ -234,7 +234,7 @@ function AlertRow({ alert: a, outcome, theme, now }) {
         </div>
         <div title={watchProfits(a).map((p) => `${p.label} ${usd(p.priceUsd)}: ${signed(p.profitUsd)} after fees`).join("\n") || undefined}>
           <dt className={`text-[11px] ${theme.subtext}`}>{best ? `Sell on ${best.label}` : "Profit"}</dt>
-          <dd className="text-[13px] font-mono" style={best ? { color: best.profitUsd > 0 ? PROFIT_COLOR : LOSS_COLOR } : undefined}>
+          <dd className={`text-[13px] font-mono ${moneyColor(best?.profitUsd)}`}>
             {best ? `${signed(best.profitUsd)} (${(best.roi * 100).toFixed(1)}%)` : "–"}
           </dd>
         </div>

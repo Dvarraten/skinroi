@@ -3,14 +3,13 @@ import React from "react";
 import PatternChip from "../../components/PatternChip";
 import PhaseChip from "../../components/PhaseChip";
 import { parseItemName } from "../../components/itemCardParts";
-import { LOSS_COLOR, PROFIT_COLOR } from "../../themes/themes";
 import { useItemImage } from "../../utils/itemImages";
 import { lastedMs } from "../../utils/watchResults";
 
 export const usd = (n) => (n == null ? "–" : `$${n.toFixed(2)}`);
 export const signed = (n) => `${n < 0 ? "-" : "+"}$${Math.abs(n).toFixed(2)}`;
 export const percent = (n, digits = 0) => (n == null ? "–" : `${(n * 100).toFixed(digits)}%`);
-export const moneyColor = (n) => (n > 0 ? { color: PROFIT_COLOR } : n < 0 ? { color: LOSS_COLOR } : undefined);
+export const moneyColor = (n) => (n > 0 ? "text-profit" : n < 0 ? "text-loss" : "");
 
 export function duration(ms) {
   if (ms == null) return "–";
@@ -33,10 +32,10 @@ export function Outcome({ result: r, theme }) {
 export function Figures({ theme, items }) {
   return (
     <dl className={`grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 rounded-xl p-4 mb-4 ${theme.card}`}>
-      {items.map(({ label, value, note, style }) => (
+      {items.map(({ label, value, note, tone }) => (
         <div key={label} className="min-w-0">
           <dt className={`text-xs ${theme.subtext}`}>{label}</dt>
-          <dd className={`mt-0.5 text-xl font-semibold tabular-nums ${theme.text}`} style={style}>{value}</dd>
+          <dd className={`mt-0.5 text-xl font-semibold tabular-nums ${tone || theme.text}`}>{value}</dd>
           {note && <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>{note}</p>}
         </div>
       ))}
@@ -45,7 +44,7 @@ export function Figures({ theme, items }) {
 }
 
 // One item on a line: picture, name, a line of facts, and money on the right.
-export function ItemLine({ theme, name, phase, seed, facts, value, valueNote, valueStyle, href }) {
+export function ItemLine({ theme, name, phase, seed, facts, value, valueNote, tone, href }) {
   const { baseName, wear } = parseItemName(name);
   const image = useItemImage({ name });
   const Tag = href ? "a" : "div";
@@ -65,7 +64,7 @@ export function ItemLine({ theme, name, phase, seed, facts, value, valueNote, va
           </span>
         </span>
         <span className="shrink-0 text-right">
-          <span className={`block text-[13px] font-mono ${theme.text}`} style={valueStyle}>{value}</span>
+          <span className={`block text-[13px] font-mono ${tone || theme.text}`}>{value}</span>
           {valueNote && <span className={`block text-[11px] ${theme.subtext}`}>{valueNote}</span>}
         </span>
       </Tag>
