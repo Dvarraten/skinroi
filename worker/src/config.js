@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 export const WORKER_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PROFILE_DIR = join(WORKER_DIR, '.profile');
+// The listing watch (watch.js) signs in with another CSFloat account.
+export const WATCH_PROFILE_DIR = join(WORKER_DIR, '.profile-watch');
 export const STATE_DIR = join(WORKER_DIR, '.state');
 export const WORKER_VERSION = 'worker-0.1.0';
 
@@ -54,6 +56,9 @@ export const config = {
   skipWhenChromeOpen: flag(env.SKIP_WHEN_CHROME_OPEN, true),
   runSnipes: flag(env.RUN_SNIPES, true),
   runSellPrices: flag(env.RUN_SELL_PRICES, true),
+  watchSeconds: Math.max(20, Number(env.WATCH_SECONDS) || 30),
+  discordBotToken: (env.DISCORD_BOT_TOKEN || '').trim(),
+  discordUserId: (env.DISCORD_USER_ID || '').trim(),
 };
 
 // ── CSFloat budget (same as the extension) ──────────────────────────────────
@@ -73,3 +78,9 @@ export const PAGE_RELOAD_MS = 6 * 60 * 60 * 1000;
 export const csfloatListingsFeedPath =
   '/api/v1/listings?sort_by=most_recent&type=buy_now&limit=50';
 export const csfloatListingsPath = '/api/v1/listings';
+
+// ── Listing watch (watch.js), its own account, gate and state ───────────────
+// At most 4 calls a minute. On top of that the gate follows CSFloat's
+// X-RateLimit headers: when few calls are left in the window it spreads them
+// out until the reset, so the watch slows down instead of running into a 429.
+export const WATCH_MIN_GAP_MS = 15 * 1000;

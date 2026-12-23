@@ -364,6 +364,21 @@ CSFloat call that bypasses `csfloatFetch` (in `worker/`: `gate.fetch`, same
 rules, state in `worker/.state/`; it skips its round while the user's Chrome
 is open so the two don't double up).
 
+**CSFloat watch** (owner only, account menu → "CSFloat watch",
+`src/pages/WatchPage.jsx`): `npm run watch` in `worker/` (`src/watch.js`,
+wired up in `watch-main.js`) runs on the owner's PC with a second CSFloat
+account (own profile `.profile-watch`, own gate state, 15 s gap, spread out
+after the `X-RateLimit` headers). Every 30 s it reads the newest listings with
+the page's filters and alerts when one is ≥ 5 % under Buff163, ≥ 5 % under the
+next cheapest CSFloat listing or ≤ 3 % over the top buy order
+(`GET /api/v1/listings/{id}/buy-orders`, undocumented). Rules and defaults are
+in `src/shared/listingWatch.js`, profit after fees in `utils/watchProfit.js`.
+Alerts go out as Discord DMs from the owner's own bot (`worker/src/discord.js`;
+later lookups edit the message). `/api/snipes?watch=1`
+(`api/_lib/snipes/watch.js`, admin only, 404 for others) gives the program
+Buff163 / YouPin prices from the Snipes caches (at most every 75 s) and stores
+settings, the last 100 alerts and status.
+
 **Sell prices on Portfolio**: each unsold item shows the lowest YouPin and
 CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h), with a dot on the one that pays more after
 fees. On cards it is one slim button (best price + profit over cost); a click
@@ -681,6 +696,8 @@ npm run items:update
 | `skinroi:snipes:csfwant`         | Items waiting for an extension CSFloat lookup     |
 | `skinroi:snipes:dmp:{name}`      | DMarket lowest ask + best buy order (fresh 30 min, kept 24 h) |
 | `skinroi:snipes:dmp:gate`        | DMarket price call gate (30 s, 5–15 min after an error) |
+| `skinroi:watch:cfg:{steamId}`    | CSFloat watch filters (written by the page)       |
+| `skinroi:watch:log:{steamId}`    | CSFloat watch alerts + status (written by worker, 7 d TTL) |
 | `skinroi:csm:{name}`             | CSMarketAPI prices per item (Dopplers add the phase) for Compare markets (30 min TTL) |
 | `skinroi:csm:credits:{day}`      | CSMarketAPI credits used today (2 d TTL)          |
 | `skinroi:csm:pause`              | CSMarketAPI paused after a 429 (1 h TTL)          |

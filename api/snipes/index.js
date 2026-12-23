@@ -18,7 +18,12 @@
 //        names (see _lib/snipes/csfloat-lowest.js) and pushes them back:
 //        Body: { market: 'csfloat', lowest: [{ name, rows }] }
 //
-// Both live in one file because the Vercel Hobby plan allows 12 functions.
+// ?watch=1 — the owner's CSFloat listing watch (_lib/snipes/watch.js). Only
+//        for ADMIN_STEAM_IDS, 404 for everyone else. With the session cookie:
+//        GET alerts + settings (&since=<updatedAt>), POST { settings }. With
+//        the Bearer secret: POST { items, alerts, status } from worker/.
+//
+// All live in one file because the Vercel Hobby plan allows 12 functions.
 
 import { getSessionSteamId } from '../_lib/auth.js';
 import { extractBearer, resolveSecret } from '../_lib/extension-store.js';
@@ -28,7 +33,8 @@ import {
 } from '../_lib/snipes/scan.js';
 import { DEMO_DELAY_MS, demoDeals } from '../_lib/snipes/demo.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
-import { adminIds } from '../_lib/stats.js';
+import { adminIds, isAdmin } from '../_lib/stats.js';
+import { loadWatch, saveWatchSettings, watchCheckIn } from '../_lib/snipes/watch.js';
 
 const MAX_LISTINGS = 200;
 const MAX_LOOKUPS = 10;
@@ -48,6 +54,7 @@ export function isSnipesFeeder(steamId) {
 }
 
 async function handler(req, res) {
+  if (req.query?.watch && ['GET', 'POST'].includes(req.method)) return handleWatch(req, res);
   if (req.method === 'GET') return handleGet(req, res);
   if (req.method === 'POST') return handleIngest(req, res);
   res.setHeader('Allow', 'GET, POST');
@@ -78,6 +85,30 @@ async function handleGet(req, res) {
   } catch (e) {
     console.error('[snipes] load failed:', e);
     return res.status(500).json({ error: serverErrorText(e) });
+  }
+}
+
+async function handleWatch(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const secret = extractBearer(req);
+    if (secret) {
+      const steamId = await resolveSecret(secret);
+      if (!steamId) return res.status(401).json({ error: 'not paired' });
+      if (!isAdmin(steamId)) return res.status(404).json({ error: 'not found' });
+      if (req.method !== 'POST') return res.status(405).json({ error: 'method not allowed' });
+      return res.json({ ok: true, ...(await watchCheckIn(steamId, req.body)) });
+    }
+    const steamId = await getSessionSteamId(req);
+    if (!isAdmin(steamId)) return res.status(404).json({ error: 'not found' });
+    if (req.method === 'GET') return res.json(await loadWatch(steamId, Number(req.query.since) || 0));
+    if (!req.body?.settings || typeof req.body.settings !== 'object') {
+      return res.status(400).json({ error: 'settings missing' });
+    }
+    return res.json({ ok: true, ...(await saveWatchSettings(steamId, req.body.settings)) });
+  } catch (e) {
+    console.error('[watch] failed:', e);
+    return res.status(503).json({ error: serverErrorText(e) });
   }
 }
 

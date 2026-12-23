@@ -9,6 +9,7 @@
 
 import { CSFLOAT_MIN_GAP_MS, CSFLOAT_PAUSE_MAX_MS, CSFLOAT_PAUSE_MIN_MS } from './config.js';
 
+const SPREAD_GAP_MAX_MS = 5 * 60 * 1000;
 const realSleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class CsfloatPausedError extends Error {
@@ -41,8 +42,18 @@ export function fallbackPauseMs(strikes) {
   return Math.min(CSFLOAT_PAUSE_MIN_MS * 2 ** Math.max(0, strikes - 1), CSFLOAT_PAUSE_MAX_MS);
 }
 
+// The gap that makes the calls left in CSFloat's window last until its reset,
+// from the X-RateLimit headers. 0 when they aren't sent.
+export function spreadGapMs(headers, now) {
+  const left = Number(headers.get('x-ratelimit-remaining'));
+  const until = resumeTimeFrom(new Headers({ 'x-ratelimit-reset': headers.get('x-ratelimit-reset') || '' }), now);
+  if (!(left > 0) || !until || until <= now) return 0;
+  return Math.min((until - now) / left, SPREAD_GAP_MAX_MS);
+}
+
+// spread: true also slows down as the window's calls run out (spreadGapMs).
 // store: { read(), write(obj) }. doFetch(url) → Response-like (status, ok, headers).
-export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, gapMs = CSFLOAT_MIN_GAP_MS }) {
+export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, gapMs = CSFLOAT_MIN_GAP_MS, spread = false }) {
   let queue = Promise.resolve();
   const patch = (p) => {
     const next = { ...store.read(), ...p };
@@ -50,12 +61,14 @@ export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, 
     return next;
   };
 
+  const gap = () => Math.max(gapMs, spread ? store.read().spreadMs || 0 : 0);
+
   async function gated(url) {
     let state = store.read();
     if (state.pausedUntil > now()) throw new CsfloatPausedError(state.pausedUntil, now());
 
-    const wait = (state.lastCallAt || 0) + gapMs - now();
-    if (wait > 0) await sleep(Math.min(wait, gapMs));
+    const wait = (state.lastCallAt || 0) + gap() - now();
+    if (wait > 0) await sleep(Math.min(wait, gap()));
     state = patch({ lastCallAt: now() });
 
     const res = await doFetch(url);
@@ -70,6 +83,7 @@ export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, 
     }
 
     const p = {};
+    if (spread) p.spreadMs = spreadGapMs(res.headers, t);
     if (res.ok && state.strikes) p.strikes = 0;
     if (res.headers.get('x-ratelimit-remaining') === '0') {
       const until = resumeTimeFrom(res.headers, t);
@@ -88,13 +102,14 @@ export function createGate({ store, doFetch, now = Date.now, sleep = realSleep, 
     // A page load on csfloat.com also makes CSFloat calls: count it as one.
     async markCall() {
       const run = queue.then(async () => {
-        const wait = (store.read().lastCallAt || 0) + gapMs - now();
-        if (wait > 0) await sleep(Math.min(wait, gapMs));
+        const wait = (store.read().lastCallAt || 0) + gap() - now();
+        if (wait > 0) await sleep(Math.min(wait, gap()));
         patch({ lastCallAt: now() });
       });
       queue = run.catch(() => {});
       return run;
     },
+    gapMs: gap,
     pausedUntil() {
       const { pausedUntil = 0 } = store.read();
       return pausedUntil > now() ? pausedUntil : 0;

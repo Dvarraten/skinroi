@@ -31,7 +31,7 @@ fortfarande av extensionen.
 - Vid **429** pausas allt tills `Retry-After` / `X-RateLimit-Reset`, annars
   10 min som dubblas upp till 60 min. Pausen sparas på disk, så en omstart
   nollställer den inte.
-- Inga proxies, inga extra konton.
+- Inga proxies.
 - **Windows:** om din vanliga Chrome är öppen hoppar workern över rundan,
   eftersom extensionen då gör samma sak. Annars skulle CSFloat få dubbla anrop
   från samma IP och SkinROI:s Redis dubbla skrivningar.
@@ -134,7 +134,58 @@ använder datorn, eller acceptera att listningar skickas två gånger då.
 | `HEADLESS` | `true` | `false` = synligt fönster |
 | `BROWSER_CHANNEL` | | `msedge` = Microsoft Edge, `chrome` = din installerade Chrome |
 | `SKIP_WHEN_CHROME_OPEN` | `1` | Windows: hoppa över rundan när Chrome är öppen |
+| `WATCH_SECONDS` | `30` | Bevakningen: sekunder mellan kollarna (minst 20) |
+| `DISCORD_BOT_TOKEN` / `DISCORD_USER_ID` | | Bevakningen: boten som skickar DM och ditt Discord-ID |
 | `RUN_SNIPES` / `RUN_SELL_PRICES` | `1` | `0` stänger av den delen |
+
+## Bevaka nya billiga listings (`npm run watch`)
+
+Ett eget program bredvid workern. Det loggar in med ett **annat CSFloat-konto**
+(egen webbläsarprofil i `worker\.profile-watch\`, egen kö och egen paus) och
+läser nya listings ungefär var 30:e sekund. Du får ett Discord-DM när en listing
+
+- ligger minst 5 % under Buff163:s lägsta pris, **eller**
+- ligger minst 5 % under nästa lägsta listing av samma item på CSFloat, **eller**
+- ligger högst 3 % över den högsta buy ordern (eller under den).
+
+Filtren (från början $100.67 till $2080.54, float högst 0.36, Normal, Buy Now)
+och procenten ändrar du på skinroi.com: kontomenyn, **CSFloat watch**. Där syns
+också alla larm och om programmet är igång.
+
+DM:et har köpknapp, liquidity, float, högsta buy order och profit efter avgift
+på Buff163, YouPin och CSFloat (standardavgifterna, inte dina egna från
+Settings). Det skickas så fort en regel slår till, och fylls sedan på när
+programmet har kollat resten.
+
+### Kom igång (en gång)
+
+1. Workern måste vara kopplad till SkinROI (`SKINROI_SECRET`, se ovan). Det är
+   ditt vanliga SkinROI-konto, bara CSFloat-inloggningen är en annan.
+2. Logga in med andra kontot: `npm run watch:login`
+3. Skapa en Discord-bot:
+   1. Gå till <https://discord.com/developers/applications>, **New Application**,
+      ge den ett namn.
+   2. Fliken **Bot**: **Reset Token** och kopiera token till `.env`:
+      `DISCORD_BOT_TOKEN=...` (dela den aldrig, den är botens lösenord).
+   3. Fliken **OAuth2**, **URL Generator**: kryssa i `bot`, öppna länken längst
+      ner och lägg till boten i en server där du själv är med (gör en egen om du
+      inte har någon). Boten behöver inga rättigheter.
+   4. I Discord: Inställningar, **Avancerat**, slå på **Utvecklarläge**.
+      Högerklicka på ditt eget namn, **Kopiera användar-ID**, och lägg det i
+      `.env`: `DISCORD_USER_ID=...`
+4. Testa: `npm run watch:test` skickar ett låtsaslarm till dig.
+5. Kör: `npm run watch` (Ctrl+C stänger av).
+
+### Takt
+
+- Högst 4 anrop i minuten: flödet två gånger, resten till uppslag för de mest
+  lovande listingarna. Listings som är dyrare än allt de jämförs med slås inte upp.
+- Programmet läser CSFloats `X-RateLimit`-svar och sprider ut anropen när det
+  börjar ta slut. Vid 429 pausar det, precis som workern.
+- Körs vanliga workern samtidigt går båda ut från samma IP-adress. Pausas de
+  ofta, höj `WATCH_SECONDS` eller stäng av den ena.
+- Buff163-priser kommer från SkinROI (SteamDT) och kan vara några timmar gamla.
+- CSFloat kan dölja buy orders om du kör VPN. Då stängs den regeln av en timme.
 
 ## Tester
 
