@@ -7,7 +7,7 @@ import { demoImage } from './demoImages';
 
 const MIN = 60 * 1000;
 
-// [name, buy market, buy price USD, float, minutes ago, YouPin ask, Buff163 ask, CSFloat lowest]
+// [name, buy market, buy price USD, float, minutes ago, YouPin ask, Buff163 ask, CSFloat lowest, paint seed]
 const DEALS = [
   ['★ Butterfly Knife | Doppler (Factory New)', 'csfloat', 1342.0, 0.0071, 17, 1489.5, 1462.0, 1455.0],
   ['AK-47 | Asiimov (Field-Tested)', 'dmarket', 41.2, 0.2533, 19, 46.9, 45.8, 47.5],
@@ -15,7 +15,7 @@ const DEALS = [
   ['M4A1-S | Printstream (Minimal Wear)', 'csfloat', 152.4, 0.0815, 23, 168.9, 166.2, 171.0],
   ['AWP | Hyper Beast (Field-Tested)', 'dmarket', 27.9, 0.2304, 24, 31.4, 30.9, 31.8],
   ['AK-47 | Redline (Field-Tested)', 'csfloat', 31.0, 0.2712, 26, 35.2, 34.6, 35.8],
-  ['★ Skeleton Knife | Case Hardened (Field-Tested)', 'csfloat', 612.0, 0.2196, 28, 668.0, 659.0, 681.0],
+  ['★ Skeleton Knife | Case Hardened (Field-Tested)', 'csfloat', 612.0, 0.2196, 28, 668.0, 659.0, 681.0, 494],
   ['M4A4 | Neo-Noir (Field-Tested)', 'dmarket', 14.3, 0.2689, 31, 15.9, 15.7, 16.2],
   ['Desert Eagle | Code Red (Field-Tested)', 'csfloat', 21.6, 0.3012, 33, 23.9, 23.4, 24.1],
   ['AK-47 | Fuel Injector (Field-Tested)', 'csfloat', 38.5, 0.2401, 36, 42.6, 41.9, 43.0],
@@ -36,12 +36,13 @@ const askRef = (priceUsd, i, now) => ({
 });
 
 export function buildDemoSnipes(now = Date.now()) {
-  const deals = DEALS.map(([name, market, priceUsd, float, minutesAgo, youpin, buff, csfloat], i) => ({
+  const deals = DEALS.map(([name, market, priceUsd, float, minutesAgo, youpin, buff, csfloat, paintSeed], i) => ({
     id: `demo-${i + 1}`,
     name,
     market,
     priceUsd,
     float,
+    ...(paintSeed != null ? { paintSeed } : {}),
     image: demoImage(name),
     seenAt: now - minutesAgo * MIN,
     refs: {

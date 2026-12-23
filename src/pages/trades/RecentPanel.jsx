@@ -8,6 +8,7 @@ import { fmtUsd, splitName, timeAgo } from './cardParts';
 import { PLATFORM_CONFIG } from '../../components/PlatformBadge';
 import { ADDED_COLOR } from '../../themes/themes';
 import { loadRecent, logRecent, mergeRecent, onRecentChange } from '../../utils/recentActivity';
+import PatternChip from '../../components/PatternChip';
 import PhaseChip from '../../components/PhaseChip';
 import { panelFrame, panelInset } from '../../components/Panel';
 
@@ -62,6 +63,7 @@ function Thumb({ row, wear, hidden, landed }) {
         </span>
       )}
       <PhaseChip small name={row.name} paintIndex={row.paintIndex} className="absolute bottom-1 right-1" />
+      <PatternChip small name={row.name} seed={row.paintSeed} className="absolute bottom-1 right-1" />
     </span>
   );
 }

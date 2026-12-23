@@ -12,6 +12,7 @@ import PageHeader, { Page } from "../components/PageHeader";
 import { Input, Segmented } from "../components/ui";
 import PlatformPicker from "../components/PlatformPicker";
 import { panelFrame, panelInset } from "../components/Panel";
+import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { useFeedback, Spinner, EmptyState } from "../components/feedback";
 import { PLATFORMS } from "../utils/platforms";
@@ -60,6 +61,7 @@ function ItemCard({ theme, group, picked, price, onToggle, onPrice }) {
           {copies > 1 && <span className={`px-1.5 h-5 inline-flex items-center rounded-md text-[10px] font-semibold font-mono ${theme.card} ${theme.textSecondary}`}>×{copies}</span>}
         </div>
         {samePhase && <PhaseChip name={group.name} paintIndex={first?.paintIndex} className="absolute bottom-2 right-2" />}
+        {copies === 1 && <PatternChip name={group.name} seed={first?.paintSeed} className="absolute bottom-2 right-2" />}
         <span
           aria-hidden
           className={`absolute top-2 right-2 h-5 w-5 rounded-full inline-flex items-center justify-center transition-colors ${picked ? "" : "border border-zinc-500/50"}`}

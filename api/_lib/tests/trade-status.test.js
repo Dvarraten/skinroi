@@ -77,3 +77,16 @@ test('POST /api/extension/trades { status } answers per item and writes nothing'
   await trades(req({ method: 'POST', body: { status: [] } }), anon);
   assert.equal(anon.statusCode, 401);
 });
+
+test('trade status: fade % and blue % for the popup', () => {
+  const { results } = tradeStatuses({
+    keys: [{ type: 'incoming', assetid: '1' }, { type: 'incoming', assetid: '2' }, { type: 'incoming', assetid: '3' }],
+    state: { pending: [{ type: 'incoming', assetid: '1', marketHashName: '★ Karambit | Fade (Factory New)', paintSeed: 412 }] },
+    items: [
+      { itemName: 'AK-47 | Case Hardened (Field-Tested)', purchasePrice: 1, assetid: '2', paintSeed: 661, sold: false },
+      { itemName: 'AK-47 | Redline (Field-Tested)', purchasePrice: 1, assetid: '3', paintSeed: 661, sold: false },
+    ],
+    now: NOW,
+  });
+  assert.deepEqual(results.map((r) => r.pattern), ['Fade 100%', 'Blue 97.6%', undefined]);
+});

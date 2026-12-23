@@ -8,6 +8,7 @@
 // :emeraldgem:, which Steam shows when the poster owns that emoticon.
 import { sellPricesFor } from "./sellPrices";
 import { sellPriceTarget } from "../shared/dopplerPhase";
+import { patternPercent } from "../shared/patternPercent";
 
 export const TITLE_MAX = 100;
 
@@ -169,6 +170,7 @@ export function itemsFromInventory(rows, portfolio = []) {
       purchasePrice: mine ? mine.purchasePrice : (c ? c.sum / c.n : 0),
       floatValue: r.floatValue,
       paintIndex: r.paintIndex ?? mine?.paintIndex,
+      paintSeed: r.paintSeed ?? mine?.paintSeed,
       stickers: r.stickers,
       keychains: r.keychains,
       pending: r.tradable === false,
@@ -198,6 +200,7 @@ export function withInventoryDetails(items, rows) {
       if (pi != null) patch.paintIndex = pi;
     }
     if (row && typeof i.floatValue !== "number" && Number.isFinite(row.floatValue)) patch.floatValue = row.floatValue;
+    if (row && typeof i.paintSeed !== "number" && Number.isFinite(row.paintSeed)) patch.paintSeed = row.paintSeed;
     if (row?.stickers?.length && !i.stickers?.length) patch.stickers = row.stickers;
     return Object.keys(patch).length ? { ...i, ...patch } : i;
   });
@@ -255,6 +258,15 @@ function groupText(group, opts, icons, rules) {
   const icon = lineIcon(group, icons, rules);
   const stickers = group.stickers ? ` (${group.stickers})` : "";
   const parts = [`${icon ? `${icon} ` : ""}${group.count > 1 ? `${group.count}x ` : ""}${group.label}${stickers}`];
+  // Fade % / blue %, best first ("Fade 98.2% / 91.0%").
+  const patterns = group.items
+    .map((i) => patternPercent(i.itemName, i.paintSeed, opts.blueTable))
+    .filter(Boolean)
+    .sort((a, b) => b.percent - a.percent);
+  if (patterns.length) {
+    const shown = patterns.slice(0, 3).map((p, n) => (n ? p.text.replace(/^\w+ /, "") : p.text)).join(" / ");
+    parts.push(patterns.length > 3 ? `${shown} …` : shown);
+  }
   if (opts.floats) {
     const floats = group.items.map((i) => i.floatValue).filter((f) => typeof f === "number").sort((a, b) => a - b);
     if (floats.length) {
