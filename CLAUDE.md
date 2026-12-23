@@ -92,7 +92,10 @@ Portfolio and Trades toolbars. Every button that adds to the portfolio (+ Add,
 Add to portfolio on Trades and Import, Add item, Record, Import inventory /
 Import from Steam), and Update inventory's "Update N items", uses that same `theme.soft`; `theme.primary` (white) is
 left for other actions. About opens from the ⓘ button, Connections from the
-account menu ("Marketplace connections").
+account menu ("Marketplace connections"). The owner's private pages (CSFloat
+watch, Forum post, Site statistics; `PRIVATE_ITEMS` in `Sidebar.jsx`) are an
+"Only you" group above the sidebar's tool buttons; on phones CSFloat watch is a
+tab and the other two are in the account menu.
 Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
 localStorage `skinroi-settings` (`hooks/useSettings.js`, shared through
 `SettingsContext` with the live rates; App reads them early via
@@ -364,7 +367,7 @@ CSFloat call that bypasses `csfloatFetch` (in `worker/`: `gate.fetch`, same
 rules, state in `worker/.state/`; it skips its round while the user's Chrome
 is open so the two don't double up).
 
-**CSFloat watch** (owner only, in the sidebar / phone tab bar,
+**CSFloat watch** (owner only, in the sidebar's private group / phone tab bar,
 `src/pages/WatchPage.jsx`): `npm run watch` in `worker/` (`src/watch.js`,
 wired up in `watch-main.js`) runs on the owner's PC with a second CSFloat
 account (own profile `.profile-watch`, own gate state, 15 s gap, spread out
@@ -471,7 +474,7 @@ then at most every 6 h if it moved. Analytics draws the market value alone
 (7 / 30 / 90 days or all time; the demo makes snapshots up with
 `buildDemoValueHistory`).
 
-**Site statistics and privacy**: an owner-only page (account menu → "Site
+**Site statistics and privacy**: an owner-only page (sidebar → "Site
 statistics", `src/pages/AdminPage.jsx`, shown when `/api/auth/me` returns
 `isAdmin`, i.e. the Steam ID is in `ADMIN_STEAM_IDS`, comma list) reads
 `GET /api/auth/me?stats=1` (404 for everyone else). Counting is cookieless and
@@ -500,7 +503,7 @@ Fonts are bundled with `@fontsource` (no Google Fonts request). If you add a
 cookie, a tracker or a service that sees user data, update the policy too:
 the "no cookie banner" promise depends on it.
 
-**Forum post** (owner-only, account menu → "Forum post", same `isAdmin`
+**Forum post** (owner-only, sidebar → "Forum post", same `isAdmin`
 gate as Site statistics): `src/pages/ForumPostPage.jsx` turns held items into
 a Steam CS2 trading forum post (`src/utils/forumPost.js`: title like
 "🔥 $20,000 inv - Butterfly EMERALD, ... 🔥", BBCode body with a directory
