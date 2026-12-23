@@ -254,10 +254,48 @@ function lineIcon(group, icons, rules) {
   return "";
 }
 
-function groupText(group, opts, icons, rules) {
+// Steam's forum column is about 38 em of text wide and wraps longer rows back
+// to the left edge, which breaks the tree. So rows are measured here (Arial
+// widths, within 2% of Steam's own font) and kept under this many em after the
+// "├── ". Rows under an item start one level further in.
+const ROW_EM = 34.5;
+const SUBROW_EM = 32.5;
+const CHAR_EM = Object.entries({
+  "'": 0.19, "ijl": 0.22, "|": 0.26, " \u00a0!,./:;I[]ft": 0.28, "()-r·": 0.33, "ckvsxyzJ": 0.5,
+  "+=<>~": 0.58, "FTZ": 0.61, "ABEKPSVXY&": 0.67, "CDHNRUw": 0.72, "GOQ": 0.78, "mM": 0.83, "%": 0.89, "W": 0.94,
+}).reduce((map, [chars, em]) => { [...chars].forEach((c) => map.set(c, em)); return map; }, new Map());
+
+export function textEm(text, monospace = false) {
+  // A Steam emoticon (:emeraldgem:) shows as one small picture.
+  const chars = [...String(text).replace(/:[a-z]\w*:/gi, "🔪")];
+  if (monospace) return chars.length * 0.6;
+  return chars.reduce((sum, c) => {
+    if (c > "\u2fff") return sum + 1.3; // emoji
+    return sum + (CHAR_EM.get(c) ?? (c > "\u00ff" ? 1 : 0.56));
+  }, 0);
+}
+
+// "FURIA (Holo) Copenhagen 2024" → "FURIA Holo CPH 24", with the short names
+// traders use.
+const SHORT_NAMES = [
+  ["Katowice", "Kato"], ["Copenhagen", "CPH"], ["Stockholm", "Sthlm"],
+  ["Natus Vincere", "NaVi"], ["Ninjas in Pyjamas", "NiP"], ["Virtus.pro", "VP"],
+];
+const shortSticker = (t) => SHORT_NAMES
+  .reduce((out, [long, short]) => out.replace(long, short), t)
+  .replace(/\((Holo|Foil|Glitter|Gold|Lenticular)\)/g, "$1")
+  .replace(/ 20(\d\d)$/, " $1");
+const stickerCount = (t) => Number(t.match(/^(\d+)(?:x| sticker)/)?.[1] || 1);
+
+// One item as { row, below }: the text after "├── " and any rows under it.
+// A row that fits stays whole. One that would wrap follows `opts.longRows`:
+// "below" keeps name and numbers and moves stickers and charm to rows under
+// the item; "short" shortens sticker names, then leaves the last ones out.
+function groupRows(group, opts, icons, rules) {
   const icon = lineIcon(group, icons, rules);
-  const stickers = group.stickers ? ` (${group.stickers})` : "";
-  const parts = [`${icon ? `${icon} ` : ""}${group.count > 1 ? `${group.count}x ` : ""}${group.label}${stickers}`];
+  const label = `${icon ? `${icon} ` : ""}${group.count > 1 ? `${group.count}x ` : ""}${group.label}`;
+  const stickers = group.stickers ? group.stickers.split(" + ") : [];
+  const facts = [];
   // Fade % / blue %, best first ("Fade 98.2% / 91.0%").
   const patterns = group.items
     .map((i) => patternPercent(i.itemName, i.paintSeed, opts.blueTable))
@@ -265,22 +303,58 @@ function groupText(group, opts, icons, rules) {
     .sort((a, b) => b.percent - a.percent);
   if (patterns.length) {
     const shown = patterns.slice(0, 3).map((p, n) => (n ? p.text.replace(/^\w+ /, "") : p.text)).join(" / ");
-    parts.push(patterns.length > 3 ? `${shown} …` : shown);
+    facts.push(patterns.length > 3 ? `${shown} …` : shown);
   }
   if (opts.floats) {
     const floats = group.items.map((i) => i.floatValue).filter((f) => typeof f === "number").sort((a, b) => a - b);
     if (floats.length) {
       const shown = floats.slice(0, 3).map((f) => f.toFixed(4)).join(" / ");
-      parts.push(floats.length > 3 ? `${shown} …` : shown);
+      facts.push(floats.length > 3 ? `${shown} …` : shown);
     }
   }
+  let charm = "";
   if (group.count === 1 && group.items[0].keychains?.length) {
-    const charm = String(group.items[0].keychains[0]?.name || "").replace(/^Charm \| /, "");
-    parts.push(charm && charm !== "Charm" ? `${charm} charm` : "charm");
+    const name = String(group.items[0].keychains[0]?.name || "").replace(/^Charm \| /, "");
+    charm = name && name !== "Charm" ? `${name} charm` : "charm";
   }
-  if (opts.prices && group.price != null) parts.push(`${money(group.price)}${group.count > 1 ? " ea" : ""}`);
-  if (group.onHold) parts.push("on hold");
-  return parts.join(" · ");
+  const end = [];
+  if (opts.prices && group.price != null) end.push(`${money(group.price)}${group.count > 1 ? " ea" : ""}`);
+  if (group.onHold) end.push("on hold");
+
+  const fits = (text, em = ROW_EM) => textEm(text, opts.monospace) <= em;
+  const build = (list, charmText) => [
+    `${label}${list.length ? ` (${list.join(" + ")})` : ""}`, ...facts, charmText, ...end,
+  ].filter(Boolean).join(" · ");
+
+  const whole = build(stickers, charm);
+  if (fits(whole)) return { row: whole, below: [] };
+
+  if (opts.longRows === "short") {
+    const short = stickers.map(shortSticker);
+    const tries = [build(short, charm), build(short, charm && "charm")];
+    for (let keep = short.length - 1; keep > 0; keep--) {
+      const left = short.slice(keep).reduce((n, t) => n + stickerCount(t), 0);
+      tries.push(build([...short.slice(0, keep), `${left} more`], charm && "charm"));
+    }
+    const total = short.reduce((n, t) => n + stickerCount(t), 0);
+    if (total) tries.push(build([count(total, "sticker")], charm && "charm"));
+    return { row: tries.find((t) => fits(t)) || tries[tries.length - 1], below: [] };
+  }
+
+  const head = [label, ...facts, ...end];
+  const moved = [];
+  while (head.length > 1 && !fits(head.join(" · "))) moved.unshift(head.pop());
+  // Stickers fill rows up to the width, breaking only between two stickers.
+  const below = [];
+  const add = (text, glue) => {
+    const joined = below.length ? `${below[below.length - 1]}${glue}${text}` : text;
+    if (below.length && fits(joined, SUBROW_EM)) below[below.length - 1] = joined;
+    else below.push(text);
+  };
+  moved.forEach((t) => add(t, " · "));
+  stickers.forEach((t, i) => add(t, i ? " + " : " · "));
+  if (charm) add(charm, " · ");
+  return { row: head.join(" · "), below };
 }
 
 const SECTIONS = [
@@ -301,14 +375,21 @@ export function inventoryTree(groups, opts = {}) {
     .map((s) => ({ ...s, groups: groups.filter((g) => g.category === s.id) }))
     .filter((s) => s.groups.length);
   const sp = opts.monospace ? " " : " ";
+  // Where a "│" would be under a last row. Outside [code] it is about two
+  // no-break spaces wide.
+  const gap = opts.monospace ? sp : sp.repeat(2);
   const lines = ["inventory/"];
   sections.forEach((s, si) => {
     const last = si === sections.length - 1;
     const icon = s.icon ? icons[s.icon] : "";
     lines.push(`${last ? "└──" : "├──"} ${icon ? `${icon} ` : ""}${s.label} (${copies(s.groups)})`);
-    const pad = (last ? sp : "│") + sp.repeat(3);
+    const pad = (last ? gap : "│") + sp.repeat(3);
     s.groups.forEach((g, gi) => {
-      lines.push(`${pad}${gi === s.groups.length - 1 ? "└──" : "├──"} ${groupText(g, opts, icons, rules)}`);
+      const lastItem = gi === s.groups.length - 1;
+      const { row, below } = groupRows(g, opts, icons, rules);
+      lines.push(`${pad}${lastItem ? "└──" : "├──"} ${row}`);
+      const subPad = `${pad}${lastItem ? gap : "│"}${sp.repeat(3)}`;
+      below.forEach((t, i) => lines.push(`${subPad}${i === below.length - 1 ? "└──" : "├──"} ${t}`));
     });
   });
   return lines.join("\n");
