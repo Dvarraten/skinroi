@@ -130,10 +130,10 @@ steps Undo can't reverse (disconnect extension, remove an API key) use
 Surfaces: page `theme.bg`, card / panel frame `theme.card`, the area inside a card
 (item picture, panel body) `theme.inset`, and the sidebar / tab bar `theme.sidebar`,
 so cards stand apart from the page (Dark: page #111114, card #1a1a1e, inset #0e0e11,
-sidebar #0c0c0f; Light: page #6c757d, card #adb5bd, inset #ced4da, popover #dee2e6,
-sidebar #495057, all from one nine-grey palette listed in `themes.js`).
-Light therefore has light text on the page and dark text on cards. Its surface
-tokens carry `tone-dark` / `tone-light` (`index.css`), which set the `--t-*`
+sidebar #0c0c0f; Light: page #cecece, card frame #b4b4b4, inset #e0e0e0, popover #ebebeb,
+sidebar #202020). In Light the frame is darker than the inside, and only the sidebar has
+light text. Its surface tokens carry `tone-dark` / `tone-light` (plus `tone-page` /
+`tone-frame`, `index.css`), which set the `--t-*`
 colours that `theme.text`, `theme.subtext`, borders, fields and `text-profit` /
 `text-loss` read. So put text in theme tokens, never in a fixed grey, and use
 `var(--accent)` (not `theme.accentColor`) for a line that can sit on the page.
