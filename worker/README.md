@@ -135,6 +135,7 @@ använder datorn, eller acceptera att listningar skickas två gånger då.
 | `BROWSER_CHANNEL` | | `msedge` = Microsoft Edge, `chrome` = din installerade Chrome |
 | `SKIP_WHEN_CHROME_OPEN` | `1` | Windows: hoppa över rundan när Chrome är öppen |
 | `WATCH_SECONDS` | `30` | Bevakningen: sekunder mellan kollarna (minst 20) |
+| `YOUPIN_FEE` | `0.5` | Din säljavgift på YouPin i procent, för profiten i DM:en |
 | `DISCORD_BOT_TOKEN` / `DISCORD_USER_ID` | | Bevakningen: boten som skickar DM och ditt Discord-ID |
 | `RUN_SNIPES` / `RUN_SELL_PRICES` | `1` | `0` stänger av den delen |
 
@@ -155,8 +156,8 @@ lägsta liquidity: items under den ger inget larm och kostar inga uppslag. Där 
 också alla larm och om programmet är igång.
 
 DM:et har köpknapp, liquidity, float, högsta buy order och profit efter avgift
-på Buff163, YouPin och CSFloat (standardavgifterna, inte dina egna från
-Settings). Det skickas så fort en regel slår till, och fylls sedan på när
+på Buff163, YouPin och CSFloat (YouPin 0,5 %, ändras med `YOUPIN_FEE`; de
+andra har standardavgiften, inte dina egna från Settings). Det skickas så fort en regel slår till, och fylls sedan på när
 programmet har kollat resten.
 
 ### Kom igång (en gång)

@@ -13,11 +13,15 @@ import { CsfloatPausedError, createGate } from './gate.js';
 import { NotPairedError, createSkinroiClient } from './skinroi.js';
 import { fileStore } from './state.js';
 import { createWatch } from './watch.js';
+import { setFeeOverrides } from '../../src/utils/platformFees.js';
 
 const has = (flag) => process.argv.includes(flag);
 const log = (...a) => console.log(new Date().toLocaleTimeString('sv-SE'), ...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (msg) => { console.error(msg); process.exit(1); };
+
+// Settings on the site are saved in the browser, so the messages can't see them.
+setFeeOverrides({ youpin: config.youpinFee });
 
 const discord = createDiscord({ token: config.discordBotToken, userId: config.discordUserId });
 

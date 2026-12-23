@@ -57,6 +57,8 @@ export const config = {
   runSnipes: flag(env.RUN_SNIPES, true),
   runSellPrices: flag(env.RUN_SELL_PRICES, true),
   watchSeconds: Math.max(20, Number(env.WATCH_SECONDS) || 30),
+  // The owner's own YouPin seller fee, in percent (the site's standard is 1).
+  youpinFee: (env.YOUPIN_FEE || '0.5').trim(),
   discordBotToken: (env.DISCORD_BOT_TOKEN || '').trim(),
   discordUserId: (env.DISCORD_USER_ID || '').trim(),
 };

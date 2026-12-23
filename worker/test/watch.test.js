@@ -1,3 +1,5 @@
+import { config } from '../src/config.js';
+import { setFeeOverrides } from '../../src/utils/platformFees.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_WATCH_SETTINGS, floatRange, reasonText, watchReasons } from '../../src/shared/listingWatch.js';
@@ -292,6 +294,13 @@ test('the message has the buy link, liquidity and profit after fees', () => {
   // Buff163 takes 1.5 %, YouPin 1 %.
   assert.match(text, /Buff163: \*\*\+\$8\.35\*\* \(8\.3% ROI\)/);
   assert.match(text, /YouPin: \*\*-\$10\.90\*\*/);
+});
+
+test('the messages use the owner\'s own YouPin fee', () => {
+  setFeeOverrides({ youpin: config.youpinFee });
+  const text = JSON.stringify(alertMessage({ id: '7', name: AK, priceUsd: 100, float: 0.2, youpinUsd: 200, reasons: [] }));
+  setFeeOverrides({});
+  assert.match(text, /YouPin: \*\*\+\$99\.00\*\*/);
 });
 
 test('a wrong token says so', async () => {
