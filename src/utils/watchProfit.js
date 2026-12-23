@@ -22,3 +22,27 @@ export function watchProfits(alert) {
     })
     .sort((a, b) => b.profitUsd - a.profitUsd);
 }
+
+export const WATCH_SORTS = [
+  { value: 'newest', label: 'Newest' },
+  { value: 'roi', label: 'Highest ROI' },
+  { value: 'profit', label: 'Highest profit' },
+  { value: 'liquidity', label: 'Most liquid' },
+  { value: 'price', label: 'Lowest price' },
+];
+
+const SORT_VALUE = {
+  roi: (a) => watchProfits(a)[0]?.roi,
+  profit: (a) => watchProfits(a)[0]?.profitUsd,
+  liquidity: (a) => a.liquidity,
+  price: (a) => -a.priceUsd,
+};
+
+// A sorted copy. Alerts without the value go last, ties newest first.
+export function sortAlerts(alerts, by) {
+  const value = SORT_VALUE[by] || (() => 0);
+  return alerts
+    .map((a) => [a, value(a) ?? -Infinity])
+    .sort(([a, x], [b, y]) => (x === y ? b.foundAt - a.foundAt : y > x ? 1 : -1))
+    .map(([a]) => a);
+}
