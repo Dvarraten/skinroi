@@ -30,6 +30,7 @@ import SettingsPage from './pages/SettingsPage';
 import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
 import AdminPage from './pages/AdminPage';
 import ForumPostPage from './pages/ForumPostPage';
+import WatchPage from './pages/WatchPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import AddPage from './pages/AddPage';
 import SnipesPage from './pages/SnipesPage';
@@ -252,7 +253,7 @@ export default function CS2TradingTracker() {
   const [portfolioTab, setPortfolioTab] = useState('active'); // 'active' | 'sold'
   // The extension popup links straight to a page with ?page=trades (or
   // portfolio); read once, then dropped from the address bar.
-  const [activePage, setActivePage] = useState(readPageParam); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'import' | 'update-inventory'
+  const [activePage, setActivePage] = useState(readPageParam); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'watch' | 'import' | 'update-inventory'
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (!params.has('page')) return;
@@ -303,6 +304,7 @@ export default function CS2TradingTracker() {
   const isSettingsPage     = activePage === 'settings';
   const isAdminPage        = activePage === 'admin' && !!user?.isAdmin;
   const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
+  const isWatchPage        = activePage === 'watch' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
   const openPage = (name) => setActivePage(name || null);
   const isImportPage       = activePage === 'import' && (!!user || demo);
@@ -474,6 +476,8 @@ export default function CS2TradingTracker() {
         />
       )}
       {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} />}
+
+      {isWatchPage && <WatchPage theme={themeStyles} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
 

@@ -1,0 +1,79 @@
+/* global globalThis */
+// The owner's CSFloat listing watch: who may use it and what is stored.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { freshEnv, req, res, cookieFrom } from './helpers.js';
+import { setSessionCookie } from '../auth.js';
+import handler from '../../snipes/index.js';
+
+const OWNER = '76561198000000001';
+const OTHER = '76561198000000002';
+process.env.ADMIN_STEAM_IDS = OWNER;
+
+function session(steamId) {
+  const r = res();
+  setSessionCookie(r, steamId);
+  return { cookie: `cs2-session=${cookieFrom(r, 'cs2-session')}` };
+}
+async function call(options) {
+  const r = res();
+  await handler(req({ url: '/api/snipes', ...options, query: { watch: '1', ...options.query } }), r);
+  return r;
+}
+const alert = { id: '123', name: 'AK-47 | Redline (Field-Tested)', priceUsd: 150, foundAt: 5, reasons: [{ type: 'buff', pct: 7, refUsd: 161 }, { type: 'x', pct: 1 }] };
+
+test('only the owner sees the watch', async () => {
+  freshEnv();
+  assert.equal((await call({})).statusCode, 404);
+  assert.equal((await call({ headers: session(OTHER) })).statusCode, 404);
+  assert.equal((await call({ method: 'POST', body: { settings: {} }, headers: session(OTHER) })).statusCode, 404);
+  const ok = await call({ headers: session(OWNER) });
+  assert.equal(ok.statusCode, 200);
+  assert.equal(ok.body.settings.minPrice, 100.67);
+});
+
+test('a secret must be valid and belong to the owner', async () => {
+  const redis = freshEnv();
+  redis.data.set('skinroi:ext-secret:other-secret', OTHER);
+  const headers = (s) => ({ authorization: `Bearer ${s}` });
+  assert.equal((await call({ method: 'POST', body: {}, headers: headers('nope-secret') })).statusCode, 401);
+  assert.equal((await call({ method: 'POST', body: { alerts: [alert] }, headers: headers('other-secret') })).statusCode, 404);
+  assert.equal(redis.writes().length, 0);
+});
+
+test('alerts are cleaned, merged by id and shown on the page; settings reach the program', async () => {
+  const redis = freshEnv();
+  redis.data.set('skinroi:ext-secret:owner-secret', OWNER);
+  const push = (body) => call({ method: 'POST', body, headers: { authorization: 'Bearer owner-secret' } });
+
+  await call({ method: 'POST', body: { settings: { buffPct: 8, maxFloat: 9, junk: 1 } }, headers: session(OWNER) });
+  const first = await push({ alerts: [alert, { id: '12;x', name: 'x', priceUsd: 1 }], status: { checked: 3 } });
+  assert.equal(first.body.settings.buffPct, 8);
+  assert.equal(first.body.settings.maxFloat, 1);
+  assert.equal(first.body.settings.junk, undefined);
+  await push({ alerts: [{ ...alert, nextUsd: 170, image: 'https://evil.example/x.png' }] });
+
+  const page = await call({ headers: session(OWNER) });
+  assert.equal(page.body.alerts.length, 1);
+  assert.equal(page.body.alerts[0].nextUsd, 170);
+  assert.equal(page.body.alerts[0].image, null);
+  assert.deepEqual(page.body.alerts[0].reasons.map((r) => r.type), ['buff']);
+  assert.equal(page.body.status.checked, 3, 'a push without status keeps the last one');
+
+  const again = await call({ headers: session(OWNER), query: { since: String(page.body.updatedAt) } });
+  assert.equal(again.body.unchanged, true);
+});
+
+test('a price question writes no alert log', async () => {
+  const redis = freshEnv();
+  redis.data.set('skinroi:ext-secret:owner-secret', OWNER);
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('offline in tests'); };
+  try {
+    const r = await call({ method: 'POST', body: { items: [{ name: alert.name }] }, headers: { authorization: 'Bearer owner-secret' } });
+    assert.equal(r.statusCode, 200);
+    assert.ok(![...redis.data.keys()].some((k) => k.startsWith('skinroi:watch:log')));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
