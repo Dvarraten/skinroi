@@ -530,6 +530,9 @@ each save and answers 409 when another tab saved in between, so the stale tab
 reloads instead of overwriting (`useItems`, chip in `SaveStatusChip`). A failed
 save retries 5 s doubling to 60 s and shows "Not saved". The sidebar's data
 status dot (`utils/freshness.js`) sums up extension, sync, sell prices and saving.
+Its popover (`components/DataStatus.jsx`) and the currency converter's
+(`CurrencyConverter.jsx`) use the panel shape (`Panel.jsx`: frame + inset) with a
+border and shadow because they float.
 Guest users → `localStorage` key `cs2-trading-items`. Demo mode → nothing is
 saved anywhere (see below).
 
