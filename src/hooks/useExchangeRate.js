@@ -29,6 +29,15 @@ const FALLBACK_RATES = {
 
 const getSymbol = (code) => CURRENCIES.find(c => c.code === code)?.symbol || code;
 
+// A typed or pasted amount as a number: "12,5", "1 234,50" and "1,234.50" all
+// work. null when it isn't one.
+export function parseAmount(value) {
+  let text = String(value ?? '').replace(/\s/g, '');
+  text = text.includes('.') ? text.replace(/,/g, '') : text.replace(',', '.');
+  const n = Number(text);
+  return text && Number.isFinite(n) ? n : null;
+}
+
 export const useExchangeRate = () => {
   const [currency1, setCurrency1State] = useState(
     () => localStorage.getItem('skinroi-currency1') || 'USD'
@@ -70,7 +79,7 @@ export const useExchangeRate = () => {
       .catch(() => {
         // Snapshot from 2026-11-02. Only used when the fetch fails.
         setAllRates(FALLBACK_RATES);
-        setLastUpdated('offline, approximate');
+        setLastUpdated('Offline, approximate');
       });
   }, []);
 
@@ -88,9 +97,8 @@ export const useExchangeRate = () => {
   // Recalculate sidebar amounts when currencies change
   useEffect(() => {
     if (!sidebarRate) return;
-    if (usdAmount && !isNaN(parseFloat(usdAmount))) {
-      setLocalAmount((parseFloat(usdAmount) * sidebarRate).toFixed(2));
-    }
+    const amount = parseAmount(usdAmount);
+    if (amount != null) setLocalAmount((amount * sidebarRate).toFixed(2));
   }, [sidebarRate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const currencySymbol = getSymbol(displayCurrency);
@@ -98,14 +106,14 @@ export const useExchangeRate = () => {
 
   const handleUsdChange = useCallback((value) => {
     setUsdAmount(value);
-    setLocalAmount(sidebarRate && value && !isNaN(value)
-      ? (parseFloat(value) * sidebarRate).toFixed(2) : '');
+    const amount = parseAmount(value);
+    setLocalAmount(sidebarRate && amount != null ? (amount * sidebarRate).toFixed(2) : '');
   }, [sidebarRate]);
 
   const handleRmbChange = useCallback((value) => {
     setLocalAmount(value);
-    setUsdAmount(sidebarRate && value && !isNaN(value)
-      ? (parseFloat(value) / sidebarRate).toFixed(2) : '');
+    const amount = parseAmount(value);
+    setUsdAmount(sidebarRate && amount != null ? (amount / sidebarRate).toFixed(2) : '');
   }, [sidebarRate]);
 
   return {
