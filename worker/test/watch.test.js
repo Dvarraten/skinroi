@@ -124,6 +124,28 @@ test('lookups fit in the round: 4 calls a minute = the feed and one lookup per 3
   assert.equal(w.paths.length, 2);
 });
 
+test('min liquidity: items under it get no alert and no lookup, liquid ones do', async () => {
+  // 300 listings (25) + 90 % gap (33) + 1500 Steam sales (20) = 78.
+  const low = setup({ feed: [row(1, 150)], buff: 200, settings: { minLiquidity: 80 } });
+  assert.match(await low.watch.runRound(), /0 lookups, 0 waiting/);
+  assert.equal(low.sent.length, 0);
+  assert.equal(low.paths.length, 1);
+  const ok = setup({ feed: [row(1, 150)], buff: 200, settings: { minLiquidity: 75 } });
+  await ok.watch.runRound();
+  assert.deepEqual(ok.sent.map((a) => a.liquidity), [78]);
+});
+
+test('min liquidity: an item without prices waits, is asked for again, then let go', async () => {
+  const w = setup({ feed: [row(1, 150)], buff: null, lowest: [row(2, 200)], settings: { minLiquidity: 50 } });
+  assert.match(await w.watch.runRound(), /0 lookups, 1 waiting/);
+  w.advance(130_000);
+  await w.watch.runRound();
+  assert.equal(w.checkIns.filter((c) => c.items.length).length, 2);
+  w.advance(10 * 60_000);
+  assert.match(await w.watch.runRound(), /0 waiting/);
+  assert.equal(w.sent.length, 0);
+});
+
 test('SkinROI is only called when there is something to ask or tell', async () => {
   const w = setup({ feed: [], buff: 200 });
   for (let i = 0; i < 10; i += 1) { await w.watch.runRound(); w.advance(30_000); }

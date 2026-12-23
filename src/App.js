@@ -537,6 +537,7 @@ export default function CS2TradingTracker() {
         activePage={activePage}
         onNavigate={openPage}
         pendingCount={steamSync.pendingCount}
+        isAdmin={!!user?.isAdmin}
       />
       <SaveStatusChip theme={themeStyles} status={saveStatus} onRetry={retrySave} onDismiss={dismissConflict} />
       </>)}

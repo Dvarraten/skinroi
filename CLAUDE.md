@@ -364,7 +364,7 @@ CSFloat call that bypasses `csfloatFetch` (in `worker/`: `gate.fetch`, same
 rules, state in `worker/.state/`; it skips its round while the user's Chrome
 is open so the two don't double up).
 
-**CSFloat watch** (owner only, account menu → "CSFloat watch",
+**CSFloat watch** (owner only, in the sidebar / phone tab bar,
 `src/pages/WatchPage.jsx`): `npm run watch` in `worker/` (`src/watch.js`,
 wired up in `watch-main.js`) runs on the owner's PC with a second CSFloat
 account (own profile `.profile-watch`, own gate state, 15 s gap, spread out
@@ -372,7 +372,8 @@ after the `X-RateLimit` headers). Every 30 s it reads the newest listings with
 the page's filters and alerts when one is ≥ 5 % under Buff163, ≥ 5 % under the
 next cheapest CSFloat listing or ≤ 3 % over the top buy order
 (`GET /api/v1/listings/{id}/buy-orders`, undocumented). Rules and defaults are
-in `src/shared/listingWatch.js`, profit after fees in `utils/watchProfit.js`.
+in `src/shared/listingWatch.js` (`minLiquidity`, 0 = any: items under the
+score, or without one, get no alert and no CSFloat lookup), profit after fees in `utils/watchProfit.js`.
 Alerts go out as Discord DMs from the owner's own bot (`worker/src/discord.js`;
 later lookups edit the message). `/api/snipes?watch=1`
 (`api/_lib/snipes/watch.js`, admin only, 404 for others) gives the program
