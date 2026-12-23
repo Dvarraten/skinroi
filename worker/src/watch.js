@@ -6,7 +6,8 @@
 // CSFloat only takes a few calls a minute, so per round:
 //   1. one call for the 50 newest listings;
 //   2. new ones are checked against Buff163 at once (prices come from SkinROI
-//      and are cached here, no CSFloat call);
+//      and are cached here, no CSFloat call). With a min liquidity set, items
+//      under it are dropped here, before they cost a lookup;
 //   3. what is left of the round goes to lookups for the most promising
 //      listings: the cheapest listings of that item, then its buy orders.
 // A listing that already hit a rule is announced straight away. What later
@@ -36,6 +37,9 @@ const SEEN_MAX = 3000;
 const REF_USE_MS = 6 * 60 * MIN;
 const REF_REFRESH_MS = 3 * 60 * MIN;
 const REF_EMPTY_MS = 10 * MIN;
+// Sooner with a min liquidity set: without prices the score is unknown and the
+// listing can't be announced.
+const REF_EMPTY_LIQUIDITY_MS = 2 * MIN;
 const REF_CALL_GAP_MS = 75 * 1000;
 const REF_BATCH = 100;
 // An item's cheapest listings are looked up again after this long.
@@ -120,6 +124,15 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
     const r = refs.get(l.key);
     return r && now() - r.at < REF_USE_MS ? r : null;
   };
+  const score = (l, r = buffRef(l)) => (r ? liquidityScore({ ...r, csfloat: { steamVolume: l.steamVolume } }) : null);
+  // Against the min liquidity: true, false, or null while the prices the score
+  // is counted from are missing.
+  const liquidEnough = (l) => {
+    if (!settings.minLiquidity) return true;
+    const r = buffRef(l);
+    if (!r?.buff163 && !r?.youpin) return null;
+    return score(l, r) >= settings.minLiquidity;
+  };
   const lowestFor = (l) => {
     const e = lowest.get(l.key);
     return e && now() - e.at < LOWEST_USE_MS ? e : null;
@@ -137,6 +150,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   };
 
   function nextLookup(l) {
+    if (!l.alertedAt && !liquidEnough(l)) return null;
     // Dearer than everything it is compared with: not worth a call.
     if (ratio(l) > 1) return null;
     if (settings.nextOn && !lowestFor(l) && !l.lowestTried) return 'lowest';
@@ -147,6 +161,8 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   }
 
   async function judge(l) {
+    // One already announced keeps its message up to date.
+    if (!l.alertedAt && !liquidEnough(l)) return;
     const r = buffRef(l);
     const prices = { buffUsd: r?.buff163?.askUsd ?? null, nextUsd: nextUsd(l), orderUsd: l.orderUsd ?? null };
     const reasons = watchReasons(l.priceUsd, prices, settings);
@@ -162,7 +178,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
       stickers: l.stickers, image: l.image, listedAt: l.listedAt, foundAt: l.alertedAt,
       ...prices,
       youpinUsd: r?.youpin?.askUsd ?? null,
-      liquidity: r ? liquidityScore({ ...r, csfloat: { steamVolume: l.steamVolume } }) : null,
+      liquidity: score(l, r),
       reasons,
     };
     outbox.set(l.id, alert);
@@ -182,10 +198,11 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
   async function checkIn() {
     const t = now();
     const due = new Map();
-    if (settings.buffOn && t - lastRefCall >= REF_CALL_GAP_MS) {
+    if ((settings.buffOn || settings.minLiquidity) && t - lastRefCall >= REF_CALL_GAP_MS) {
       for (const l of waiting.values()) {
         const r = refs.get(l.key);
-        const maxAge = r?.buff163 || r?.youpin ? REF_REFRESH_MS : REF_EMPTY_MS;
+        const maxAge = r?.buff163 || r?.youpin ? REF_REFRESH_MS
+          : settings.minLiquidity ? REF_EMPTY_LIQUIDITY_MS : REF_EMPTY_MS;
         if (!r || t - r.at >= maxAge) due.set(l.key, { name: l.name, phase: l.phase });
         if (due.size >= REF_BATCH) break;
       }
@@ -300,7 +317,7 @@ export function createWatch({ csfetch, skinroi, notify, store, gapMs = () => 15_
 
     // Done with, or waited too long.
     for (const l of [...waiting.values()]) {
-      const needsPrice = settings.buffOn && !buffRef(l);
+      const needsPrice = (settings.buffOn && !buffRef(l)) || (!l.alertedAt && liquidEnough(l) === null);
       const lookup = nextLookup(l);
       if (!lookup && !needsPrice) waiting.delete(l.id);
       else if (now() - l.addedAt > WAIT_MAX_MS) {

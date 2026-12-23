@@ -1,4 +1,4 @@
-// CSFloat watch (owner only, account menu): new CSFloat listings that are
+// CSFloat watch (owner only, in the navigation): new CSFloat listings that are
 // cheap against Buff163, the next lowest CSFloat listing or the buy orders.
 // The program on the owner's computer (worker/, `npm run watch`) finds them
 // and sends the Discord messages; this page lists them and holds its filters.
@@ -9,7 +9,7 @@ import PageHeader, { Page } from "../components/PageHeader";
 import PhaseChip from "../components/PhaseChip";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
 import { parseItemName } from "../components/itemCardParts";
-import { Field, Input, SectionTitle, Switch } from "../components/ui";
+import { Field, Input, SectionTitle, Slider, Switch } from "../components/ui";
 import { useListingWatch } from "../hooks/useListingWatch";
 import { cleanWatchSettings, reasonText } from "../shared/listingWatch";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
@@ -37,6 +37,11 @@ export default function WatchPage({ theme }) {
     return () => clearInterval(id);
   }, []);
 
+  // Earlier alerts under the min liquidity are hidden, not deleted.
+  const minLiquidity = data?.settings.minLiquidity || 0;
+  const alerts = (data?.alerts || []).filter((a) => !minLiquidity || a.liquidity >= minLiquidity);
+  const hidden = (data?.alerts.length || 0) - alerts.length;
+
   return (
     <Page>
       <PageHeader theme={theme} title="CSFloat watch" hint="New listings that are cheap right now. Only you can see this page.">
@@ -56,14 +61,19 @@ export default function WatchPage({ theme }) {
       {data && (
         <div className="flex flex-col lg:flex-row lg:items-start gap-4">
           <Panel theme={theme} title="Alerts" className="lg:flex-1" bodyClassName="p-1.5">
-            {data.alerts.length === 0 ? (
+            {alerts.length === 0 ? (
               <p className={`px-3 py-8 text-[13px] ${theme.subtext}`}>
-                {data.status
+                {hidden > 0 ? "No alerts at this liquidity yet." : data.status
                   ? "Nothing cheap enough yet. Alerts show up here and on Discord as they are found."
                   : "The watch has not run yet. Start it on your computer with npm run watch in the worker folder."}
               </p>
             ) : (
-              <ul>{data.alerts.map((a) => <AlertRow key={a.id} alert={a} theme={theme} now={now} />)}</ul>
+              <ul>{alerts.map((a) => <AlertRow key={a.id} alert={a} theme={theme} now={now} />)}</ul>
+            )}
+            {hidden > 0 && (
+              <p className={`px-3 pb-3 pt-1 text-xs ${theme.subtext}`}>
+                {hidden} earlier {hidden === 1 ? "alert" : "alerts"} under liquidity {minLiquidity} hidden
+              </p>
             )}
           </Panel>
           <SettingsPanel theme={theme} settings={data.settings} onSave={saveSettings} />
@@ -195,6 +205,17 @@ function SettingsPanel({ theme, settings, onSave }) {
         <Field theme={theme} label="Max float" hint="Normal items, Buy Now only.">
           {number("maxFloat", { max: "1", "aria-label": "Max float" })}
         </Field>
+        <div>
+          <Slider
+            theme={theme}
+            label="Min liquidity"
+            display={Number(form.minLiquidity) ? `${form.minLiquidity}` : "Any"}
+            step={5}
+            value={Number(form.minLiquidity)}
+            onChange={set("minLiquidity")}
+          />
+          <p className={`mt-1 text-[11px] ${theme.subtext}`}>Same 0-100 score as on Snipes. Items without a score get no alert.</p>
+        </div>
         <div className="space-y-3">
           <SectionTitle theme={theme}>Alert me when any of these is true</SectionTitle>
           {RULES.map(([on, pct, label, hint]) => (

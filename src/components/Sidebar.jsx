@@ -21,6 +21,8 @@ export const NAV_ITEMS = [
   { key: "snipes",      label: "Snipes",    icon: Crosshair },
   { key: "analytics",   label: "Analytics", icon: BarChart3 },
 ];
+// The site owner's extra page, last in the list.
+const WATCH_ITEM = { key: "watch", label: "CSFloat watch", icon: BellRing };
 
 function Badge({ count }) {
   if (!count) return null;
@@ -136,7 +138,7 @@ export default function Sidebar({
       </button>
 
       <nav aria-label="Main" className="hidden md:flex flex-col gap-0.5">
-        {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
+        {(user?.isAdmin ? [...NAV_ITEMS, WATCH_ITEM] : NAV_ITEMS).map(({ key, label, icon: Icon }) => {
           const active = (activePage || null) === key;
           return (
             <button
@@ -284,11 +286,6 @@ export default function Sidebar({
                     <MessageSquareText size={14} /> Forum post
                   </button>
                 )}
-                {user.isAdmin && (
-                  <button onClick={() => { onNavigate("watch"); setAccountOpen(false); }} className={menuRow}>
-                    <BellRing size={14} /> CSFloat watch
-                  </button>
-                )}
                 <a
                   href={`https://steamcommunity.com/profiles/${user.steamId}`}
                   target="_blank" rel="noreferrer"
@@ -330,9 +327,9 @@ export default function Sidebar({
   );
 }
 
-// Bottom tab bar on phones: the four pages. Add opens from the "+ Add" button
+// Bottom tab bar on phones: the four pages, and CSFloat watch for the owner. Add opens from the "+ Add" button
 // in the Portfolio and Trades toolbars.
-export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCount = 0 }) {
+export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCount = 0, isAdmin = false }) {
   const tab = (key, label, Icon, extra = null) => {
     const active = (activePage || null) === key;
     return (
@@ -358,6 +355,7 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
       ))}
       {tab(snipes.key, snipes.label, snipes.icon)}
       {tab(analytics.key, analytics.label, analytics.icon)}
+      {isAdmin && tab(WATCH_ITEM.key, "Watch", WATCH_ITEM.icon)}
     </nav>
   );
 }

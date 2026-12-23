@@ -149,7 +149,8 @@ läser nya listings ungefär var 30:e sekund. Du får ett Discord-DM när en lis
 - ligger högst 3 % över den högsta buy ordern (eller under den).
 
 Filtren (från början $100.67 till $2080.54, float högst 0.36, Normal, Buy Now)
-och procenten ändrar du på skinroi.com: kontomenyn, **CSFloat watch**. Där syns
+och procenten ändrar du på skinroi.com: **CSFloat watch** i sidebaren. Där väljer du också
+lägsta liquidity: items under den ger inget larm och kostar inga uppslag. Där syns
 också alla larm och om programmet är igång.
 
 DM:et har köpknapp, liquidity, float, högsta buy order och profit efter avgift
