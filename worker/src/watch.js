@@ -11,7 +11,9 @@
 //      and are cached here, no CSFloat call). With a min liquidity set, items
 //      under it are dropped here, before they cost a lookup;
 //   3. side by side, as each has its own CSFloat budget: CSFloat's "similar
-//      items" for the next lowest price, and the buy orders.
+//      items" for the next lowest price, the buy orders, the price history of
+//      announced items (their trend, part of the score) and how earlier alerts
+//      turned out (followup.js).
 // A listing that has waited is checked again before it is announced: it may
 // have sold (a fourth budget, a very big one).
 //
@@ -23,8 +25,11 @@ import { itemKey } from '../../api/_lib/snipes/normalize.js';
 import { liquidityScore } from '../../src/shared/liquidity.js';
 import { DEFAULT_WATCH_SETTINGS, cleanWatchSettings, floatRange, watchReasons } from '../../src/shared/listingWatch.js';
 import { csfloatListingsPath } from './config.js';
+import { createFollowUp } from './followup.js';
 import { CsfloatPausedError } from './gate.js';
 import { NotPairedError } from './skinroi.js';
+import { memoryStore } from './state.js';
+import { alertScore, priceTrend } from '../../src/utils/watchProfit.js';
 
 const MIN = 60 * 1000;
 // Older listings in the first answer aren't news (they have been up for
@@ -51,6 +56,8 @@ const LOWEST_USE_MS = 5 * MIN;
 const ORDER_KEEP_MS = 48 * 60 * MIN;
 // SkinROI hears from the program at least this often (status on the page).
 const CHECK_IN_MS = 5 * MIN;
+// An item's price trend, read once a day at most.
+const TREND_KEEP_MS = 24 * 60 * MIN;
 const ORDERS_OFF_MS = 60 * MIN;
 // A check that a listing is still for sale counts for this long.
 const CHECK_USE_MS = 15 * 1000;
@@ -104,12 +111,16 @@ export function toWatchListings(rows, s) {
 
 // store: { read(), write(obj) } keeps settings, seen ids and prices between runs.
 // notify: { enabled, send(alert) → message id, update(id, alert) } (discord.js).
-export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csfetch, checkFetch = csfetch, skinroi, notify, store, now = Date.now, log = () => {} }) {
+export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csfetch, checkFetch = csfetch, trendFetch = csfetch, tradesFetch = csfetch, skinroi, notify, store, resultsStore = memoryStore(), now = Date.now, log = () => {} }) {
   const saved = store.read();
   let settings = cleanWatchSettings(saved.settings || DEFAULT_WATCH_SETTINGS);
   const seen = new Set(saved.seen || []);
   const refs = new Map(Object.entries(saved.refs || {}));
   const orders = new Map(Object.entries(saved.orders || {})); // item key + float range → { usd, at }
+  const trends = new Map(Object.entries(saved.trends || {})); // item key → { pct, at }, pct null = too few sales
+  const followUp = createFollowUp({ checkFetch, tradesFetch, store: resultsStore, now, log });
+  let wantsHistory = followUp.empty;
+  let trendOffUntil = 0;
   const lowest = new Map(); // item key + float range → { rows: [{ id, priceUsd }], at }
   const waiting = new Map(); // listing id → listing being checked
   let limits = saved.limits || []; // rate limits SkinROI hasn't heard of yet
@@ -134,6 +145,7 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
     seen: [...seen].slice(-SEEN_MAX),
     limits,
     orders: Object.fromEntries([...orders].filter(([, o]) => now() - o.at < ORDER_KEEP_MS)),
+    trends: Object.fromEntries([...trends].filter(([, e]) => now() - e.at < TREND_KEEP_MS)),
     refs: Object.fromEntries([...refs].filter(([, r]) => now() - r.at < REF_USE_MS)),
   });
 
@@ -179,6 +191,12 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
     const next = nextUsd(l);
     return next == null || l.priceUsd <= next;
   };
+  const trendOf = (l) => {
+    const e = trends.get(l.key);
+    return e && now() - e.at < TREND_KEEP_MS ? e : null;
+  };
+  // Only for the message and its score, so never before it is sent.
+  const wantsTrend = (l) => l.alertedAt && !l.trendTried && now() >= trendOffUntil && !trendOf(l);
   const best = (wants) => [...waiting.values()].filter(wants)
     .sort((a, b) => !!b.alertedAt - !!a.alertedAt || ratio(a) - ratio(b))[0];
 
@@ -210,7 +228,8 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
       prices.orderAt = old.at;
     }
     // Nothing new since the last time it was sent.
-    const facts = JSON.stringify([prices, r?.youpin?.askUsd]);
+    const trendPct = trendOf(l)?.pct ?? null;
+    const facts = JSON.stringify([prices, r?.youpin?.askUsd, trendPct]);
     if (!first && facts === l.sentFacts) return;
     l.sentFacts = facts;
     l.alertedAt = l.alertedAt || now();
@@ -220,9 +239,12 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
       ...prices,
       youpinUsd: r?.youpin?.askUsd ?? null,
       liquidity: score(l, r),
+      trendPct,
       reasons,
     };
+    alert.score = alertScore(alert)?.score ?? null;
     outbox.set(l.id, alert);
+    followUp.add(alert);
     if (first) log(`ALERT $${l.priceUsd.toFixed(2)} ${l.name} https://csfloat.com/item/${l.id}`);
     if (!notify.enabled) return;
     try {
@@ -256,6 +278,9 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
     const sent = [...outbox.values()];
     const sentLimits = limits;
     const body = { items: [...due.values()], alerts: sent, limits: sentLimits };
+    const results = statusDue ? followUp.pending() : [];
+    if (results.length) body.results = results;
+    if (wantsHistory) body.history = true;
     if (statusDue || sent.length) {
       body.status = { account, checked, skipped, startedAt, discord: !!notify.enabled, error: discordError || ordersError || priceError };
     }
@@ -270,6 +295,9 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
     }
     if (body.status) lastCheckIn = t;
     markSent(sentLimits);
+    followUp.sent(results);
+    if (wantsHistory) followUp.seed(answer.history);
+    wantsHistory = false;
     for (const a of sent) if (outbox.get(a.id) === a) outbox.delete(a.id);
     settings = cleanWatchSettings(answer.settings);
     priceError = answer.warning || null;
@@ -354,6 +382,20 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
     }
   }
 
+  // How the item's price has moved on CSFloat. Never throws.
+  async function readTrend(l) {
+    l.trendTried = true;
+    try {
+      const paint = l.phase && l.paintIndex ? `?paint_index=${l.paintIndex}` : '';
+      const res = await trendFetch(`/api/v1/history/${encodeURIComponent(l.name)}/graph${paint}`);
+      if (!res.ok) return;
+      trends.set(l.key, { pct: priceTrend(await res.json(), now()), at: now() });
+    } catch (err) {
+      if (err instanceof CsfloatPausedError) trendOffUntil = err.until;
+      log(`price history: ${err.message || err}`);
+    }
+  }
+
   // Looks up the most promising listings of those that want it. → how many.
   async function pass(wants, read) {
     let n = 0;
@@ -397,8 +439,11 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
     await checkIn();
     for (const l of [...waiting.values()]) await judge(l);
 
-    const [lookups, firstOrders] = await Promise.all([pass(wantsSimilar, readSimilar), pass(wantsOrders, readOrders)]);
-    // Buy orders for the messages sent since.
+    // Trends and old alerts go along: they must never make the next feed late.
+    const [lookups, firstOrders] = await Promise.all([
+      pass(wantsSimilar, readSimilar), pass(wantsOrders, readOrders), pass(wantsTrend, readTrend), followUp.run(),
+    ]);
+    // Buy orders for the messages sent since. Their trend is read next round.
     const orderReads = firstOrders + await pass((l) => l.alertedAt && wantsOrders(l), readOrders);
 
     // Done with, or waited too long.
@@ -406,16 +451,17 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
       const needsPrice = (settings.buffOn && !buffRef(l)) || (!l.alertedAt && liquidEnough(l) === null);
       // A short pause is worth waiting for.
       const soon = (until) => until > now() && until - now() < WAIT_MAX_MS && promising(l);
-      const lookup = wantsSimilar(l) || wantsOrders(l) ||
+      const lookup = wantsSimilar(l) || wantsOrders(l) || wantsTrend(l) ||
         (settings.nextOn && !l.similarTried && soon(similarOffUntil)) || (settings.orderOn && !l.ordersTried && soon(ordersOffUntil));
       if (!lookup && !needsPrice) waiting.delete(l.id);
       else if (now() - l.addedAt > WAIT_MAX_MS) {
-        if (lookup) skipped += 1;
+        if (lookup && !l.alertedAt) skipped += 1;
         waiting.delete(l.id);
       }
     }
     if (outbox.size) await checkIn();
     save();
+    followUp.save();
     return `${fresh} new, ${lookups} compared, ${orderReads} buy orders, ${waiting.size} waiting${gone ? `, ${gone} already sold` : ''}`;
   }
 
@@ -431,7 +477,7 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
     },
     // CSFloat made us stop (gate.js onLimit). Kept on disk until SkinROI has it.
     noteLimit({ path, ...event }) {
-      const call = /buy-orders/.test(path) ? 'orders' : /\/similar$/.test(path) ? 'lowest' : /listings\/[^/?]+$/.test(path) ? 'check' : /\/me$/.test(path) ? 'account' : 'feed';
+      const call = /buy-orders/.test(path) ? 'orders' : /\/similar$/.test(path) ? 'lowest' : /listings\/[^/?]+$/.test(path) ? 'check' : /\/history\//.test(path) ? 'trend' : /\/me\/trades/.test(path) ? 'trades' : /\/me$/.test(path) ? 'account' : 'feed';
       limits = [...limits, { ...event, call }].slice(-20);
       save();
       log(`CSFloat ${event.kind === '429' ? 'refused a call (429)' : 'quota used up'}, ${event.calls10m} calls in the last 10 min`);

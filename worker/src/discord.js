@@ -5,7 +5,7 @@
 import { BLUE_TABLE } from '../../src/shared/blueTable.js';
 import { reasonText } from '../../src/shared/listingWatch.js';
 import { patternPercent } from '../../src/shared/patternPercent.js';
-import { watchProfits } from '../../src/utils/watchProfit.js';
+import { alertScore, watchProfits } from '../../src/utils/watchProfit.js';
 
 const API = 'https://discord.com/api/v10';
 const GREEN = 0x22c55e;
@@ -27,11 +27,12 @@ export function alertMessage(a, now = Date.now()) {
   const field = (label, value, inline = true) => ({ name: label, value, inline });
   // Fade % or blue %, worked out here from the paint seed: no lookup, no wait.
   const pattern = patternPercent(a.name, a.paintSeed, BLUE_TABLE);
+  const score = alertScore(a);
   const bestText = best ? `, ${signed(best.profitUsd)} on ${best.label}` : '';
   return {
     allowed_mentions: { parse: [] },
     // The first line is what the phone notification shows.
-    content: `**${usd(a.priceUsd)}** ${name}${pattern ? `, ${pattern.text.toLowerCase()}` : ''}${bestText}`,
+    content: `**${usd(a.priceUsd)}** ${name}${pattern ? `, ${pattern.text.toLowerCase()}` : ''}${bestText}${score ? `, score ${score.score}` : ''}`,
     embeds: [{
       title: name,
       url,
@@ -39,6 +40,7 @@ export function alertMessage(a, now = Date.now()) {
       color: best?.profitUsd > 0 ? GREEN : AMBER,
       ...(a.image ? { thumbnail: { url: a.image } } : {}),
       fields: [
+        ...(score ? [field('Score', `**${score.score}/100** (ROI ${score.roi}/50, liquidity ${score.liquidity}/30, trend ${score.trend}/20${a.trendPct == null ? ', not known yet' : ''})`, false)] : []),
         field('Price', usd(a.priceUsd)),
         field('Liquidity', a.liquidity == null ? 'Unknown' : `${a.liquidity}/100`),
         field('Float', a.float == null ? '–' : a.float.toFixed(4)),
@@ -49,6 +51,7 @@ export function alertMessage(a, now = Date.now()) {
         // Edited in when they are known.
         ...(a.nextUsd ? [field(`Next lowest${a.nextRange ? `, float ${a.nextRange}` : ''}`, usd(a.nextUsd))] : []),
         ...(a.orderUsd ? [field(`Top buy order${a.orderAt ? `, ${orderAge(a.orderAt, now)}` : ''}`, usd(a.orderUsd))] : []),
+        ...(a.trendPct != null ? [field('Price trend, 7 days', `${a.trendPct > 0 ? '+' : ''}${a.trendPct}%`)] : []),
         ...(a.stickers ? [field('Stickers', String(a.stickers))] : []),
       ],
     }],

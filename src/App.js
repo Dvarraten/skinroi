@@ -485,7 +485,7 @@ export default function CS2TradingTracker() {
       )}
       {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} />}
 
-      {isWatchPage && <WatchPage theme={themeStyles} onLimitsSeen={watchLimits.markSeen} />}
+      {isWatchPage && <WatchPage theme={themeStyles} items={items} valueHistory={valueHistory} onLimitsSeen={watchLimits.markSeen} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
 

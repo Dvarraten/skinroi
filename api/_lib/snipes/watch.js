@@ -11,8 +11,12 @@
 //   skinroi:watch:log:{steamId}   { alerts, status, updatedAt } (written by the program, 7 d TTL)
 //   skinroi:watch:limits:{steamId} the last 20 times CSFloat rate limited it (30 d TTL).
 //                                 Small and on its own, since every page asks for it.
+//   skinroi:watch:day:{steamId}:{day} how that day's alerts (UTC) turned out: a hash of
+//                                 listing id → alert + outcome (written by the program,
+//                                 45 d TTL). A hash, so one change never rewrites the day.
 
 import { getRedis } from '../redis.js';
+import { loadCsfloatTrades } from '../csfloat-trades.js';
 import { cleanWatchSettings } from '../../../src/shared/listingWatch.js';
 import { itemKey, normalizePhase } from './normalize.js';
 import { getReferencePrices } from './reference.js';
@@ -20,6 +24,12 @@ import { getReferencePrices } from './reference.js';
 const cfgKey = (steamId) => `skinroi:watch:cfg:${steamId}`;
 const logKey = (steamId) => `skinroi:watch:log:${steamId}`;
 const limitsKey = (steamId) => `skinroi:watch:limits:${steamId}`;
+const dayKey = (steamId, day) => `skinroi:watch:day:${steamId}:${day}`;
+const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+const DAY_MS = 24 * 60 * 60 * 1000;
+const RESULTS_TTL_S = 45 * 24 * 60 * 60;
+const MAX_RESULTS = 200;
+export const MAX_RESULT_DAYS = 31;
 const LIMITS_TTL_S = 30 * 24 * 60 * 60;
 const MAX_LIMITS = 20;
 const LOG_TTL_S = 7 * 24 * 60 * 60;
@@ -43,13 +53,47 @@ export async function loadWatchLimits(steamId) {
   return { limits: (await getRedis().get(limitsKey(steamId))) || [] };
 }
 
+// The alerts of the last `days` days with how they turned out, newest first.
+// What the program can't see is added here: listings the owner's main CSFloat
+// account bought (a trade's contract id is the listing's id).
+export async function loadWatchResults(steamId, days, now = Date.now()) {
+  const n = Math.min(MAX_RESULT_DAYS, Math.max(1, Math.floor(days) || 1));
+  const pipe = getRedis().pipeline();
+  // One more, since the owner's day starts before or after the UTC day.
+  for (let i = 0; i <= n; i += 1) pipe.hgetall(dayKey(steamId, utcDay(now - i * DAY_MS)));
+  const [rows, trades] = await Promise.all([pipe.exec(), loadCsfloatTrades(steamId)]);
+  const bought = new Map(trades.filter((t) => t.side === 'incoming' && t.listingId).map((t) => [t.listingId, t]));
+  const results = rows.flatMap((day) => Object.values(day || {})).filter((r) => r?.id).map((r) => {
+    const t = !r.boughtUsd && bought.get(r.id);
+    return t ? { ...r, state: 'sold', boughtUsd: t.priceUsd, boughtAt: r.soldAt || r.foundAt } : r;
+  });
+  return { results: results.sort((a, b) => b.foundAt - a.foundAt) };
+}
+
+async function saveResults(redis, steamId, list, now) {
+  const byDay = new Map();
+  for (const r of list) {
+    if (r.foundAt > now + DAY_MS || r.foundAt < now - RESULTS_TTL_S * 1000) continue;
+    const day = utcDay(r.foundAt);
+    byDay.set(day, { ...byDay.get(day), [r.id]: r });
+  }
+  if (!byDay.size) return;
+  const pipe = redis.pipeline();
+  for (const [day, fields] of byDay) {
+    pipe.hset(dayKey(steamId, day), fields);
+    pipe.expire(dayKey(steamId, day), RESULTS_TTL_S);
+  }
+  await pipe.exec();
+}
+
 export async function saveWatchSettings(steamId, raw) {
   const settings = cleanWatchSettings(raw);
   await getRedis().set(cfgKey(steamId), settings);
   return { settings };
 }
 
-// One call from the program: { items: [{ name, phase }], alerts, limits, status }.
+// One call from the program: { items: [{ name, phase }], alerts, results, limits,
+// status, history }. history: true asks for the alerts stored here.
 // Everything is optional. The answer always has the current settings, so an
 // edit on the page reaches the program with its next call.
 export async function watchCheckIn(steamId, body, now = Date.now()) {
@@ -57,7 +101,7 @@ export async function watchCheckIn(steamId, body, now = Date.now()) {
   const alerts = (Array.isArray(body?.alerts) ? body.alerts : []).map(cleanAlert).filter(Boolean);
   const writesLog = alerts.length > 0 || !!body?.status;
 
-  const [cfg, log] = writesLog
+  const [cfg, log] = writesLog || body?.history
     ? await redis.mget(cfgKey(steamId), logKey(steamId))
     : [await redis.get(cfgKey(steamId)), null];
 
@@ -72,6 +116,9 @@ export async function watchCheckIn(steamId, body, now = Date.now()) {
     }, { ex: LOG_TTL_S });
   }
 
+  const results = (Array.isArray(body?.results) ? body.results : []).slice(0, MAX_RESULTS).map(cleanResult).filter(Boolean);
+  if (results.length) await saveResults(redis, steamId, results, now);
+
   const limits = (Array.isArray(body?.limits) ? body.limits : []).map(cleanLimit).filter(Boolean);
   if (limits.length) {
     // Keyed by time, so one sent twice (its answer got lost) counts once.
@@ -80,7 +127,7 @@ export async function watchCheckIn(steamId, body, now = Date.now()) {
   }
 
   const { refs, warning } = await watchPrices(redis, body?.items);
-  return { settings: cleanWatchSettings(cfg), refs, warning };
+  return { settings: cleanWatchSettings(cfg), refs, warning, ...(body?.history ? { history: log?.alerts || [] } : {}) };
 }
 
 async function watchPrices(redis, items) {
@@ -140,11 +187,31 @@ function cleanAlert(a) {
     nextRange: floatLabel(a.nextRange),
     orderUsd: num(a.orderUsd),
     liquidity: num(a.liquidity),
+    trendPct: num(a.trendPct),
+    score: num(a.score),
     reasons: (Array.isArray(a.reasons) ? a.reasons : [])
       .filter((r) => ['buff', 'next', 'order'].includes(r?.type) && num(r.pct) != null)
       .slice(0, 3)
       .map((r) => ({ type: r.type, pct: r.pct, refUsd: num(r.refUsd), range: floatLabel(r.range) })),
   };
+}
+
+// An alert with its outcome, without its picture and empty fields: a month of
+// these is read at once.
+function cleanResult(r) {
+  const alert = cleanAlert(r);
+  if (!alert) return null;
+  const out = {
+    ...alert,
+    image: null,
+    reasons: alert.reasons.map(({ type, pct }) => ({ type, pct })),
+    state: ['listed', 'sold', 'gone'].includes(r.state) ? r.state : 'listed',
+    soldAt: num(r.soldAt),
+    soldUsd: num(r.soldUsd),
+    boughtAt: num(r.boughtAt),
+    boughtUsd: num(r.boughtUsd),
+  };
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v != null));
 }
 
 // kind: '429' = refused, 'quota' = the last call of CSFloat's window was used.
@@ -155,7 +222,7 @@ function cleanLimit(l) {
     at,
     until: num(l.until),
     kind: l.kind,
-    call: ['feed', 'lowest', 'orders', 'check', 'account'].includes(l.call) ? l.call : null,
+    call: ['feed', 'lowest', 'orders', 'check', 'account', 'trend', 'trades'].includes(l.call) ? l.call : null,
     calls10m: num(l.calls10m),
     limit: num(l.limit),
   };

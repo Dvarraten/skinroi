@@ -197,11 +197,22 @@ När CSFloat svarar 429 eller kvoten tar slut pausar programmet och säger till 
 skinroi.com: en notis och en gul prick vid **CSFloat watch**. Sidan visar när
 det hände, vilket anrop det var och hur många anrop som gjordes innan.
 
+### Betyg och facit
+
+Varje larm får ett betyg 0-100: ROI efter avgift (50), liquidity (30) och
+pristrend senaste veckan (20). Det står i DM:et direkt. Trenden hämtas efteråt och
+ändrar betyget i samma DM.
+
+Programmet kollar varje larm i en vecka och ser när det såldes och för hur mycket.
+Köp hittas automatiskt: från andra kontots CSFloat-köp, från ditt vanliga kontos
+och från din Portfolio (samma item och float). Allt syns på **CSFloat watch** under
+**Results** och **Daily**. Har datorn varit av hinner programmet ikapp när det startar.
+
 ### Takt
 
 - CSFloat räknar varje sorts anrop för sig, så de står inte i vägen för varandra:
   nya listings (ungefär 200 i timmen), liknande items och buy orders (20 i minuten
-  var) och koll av en enskild listing (50 000).
+  var), prishistorik (500 om dagen) och koll av en enskild listing (50 000).
 - DM:et skickas direkt när en regel slår till. Buy order och annat som kommer
   senare fylls på i samma DM.
 - Buy orders sparas i 48 timmar per item och float-intervall. DM:et visar den
