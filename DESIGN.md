@@ -13,8 +13,11 @@ colors:
   text-secondary: "#d4d4d8"
   text-muted: "#a1a1aa"
   selection: "#fafafa"
-  light-bg: "#fafafa"
-  light-selection: "#18181b"
+  light-bg: "#6c757d"
+  light-sidebar: "#495057"
+  light-card: "#adb5bd"
+  light-inset: "#ced4da"
+  light-selection: "#212529"
   profit: "#22c55e"
   loss: "#ef4444"
   warn: "#f59e0b"
@@ -120,7 +123,9 @@ the skin images are the only decoration.
 All chrome is zinc. `tailwind.config.js` maps every `slate-*` class to zinc.
 Dark surfaces step up from `bg-base` to `bg-panel`, `bg-card`, `bg-input`,
 `bg-hover`. Borders are one hairline (`border`); `border-strong` for inputs
-and card hover.
+and card hover. Light uses nine greys from #f8f9fa to #212529: a mid-grey page
+(#6c757d) with lighter, never white, cards, so text colour follows the surface (`tone-dark` /
+`tone-light` in `index.css`).
 
 ### Data colours (the only colour)
 `profit`, `loss`, `warn`, imported in components as `PROFIT_COLOR`,

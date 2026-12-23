@@ -218,7 +218,7 @@ export function Switch({ theme, checked, onChange, label, hint }) {
         style={checked ? { backgroundColor: theme.accentColor } : undefined}
       >
         <span
-          className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full transition-transform duration-150 group-active:scale-90 ${checked ? `translate-x-3.5 ${theme.bg}` : "bg-zinc-400"}`}
+          className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full transition-transform duration-150 group-active:scale-90 ${checked ? `translate-x-3.5 ${theme.card}` : "bg-zinc-400"}`}
         />
       </span>
     </button>

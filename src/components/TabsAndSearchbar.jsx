@@ -25,7 +25,7 @@ const SORTS = {
   ],
 };
 
-export function TabButton({ label, count, isActive, onClick, theme, accentColor, badgeClass }) {
+export function TabButton({ label, count, isActive, onClick, theme, badgeClass }) {
   // Text tab marked by a 2px accent line, like the nav and Analytics periods.
   // Put tabs in a row with a bottom border; the line sits on that border.
   return (
@@ -40,7 +40,7 @@ export function TabButton({ label, count, isActive, onClick, theme, accentColor,
       <span data-amounts-visible className={`text-[11px] font-mono ${badgeClass}`}>{count}</span>
       <span
         className={`absolute -bottom-px left-0 h-[2px] w-full rounded-full origin-left transition-transform duration-200 ${isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}
-        style={{ backgroundColor: accentColor }}
+        style={{ backgroundColor: "var(--accent)" }}
       />
     </button>
   );
@@ -81,13 +81,13 @@ export default function TabsAndSearchbar({
         <TabButton
           label="Active" count={stats.totalActiveCount}
           isActive={activeTab === 'active'} onClick={() => switchTab('active')}
-          theme={theme} accentColor={theme.accentColor}
+          theme={theme}
           badgeClass={activeTab === 'active' ? `bg-white/15 ${theme.text}` : 'bg-white/5 text-slate-500'}
         />
         <TabButton
           label="Pending" count={stats.totalPending}
           isActive={activeTab === 'pending'} onClick={() => switchTab('pending')}
-          theme={theme} accentColor={theme.accentColor}
+          theme={theme}
           badgeClass={
             stats.totalPending > 0
               ? 'bg-warn/20 text-warn'
@@ -97,7 +97,7 @@ export default function TabsAndSearchbar({
         <TabButton
           label="Sold" count={stats.totalSoldCount}
           isActive={activeTab === 'sold'} onClick={() => switchTab('sold')}
-          theme={theme} accentColor={theme.accentColor}
+          theme={theme}
           badgeClass={activeTab === 'sold' ? `bg-white/15 ${theme.text}` : 'bg-white/5 text-slate-500'}
         />
 
@@ -108,7 +108,7 @@ export default function TabsAndSearchbar({
 
         {/* Search */}
         <div className="relative flex-1 sm:flex-none sm:w-72 min-w-[180px]">
-          <Search size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none" />
+          <Search size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 ${theme.subtext} pointer-events-none`} />
           <input
             type="text"
             value={searchTerm}
