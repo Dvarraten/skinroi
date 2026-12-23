@@ -9,6 +9,8 @@ import { Copy, ExternalLink, RefreshCw, Shuffle } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import { Field, Input, Segmented, Switch, SectionTitle } from "../components/ui";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
+import { useBlueTable } from "../hooks/useBlueTable";
+import { patternKind } from "../shared/patternPercent";
 import {
   forumGroups, forumBody, itemsFromInventory, withInventoryDetails, titleOptions,
   heldCounts, countChanges, cleanTradeUrl, CS2_TRADING_FORUM_URL, TITLE_MAX, DEFAULT_ICONS,
@@ -117,7 +119,8 @@ export default function ForumPostPage({ theme, items, prices }) {
   const [titleIndex, setTitleIndex] = useState(0);
   const [customTitle, setCustomTitle] = useState(null);
   const title = customTitle ?? titles[titleIndex % Math.max(1, titles.length)] ?? "";
-  const body = useMemo(() => forumBody(rows, settings), [rows, settings]);
+  const blueTable = useBlueTable(rows.some((g) => patternKind(g.items[0].itemName) === "blue"));
+  const body = useMemo(() => forumBody(rows, { ...settings, blueTable }), [rows, settings, blueTable]);
   const hasPrices = rows.some((r) => r.price != null);
 
   // What came and went since the post was last copied, so the owner knows when

@@ -2,7 +2,9 @@
 // the phone too. Plain REST calls, the bot never has to be "online".
 // Setup (bot token, user id) is in the README.
 
+import { BLUE_TABLE } from '../../src/shared/blueTable.js';
 import { reasonText } from '../../src/shared/listingWatch.js';
+import { patternPercent } from '../../src/shared/patternPercent.js';
 import { watchProfits } from '../../src/utils/watchProfit.js';
 
 const API = 'https://discord.com/api/v10';
@@ -17,11 +19,13 @@ export function alertMessage(a) {
   const profits = watchProfits(a);
   const best = profits[0];
   const field = (label, value, inline = true) => ({ name: label, value, inline });
+  // Fade % or blue %, worked out here from the paint seed: no lookup, no wait.
+  const pattern = patternPercent(a.name, a.paintSeed, BLUE_TABLE);
   const bestText = best ? `, ${signed(best.profitUsd)} on ${best.label}` : '';
   return {
     allowed_mentions: { parse: [] },
     // The first line is what the phone notification shows.
-    content: `**${usd(a.priceUsd)}** ${name}${bestText}`,
+    content: `**${usd(a.priceUsd)}** ${name}${pattern ? `, ${pattern.text.toLowerCase()}` : ''}${bestText}`,
     embeds: [{
       title: name,
       url,
@@ -32,6 +36,7 @@ export function alertMessage(a) {
         field('Price', usd(a.priceUsd)),
         field('Liquidity', a.liquidity == null ? 'Unknown' : `${a.liquidity}/100`),
         field('Float', a.float == null ? '–' : a.float.toFixed(4)),
+        ...(pattern ? [field('Pattern', `${pattern.detail} (#${a.paintSeed})`)] : []),
         field('Profit after fees', profits.length
           ? profits.map((p) => `${p.label}: **${signed(p.profitUsd)}** (${(p.roi * 100).toFixed(1)}% ROI), sells for ${usd(p.priceUsd)}`).join('\n')
           : 'No prices to compare with yet', false),

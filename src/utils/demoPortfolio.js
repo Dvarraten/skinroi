@@ -8,7 +8,7 @@ import { valueSeries } from './portfolioValue';
 
 const DAY = 24 * 60 * 60 * 1000;
 
-// [name, buy USD, buy platform, days ago bought, float, sale USD, sell platform, days ago sold]
+// [name, buy USD, buy platform, days ago bought, float, sale USD, sell platform, days ago sold, paint seed]
 const ACTIVE = [
   ['★ Karambit | Doppler (Factory New)', 812.4, 'buff163', 4, 0.0123],
   ['AWP | Asiimov (Field-Tested)', 104.9, 'csfloat', 9, 0.2861],
@@ -23,14 +23,14 @@ const ACTIVE = [
 const SOLD = [
   ['AK-47 | Redline (Field-Tested)', 31.8, 'csfloat', 58, 0.2398, 38.9, 'csfloat', 41],
   ['AWP | Neo-Noir (Field-Tested)', 42.1, 'buff163', 55, 0.1829, 49.5, 'csfloat', 37],
-  ['Glock-18 | Fade (Factory New)', 1420.0, 'youpin', 52, 0.0144, 1585.0, 'csfloat', 30],
+  ['Glock-18 | Fade (Factory New)', 1420.0, 'youpin', 52, 0.0144, 1585.0, 'csfloat', 30, 943],
   ['M4A1-S | Hyper Beast (Field-Tested)', 18.4, 'dmarket', 48, 0.2077, 17.1, 'buff163', 26],
   ['AK-47 | Bloodsport (Minimal Wear)', 92.6, 'buff163', 40, 0.1032, 109.0, 'youpin', 19],
   ['Desert Eagle | Printstream (Field-Tested)', 58.9, 'csfloat', 35, 0.1856, 66.2, 'csfloat', 14],
   ['AWP | Chromatic Aberration (Field-Tested)', 14.75, 'youpin', 29, 0.1934, 17.9, 'csfloat', 9],
   ['StatTrak™ AK-47 | Redline (Field-Tested)', 88.0, 'csfloat', 24, 0.2214, 84.5, 'buff163', 6],
   ['USP-S | Printstream (Minimal Wear)', 121.5, 'buff163', 18, 0.0811, 139.0, 'csfloat', 3],
-  ['★ Butterfly Knife | Fade (Factory New)', 2310.0, 'youpin', 15, 0.0098, 2549.0, 'csfloat', 1],
+  ['★ Butterfly Knife | Fade (Factory New)', 2310.0, 'youpin', 15, 0.0098, 2549.0, 'csfloat', 1, 18],
 ];
 
 // Stickers / charms on some demo items, so cards show the sticker row.
@@ -90,7 +90,7 @@ export function buildDemoPortfolio(now = Date.now(), { held = true } = {}) {
   // One item still on trade hold, so the hold badge shows up too.
   active[7] = { ...active[7], pending: true, expectedDelivery: now + 5 * DAY };
 
-  const sold = SOLD.map(([itemName, purchasePrice, platform, boughtAgo, floatValue, salePrice, soldPlatform, soldAgo]) => {
+  const sold = SOLD.map(([itemName, purchasePrice, platform, boughtAgo, floatValue, salePrice, soldPlatform, soldAgo, paintSeed]) => {
     const acquiredAt = now - boughtAgo * DAY;
     const soldAt = now - soldAgo * DAY;
     const profit = salePrice * (1 - getPlatformFee(soldPlatform, undefined, salePrice)) - purchasePrice;
@@ -113,6 +113,7 @@ export function buildDemoPortfolio(now = Date.now(), { held = true } = {}) {
       expectedDelivery: null,
       iconUrl: demoImage(itemName),
       floatValue,
+      ...(paintSeed != null ? { paintSeed } : {}),
       demo: true,
     };
   });

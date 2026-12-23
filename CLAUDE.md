@@ -620,6 +620,19 @@ colours (`components/PhaseChip.jsx`, `DOPPLER_PHASE_COLORS` in `themes.js`). Man
 picture, which is one arbitrary phase, so the phase is never read from a
 stored item's `iconUrl` on the site.
 
+**Fade % and blue %** (`src/shared/patternPercent.js`): Fade, Amber Fade and
+Acid Fade get a fade % computed from the paint seed (80-100 %, the open-source
+calculation CSFloat and Skinport use; Buff163 measures pictures and can
+differ). Case Hardened and Heat Treated get a blue % from `blueTable.js` (90 KB,
+written by `npm run patterns:update`; the site loads it only when a blue item is
+on screen, `hooks/useBlueTable.js`). The number is the playside (AK-47: the top),
+the other side is on hover. Gloves have no known percentage. `PatternChip` shows
+it wherever `PhaseChip` shows a Doppler phase, so add both together; stacks show
+none (every copy has its own seed). Also in the watch's Discord messages, the
+forum post, the "Which item?" picker on Trades and the extension popup
+(`pattern` in `api/_lib/trade-status.js`). Items without a seed get it from the
+Steam inventory or CSFloat history backfill (`lacksPattern`).
+
 ## Development
 
 Install Vercel CLI once (needed for `vercel dev` to serve `api/` functions):

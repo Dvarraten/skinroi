@@ -2,6 +2,8 @@
 // price and profit/loss indicator.
 import React, { useState } from "react";
 import { ArrowDownUp } from "lucide-react";
+import PatternChip from "./PatternChip";
+import PhaseChip from "./PhaseChip";
 import { useItemImage } from "../utils/itemImages";
 
 function SaleRow({ item, theme }) {
@@ -21,7 +23,11 @@ function SaleRow({ item, theme }) {
         <div className="w-8 h-8 rounded shrink-0 bg-white/5" />
       )}
       <div className="flex-1 min-w-0">
-        <p className={`text-xs ${theme.textSecondary} font-medium leading-snug break-words`}>{item.itemName}</p>
+        <p className={`text-xs ${theme.textSecondary} font-medium leading-snug break-words`}>
+          {item.itemName}
+          <PhaseChip small name={item.itemName} paintIndex={item.paintIndex} className="ml-1.5 align-[1px]" />
+          <PatternChip small name={item.itemName} seed={item.paintSeed} className="ml-1.5 align-[1px]" />
+        </p>
         {item.isTransaction ? (
           <p className={`text-[11px] ${theme.subtext} mt-0.5 font-mono capitalize`}>
             ${item.transactionAmount?.toFixed(2)} · fee {item.transactionFeePercent}%

@@ -4,9 +4,11 @@
 import React, { useState } from "react";
 import { Lock, Unlock, ArrowDownUp } from "lucide-react";
 import { PlatformBadge } from "./PlatformBadge";
+import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
 import StickerRow from "./StickerRow";
 import { sellPriceTarget } from "../shared/dopplerPhase";
+import { patternKind } from "../shared/patternPercent";
 import { useItemImage } from "../utils/itemImages";
 
 const WEAR_SUFFIXES = ['Factory New', 'Minimal Wear', 'Field-Tested', 'Well-Worn', 'Battle-Scarred'];
@@ -73,16 +75,18 @@ const HOLD_SHIFT = {
 
 // Image area shared by ItemCard and StackedCard: wear chip top-left, trade
 // hold and under it the notes chip top-right, stickers / charms bottom-left,
-// Doppler phase and stack count bottom-right.
+// Doppler phase or fade / blue % and stack count bottom-right. A stack's copies
+// have different patterns (perCopy=false), so it shows no percentage.
 // The action menu / close buttons also sit top-right, so the hold chip slides
 // aside for them (`corner`, worked out from the notes props unless given), and
 // the notes chip fades out on hover when there is a menu
 // (keepNotesOnHover=false) and hides with hideNotes.
-export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, corner, theme }) {
+export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, corner, perCopy = true, theme }) {
   const wearShort = wear ? WEAR_SHORT[wear] : null;
-  // A full sticker row would run into the phase chip, so it moves up a line.
+  // A full sticker row would run into the chip on the right, so it moves up a line.
   const applied = (item.stickers?.length || 0) + (item.keychains?.length || 0);
-  const liftStickers = applied > 3 && !!sellPriceTarget(item).phase;
+  const liftStickers = applied > 3
+    && (!!sellPriceTarget(item).phase || (perCopy && item.paintSeed != null && !!patternKind(item.itemName)));
   const holdShift = HOLD_SHIFT[corner || (hideNotes ? 'always' : keepNotesOnHover ? '' : 'hover')] || '';
   return (
     <div className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${theme.inset}`}>
@@ -109,6 +113,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
       </div>
       <div className="absolute bottom-2 right-2 flex items-center gap-1">
         <PhaseChip name={item.itemName} paintIndex={item.paintIndex} />
+        {perCopy && <PatternChip name={item.itemName} seed={item.paintSeed} />}
         {count > 1 && (
           <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${theme.accentBg} text-white leading-tight`}>
             ×{count}

@@ -4,7 +4,7 @@
 // portfolio data. 8 of each kind are kept for 7 days.
 //
 // Row: { key, kind: 'added' | 'sold', name, iconUrl, price, count, at,
-//        platform?, floatValue?, paintIndex?, auto?, itemId?, cost?, profit?, profitPercent? }
+//        platform?, floatValue?, paintIndex?, paintSeed?, auto?, itemId?, cost?, profit?, profitPercent? }
 // `auto` = SkinROI did it from the user's CSFloat trade history.
 
 const KEY = 'skinroi-trades-recent';
@@ -76,7 +76,7 @@ export function portfolioRecentRows(items, now = Date.now()) {
         key: `item-in-${it.id}`, kind: 'added', name: it.itemName, iconUrl: it.iconUrl || null,
         price: it.purchasePrice, count: 1, at, platform: it.platform,
         floatValue: typeof it.floatValue === 'number' ? it.floatValue : undefined,
-        paintIndex: it.paintIndex,
+        paintIndex: it.paintIndex, paintSeed: it.paintSeed,
         auto: it.addedVia === 'csfloat-auto' || undefined, assetid: it.assetid,
       });
     }
@@ -85,7 +85,7 @@ export function portfolioRecentRows(items, now = Date.now()) {
         key: `item-out-${it.id}`, kind: 'sold', name: it.itemName, iconUrl: it.iconUrl || null,
         price: it.salePrice, count: 1, at: it.soldAt, platform: it.soldPlatform || it.platform,
         floatValue: typeof it.floatValue === 'number' ? it.floatValue : undefined,
-        paintIndex: it.paintIndex,
+        paintIndex: it.paintIndex, paintSeed: it.paintSeed,
         auto: it.soldVia === 'csfloat-auto' || undefined, itemId: it.id,
       });
     }

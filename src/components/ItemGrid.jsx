@@ -12,6 +12,7 @@ import { useItemImage } from "../utils/itemImages";
 import { CardMedia, CardTitle, CostRow, HoldChip, WEAR_SHORT, parseItemName, formatShortDate, formatDeliveryCountdown } from "./itemCardParts";
 import StickerRow from "./StickerRow";
 import HoverCard from "./HoverCard";
+import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
 import { displayPhase, sellPriceTarget } from "../shared/dopplerPhase";
 import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
@@ -704,7 +705,7 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
           className="!absolute top-2.5 right-2.5 z-30 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
         />
       )}
-      <CardMedia item={rep} wear={wear} countdown={countdown} count={items.length} keepNotesOnHover={!menuActions} theme={theme} />
+      <CardMedia item={rep} wear={wear} countdown={countdown} count={items.length} keepNotesOnHover={!menuActions} perCopy={false} theme={theme} />
       {/* Spacer matching ItemCard's accent bar so rows line up */}
       <div className="h-[3px] mt-1" />
       <div className="flex-1 px-2 pt-2.5 pb-2 flex flex-col gap-3">
@@ -836,6 +837,7 @@ function ListRow({
                 <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1 text-[11px] leading-tight ${theme.subtext}`}>
                   {facts.map((f) => <span key={f.key} title={f.title} className="whitespace-nowrap">{f.text}</span>)}
                   {!item.isTransaction && <PhaseChip small name={item.itemName} paintIndex={item.paintIndex} />}
+                  {!item.isTransaction && !isStack && <PatternChip small name={item.itemName} seed={item.paintSeed} />}
                   {countdown && <HoldChip countdown={countdown} />}
                   {item.notes && (
                     <span title={item.notes} className="max-w-full sm:max-w-[220px] truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/70 text-warn">{item.notes}</span>
