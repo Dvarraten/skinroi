@@ -134,7 +134,7 @@ function Status({ theme, status, now }) {
   );
 }
 
-const CALL_NAMES = { feed: "reading new listings", lowest: "looking up lowest listings", orders: "looking up buy orders", account: "checking the account" };
+const CALL_NAMES = { feed: "reading new listings", lowest: "looking up lowest listings", orders: "looking up buy orders", check: "checking a listing", account: "checking the account" };
 const clock = (ms) => new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // Every time CSFloat made the watch stop during the last day, with what is

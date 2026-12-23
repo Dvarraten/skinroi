@@ -380,7 +380,9 @@ after the `X-RateLimit` headers). Every 30 s it reads the newest listings with
 the page's filters and alerts when one is ≥ 5 % under Buff163, ≥ 5 % under the
 next cheapest CSFloat listing in its float range (`floatRange`) or ≤ 3 % over the top buy order
 (`GET /api/v1/listings/{id}/buy-orders`, undocumented, its own
-CSFloat budget and so its own gate; read before an alert is sent). Rules and defaults are
+CSFloat budget and so its own gate; read before an alert is sent). Right
+before an alert `GET /api/v1/listings/{id}` must still say `state: 'listed'`
+(third gate; buy-orders answers 200 for sold listings too). Rules and defaults are
 in `src/shared/listingWatch.js` (`minLiquidity`, 0 = any: items under the
 score, or without one, get no alert and no CSFloat lookup), profit after fees in `utils/watchProfit.js`.
 Alerts go out as Discord DMs from the owner's own bot (`worker/src/discord.js`;

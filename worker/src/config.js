@@ -91,5 +91,9 @@ export const WATCH_MIN_GAP_MS = 15 * 1000;
 // within the hour), so they get a gate of their own.
 export const WATCH_ORDERS_GAP_MS = 4 * 1000;
 
+// GET /listings/{id} (is it still for sale?) has by far the biggest budget:
+// X-RateLimit-Limit 50000, seen 2026-12-23.
+export const WATCH_CHECK_GAP_MS = 1000;
+
 // Held while the watch runs, so a second copy sees it and stops.
 export const WATCH_LOCK_PORT = 47821;

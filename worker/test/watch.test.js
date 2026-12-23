@@ -20,7 +20,7 @@ const row = (id, usd, extra = {}) => ({
 });
 
 // A fake CSFloat + SkinROI. feed / lowest / orders can be changed per round.
-function setup({ feed = [], lowest = [], orders = [], buff = null, settings = {}, ordersStatus = 200, gapMs = 10_000 } = {}) {
+function setup({ feed = [], lowest = [], orders = [], buff = null, settings = {}, ordersStatus = 200, states = {}, gapMs = 10_000 } = {}) {
   let t = T0;
   const w = { feed, lowest, orders, paths: [], sent: [], checkIns: [], ordersStatus };
   const csfetch = async (p) => {
@@ -29,6 +29,7 @@ function setup({ feed = [], lowest = [], orders = [], buff = null, settings = {}
     if (p.includes('market_hash_name')) return json({ data: w.lowest });
     return json({ data: w.feed });
   };
+  const checkFetch = async (p) => json(states[p.split('/').pop()] || { state: 'listed' });
   const skinroi = {
     watchCheckIn: async (b) => {
       w.checkIns.push(b);
@@ -44,7 +45,7 @@ function setup({ feed = [], lowest = [], orders = [], buff = null, settings = {}
     send: async (a) => { w.sent.push(a); return `m${a.id}`; },
     update: async (id, a) => { w.edits.push([id, a]); },
   };
-  w.watch = createWatch({ csfetch, skinroi, notify, store: memoryStore(), now: () => t, gapMs: () => gapMs, feedMs: 30_000 });
+  w.watch = createWatch({ csfetch, checkFetch, skinroi, notify, store: memoryStore(), now: () => t, gapMs: () => gapMs, feedMs: 30_000 });
   w.advance = (ms) => { t += ms; };
   return w;
 }
@@ -109,10 +110,17 @@ test('next lowest is looked up and compared inside the float range, and the aler
   assert.match(JSON.stringify(alertMessage(w.sent[0])), /Next lowest, float 0\.15-0\.18/);
 });
 
-test('a cheap listing that sold before its buy orders were read is not announced', async () => {
-  const w = setup({ feed: [row(1, 150)], buff: 200, ordersStatus: 404 });
-  await w.watch.runRound();
+test('a listing that sold while it waited is not announced and costs no lookup', async () => {
+  const w = setup({ feed: [row(1, 150)], buff: 200, states: { 1: { state: 'sold', price: 15000 } } });
+  assert.match(await w.watch.runRound(), /1 already sold/);
   assert.equal(w.sent.length, 0);
+  assert.equal(w.paths.filter((p) => p.includes('market_hash_name')).length, 0);
+});
+
+test('a changed price is used: still cheap is announced at it, dearer is not', async () => {
+  const w = setup({ feed: [row(1, 150), row(2, 150)], buff: 200, states: { 1: { state: 'listed', price: 14000 }, 2: { state: 'listed', price: 19900 } } });
+  await w.watch.runRound();
+  assert.deepEqual(w.sent.map((a) => [a.id, a.priceUsd]), [['1', 140]]);
 });
 
 test('paused buy orders do not hold up an alert; they are added after the pause', async () => {

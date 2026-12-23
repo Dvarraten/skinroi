@@ -203,6 +203,8 @@ det hände, vilket anrop det var och hur många anrop som gjordes innan.
   flödet två gånger, resten till uppslag för de mest lovande listingarna.
 - Buy orders har en egen gräns hos CSFloat och en egen kö, minst 4 s mellan
   anropen. De hämtas innan ett DM skickas.
+- Precis innan ett DM skickas kollar programmet att listingen fortfarande är
+  till salu, och att priset stämmer. Det anropet har en egen, mycket stor gräns.
 - Listings som är dyrare än allt de jämförs med slås inte upp.
 - Programmet läser CSFloats `X-RateLimit`-svar och sprider ut anropen när det
   börjar ta slut. Vid 429 pausar det, precis som workern.
