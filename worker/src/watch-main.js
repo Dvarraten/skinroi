@@ -25,7 +25,7 @@ if (has('--test-alert')) {
   if (!discord.enabled) fail('Put DISCORD_BOT_TOKEN and DISCORD_USER_ID in worker/.env first (see README).');
   await discord.send({
     id: '1', name: 'TEST AK-47 | Redline (Field-Tested)', phase: null, priceUsd: 100, float: 0.1534, image: null, stickers: 0,
-    buffUsd: 110, youpinUsd: 108, nextUsd: 106, orderUsd: 98, liquidity: 90,
+    buffUsd: 110, youpinUsd: 108, nextUsd: 106, nextRange: '0.15-0.18', orderUsd: 98, liquidity: 90,
     reasons: [{ type: 'buff', pct: 9.1 }, { type: 'order', pct: 2 }],
   }).catch((err) => fail(`Could not send: ${err.message}`));
   console.log('Sent. Check your Discord messages.');
