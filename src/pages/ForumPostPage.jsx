@@ -4,16 +4,24 @@
 // skins, and copy buttons. Read-only: it never changes the portfolio. The
 // settings (trade link, toggles) stay in this browser's localStorage.
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Copy, ExternalLink, Shuffle } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Copy, ExternalLink, RefreshCw, Shuffle } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import { Field, Input, Segmented, Switch, SectionTitle } from "../components/ui";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
 import {
-  forumGroups, forumBody, itemsFromInventory, withInventoryDetails, titleOptions, CS2_TRADING_FORUM_URL, TITLE_MAX, DEFAULT_ICONS,
+  forumGroups, forumBody, itemsFromInventory, withInventoryDetails, titleOptions,
+  heldCounts, countChanges, cleanTradeUrl, CS2_TRADING_FORUM_URL, TITLE_MAX, DEFAULT_ICONS,
 } from "../utils/forumPost";
 
 const STORE_KEY = "skinroi-forum-post";
+// What the list held when the post was last copied: { source, counts }.
+const COPIED_KEY = "skinroi-forum-post-copied";
+const TRADE_LINK_PAGE = "https://steamcommunity.com/my/tradeoffers/privacy";
+// The list follows the inventory: read again this often while the page is
+// visible, and on coming back to it after at least FOCUS_MS.
+const REFRESH_MS = 5 * 60 * 1000;
+const FOCUS_MS = 60 * 1000;
 const DEFAULTS = {
   source: "steam", floats: true, prices: false, holds: true, minPrice: 5, monospace: false,
   tradeUrl: "", note: "", icons: DEFAULT_ICONS,
@@ -23,6 +31,10 @@ const readSettings = () => {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
     return { ...DEFAULTS, ...saved, icons: { ...DEFAULT_ICONS, ...(saved.icons || {}) } };
   } catch { return DEFAULTS; }
+};
+
+const readCopied = () => {
+  try { return JSON.parse(localStorage.getItem(COPIED_KEY) || "null"); } catch { return null; }
 };
 
 async function copyText(text) {
@@ -43,23 +55,48 @@ export default function ForumPostPage({ theme, items, prices }) {
   }, [settings]);
 
   const setIcon = (patch) => setSettings((s) => ({ ...s, icons: { ...s.icons, ...patch } }));
+  const tradeUrl = cleanTradeUrl(settings.tradeUrl);
   const minPrice = Number(settings.minPrice) || 0;
-  // The public Steam inventory (server-cached 10 min). It has float, seed and
-  // the Doppler phase for every copy, which manually added portfolio items
-  // often lack. Read-only: nothing is written back to the portfolio.
+  // The public Steam inventory (server-cached 10 min, or the extension's newer
+  // copy). It has float, stickers and the Doppler phase for every copy, which
+  // manually added portfolio items often lack. Read-only: nothing is written
+  // back to the portfolio. A failed refresh keeps the rows already shown.
   const [inventory, setInventory] = useState({ state: "loading", rows: [], error: null });
-  useEffect(() => {
-    let alive = true;
-    fetch("/api/inventory/state?steamInventory=1")
-      .then(async (r) => {
-        const data = await r.json().catch(() => ({}));
-        if (!alive) return;
-        if (!r.ok || !Array.isArray(data.items)) throw new Error(data.error || `HTTP ${r.status}`);
-        setInventory({ state: "ok", rows: data.items, error: null });
-      })
-      .catch((err) => alive && setInventory({ state: "error", rows: [], error: err.message }));
-    return () => { alive = false; };
+  const [refreshing, setRefreshing] = useState(false);
+  const lastLoad = useRef(0);
+  const load = useCallback(async (fresh = false) => {
+    lastLoad.current = Date.now();
+    setRefreshing(true);
+    try {
+      const r = await fetch(`/api/inventory/state?steamInventory=1${fresh ? "&fresh=1" : ""}`);
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !Array.isArray(data.items)) throw new Error(data.error || `HTTP ${r.status}`);
+      setInventory({ state: "ok", rows: data.items, error: null });
+      return null;
+    } catch (err) {
+      setInventory((s) => (s.state === "ok" ? s : { state: "error", rows: [], error: err.message }));
+      return err.message;
+    } finally {
+      setRefreshing(false);
+    }
   }, []);
+  useEffect(() => {
+    load();
+    const refreshIfOlder = (ms) => {
+      if (document.visibilityState === "visible" && Date.now() - lastLoad.current >= ms) load();
+    };
+    const timer = setInterval(() => refreshIfOlder(REFRESH_MS), REFRESH_MS / 5);
+    const onVisible = () => refreshIfOlder(FOCUS_MS);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [load]);
+  const refresh = async () => {
+    const error = await load(true);
+    toast(error ? { tone: "error", message: `Couldn't read Steam: ${error}` } : { message: "List updated from Steam" });
+  };
 
   const fromSteam = settings.source === "steam" && inventory.state === "ok";
   const sourceItems = useMemo(
@@ -83,13 +120,31 @@ export default function ForumPostPage({ theme, items, prices }) {
   const body = useMemo(() => forumBody(rows, settings), [rows, settings]);
   const hasPrices = rows.some((r) => r.price != null);
 
+  // What came and went since the post was last copied, so the owner knows when
+  // the one on the forum is out of date.
+  const [copied, setCopied] = useState(readCopied);
+  const listSource = fromSteam ? "steam" : "portfolio";
+  const held = useMemo(() => heldCounts(sourceItems), [sourceItems]);
+  const changes = copied?.source === listSource ? countChanges(copied.counts, held) : { added: 0, removed: 0 };
+  const outdated = changes.added > 0 || changes.removed > 0;
+  const rememberCopied = () => {
+    const next = { source: listSource, counts: held };
+    setCopied(next);
+    try { localStorage.setItem(COPIED_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+  };
 
   const copy = async (text, what) => {
     const ok = await copyText(text);
     toast(ok ? { message: `${what} copied` } : { tone: "error", message: `Couldn't copy the ${what.toLowerCase()}. Select it and copy by hand.` });
   };
+  const copyPost = async () => {
+    const ok = await copyText(body);
+    if (ok) rememberCopied();
+    toast(ok ? { message: "Post copied" } : { tone: "error", message: "Couldn't copy the post. Select it and copy by hand." });
+  };
   const copyAndOpen = async () => {
     const ok = await copyText(body);
+    if (ok) rememberCopied();
     window.open(CS2_TRADING_FORUM_URL, "_blank", "noopener,noreferrer");
     toast(ok
       ? { message: "Post copied. Start a new discussion, paste the title and the post." }
@@ -103,6 +158,15 @@ export default function ForumPostPage({ theme, items, prices }) {
         title="Forum post"
         hint="Your holdings as a ready-made post for the CS2 trading forum. Only you can see this page."
       >
+        <button
+          type="button"
+          onClick={refresh}
+          disabled={refreshing}
+          title="Read your Steam inventory again"
+          className={`flex items-center gap-1.5 h-8 px-3 rounded-lg border text-[13px] font-medium disabled:opacity-40 ${theme.cardBorder} ${theme.cardHover} ${theme.textSecondary}`}
+        >
+          <RefreshCw size={13} className={refreshing ? "animate-spin" : ""} /> Refresh
+        </button>
         <a
           href={CS2_TRADING_FORUM_URL}
           target="_blank"
@@ -131,9 +195,26 @@ export default function ForumPostPage({ theme, items, prices }) {
           <aside className="space-y-5">
             <Field
               theme={theme}
+              label="Trade offer link"
+              hint={tradeUrl ? "First and last in the post" : (
+                <span className={settings.tradeUrl.trim() ? "text-warn" : ""}>
+                  {settings.tradeUrl.trim() ? "That isn't a trade offer link. " : "Goes first and last in the post. "}
+                  <a href={TRADE_LINK_PAGE} target="_blank" rel="noreferrer" className="underline">Copy yours from Steam</a>
+                </span>
+              )}
+            >
+              <Input
+                theme={theme}
+                value={settings.tradeUrl}
+                onChange={(e) => set({ tradeUrl: e.target.value })}
+                placeholder="https://steamcommunity.com/tradeoffer/new/?partner=…"
+              />
+            </Field>
+            <Field
+              theme={theme}
               label="Items from"
               hint={settings.source === "steam"
-                ? (inventory.state === "error" ? `Couldn't read it: ${inventory.error}. Showing your portfolio.` : "Float, seed and Doppler phase straight from Steam")
+                ? (inventory.state === "error" ? `Couldn't read it: ${inventory.error}. Showing your portfolio.` : "Follows your inventory while this page is open")
                 : "What you track on SkinROI"}
             >
               <Segmented
@@ -147,7 +228,7 @@ export default function ForumPostPage({ theme, items, prices }) {
             </Field>
             <div className="space-y-1">
               <SectionTitle theme={theme}>Show</SectionTitle>
-              <Switch theme={theme} checked={settings.floats} onChange={(v) => set({ floats: v })} label="Float and seed" />
+              <Switch theme={theme} checked={settings.floats} onChange={(v) => set({ floats: v })} label="Float" />
               <Switch
                 theme={theme}
                 checked={settings.prices && hasPrices}
@@ -183,7 +264,7 @@ export default function ForumPostPage({ theme, items, prices }) {
               <div className="grid grid-cols-3 gap-2">
                 <Field theme={theme} label="Knives"><Input theme={theme} value={settings.icons.knife} onChange={(e) => setIcon({ knife: e.target.value })} /></Field>
                 <Field theme={theme} label="Gloves"><Input theme={theme} value={settings.icons.glove} onChange={(e) => setIcon({ glove: e.target.value })} /></Field>
-                <Field theme={theme} label="Title"><Input theme={theme} value={settings.icons.title} onChange={(e) => setIcon({ title: e.target.value })} /></Field>
+                <Field theme={theme} label="Titles"><Input theme={theme} value={settings.icons.titles} onChange={(e) => setIcon({ titles: e.target.value })} /></Field>
               </div>
               <Field theme={theme} label="Special items" hint="One a line: text in the name = emoticon. Replaces the knife / glove icon on that line">
                 <textarea
@@ -196,14 +277,6 @@ export default function ForumPostPage({ theme, items, prices }) {
                 />
               </Field>
             </div>
-            <Field theme={theme} label="Trade offer link" hint="Steam → Inventory → Trade offers → Who can send me trade offers">
-              <Input
-                theme={theme}
-                value={settings.tradeUrl}
-                onChange={(e) => set({ tradeUrl: e.target.value })}
-                placeholder="https://steamcommunity.com/tradeoffer/new/?partner=…"
-              />
-            </Field>
             <Field theme={theme} label="Extra line" hint="Optional, goes under the wish list">
               <Input theme={theme} value={settings.note} onChange={(e) => set({ note: e.target.value })} placeholder="e.g. Also buying Doppler phases" />
             </Field>
@@ -211,6 +284,13 @@ export default function ForumPostPage({ theme, items, prices }) {
 
           {/* Output */}
           <section className="min-w-0 space-y-5">
+            {outdated && (
+              <p role="status" className="text-[13px] text-warn">
+                Your inventory changed since you last copied the post
+                ({[changes.added && `${changes.added} new`, changes.removed && `${changes.removed} gone`].filter(Boolean).join(", ")}).
+                The list below is up to date, so copy it again.
+              </p>
+            )}
             <Field
               theme={theme}
               label="Title"
@@ -249,7 +329,7 @@ export default function ForumPostPage({ theme, items, prices }) {
               aside={
                 <button
                   type="button"
-                  onClick={() => copy(body, "Post")}
+                  onClick={copyPost}
                   className={`flex items-center gap-1.5 text-[12px] font-medium ${theme.subtext} ${theme.textHover}`}
                 >
                   <Copy size={12} /> Copy post
