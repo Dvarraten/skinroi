@@ -5,15 +5,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreHorizontal } from 'lucide-react';
+import { logoClass } from './PlatformBadge';
 
 const MAIN = ['csfloat', 'youpin', 'buff163'];
 const MENU_W = 176;
 const MENU_MAX_H = 296;
 
-// Some logos (Youpin's) are white on transparent, so Light puts them on a dark
-// tile: without a name beside it the logo has to be readable on its own.
-function Logo({ p, theme, size = 'h-3.5 w-3.5' }) {
-  if (p.icon) return <img src={p.icon} alt="" className={`${size} rounded-[3px] object-contain shrink-0 ${theme.name === 'Light' ? 'bg-zinc-700' : ''}`} />;
+function Logo({ p, size = 'h-3.5 w-3.5' }) {
+  if (p.icon) return <img src={p.icon} alt="" className={`${size} rounded-[3px] object-contain shrink-0 ${logoClass(p.icon)}`} />;
   return <span className={`${size} rounded-[3px] bg-zinc-500/25 inline-flex items-center justify-center text-[10px] font-semibold shrink-0`}>{p.label[0]}</span>;
 }
 
@@ -75,7 +74,7 @@ export default function MarketPills({ theme, value, onChange, platforms, label =
           onClick={() => onChange(p.value)}
           className={pill(value === p.value)}
         >
-          <Logo p={p} theme={theme} />
+          <Logo p={p} />
         </button>
       ))}
       {rest.length > 0 && (
@@ -89,7 +88,7 @@ export default function MarketPills({ theme, value, onChange, platforms, label =
           onClick={toggle}
           className={pill(!!other)}
         >
-          {other ? <Logo p={other} theme={theme} /> : <MoreHorizontal size={13} />}
+          {other ? <Logo p={other} /> : <MoreHorizontal size={13} />}
         </button>
       )}
       {open && createPortal(
@@ -109,7 +108,7 @@ export default function MarketPills({ theme, value, onChange, platforms, label =
                 onClick={() => { onChange(p.value); setPos(null); }}
                 className={`w-full h-7 px-2 flex items-center gap-2 rounded-md text-[12px] ${value === p.value ? theme.navActive : `${theme.textSecondary} ${theme.itemHoverBg}`}`}
               >
-                <Logo p={p} theme={theme} />
+                <Logo p={p} />
                 <span className="flex-1 text-left">{p.label}</span>
                 {p.fee && <span className={`text-[10px] ${theme.subtext}`}>{p.fee}</span>}
               </button>
