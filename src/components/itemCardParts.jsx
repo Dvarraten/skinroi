@@ -7,6 +7,8 @@ import { PlatformBadge } from "./PlatformBadge";
 import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
 import StickerRow from "./StickerRow";
+import RarityGlow from "./RarityGlow";
+import FloatBar from "./FloatBar";
 import { sellPriceTarget } from "../shared/dopplerPhase";
 import { patternKind } from "../shared/patternPercent";
 import { useItemImage } from "../utils/itemImages";
@@ -47,7 +49,7 @@ function ItemThumbnail({ item }) {
   }
   if (!url || failed) return <div data-fly-source className="w-14 h-14 rounded-lg bg-white/5" />;
   return (
-    <img data-fly-source src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="h-24 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />
+    <img data-fly-source src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="relative h-24 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />
   );
 }
 
@@ -84,8 +86,9 @@ const HOLD_SHIFT = {
 // The action menu / close buttons also sit top-right, so the hold chip slides
 // aside for them (`corner`, worked out from the notes props unless given), and
 // the notes chip fades out on hover when there is a menu
-// (keepNotesOnHover=false) and hides with hideNotes.
-export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, corner, perCopy = true, theme }) {
+// (keepNotesOnHover=false) and hides with hideNotes. onOpen: a click opens the
+// detail view (the name in CardTitle is the button for keyboards).
+export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, corner, perCopy = true, onOpen, theme }) {
   const wearShort = wear ? WEAR_SHORT[wear] : null;
   // A full sticker row would run into the chip on the right, so it moves up a line.
   const applied = (item.stickers?.length || 0) + (item.keychains?.length || 0);
@@ -93,7 +96,11 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
     && (!!sellPriceTarget(item).phase || (perCopy && item.paintSeed != null && !!patternKind(item.itemName)));
   const holdShift = HOLD_SHIFT[corner || (hideNotes ? 'always' : keepNotesOnHover ? '' : 'hover')] || '';
   return (
-    <div className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${theme.inset}`}>
+    <div
+      onClick={onOpen}
+      className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${onOpen ? 'item-open cursor-pointer' : ''} ${theme.inset}`}
+    >
+      {!item.isTransaction && <RarityGlow name={item.itemName} />}
       <ItemThumbnail item={item} />
       {wearShort && !hideWear && (
         <span title={wear} className="absolute top-2 left-2 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200">
@@ -137,7 +144,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
 // seed) on the right. Wear, phase and notes are badges on the image,
 // so the wear is only repeated here when that badge is hidden (select mode).
 // A stack shows one copy's name, so it leaves out the per-copy facts.
-export function CardTitle({ item, baseName, wear, showWear, perCopy = true, theme }) {
+export function CardTitle({ item, baseName, wear, showWear, perCopy = true, onOpen, theme }) {
   const sub = [
     showWear ? wear : null,
     perCopy && typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null,
@@ -146,12 +153,13 @@ export function CardTitle({ item, baseName, wear, showWear, perCopy = true, them
   return (
     <div className="min-w-0">
       <h3 title={item.itemName} className={`text-[14px] font-semibold tracking-[-0.01em] ${theme.text} leading-tight line-clamp-2`}>
-        {baseName}
+        {onOpen ? <button type="button" onClick={onOpen} className="text-left active:!scale-100">{baseName}</button> : baseName}
       </h3>
       <p className={`flex items-baseline justify-between gap-2 text-[11px] ${theme.subtext} leading-tight mt-1`}>
         <span className="min-w-0 truncate">{sub || '\u00a0'}</span>
         {pattern && <span title="Paint seed" className="shrink-0">{pattern}</span>}
       </p>
+      {perCopy && <FloatBar name={item.itemName} value={item.floatValue} theme={theme} className="mt-2" />}
     </div>
   );
 }

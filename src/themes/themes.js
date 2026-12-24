@@ -27,6 +27,18 @@ export const WARN_COLOR   = '#f59e0b';
 // so it isn't green). Data colour only, never chrome.
 export const ADDED_COLOR  = '#3b82f6';
 
+// The game's own colour per rarity tier (tier numbers: src/utils/skinFacts.js):
+// a faint glow behind the item's picture. Knives and gloves are gold.
+export const RARITY_COLORS = [
+  '#b0c3d9', '#5e98d9', '#4b69ff', '#8847ff', '#d32ce6', '#eb4b4b', '#e4ae39', '#ffcf40',
+];
+
+// The monthly recap image (utils/recapImage.js): always dark, whatever theme
+// the user has, so shared pictures look the same.
+export const RECAP_COLORS = {
+  bg: '#111114', inset: '#0a0a0c', text: '#ffffff', subtext: '#a1a1aa', line: '#2e2e34', shadow: 'rgba(0,0,0,0.6)',
+};
+
 // Colours of each Doppler phase, picked from the Steam pictures: the two that
 // dominate the blade (from, to) and a lighter one for text on a dark chip.
 // Phase 1-4 look different on Doppler and Gamma Doppler. See PhaseChip.jsx.

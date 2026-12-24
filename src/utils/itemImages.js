@@ -167,6 +167,9 @@ export function steamSized(url) {
   return m ? `${m[1]}/${CARD_IMAGE_SIZE}` : url;
 }
 
+// The same picture in the size the detail view needs.
+export const largeImage = (url) => url && url.replace(CARD_IMAGE_SIZE, "512fx384f");
+
 // Normalise legacy iconUrl values (Steam icon path) into an absolute URL.
 function normalize(maybeUrl) {
   if (!maybeUrl) return null;

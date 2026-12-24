@@ -59,6 +59,17 @@
   ::-webkit-scrollbar-thumb:hover { background: #34343b; }
 }
 
+/* A card picture that opens the detail view lifts a little under the pointer. */
+.item-open img[data-fly-source] { transition: transform 220ms var(--ease-out); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .item-open:hover img[data-fly-source] { transform: scale(1.06); }
+}
+
+/* RarityGlow.jsx: --rarity is the tier's colour, --glow its strength. */
+.rarity-glow {
+  background: radial-gradient(ellipse 62% 70% at 50% 52%, color-mix(in srgb, var(--rarity) var(--glow), transparent), transparent);
+}
+
 /* Light theme (themes.js): a grey page, a near-black sidebar and cards with a darker
    frame around a lighter inside. Every surface sets the colours of what sits on it, so
    a component's text is right on any of them. tone-page and tone-frame adjust tone-light.
