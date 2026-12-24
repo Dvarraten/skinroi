@@ -16,6 +16,7 @@ import { freshnessRows } from './utils/freshness';
 import { useValueHistory } from './hooks/useValueHistory';
 import { useWatchLimits } from './hooks/useWatchLimits';
 import { portfolioSnapshot } from './utils/portfolioValue';
+import { applyItemEdit, unsellItem } from './utils/editItem';
 import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
 import { portfolioStats } from './utils/portfolioStats';
@@ -147,6 +148,27 @@ export default function CS2TradingTracker() {
     if (!snapshot || !(price > 0)) return;
     toast({
       message: `Sold ${shortName(snapshot)}`,
+      action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
+    });
+  };
+  // Edit from the ⋯ menu; `ids` is more than one for a stack.
+  const editItems = (ids, patch) => {
+    const picked = new Set(ids);
+    const snapshots = items.filter(i => picked.has(i.id));
+    if (!snapshots.length) return;
+    setItems(prev => prev.map(i => (picked.has(i.id) ? applyItemEdit(i, patch) : i)));
+    toast({
+      message: snapshots.length > 1 ? `Saved ${snapshots.length} copies` : `Saved ${shortName(snapshots[0])}`,
+      action: { label: 'Undo', onClick: () => snapshots.forEach(restoreItem) },
+    });
+  };
+  // Takes a sale back: the item is held again.
+  const unsell = (id) => {
+    const snapshot = items.find(i => i.id === id);
+    if (!snapshot?.sold) return;
+    setItems(prev => prev.map(i => (i.id === id ? unsellItem(i) : i)));
+    toast({
+      message: `${shortName(snapshot)} is back in Holding`,
       action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
     });
   };
@@ -431,6 +453,7 @@ export default function CS2TradingTracker() {
           itemActions={{
             sellData, setSellData, sellPlatform, setSellPlatform,
             handleSellItem: sellItem, handleDeleteItem: deleteItem, promotePendingItem: markReceived,
+            handleEditItems: editItems, handleUnsellItem: unsell,
           }}
           exchangeRate={exchangeRate}
           currencySymbol={currencySymbol}
