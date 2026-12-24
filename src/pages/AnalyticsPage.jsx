@@ -3,7 +3,8 @@
 // all time), a daily profit calendar (last 13 weeks, or any year / month),
 // buy/sell activity per month (last 6 / 12 months or a year) and the latest
 // sales.
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
+import { Share2 } from "lucide-react";
 import { PROFIT_COLOR, LOSS_COLOR } from "../themes/themes";
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -13,6 +14,7 @@ import PageHeader, { Page } from "../components/PageHeader";
 import RecentSales from "../components/RecentSales";
 import Panel from "../components/Panel";
 import { Select } from "../components/ui";
+import MonthRecapModal from "../components/MonthRecapModal";
 import DailyProfitPanel from "../components/DailyProfitPanel";
 import ChartCrosshair, { useChartHover } from "../components/ChartCrosshair";
 import {
@@ -65,6 +67,8 @@ export default function AnalyticsPage({
   const lineColor = totalInPeriod >= 0 ? PROFIT_COLOR : LOSS_COLOR;
 
   const sales = useMemo(() => items.filter((i) => i.sold && !i.isTransaction), [items]);
+  const [recapOpen, setRecapOpen] = useState(false);
+  const closeRecap = useCallback(() => setRecapOpen(false), []);
   const winRate = sales.length > 0
     ? `${Math.round((sales.filter((i) => i.profit > 0).length / sales.length) * 100)}%`
     : "—";
@@ -144,7 +148,18 @@ export default function AnalyticsPage({
 
   return (
     <Page>
-      <PageHeader theme={theme} title="Analytics" />
+      <PageHeader theme={theme} title="Analytics">
+        {sales.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setRecapOpen(true)}
+            className={`h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 ${theme.soft}`}
+          >
+            <Share2 size={13} /> Share a month
+          </button>
+        )}
+      </PageHeader>
+      {recapOpen && <MonthRecapModal theme={theme} items={items} onClose={closeRecap} />}
 
       {/* All-time figures. Invested is on Portfolio; Analytics keeps what the trading returned. */}
       <dl className="grid grid-cols-2 sm:flex sm:flex-wrap gap-x-12 gap-y-4">

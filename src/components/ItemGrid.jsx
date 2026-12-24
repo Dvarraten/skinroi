@@ -21,6 +21,9 @@ import { CNY_MARKETS, useDefaultSellPlatform, usePriceCurrency } from "../hooks/
 import { Input } from "./ui";
 import { sellPricesFor, formatAge } from "../utils/sellPrices";
 import EditItemModal from "./EditItemModal";
+import ItemDetailModal from "./ItemDetailModal";
+import FloatBar from "./FloatBar";
+import RarityGlow from "./RarityGlow";
 import MarketCompareModal from "./MarketCompareModal";
 import { useMarketRows } from "../hooks/useMarketRows";
 import { compareRows, ownMarketLink } from "../utils/marketCompare";
@@ -193,15 +196,19 @@ function heldText(item) {
 }
 
 // Item picture on the same darker inset as the cards.
-function ListThumb({ item, theme }) {
+function ListThumb({ item, onOpen, theme }) {
   const url = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
   const [failed, setFailed] = useState(false);
   return (
-    <div className={`w-[54px] h-[42px] sm:w-[72px] sm:h-[52px] rounded-lg flex items-center justify-center shrink-0 ${theme.inset}`}>
+    <div
+      onClick={onOpen}
+      className={`relative w-[54px] h-[42px] sm:w-[72px] sm:h-[52px] rounded-lg flex items-center justify-center shrink-0 ${onOpen ? 'cursor-pointer' : ''} ${theme.inset}`}
+    >
+      {!item.isTransaction && <RarityGlow name={item.itemName} />}
       {item.isTransaction ? (
         <ArrowDownUp size={18} className={item.transactionType === 'deposit' ? 'text-profit/70' : 'text-loss/70'} />
       ) : url && !failed ? (
-        <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="h-[84%] w-[88%] object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.4)]" />
+        <img src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="relative h-[84%] w-[88%] object-contain drop-shadow-[0_3px_5px_rgba(0,0,0,0.4)]" />
       ) : null}
     </div>
   );
@@ -457,7 +464,7 @@ function ItemCard({
   menuActions = false,
   sellPrices = null,
   onCompare = null,
-  onEdit, handleUnsellItem,
+  onEdit, onOpen, handleUnsellItem,
 }) {
   const [barColor, setBarColor] = useState(accentHex);
   const [localSellAmount, setLocalSellAmount] = useState('');
@@ -537,6 +544,7 @@ function ItemCard({
     onDelete,
   });
   const hasMenu = menuActions || item.sold;
+  const open = !selectMode && !item.isTransaction ? () => onOpen(item.id) : undefined;
 
   return (
     <div
@@ -597,6 +605,7 @@ function ItemCard({
         item={item} wear={wear} countdown={countdown} hideWear={selectMode} theme={theme}
         hideNotes={sellOpen || selectMode}
         keepNotesOnHover={!hasMenu}
+        onOpen={open}
       />
 
       {/* Accent bar — profit/loss colour once sold (also shows the sell animation) */}
@@ -606,7 +615,7 @@ function ItemCard({
       />
 
       <div className="flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
-        <CardTitle item={item} baseName={baseName} wear={wear} showWear={selectMode} theme={theme} />
+        <CardTitle item={item} baseName={baseName} wear={wear} showWear={selectMode} onOpen={open} theme={theme} />
 
         {/* Cost row — active/pending only, hidden when sell is open. Directly under
             the name; on Home (no action zone) it sits at the bottom instead, so cost
@@ -730,7 +739,7 @@ function ItemCard({
 // --- StackedCard ---
 // Representative card with xN badge. Clicking Sell expands the group to individual cards.
 // Read-only (Home) stacks have no button.
-function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices = null, onCompare = null, onEdit }) {
+function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices = null, onCompare = null, onEdit, onOpen }) {
   const rep = items[0];
   const countdown = rep.pending ? formatDeliveryCountdown(rep.expectedDelivery) : null;
   const { baseName, wear } = parseItemName(rep.itemName);
@@ -748,11 +757,11 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
           className="card-menu on-hover !absolute top-2.5 right-2.5 z-30"
         />
       )}
-      <CardMedia item={rep} wear={wear} countdown={countdown} count={items.length} keepNotesOnHover={!menuActions} perCopy={false} theme={theme} />
+      <CardMedia item={rep} wear={wear} countdown={countdown} count={items.length} keepNotesOnHover={!menuActions} perCopy={false} onOpen={() => onOpen(rep.id)} theme={theme} />
       {/* Spacer matching ItemCard's accent bar so rows line up */}
       <div className="h-[3px] mt-1" />
       <div className="flex-1 px-2 pt-2.5 pb-2 flex flex-col gap-3">
-        <CardTitle item={rep} baseName={baseName} perCopy={false} theme={theme} />
+        <CardTitle item={rep} baseName={baseName} perCopy={false} onOpen={() => onOpen(rep.id)} theme={theme} />
         <div className={`flex flex-col gap-3 ${menuActions ? 'mt-auto' : ''}`}>
         <div className="flex items-end justify-between gap-2">
           <div className="min-w-0">
@@ -807,7 +816,7 @@ function ListRow({
   onExpandGroup,
   sellPrices = null,
   onCompare = null,
-  onEdit, handleUnsellItem,
+  onEdit, onOpen, handleUnsellItem,
 }) {
   const [sellOpen, setSellOpen] = useState(false);
   const [localSellAmount, setLocalSellAmount] = useState('');
@@ -862,6 +871,7 @@ function ListRow({
     onDelete: () => handleDeleteItem(item.id),
   });
 
+  const open = item.isTransaction ? undefined : () => onOpen(item.id);
   // A stack shows one copy's name, so it leaves out the per-copy facts.
   const facts = item.isTransaction ? [] : [
     wear && { key: 'wear', text: WEAR_SHORT[wear], title: wear },
@@ -878,17 +888,20 @@ function ListRow({
         {/* Item: takes the space the other columns leave (max-w-0 lets it truncate) */}
         <td className={`${cell} w-full max-w-0`}>
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <ListThumb item={item} theme={theme} />
+            <ListThumb item={item} onOpen={open} theme={theme} />
             <div className="min-w-0 flex-1 flex flex-col xl:flex-row xl:items-center gap-x-4 gap-y-1.5">
               <div className="min-w-0 xl:flex-1">
                 <div className="flex items-center gap-2 min-w-0">
-                  <p title={item.itemName} className={`text-[13px] font-semibold tracking-[-0.01em] ${theme.text} truncate leading-tight`}>{baseName}</p>
+                  <p title={item.itemName} className={`text-[13px] font-semibold tracking-[-0.01em] ${theme.text} truncate leading-tight`}>
+                    {open ? <button type="button" onClick={open} className="max-w-full truncate active:!scale-100">{baseName}</button> : baseName}
+                  </p>
                   {count > 1 && (
                     <span className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md ${theme.accentBg} text-white leading-tight shrink-0`}>×{count}</span>
                   )}
                 </div>
                 <div className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-1 text-[11px] leading-tight ${theme.subtext}`}>
                   {facts.map((f) => <span key={f.key} title={f.title} className="whitespace-nowrap">{f.text}</span>)}
+                  {!item.isTransaction && !isStack && <FloatBar name={item.itemName} value={item.floatValue} theme={theme} className="w-16" />}
                   {!item.isTransaction && <PhaseChip small name={item.itemName} paintIndex={item.paintIndex} />}
                   {!item.isTransaction && !isStack && <PatternChip small name={item.itemName} seed={item.paintSeed} />}
                   {countdown && <HoldChip countdown={countdown} />}
@@ -1016,7 +1029,7 @@ const VISIBLE_STEP = 30;
 export default function ItemGrid({
   sellPlatform = {}, setSellData, sellData = {}, setSellPlatform,
   handleSellItem, handleDeleteItem, promotePendingItem,
-  theme, sortedItems, searchTerm, filtered = false, activeTab,
+  theme, sortedItems, allItems = sortedItems, searchTerm, filtered = false, activeTab,
   selectMode, selectedIds, onToggleSelect,
   exchangeRate, currencySymbol, displayCurrency,
   viewMode = 'grid',
@@ -1035,7 +1048,19 @@ export default function ItemGrid({
   // The copies being edited (one item, or a whole stack), if any.
   const [editing, setEditing] = useState(null);
   const closeEdit = useCallback(() => setEditing(null), []);
+  // The item open in the detail view, by id so it follows edits.
+  const [detailId, setDetailId] = useState(null);
+  const closeDetail = useCallback(() => setDetailId(null), []);
+  const stepList = useMemo(() => sortedItems.filter((i) => !i.isTransaction), [sortedItems]);
   const modals = (<>
+    {detailId != null && (
+      <ItemDetailModal
+        theme={theme} itemId={detailId} list={stepList} items={allItems} sellPrices={sellPrices}
+        onPick={setDetailId} onClose={closeDetail}
+        onEdit={(list) => { closeDetail(); setEditing(list); }}
+        onCompare={onCompare && ((item) => { closeDetail(); onCompare(item); })}
+      />
+    )}
     {compareItem && (
       <MarketCompareModal theme={theme} item={compareItem} demo={!!sellPrices?.demo} onClose={() => setCompareItem(null)} />
     )}
@@ -1119,6 +1144,7 @@ export default function ItemGrid({
     sellPrices,
     onCompare,
     onEdit: setEditing,
+    onOpen: setDetailId,
     handleUnsellItem,
   };
 
@@ -1196,6 +1222,7 @@ export default function ItemGrid({
             sellPrices={sellPrices}
             onCompare={onCompare}
             onEdit={setEditing}
+            onOpen={setDetailId}
             onExpand={() => setExpandedGroups(prev => new Set([...prev, row.key]))}
           />
         ) : (

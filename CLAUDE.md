@@ -666,6 +666,27 @@ colours (`components/PhaseChip.jsx`, `DOPPLER_PHASE_COLORS` in `themes.js`). Man
 picture, which is one arbitrary phase, so the phase is never read from a
 stored item's `iconUrl` on the site.
 
+**Rarity and float range** (`utils/skinFacts.js`): `public/skins.json` (18 KB
+zipped, written by `npm run items:update` through `scripts/build-skin-facts.js`)
+has one row per skin: rarity tier and lowest / highest float. `RarityGlow` lights
+the picture in the tier's colour (`RARITY_COLORS`, knives and gloves gold) and
+`FloatBar` shows where the float sits from FN to BS; both are in the shared card
+parts, so Portfolio and Trades have them, and in Portfolio's list view.
+
+**Item detail view** (`components/ItemDetailModal.jsx`): a click on an item's
+picture or name on Portfolio opens it large, with float, stickers by name, sell
+prices after fee and every copy of that skin the user has had
+(`utils/itemHistory.js`). ← → step through the list as filtered. It reads only
+prices already loaded: Compare markets costs credits, so it stays its own button.
+Dialogs share their keyboard handling in `hooks/useDialog.js`.
+
+**Monthly recap image** (Analytics → Share a month, `MonthRecapModal.jsx`):
+numbers from `utils/monthRecap.js` (counted like Overview), drawn on a canvas by
+`utils/recapImage.js`; Share / Copy / Download, amounts can be left out. Steam's
+image CDN sends no CORS header, so the canvas loads pictures through our own
+`/steam-image/…` rewrite in `vercel.json`; `npm start` has no rewrite, so the
+picture is missing there.
+
 **Fade % and blue %** (`src/shared/patternPercent.js`): Fade, Amber Fade and
 Acid Fade get a fade % computed from the paint seed (80-100 %, the open-source
 calculation CSFloat and Skinport use; Buff163 measures pictures and can

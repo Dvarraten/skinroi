@@ -13,6 +13,10 @@
   ],
   "rewrites": [
     {
+      "source": "/steam-image/:path*",
+      "destination": "https://community.akamai.steamstatic.com/economy/image/:path*"
+    },
+    {
       "source": "/privacy",
       "destination": "/index.html"
     },

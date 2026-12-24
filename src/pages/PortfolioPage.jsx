@@ -135,7 +135,7 @@ export default function PortfolioPage({
             exchangeRate={exchangeRate}
             currencySymbol={currencySymbol}
             displayCurrency={displayCurrency}
-            theme={theme} sortedItems={sortedItems}
+            theme={theme} sortedItems={sortedItems} allItems={items}
             searchTerm={searchTerm} filtered={filterCount > 0} activeTab={portfolioTab}
             viewMode={viewMode}
             sellPrices={portfolioTab === 'active' ? sellPrices : null}
