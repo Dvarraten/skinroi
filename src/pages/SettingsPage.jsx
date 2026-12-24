@@ -12,7 +12,7 @@ import { useFeedback } from "../components/feedback";
 import { useSettings } from "../hooks/useSettings";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { PLATFORMS, SELL_PLATFORMS } from "../utils/platforms";
-import { PLATFORM_CONFIG, logoClass } from "../components/PlatformBadge";
+import { PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { defaultPlatformFee } from "../utils/platformFees";
 
 // Markets with a seller fee worth overriding (the 0% ones have nothing to change).
@@ -60,7 +60,7 @@ function FeeRow({ theme, market, value, onChange }) {
   const custom = has && !invalid;
   return (
     <li className={`px-4 py-2 border-t first:border-t-0 flex items-center gap-3 ${theme.cardBorder}`}>
-      {meta?.icon && <img src={meta.icon} alt="" className={`w-4 h-4 rounded-sm object-contain shrink-0 ${logoClass(meta.icon)}`} />}
+      {meta?.icon && <img src={meta.icon} alt="" className="w-4 h-4 rounded-sm object-contain shrink-0" />}
       <div className="min-w-0 flex-1">
         <p className={`text-[13px] ${theme.text}`}>{meta?.label || market}</p>
         <p className={`text-[11px] ${invalid ? "text-loss" : theme.subtext}`}>

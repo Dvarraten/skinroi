@@ -7,7 +7,6 @@
 import React, { useState } from "react";
 import PageHeader, { Page } from "../components/PageHeader";
 import Panel from "../components/Panel";
-import { logoClass } from "../components/PlatformBadge";
 import { SELL_PLATFORMS } from "../utils/platforms";
 import { formatPlatformFee, getPlatformFee } from "../utils/platformFees";
 import { CONTACT_EMAIL } from "../utils/legal";
@@ -89,7 +88,7 @@ function ProfitExample({ theme }) {
               className={`flex items-center gap-2.5 h-9 px-2.5 rounded-md text-left text-[13px] transition-colors ${on ? theme.navActive : `${theme.textSecondary} ${theme.itemHoverBg}`}`}
             >
               {/* YouPin's logo is white: flip it on Light so it shows */}
-              <img src={m.icon} alt="" className={`h-4 w-4 rounded-sm object-contain ${logoClass(m.icon)}`} />
+              <img src={m.icon} alt="" className="h-4 w-4 rounded-sm object-contain" />
               <span className="flex-1">{m.label}</span>
               <span data-amounts-visible className="font-mono tabular-nums">{formatPlatformFee(m.value)}</span>
             </button>

@@ -5,14 +5,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreHorizontal } from 'lucide-react';
-import { logoClass } from './PlatformBadge';
 
 const MAIN = ['csfloat', 'youpin', 'buff163'];
 const MENU_W = 176;
 const MENU_MAX_H = 296;
 
 function Logo({ p, size = 'h-3.5 w-3.5' }) {
-  if (p.icon) return <img src={p.icon} alt="" className={`${size} rounded-[3px] object-contain shrink-0 ${logoClass(p.icon)}`} />;
+  if (p.icon) return <img src={p.icon} alt="" className={`${size} rounded-[3px] object-contain shrink-0`} />;
   return <span className={`${size} rounded-[3px] bg-zinc-500/25 inline-flex items-center justify-center text-[10px] font-semibold shrink-0`}>{p.label[0]}</span>;
 }
 
