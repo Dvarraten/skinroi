@@ -15,7 +15,7 @@ import { usePortfolioView } from '../hooks/usePortfolioView';
 import { NO_FILTERS, activeFilterCount, listTotals } from '../utils/portfolioFilter';
 
 export default function PortfolioPage({
-  theme, user, loading, items, stats, sellPrices,
+  theme, user, loading, items, stats, sellPrices, valueHistory, valueSnapshot,
   extension, onExtensionChange, onImportSteam, canImport = false, onUpdateInventory, onAddManually,
   portfolioTab, setPortfolioTab, itemActions,
   exchangeRate, currencySymbol, displayCurrency,
@@ -61,6 +61,8 @@ export default function PortfolioPage({
       <PortfolioHero
         stats={stats}
         items={items}
+        history={valueHistory}
+        snapshot={valueSnapshot}
         theme={theme}
         loading={loading}
       />

@@ -103,8 +103,6 @@ export const themes = {
     // contrast of primary (toolbar "+ Add", Trades card actions).
     soft: "bg-zinc-700/70 text-white hover:bg-zinc-600/80",
     // The Steam logo is a white PNG: flip it where it sits on a light surface.
-    iconOnPrimary: "invert",
-    iconOnSurface: "",
     navActive: "bg-white/[0.07] text-white",
     subtext: "text-zinc-400",
     text: "text-white",
@@ -155,8 +153,6 @@ export const themes = {
     accentBg: "bg-[#202020] hover:bg-[#3a3a3a]",
     primary: "bg-[color:var(--t-primary)] text-[color:var(--t-on-primary)] hover:bg-[color:var(--t-primary-hover)]",
     soft: "bg-[color:var(--t-soft)] text-[color:var(--t-text)] hover:bg-[color:var(--t-soft-hover)]",
-    iconOnPrimary: "[filter:var(--t-icon-on-primary)]",
-    iconOnSurface: "[filter:var(--t-icon)] [mix-blend-mode:var(--t-icon-blend)]",
     navActive: "bg-[color:var(--t-active)] text-[color:var(--t-text)]",
     subtext: "text-[color:var(--t-subtext)]",
     text: "text-[color:var(--t-text)]",

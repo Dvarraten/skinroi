@@ -3,11 +3,13 @@ import { Plus } from 'lucide-react';
 import { Input } from '../../components/ui';
 import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
 import { PLATFORMS } from '../../utils/platforms';
-import { tradeHoldStatus, tradeHoldEndsAt } from '../../utils/tradeHold';
-import { STEAM_IMG_BASE, detectedMs, fmtDate, TradeCard, PriceLabel, FromCsfloat, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
+import PriceQuestion, { usePriceCheck } from '../../components/PriceCheck';
+import { tradeHoldStatus } from '../../utils/tradeHold';
+import { incomingPayload } from './payload';
+import { fmtDate, TradeCard, PriceLabel, FromCsfloat, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Incoming ───────────────────────────────────────────────────────────────
-export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme, exchangeRate, currencySymbol, displayCurrency }) {
+export default function IncomingCard({ entries, priceRef, onAddAll, onDismissGroup, theme, exchangeRate, currencySymbol, displayCurrency }) {
   const rep = entries[0];
   const count = entries.length;
   const defaultPlatform = useDefaultTradePlatform();
@@ -16,42 +18,24 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
   const fx = usePriceCurrency(platform, { exchangeRate, currencySymbol, displayCurrency });
   const [notes, setNotes] = useState('');
   const [notesOpen, setNotesOpen] = useState(false);
+  const priceCheck = usePriceCheck();
   const [confirming, setConfirming] = useState(false);
   const price = usePricePair(fx.exchangeRate, setPlatform, { pickYoupinOnLocal: fx.pickYoupinOnLocal });
   const fromCsfloat = useCsfloatPrefill(rep.csfloatPrice, fx.exchangeRate, price.usd, price.setUsd, price.setLocal, setPlatform);
   // Steam's 7-day trade protection, counted from when the trade was accepted.
   const hold = tradeHoldStatus(rep.detectedAt);
 
+  const amount = parseFloat(price.usd);
+  const question = priceCheck.questionFor(amount);
+
   const submit = () => {
-    const v = parseFloat(price.usd);
-    if (!v || v <= 0) return;
-    setConfirming(true);
-    // Add each item in the group individually so per-item inspect data
-    // (float, paint seed, stickers) rides through to the portfolio row.
-    // Items still under trade protection go in as on hold until it ends;
-    // App promotes them by itself once expectedDelivery has passed.
-    onAddAll(entries.map((entry) => {
-      const h = tradeHoldStatus(entry.detectedAt);
-      return {
-        itemName: entry.marketHashName,
-        purchasePrice: v,
-        acquiredAt: detectedMs(entry) || null,
-        addedVia: 'trades',
-        platform,
-        pending: h.onHold,
-        expectedDelivery: h.onHold ? tradeHoldEndsAt(entry.detectedAt) : null,
-        notes,
-        iconUrl: entry.iconUrl ? `${STEAM_IMG_BASE}${entry.iconUrl}/96fx96f` : null,
-        floatValue: entry.floatValue,
-        paintSeed: entry.paintSeed,
-        paintIndex: entry.paintIndex,
-        defIndex: entry.defIndex,
-        stickers: entry.stickers,
-        keychains: entry.keychains,
-        assetid: entry.assetid,
-        tradeid: entry.tradeid,
-      };
-    }));
+    if (!(amount > 0)) return;
+    // Each item in the group goes in by itself, so its own float, pattern and
+    // stickers follow it to the portfolio.
+    priceCheck.check(amount, priceRef(rep), () => {
+      setConfirming(true);
+      onAddAll(entries.map((entry) => incomingPayload(entry, { purchasePrice: amount, platform, notes })));
+    });
   };
 
   return (
@@ -95,6 +79,7 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
         </div>
 
         <div>
+          {question ? <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} /> : (
           <ActionButton
             theme={theme}
             done={confirming}
@@ -105,6 +90,7 @@ export default function IncomingCard({ entries, onAddAll, onDismissGroup, theme,
           >
             {count > 1 ? `Add ${count} to portfolio` : 'Add to portfolio'}
           </ActionButton>
+          )}
         </div>
     </TradeCard>
   );

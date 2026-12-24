@@ -72,9 +72,7 @@
 
 /* Light theme (themes.js): a grey page, a near-black sidebar and cards with a darker
    frame around a lighter inside. Every surface sets the colours of what sits on it, so
-   a component's text is right on any of them. tone-page and tone-frame adjust tone-light.
-   --t-icon*: the Steam logo is white on a near-black tile, so it is flipped where
-   needed and blended until the tile disappears. */
+   a component's text is right on any of them. tone-page and tone-frame adjust tone-light. */
 @layer components {
   .tone-dark {
     --t-text: #f4f4f4; --t-text-2: #f4f4f4; --t-subtext: #c9c9c9; --t-placeholder: #b5b5b5;
@@ -82,7 +80,7 @@
     --t-active: rgb(255 255 255 / 0.13); --t-hover: rgb(255 255 255 / 0.07);
     --t-soft: #3a3a3a; --t-soft-hover: #464646;
     --t-primary: #f4f4f4; --t-on-primary: #202020; --t-primary-hover: #dcdcdc;
-    --t-icon: contrast(1.4); --t-icon-blend: screen; --t-icon-on-primary: invert(1) brightness(1.2);
+   
     --t-profit: #4ade80; --t-loss: #fca5a5; --t-warn: #fcd34d;
     --accent: #f4f4f4;
     color: var(--t-text);
@@ -93,7 +91,7 @@
     --t-active: rgb(32 32 32 / 0.2); --t-hover: rgb(32 32 32 / 0.07);
     --t-soft: #c2c2c2; --t-soft-hover: #b4b4b4;
     --t-primary: #202020; --t-on-primary: #f4f4f4; --t-primary-hover: #3a3a3a;
-    --t-icon: invert(1) brightness(1.2); --t-icon-blend: multiply; --t-icon-on-primary: none;
+   
     --t-profit: #14693a; --t-loss: #b3201f; --t-warn: #8a4b08;
     --accent: #202020;
     color: var(--t-text);

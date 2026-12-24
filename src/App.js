@@ -15,7 +15,7 @@ import { useSellPrices } from './hooks/useSellPrices';
 import { freshnessRows } from './utils/freshness';
 import { useValueHistory } from './hooks/useValueHistory';
 import { useWatchLimits } from './hooks/useWatchLimits';
-import { portfolioSnapshot } from './utils/portfolioValue';
+import { portfolioSnapshot, withSnapshot } from './utils/portfolioValue';
 import { applyItemEdit, unsellItem } from './utils/editItem';
 import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
@@ -105,7 +105,7 @@ export default function CS2TradingTracker() {
   const {
     items, setItems, portfolioReady, itemsLoading, formData, setFormData, sellData, setSellData,
     sellPlatform, setSellPlatform, handleAddItem, handleSellItem, handleDeleteItem,
-    addItemDirect, sellItemDirect, promotePendingItem, handleAddTransaction, handleBulkDelete,
+    addItemDirect, sellItemDirect, promotePendingItem, handleAddTransaction, handleBulkDelete, swapOutItems,
     saveStatus, retrySave, dismissConflict,
   } = useItems(user?.steamId, { demo });
 
@@ -113,13 +113,19 @@ export default function CS2TradingTracker() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (e) => {
-      const imported = importFromCSV(e.target.result);
+      const { items: imported, skipped } = importFromCSV(e.target.result, items);
       if (imported.length === 0) {
-        toast({ tone: 'error', message: 'No items found in that file. Check that it is a SkinROI CSV export.' });
+        toast(skipped
+          ? 'Everything in that file is already in your portfolio.'
+          : { tone: 'error', message: 'No items found in that file. Check that it is a SkinROI CSV export.' });
         return;
       }
       setItems(prev => [...imported, ...prev]);
-      toast(`Imported ${imported.length} item${imported.length === 1 ? '' : 's'}`);
+      const already = skipped ? `, ${skipped} already there` : '';
+      toast({
+        message: `Imported ${imported.length} item${imported.length === 1 ? '' : 's'}${already}`,
+        action: { label: 'Undo', onClick: () => handleBulkDelete(imported.map(i => i.id)) },
+      });
     };
     reader.readAsText(file);
   };
@@ -314,7 +320,11 @@ export default function CS2TradingTracker() {
   );
   const liveValueHistory = useValueHistory(user?.steamId, valueSnapshot);
   // The demo draws its value curve from made-up snapshots.
-  const demoValueHistory = useMemo(() => (demo ? buildDemoValueHistory(items) : null), [demo, items]);
+  const demoValueHistory = useMemo(() => {
+    if (!demo) return null;
+    const history = buildDemoValueHistory(items);
+    return valueSnapshot?.count ? withSnapshot(history, valueSnapshot) : history;
+  }, [demo, items, valueSnapshot]);
   const valueHistory = demo ? demoValueHistory : liveValueHistory;
   // Auth or portfolio still on its way: Home shows skeletons, not empty states.
   // The demo is all local data, so it never waits.
@@ -442,6 +452,8 @@ export default function CS2TradingTracker() {
           items={items}
           stats={stats}
           sellPrices={sellPrices}
+          valueHistory={valueHistory}
+          valueSnapshot={valueSnapshot}
           extension={steamSync.extension}
           onExtensionChange={steamSync.refreshState}
           onImportSteam={() => openPage('import')}
@@ -547,6 +559,9 @@ export default function CS2TradingTracker() {
           items={items}
           addItemDirect={addItemDirect}
           sellItemDirect={sellItemDirect}
+          swapOutItems={swapOutItems}
+          sellPrices={sellPrices || lastSellPrices}
+          signedIn={!!user}
           promotePendingItem={promotePendingItem}
           exchangeRate={exchangeRate}
           currencySymbol={currencySymbol}

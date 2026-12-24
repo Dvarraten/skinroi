@@ -5,7 +5,7 @@
 // Light sets).
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import steamLogo from "../assets/platforms/steam.png";
+import SteamIcon from "../components/SteamIcon";
 import csfloatLogo from "../assets/platforms/csfloat.webp";
 import youpinLogo from "../assets/platforms/youpin.webp";
 import buffLogo from "../assets/platforms/buff163.webp";
@@ -204,7 +204,6 @@ function Tour({ theme, isDark }) {
 export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onGuest }) {
   const primary = `inline-flex items-center justify-center gap-2.5 h-11 px-5 rounded-lg text-sm font-medium transition-colors ${theme.primary}`;
   const secondary = `inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-sm font-medium ${theme.card} ${theme.text} ${theme.itemHoverBg} transition-colors`;
-  const steam = (size) => <img src={steamLogo} alt="" className={`${size} ${theme.iconOnPrimary}`} />;
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto">
@@ -216,7 +215,7 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
               Demo
             </button>
             <button onClick={onLogin} className={`flex items-center gap-1.5 text-[13px] font-medium ${theme.text} hover:opacity-80 transition-opacity`}>
-              <img src={steamLogo} alt="" className={`h-3.5 w-3.5 ${theme.iconOnSurface}`} /> Sign in
+              <SteamIcon className="h-3.5 w-3.5" /> Sign in
             </button>
           </div>
         </div>
@@ -237,7 +236,7 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
             <div className="flex flex-col gap-3 lg:items-end">
               <div className="flex flex-wrap gap-2.5">
                 <button onClick={onLogin} className={primary}>
-                  {steam("h-5 w-5")} Sign in with Steam
+                  <SteamIcon className="h-5 w-5" /> Sign in with Steam
                 </button>
                 <button onClick={onDemo} className={secondary}>
                   Try the demo <ArrowRight size={15} />
@@ -315,7 +314,7 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
                 </p>
                 <div className="mt-8 md:mt-auto pt-0 md:pt-8 flex flex-wrap gap-2.5">
                   <button onClick={onLogin} className={primary}>
-                    {steam("h-5 w-5")} Sign in with Steam
+                    <SteamIcon className="h-5 w-5" /> Sign in with Steam
                   </button>
                   <button onClick={onDemo} className={secondary}>
                     Try the demo <ArrowRight size={15} />

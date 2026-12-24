@@ -1,12 +1,14 @@
 import { localDay } from "./portfolioValue";
+import { isPlainSwap, spentOn } from "./swaps";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_BUCKETS = 30;
 
-// Headline figures for Portfolio and Analytics, from the item list.
+// Headline figures for Portfolio and Analytics, from the item list. Swaps
+// move a cost from one skin to another, so they are neither bought nor sold.
 export function portfolioStats(items) {
   const held = items.filter((i) => !i.sold);
-  const sold = items.filter((i) => i.sold);
+  const sold = items.filter((i) => i.sold && !isPlainSwap(i));
   return {
     totalActive: held.reduce((sum, i) => sum + i.purchasePrice, 0),
     totalActiveCount: held.length,
@@ -14,7 +16,7 @@ export function portfolioStats(items) {
     totalSold: sold.reduce((sum, i) => sum + i.purchasePrice + i.profit, 0),
     totalSoldCount: sold.length,
     totalProfit: sold.reduce((sum, i) => sum + i.profit, 0),
-    totalInvested: items.reduce((sum, i) => sum + i.purchasePrice, 0),
+    totalInvested: items.reduce((sum, i) => sum + spentOn(i), 0),
   };
 }
 
@@ -24,7 +26,7 @@ export function portfolioStats(items) {
 // Return is the profit over what the items sold in the period cost.
 export function periodStats(items, sinceMs = null) {
   const inPeriod = (date) => sinceMs == null || (date != null && new Date(date).getTime() >= sinceMs);
-  const sold = items.filter((i) => i.sold && inPeriod(i.dateSold || i.datePurchased));
+  const sold = items.filter((i) => i.sold && !isPlainSwap(i) && inPeriod(i.dateSold || i.datePurchased));
   const bought = items.filter((i) => inPeriod(i.datePurchased));
   const profit = sold.reduce((sum, i) => sum + i.profit, 0);
   const soldCost = sold.reduce((sum, i) => sum + i.purchasePrice, 0);
@@ -32,7 +34,7 @@ export function periodStats(items, sinceMs = null) {
     profit,
     soldFor: soldCost + profit,
     soldCount: sold.length,
-    invested: bought.reduce((sum, i) => sum + i.purchasePrice, 0),
+    invested: bought.reduce((sum, i) => sum + spentOn(i), 0),
     boughtCount: bought.length,
     roi: soldCost > 0 ? (profit / soldCost) * 100 : 0,
   };
@@ -58,7 +60,7 @@ export function periodOverview(items, days = null, now = Date.now()) {
 
   const sales = [];
   for (const i of items) {
-    if (!i.sold) continue;
+    if (!i.sold || isPlainSwap(i)) continue;
     const day = dayMs(i.dateSold || i.datePurchased);
     if (day != null && (since == null || day >= since)) sales.push({ day, profit: i.profit, cost: i.purchasePrice });
   }
@@ -92,4 +94,36 @@ export function periodOverview(items, days = null, now = Date.now()) {
     b.runningRoi = cost > 0 ? (profit / cost) * 100 : null;
   }
   return { ...totals, steps };
+}
+
+// Profit per calendar day for the last `days` days, today included (null =
+// since the first sale, at least a week), one row a day: { date: 'YYYY-MM-DD',
+// profit, count }. Empty when nothing was sold in the period.
+export function dailyProfit(items, days = null, now = Date.now()) {
+  const today = localDay(now);
+  const byDay = new Map();
+  let first = null;
+  for (const i of items) {
+    if (!i.sold || isPlainSwap(i)) continue;
+    let day = String(i.dateSold || i.datePurchased || "").slice(0, 10);
+    if (!day) continue;
+    if (day > today) day = today; // dates are saved in UTC, so late evenings can be a day ahead
+    const row = byDay.get(day) || { profit: 0, count: 0 };
+    row.profit += Number(i.profit) || 0;
+    row.count += 1;
+    byDay.set(day, row);
+    if (!first || day < first) first = day;
+  }
+  if (!first) return [];
+  const end = dayMs(today);
+  const start = days == null ? Math.min(dayMs(first), end - 6 * DAY_MS) : end - (days - 1) * DAY_MS;
+  const rows = [];
+  let sales = 0;
+  for (let ms = start; ms <= end; ms += DAY_MS) {
+    const date = new Date(ms).toISOString().slice(0, 10);
+    const row = byDay.get(date);
+    if (row) sales += row.count;
+    rows.push({ date, profit: row ? Math.round(row.profit * 100) / 100 : 0, count: row?.count ?? 0 });
+  }
+  return sales ? rows : [];
 }

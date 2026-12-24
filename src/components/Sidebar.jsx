@@ -8,7 +8,7 @@ import {
   Activity, BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
   AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock,
 } from "lucide-react";
-import steamLogo from "../assets/platforms/steam.png";
+import SteamIcon from "./SteamIcon";
 import Logo from "./Logo";
 import CurrencyConverter from "./CurrencyConverter";
 import DataStatus, { statusColor } from "./DataStatus";
@@ -343,7 +343,7 @@ export default function Sidebar({
           onClick={onLogin}
           className={`flex items-center justify-center gap-2 h-9 px-3 rounded-lg border text-[13px] font-medium transition-colors ${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}
         >
-          <img src={steamLogo} alt="" className={`h-4 w-4 ${theme.iconOnSurface}`} />
+          <SteamIcon />
           <span>Sign in<span className="hidden md:inline"> with Steam</span></span>
         </button>
       )}
