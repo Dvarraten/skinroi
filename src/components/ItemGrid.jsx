@@ -578,7 +578,7 @@ function ItemCard({
         <ActionMenu
           actions={menuItems}
           theme={theme}
-          className="card-menu !absolute top-2.5 right-2.5 z-30"
+          className="card-menu on-hover !absolute top-2.5 right-2.5 z-30"
         />
       ) : null}
 
@@ -745,7 +745,7 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
         <ActionMenu
           actions={[{ label: `Show ${items.length} items`, icon: <Layers size={12} />, onClick: onExpand }, { label: `Edit ${items.length} copies`, icon: <Pencil size={12} />, onClick: () => onEdit(items) }, ...compareAction(onCompare, rep)]}
           theme={theme}
-          className="card-menu !absolute top-2.5 right-2.5 z-30"
+          className="card-menu on-hover !absolute top-2.5 right-2.5 z-30"
         />
       )}
       <CardMedia item={rep} wear={wear} countdown={countdown} count={items.length} keepNotesOnHover={!menuActions} perCopy={false} theme={theme} />

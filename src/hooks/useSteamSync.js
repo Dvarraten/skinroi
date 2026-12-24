@@ -38,6 +38,8 @@ const demoState = () => ({ ...EMPTY_STATE, pending: buildDemoTrades() });
 
 export function useSteamSync({ demo = false } = {}) {
   const [state, setState] = useState(() => (demo ? demoState() : EMPTY_STATE));
+  const pendingRef = useRef(state.pending);
+  pendingRef.current = state.pending;
   const [reachable, setReachable] = useState(null);
   const aliveRef = useRef(true);
   // Map of tombstoneKey → expiryTimestamp. Any pending item whose
@@ -84,7 +86,8 @@ export function useSteamSync({ demo = false } = {}) {
     }
   }, [filterDismissed, demo]);
 
-  const dismiss = useCallback(async (assetidOrIds, type) => {
+  // Takes the entries off the list on this side; the server isn't told.
+  const hide = useCallback((assetidOrIds, type) => {
     const assetids = Array.isArray(assetidOrIds) ? assetidOrIds : [assetidOrIds];
     const ids = new Set(assetids.map(String));
     // Optimistic UI update AND client-side tombstone so a concurrent state
@@ -99,6 +102,11 @@ export function useSteamSync({ demo = false } = {}) {
         (p) => !(ids.has(String(p.assetid)) && (!type || p.type === type))
       ),
     }));
+    return ids;
+  }, []);
+
+  // Tells the server to drop the entries for good.
+  const send = useCallback(async (ids, type) => {
     if (demo) return;
 
     // Batch into one request — collapses N Redis load-modify-save races
@@ -114,6 +122,8 @@ export function useSteamSync({ demo = false } = {}) {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ items }),
+          // Still goes out when the tab is closing (see waitingRef).
+          keepalive: true,
         });
         if (res.ok) return;
         // 4xx (except 429) means retrying won't help.
@@ -132,6 +142,39 @@ export function useSteamSync({ demo = false } = {}) {
     // All retries failed — refetch to reconcile state with the server.
     fetchState();
   }, [fetchState, demo]);
+
+  const dismiss = useCallback((assetidOrIds, type) => send(hide(assetidOrIds, type), type), [hide, send]);
+
+  // Dismiss that can be undone: the entries leave the list at once, but the
+  // server hears about it first when `commit` is called (Undo is gone) or the
+  // tab closes. `undo` puts them back. Whichever is called first counts.
+  const waitingRef = useRef(new Set());
+  const dismissWithUndo = useCallback((assetidOrIds, type) => {
+    const wanted = new Set([assetidOrIds].flat().map(String));
+    const entries = pendingRef.current.filter((p) => wanted.has(String(p.assetid)) && (!type || p.type === type));
+    const ids = hide(assetidOrIds, type);
+    const commit = () => {
+      if (waitingRef.current.delete(commit)) send(ids, type);
+    };
+    const undo = () => {
+      if (!waitingRef.current.delete(commit)) return false;
+      for (const id of ids) dismissedRef.current.delete(tombstoneKey(id, type));
+      setState((prev) => {
+        const have = new Set(prev.pending.map((p) => tombstoneKey(p.assetid, p.type)));
+        const back = entries.filter((p) => !have.has(tombstoneKey(p.assetid, p.type)));
+        return { ...prev, pending: [...back, ...prev.pending] };
+      });
+      return true;
+    };
+    waitingRef.current.add(commit);
+    return { commit, undo };
+  }, [hide, send]);
+
+  useEffect(() => {
+    const flush = () => { for (const commit of [...waitingRef.current]) commit(); };
+    window.addEventListener('pagehide', flush);
+    return () => window.removeEventListener('pagehide', flush);
+  }, []);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -166,6 +209,7 @@ export function useSteamSync({ demo = false } = {}) {
     extension: state.extension,
     reachable,
     dismiss,
+    dismissWithUndo,
     refreshState: fetchState,
   };
 }

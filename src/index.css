@@ -139,13 +139,13 @@
   /* Popovers and menus grow from their trigger: set origin-* next to it. */
   .pop-in { animation: pop-in 180ms var(--ease-out); }
 
-  /* The ⋯ button on item cards: on hover or keyboard focus with a mouse,
-     always there and bigger on touch screens, where nothing hovers. The chips
-     in the same corner then sit beside it. */
-  .card-menu { transition: opacity 160ms var(--ease-out); }
+  /* Small controls that show on hover or keyboard focus with a mouse, and are
+     always there on touch screens, where nothing hovers (.on-hover). The ⋯
+     button on item cards is also bigger there, with the chips beside it. */
+  .on-hover { transition: opacity 160ms var(--ease-out); }
   @media (hover: hover) {
-    .card-menu { opacity: 0; }
-    .group:hover .card-menu, .card-menu:focus-within { opacity: 1; }
+    .on-hover { opacity: 0; }
+    .group:hover .on-hover, .on-hover:focus-within, .on-hover:focus-visible { opacity: 1; }
   }
   @media (hover: none) {
     .card-menu-button { padding: 8px; }
