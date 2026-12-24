@@ -42,6 +42,12 @@ export function logRecent(newRows) {
   return next;
 }
 
+// Takes a row out again (Undo on Trades).
+export function removeRecent(key) {
+  try { store()?.setItem(KEY, JSON.stringify(loadRecent().filter((r) => r.key !== key))); } catch { /* ignore */ }
+  try { window.dispatchEvent(new Event(EVENT)); } catch { /* ignore */ }
+}
+
 export function onRecentChange(fn) {
   window.addEventListener(EVENT, fn);
   return () => window.removeEventListener(EVENT, fn);

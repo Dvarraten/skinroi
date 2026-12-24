@@ -556,7 +556,8 @@ export default function CS2TradingTracker() {
           handleUsdChange={handleUsdChange}
           handleRmbChange={handleRmbChange}
           {...steamSync}
-          onDismiss={steamSync.dismiss}
+          removeItems={handleBulkDelete}
+          restoreItem={restoreItem}
           onAdd={() => openPage('add')}
         />
       )}

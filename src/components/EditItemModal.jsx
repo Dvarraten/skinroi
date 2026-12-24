@@ -146,8 +146,8 @@ export default function EditItemModal({ theme, items, exchangeRate, currencySymb
           <Field theme={theme} label={many ? "Bought for, each" : "Bought for"}>
             <PriceFields theme={theme} label="Price" side={bought} platforms={PLATFORMS} autoFocus />
           </Field>
-          <Field theme={theme} label="Bought on">
-            <Input theme={theme} type="date" max={today} value={datePurchased} onChange={(e) => setDatePurchased(e.target.value)} aria-label="Bought on" />
+          <Field theme={theme} label="Date bought">
+            <Input theme={theme} type="date" max={today} value={datePurchased} onChange={(e) => setDatePurchased(e.target.value)} aria-label="Date bought" />
           </Field>
 
           {item.sold && (
@@ -158,8 +158,8 @@ export default function EditItemModal({ theme, items, exchangeRate, currencySymb
               {sale.platform === "other" && (
                 <Input theme={theme} type="number" min="0" max="100" step="0.1" prefix="Fee" suffix="%" aria-label="Fee in percent" value={otherFee} onChange={(e) => setOtherFee(e.target.value)} />
               )}
-              <Field theme={theme} label="Sold on">
-                <Input theme={theme} type="date" max={today} value={dateSold} onChange={(e) => setDateSold(e.target.value)} aria-label="Sold on" />
+              <Field theme={theme} label="Date sold">
+                <Input theme={theme} type="date" max={today} value={dateSold} onChange={(e) => setDateSold(e.target.value)} aria-label="Date sold" />
               </Field>
             </div>
           )}
