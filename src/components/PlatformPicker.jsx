@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
-import { logoClass } from "./PlatformBadge";
 
 // Shared dropdown for picking a buy/sell platform. Reused by AddItemForm
 // (purchase platform) and ItemGrid (sell platform). The caller passes the
@@ -16,7 +15,7 @@ function PlatformIcon({ platform, size = 14 }) {
       <img
         src={platform.icon}
         alt={platform.label}
-        className={`rounded-sm object-contain flex-shrink-0 ${logoClass(platform.icon)}`}
+        className="rounded-sm object-contain flex-shrink-0"
         style={{ width: size, height: size }}
       />
     );

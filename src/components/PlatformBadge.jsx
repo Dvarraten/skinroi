@@ -49,9 +49,6 @@ export const PLATFORM_CONFIG = {
   other:    { label: "Other",    icon: null         },
 };
 
-// YouPin's logo is white line art: `logo-white` (index.css) flips it on light surfaces.
-export const logoClass = (icon) => (icon && icon === youpinIcon ? "logo-white" : "");
-
 export function PlatformBadge({ platform, size = "sm" }) {
   if (!platform) return null;
   const key = platform.toLowerCase();
@@ -67,7 +64,7 @@ export function PlatformBadge({ platform, size = "sm" }) {
         <img
           src={config.icon}
           alt={config.label}
-          className={`${imgSize} rounded-sm object-contain flex-shrink-0 ${logoClass(config.icon)}`}
+          className={`${imgSize} rounded-sm object-contain flex-shrink-0`}
         />
       )}
       {config.label}
