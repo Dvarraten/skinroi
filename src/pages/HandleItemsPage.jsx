@@ -12,6 +12,8 @@ import { canFly, flyTo, pulse, visibleTarget } from '../hooks/useFlyTo';
 import OutgoingCard from './trades/OutgoingCard';
 import RecentPanel, { useRecentLog } from './trades/RecentPanel';
 import { STEAM_IMG_BASE } from './trades/cardParts';
+import { matchesItem } from '../utils/itemSearch';
+import { displayPhase } from '../shared/dopplerPhase';
 import { getPlatformFee } from '../utils/platformFees';
 
 // Cost and profit (after the sell fee) for a sold row in Recent activity, worked out
@@ -112,8 +114,11 @@ export default function HandleItemsPage({
   );
 
   const byQuery = (list) => {
-    const q = searchTerm.toLowerCase().trim();
-    return q ? list.filter((e) => (e.marketHashName || '').toLowerCase().includes(q)) : list;
+    return searchTerm.trim()
+      ? list.filter((e) => matchesItem(searchTerm, e.marketHashName, {
+        phase: displayPhase({ itemName: e.marketHashName, paintIndex: e.paintIndex }), extra: [e.paintSeed],
+      }))
+      : list;
   };
   const compare = (x, y) => {
     switch (sortBy) {

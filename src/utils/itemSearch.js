@@ -144,6 +144,41 @@ function wordScore(entry, q) {
   return 0;
 }
 
+// ── Filtering a list the user already has (Portfolio, Trades, Snipes) ──────
+// Same short forms as above, but for one name without items.json: the weapon,
+// finish and wear are read from the name itself.
+const entryCache = new Map();
+const CACHE_MAX = 5000;
+
+function entryForName(name, phase) {
+  const key = `${name}|${phase || ""}`;
+  const hit = entryCache.get(key);
+  if (hit) return hit;
+  const wear = EXTERIORS.find(([w]) => name.endsWith(`(${w})`))?.[0] || null;
+  const plain = (wear ? name.slice(0, name.lastIndexOf("(")) : name).trim();
+  const [first, finish = null] = plain.split(" | ");
+  const weapon = first.replace(/★|StatTrak™|Souvenir /g, " ").replace(/\s+/g, " ").trim();
+  const entry = makeEntry(name, {
+    exterior: wear, weapon, finish,
+    stattrak: name.includes("StatTrak™"), souvenir: name.startsWith("Souvenir "),
+  }, phase || null);
+  if (phase) for (const w of words(phase)) entry.tokens.push(w);
+  if (entryCache.size >= CACHE_MAX) entryCache.clear();
+  entryCache.set(key, entry);
+  return entry;
+}
+
+// Does a name match everything typed? Every word has to match a word of the
+// name ("ak red ft", "bfk"), its Doppler phase, or one of `extra` (a note, a
+// paint seed). An empty query matches everything.
+export function matchesItem(query, name, { phase = null, extra = [] } = {}) {
+  const qWords = words(query);
+  if (!qWords.length) return true;
+  const entry = entryForName(String(name || ""), phase);
+  const rest = extra.map((x) => normalize(x)).filter(Boolean);
+  return qWords.every((q) => wordScore(entry, q) > 0 || rest.some((x) => x.includes(q)));
+}
+
 // Query → ranked entries (at most `limit`).
 export function searchItems(index, query, limit = 40) {
   const qNorm = normalize(query);

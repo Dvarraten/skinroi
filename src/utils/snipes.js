@@ -2,6 +2,7 @@
 // Buff163 lowest ask) it found under what some other market pays; this picks
 // the best market to sell on after fees and checks the item will sell again.
 import { getPlatformFee } from "./platformFees";
+import { matchesItem } from "./itemSearch";
 import { liquidityParts, liquidityScore } from "../shared/liquidity.js";
 
 // Sources the scanner reads listings from (shown in the scan status).
@@ -136,11 +137,7 @@ export function passesFilters(d, f, { rate = 1, now = Date.now() } = {}) {
   if (f.hideStickered && d.stickers?.length) return false;
   if (now - d.seenAt > f.maxAgeMin * 60000) return false;
 
-  if (f.search) {
-    const terms = f.search.toLowerCase().split(/\s+/).filter(Boolean);
-    const name = `${d.name} ${d.phase || ""}`.toLowerCase();
-    if (!terms.every((t) => name.includes(t))) return false;
-  }
+  if (f.search && !matchesItem(f.search, d.name, { phase: d.phase, extra: [d.paintSeed] })) return false;
   return true;
 }
 

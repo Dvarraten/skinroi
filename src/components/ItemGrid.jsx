@@ -972,7 +972,7 @@ const VISIBLE_STEP = 30;
 export default function ItemGrid({
   sellPlatform = {}, setSellData, sellData = {}, setSellPlatform,
   handleSellItem, handleDeleteItem, promotePendingItem,
-  theme, sortedItems, searchTerm, activeTab,
+  theme, sortedItems, searchTerm, filtered = false, activeTab,
   selectMode, selectedIds, onToggleSelect,
   exchangeRate, currencySymbol, displayCurrency,
   viewMode = 'grid',
@@ -1036,13 +1036,14 @@ export default function ItemGrid({
   const hasMore = visibleCount < flatRows.length;
 
   const emptyText =
-    searchTerm ? { title: `Nothing matches "${searchTerm}"`, text: 'Try another name, or clear the search.' }
+    filtered ? { title: 'No items match', text: 'Try fewer filters, or clear the search.' }
+    : searchTerm ? { title: `Nothing matches "${searchTerm}"`, text: 'Try another name, or clear the search.' }
     : activeTab === 'active' && onImport ? { title: 'Your portfolio is empty', text: 'Import the skins in your Steam inventory and type what you paid for them.' }
     : activeTab === 'active' ? { title: 'No items yet', text: 'Add a purchase from the Add page, or import your Steam inventory.' }
     : activeTab === 'pending' ? { title: 'No pending purchases', text: 'Items on trade hold show up here until they arrive.' }
     : { title: 'Nothing sold yet', text: 'Items you sell move here with their profit.' };
-  const emptyIcon = searchTerm ? Search : activeTab === 'sold' ? Receipt : Package;
-  const emptyAction = !searchTerm && activeTab === 'active' && onImport ? (
+  const emptyIcon = searchTerm || filtered ? Search : activeTab === 'sold' ? Receipt : Package;
+  const emptyAction = !searchTerm && !filtered && activeTab === 'active' && onImport ? (
     <button
       type="button"
       onClick={onImport}
