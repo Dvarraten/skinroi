@@ -1,6 +1,6 @@
 // Portfolio, the start page: onboarding checklist, the summary hero, the
 // Holding / Sold tabs and the item grid with sell prices.
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Page } from '../components/PageHeader';
 import ItemGrid from '../components/ItemGrid';
@@ -10,7 +10,9 @@ import SellPriceStatus from '../components/SellPriceStatus';
 import { ItemGridSkeleton } from '../components/Skeleton';
 import { AddButton } from '../components/ui';
 import OnboardingChecklist from '../components/OnboardingChecklist';
+import { FilterMenus, ListTotals } from '../components/PortfolioFilters';
 import { usePortfolioView } from '../hooks/usePortfolioView';
+import { NO_FILTERS, activeFilterCount, listTotals } from '../utils/portfolioFilter';
 
 export default function PortfolioPage({
   theme, user, loading, items, stats, sellPrices,
@@ -18,7 +20,17 @@ export default function PortfolioPage({
   portfolioTab, setPortfolioTab, itemActions,
   exchangeRate, currencySymbol, displayCurrency,
 }) {
-  const { searchTerm, setSearchTerm, sortBy, setSortBy, sortedItems } = usePortfolioView(items, portfolioTab);
+  const sold = portfolioTab === 'sold';
+  const {
+    searchTerm, setSearchTerm, filters, setFilters, choices, sortBy, setSortBy, sortedItems,
+  } = usePortfolioView(items, portfolioTab, sellPrices);
+  const filterCount = activeFilterCount(filters);
+  const [filtersOpen, setFiltersOpen] = useState(filterCount > 0);
+  const narrowed = filterCount > 0 || !!searchTerm.trim();
+  const totals = useMemo(
+    () => (narrowed ? listTotals(sortedItems, { sold, prices: sellPrices?.prices }) : null),
+    [narrowed, sortedItems, sold, sellPrices],
+  );
   const [viewMode, setViewMode] = useState(() => {
     try { return localStorage.getItem('skinroi-view-mode') === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
   });
@@ -75,10 +87,17 @@ export default function PortfolioPage({
         <TabsAndSearchbar
           theme={theme}
           activeTab={portfolioTab}
-          showTabs={false}
-          allowSelect={false}
           searchTerm={searchTerm} setSearchTerm={setSearchTerm}
           sortBy={sortBy} setSortBy={setSortBy}
+          canSortGain={!!sellPrices}
+          filtersOpen={filtersOpen || filterCount > 0}
+          filterCount={filterCount}
+          onToggleFilters={() => {
+            // Closing the menus also clears them, so no filter hides out of sight.
+            const open = filtersOpen || filterCount > 0;
+            if (open) setFilters(NO_FILTERS);
+            setFiltersOpen(!open);
+          }}
           viewMode={viewMode} setViewMode={setViewMode}
           actions={(
             <div className="ml-auto sm:ml-0 flex items-center gap-1.5">
@@ -96,6 +115,10 @@ export default function PortfolioPage({
             </div>
           )}
         />
+        {!loading && (filtersOpen || filterCount > 0) && (
+          <FilterMenus theme={theme} sold={sold} filters={filters} onChange={setFilters} choices={choices} />
+        )}
+        {!loading && totals && <ListTotals theme={theme} sold={sold} totals={totals} />}
       </div>
 
       <div className="mt-4">
@@ -112,7 +135,7 @@ export default function PortfolioPage({
             currencySymbol={currencySymbol}
             displayCurrency={displayCurrency}
             theme={theme} sortedItems={sortedItems}
-            searchTerm={searchTerm} activeTab={portfolioTab}
+            searchTerm={searchTerm} filtered={filterCount > 0} activeTab={portfolioTab}
             viewMode={viewMode}
             sellPrices={portfolioTab === 'active' ? sellPrices : null}
             onImport={canImport ? onImportSteam : null}

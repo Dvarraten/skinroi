@@ -12,6 +12,13 @@ export function localDay(ts = Date.now()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// What one item would bring in sold now: the best fresh YouPin / CSFloat price
+// after fees, or null without a fresh price.
+export function bestNet(prices, item, now = Date.now()) {
+  const nets = sellPricesFor(prices, item, now).rows.filter((r) => r.state === "ok").map((r) => r.net);
+  return nets.length ? Math.max(...nets) : null;
+}
+
 // Today's figures for the items still held:
 //   cost   — what they cost (the "Holding value" on Portfolio)
 //   market — what they'd bring in sold now: per item the best fresh YouPin /
@@ -28,10 +35,10 @@ export function portfolioSnapshot(items, prices, now = Date.now()) {
     const paid = Number(item.purchasePrice) || 0;
     count += 1;
     cost += paid;
-    const nets = sellPricesFor(prices, item, now).rows.filter((r) => r.state === "ok").map((r) => r.net);
-    if (nets.length) {
+    const net = bestNet(prices, item, now);
+    if (net != null) {
       priced += 1;
-      market += Math.max(...nets);
+      market += net;
     } else {
       market += paid;
     }
