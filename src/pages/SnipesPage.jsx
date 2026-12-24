@@ -1,11 +1,13 @@
 // Snipes page — items to buy on one market and sell on another after fees,
 // filtered for liquidity so hard-to-sell items stay hidden.
 import React, { useEffect, useMemo, useState } from "react";
-import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff } from "lucide-react";
+import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff, Eye, Check } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
 } from "../utils/snipes";
+import { dealKey, loadMarks, NO_MARKS, saveMarks, withMark } from "../utils/snipeMarks";
+import { useFeedback } from "../components/feedback";
 import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { panelFrame, panelInset } from "../components/Panel";
 import { parseItemName } from "../components/itemCardParts";
@@ -29,7 +31,8 @@ const COL = {
   liquidity: "lg:w-16 shrink-0 lg:text-center",
   profit: "lg:w-20 shrink-0 lg:text-center",
   roi: "w-12 shrink-0 text-center",
-  buy: "w-12 shrink-0",
+  buy: "w-14 shrink-0",
+  hide: "w-7 shrink-0",
 };
 const MARKET_LABELS = {
   csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163", steam: "Steam",
@@ -113,10 +116,23 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
   const symbol = liveRate ? CURRENCIES.find((c) => c.code === currency)?.symbol || currency : "$";
   const money = (usd) => `${symbol}${(usd * rate).toFixed(2)}`;
 
-  const visible = useMemo(
+  const matching = useMemo(
     () => selectSnipes(deals, filters, { rate, now }),
     [deals, filters, rate, now],
   );
+  // Deals opened or hidden on this browser. The demo remembers nothing.
+  const { toast } = useFeedback();
+  const [marks, setMarks] = useState(() => (demo ? NO_MARKS : loadMarks()));
+  useEffect(() => { if (!demo) saveMarks(marks); }, [marks, demo]);
+  const [showHidden, setShowHidden] = useState(false);
+  const mark = (kind, deal, on = true) => setMarks((m) => withMark(m, kind, dealKey(deal), on));
+  const hideDeal = (deal) => {
+    mark("hidden", deal);
+    toast({ message: `Hid ${parseItemName(deal.name).baseName}`, action: { label: "Undo", onClick: () => mark("hidden", deal, false) } });
+  };
+  const isHidden = (d) => !!marks.hidden[dealKey(d)];
+  const hiddenCount = matching.filter(isHidden).length;
+  const visible = showHidden ? matching : matching.filter((d) => !isHidden(d));
 
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
   const setMany = (values) => setFilters((f) => ({ ...f, ...values }));
@@ -225,6 +241,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
                 <span className={COL.profit}>Profit</span>
                 <span className={COL.roi}>ROI</span>
                 <span className={COL.buy} />
+                <span className={COL.hide} />
               </div>
             )}
 
@@ -233,14 +250,29 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
               {!error && loading && <p className={message}>Scanning markets…</p>}
               {!error && !loading && visible.length === 0 && (
                 <p className={message}>
-                  {demo
+                  {hiddenCount > 0
+                    ? "You have hidden every deal that matches your filters."
+                    : demo
                     ? "No delayed deals match these filters right now. Try a lower min ROI or liquidity."
                     : "No deals match your filters right now. New listings are checked about every 45 seconds."}
                 </p>
               )}
               {visible.map((d) => (
-                <SnipeRow key={d.id} deal={d} theme={theme} money={money} now={now} onLogin={demo ? onLogin : null} />
+                <SnipeRow
+                  key={d.id} deal={d} theme={theme} money={money} now={now} onLogin={demo ? onLogin : null}
+                  opened={!!marks.opened[dealKey(d)]} onOpen={() => mark("opened", d)}
+                  hidden={isHidden(d)} onHide={() => hideDeal(d)} onUnhide={() => mark("hidden", d, false)}
+                />
               ))}
+              {hiddenCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowHidden(!showHidden)}
+                  className={`w-full h-10 rounded-lg text-xs ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+                >
+                  {showHidden ? "Put hidden deals away" : `Show ${hiddenCount} hidden ${hiddenCount === 1 ? "deal" : "deals"}`}
+                </button>
+              )}
             </div>
           </section>
         </div>
@@ -332,7 +364,9 @@ function liquidityColor(score) {
 
 // onLogin is set in the demo: deals come without links, so the button asks
 // the visitor to sign in instead.
-function SnipeRow({ deal: d, theme, money, now, onLogin }) {
+// `opened`: its Buy link was used before, so the button says so. Hiding takes
+// the deal off the list until its price changes.
+function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden, onHide, onUnhide }) {
   const liq = d.liquidity;
   const pts = liq.points;
   const liquidityDetail = [
@@ -343,13 +377,13 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
 
   // The wear goes with the float on the second line, so names stay short.
   const { baseName, wear } = parseItemName(d.name);
-  const buyClass = "shrink-0 w-12 h-7 order-1 lg:order-none flex items-center justify-center rounded-md text-[11px] font-medium";
+  const buyClass = "shrink-0 w-14 h-7 order-1 lg:order-none flex items-center justify-center rounded-md text-[11px] font-medium";
 
   return (
-    <div className={`snipe-row flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-2 px-3 py-3.5 rounded-lg ${theme.itemHoverBg}`}>
+    <div className={`snipe-row group flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-2 px-3 py-3.5 rounded-lg ${theme.itemHoverBg} ${hidden ? "opacity-50" : ""}`}>
       <SnipeImage image={d.image} name={d.name} />
 
-      <div className="flex-1 min-w-0 basis-[calc(100%-8.5rem)] lg:basis-0">
+      <div className="flex-1 min-w-0 basis-[calc(100%-11rem)] lg:basis-0">
         <p className={`text-sm leading-snug font-medium break-words ${theme.text}`}>
           {baseName}
           <PhaseChip small name={d.name} phase={d.phase} className="ml-1.5 align-[1px]" />
@@ -406,10 +440,25 @@ function SnipeRow({ deal: d, theme, money, now, onLogin }) {
           Buy
         </button>
       ) : (
-        <a href={d.url} target="_blank" rel="noreferrer" className={`press ${buyClass} ${theme.soft}`}>
-          Buy
+        <a
+          href={d.url} target="_blank" rel="noreferrer"
+          onClick={onOpen}
+          onAuxClick={(e) => { if (e.button === 1) onOpen(); }}
+          title={opened ? "You have opened this deal" : undefined}
+          className={`press ${buyClass} ${opened ? `${theme.subtext} ${theme.itemHoverBg}` : theme.soft}`}
+        >
+          {opened ? <><Check size={11} className="mr-0.5" />Seen</> : "Buy"}
         </a>
       )}
+      <button
+        type="button"
+        onClick={hidden ? onUnhide : onHide}
+        title={hidden ? "Show this deal again" : "Hide this deal"}
+        aria-label={hidden ? "Show this deal again" : "Hide this deal"}
+        className={`${hidden ? "" : "on-hover"} order-1 lg:order-none h-7 inline-flex items-center justify-center rounded-md ${COL.hide} ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+      >
+        {hidden ? <Eye size={14} /> : <EyeOff size={14} />}
+      </button>
     </div>
   );
 }

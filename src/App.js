@@ -4,6 +4,7 @@ import './index.css';
 
 import { useAuth } from './hooks/useAuth';
 import { useItems } from './hooks/useItems';
+import { usePageRoute } from './hooks/usePageRoute';
 import { useExchangeRate } from './hooks/useExchangeRate';
 import { useChartData } from './hooks/useChartData';
 import { useSteamSync } from './hooks/useSteamSync';
@@ -15,10 +16,12 @@ import { freshnessRows } from './utils/freshness';
 import { useValueHistory } from './hooks/useValueHistory';
 import { useWatchLimits } from './hooks/useWatchLimits';
 import { portfolioSnapshot } from './utils/portfolioValue';
+import { applyItemEdit, unsellItem } from './utils/editItem';
 import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
 import { portfolioStats } from './utils/portfolioStats';
 import { buildDemoSellPrices, buildDemoValueHistory } from './utils/demoPortfolio';
+import { pageTitle } from './utils/routes';
 import { trackStat } from './utils/siteStats';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
@@ -61,15 +64,6 @@ function useSystemTheme() {
   return value;
 }
 const readDemo = () => { try { return sessionStorage.getItem(DEMO_KEY) === '1'; } catch { return false; } };
-
-// ?page= from the extension popup: 'trades' opens Trades, anything else Portfolio.
-function readPageParam() {
-  try {
-    return new URLSearchParams(window.location.search).get('page') === 'trades' ? 'handleItems' : null;
-  } catch {
-    return null;
-  }
-}
 
 export default function CS2TradingTracker() {
   const { user, loading: authLoading, login, logout } = useAuth();
@@ -157,6 +151,27 @@ export default function CS2TradingTracker() {
       action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
     });
   };
+  // Edit from the ⋯ menu; `ids` is more than one for a stack.
+  const editItems = (ids, patch) => {
+    const picked = new Set(ids);
+    const snapshots = items.filter(i => picked.has(i.id));
+    if (!snapshots.length) return;
+    setItems(prev => prev.map(i => (picked.has(i.id) ? applyItemEdit(i, patch) : i)));
+    toast({
+      message: snapshots.length > 1 ? `Saved ${snapshots.length} copies` : `Saved ${shortName(snapshots[0])}`,
+      action: { label: 'Undo', onClick: () => snapshots.forEach(restoreItem) },
+    });
+  };
+  // Takes a sale back: the item is held again.
+  const unsell = (id) => {
+    const snapshot = items.find(i => i.id === id);
+    if (!snapshot?.sold) return;
+    setItems(prev => prev.map(i => (i.id === id ? unsellItem(i) : i)));
+    toast({
+      message: `${shortName(snapshot)} is back in Holding`,
+      action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
+    });
+  };
   // Update inventory page: items with a price are marked sold,
   // the rest removed, all undone together.
   const resolveMissing = (changes, platform) => {
@@ -212,7 +227,7 @@ export default function CS2TradingTracker() {
     handleAddItem();
     toast({
       message: qty > 1 ? `Added ${qty}× ${name}` : `Added ${name}`,
-      action: { label: 'View', onClick: () => setActivePage(null) },
+      action: { label: 'View', onClick: () => openPage(null) },
     });
   };
   const addTransaction = (tx) => {
@@ -251,17 +266,24 @@ export default function CS2TradingTracker() {
   // Portfolio lists what the user holds and, on its second tab, what they sold.
   // Trades are handled on the Trades page; manual sell / mark received / delete
   // sit in the ⋯ menu on each card.
-  const [portfolioTab, setPortfolioTab] = useState('active'); // 'active' | 'sold'
-  // The extension popup links straight to a page with ?page=trades (or
-  // portfolio); read once, then dropped from the address bar.
-  const [activePage, setActivePage] = useState(readPageParam); // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'watch' | 'import' | 'update-inventory'
+  // The open page is in the address (hooks/usePageRoute.js), so Back, reload
+  // and links work. Portfolio's Sold tab has its own address.
+  // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'watch' | 'import' | 'update-inventory'
+  const [route, openPage] = usePageRoute();
+  const activePage = route === 'sold' ? null : route;
+  const portfolioTab = route === 'sold' ? 'sold' : 'active';
+  const setPortfolioTab = (tab) => openPage(tab === 'sold' ? 'sold' : null);
+  // An address this visitor can't open (the owner's pages, import without an
+  // account) falls back to Portfolio once we know who it is.
+  const canOpen = ['admin', 'forum', 'watch'].includes(route) ? !!user?.isAdmin
+    : ['import', 'update-inventory'].includes(route) ? !!user || demo
+    : true;
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (!params.has('page')) return;
-    params.delete('page');
-    const rest = params.toString();
-    window.history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}${window.location.hash}`);
-  }, []);
+    if (!authLoading && !showLanding && !canOpen) openPage(null, { replace: true });
+  }, [authLoading, showLanding, canOpen, openPage]);
+  useEffect(() => {
+    document.title = showLanding ? 'SkinROI' : pageTitle(route, steamSync.pendingCount);
+  }, [showLanding, route, steamSync.pendingCount]);
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.
   // 'system' follows the OS (Settings page). (Older saved themes that no
@@ -307,7 +329,6 @@ export default function CS2TradingTracker() {
   const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
   const isWatchPage        = activePage === 'watch' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
-  const openPage = (name) => setActivePage(name || null);
   // The owner hears about it when CSFloat rate limits the listing watch.
   const watchLimits = useWatchLimits(!!user?.isAdmin, () => toast({
     message: 'CSFloat rate limited the watch',
@@ -361,7 +382,7 @@ export default function CS2TradingTracker() {
           theme={themeStyles}
           isDark={theme === 'dark'}
           onLogin={signIn}
-          onDemo={() => { startDemo(); setActivePage(null); }}
+          onDemo={() => { startDemo(); openPage(null); }}
           onGuest={continueAsGuest}
         />
       )}
@@ -408,7 +429,7 @@ export default function CS2TradingTracker() {
         <DemoBanner
           theme={themeStyles}
           onLogin={signIn}
-          onExit={() => { setDemo(false); setActivePage(null); }}
+          onExit={() => { setDemo(false); openPage(null); }}
         />
       )}
 
@@ -432,6 +453,7 @@ export default function CS2TradingTracker() {
           itemActions={{
             sellData, setSellData, sellPlatform, setSellPlatform,
             handleSellItem: sellItem, handleDeleteItem: deleteItem, promotePendingItem: markReceived,
+            handleEditItems: editItems, handleUnsellItem: unsell,
           }}
           exchangeRate={exchangeRate}
           currencySymbol={currencySymbol}
@@ -534,7 +556,8 @@ export default function CS2TradingTracker() {
           handleUsdChange={handleUsdChange}
           handleRmbChange={handleRmbChange}
           {...steamSync}
-          onDismiss={steamSync.dismiss}
+          removeItems={handleBulkDelete}
+          restoreItem={restoreItem}
           onAdd={() => openPage('add')}
         />
       )}

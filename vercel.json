@@ -19,6 +19,58 @@
     {
       "source": "/cookies",
       "destination": "/index.html"
+    },
+    {
+      "source": "/sold",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/trades",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/snipes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/analytics",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/add",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/import",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/update-inventory",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/connections",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/csfloat-watch",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/forum-post",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/statistics",
+      "destination": "/index.html"
     }
   ],
   "headers": [

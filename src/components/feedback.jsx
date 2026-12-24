@@ -29,11 +29,25 @@ export function useFeedbackRoot() {
     setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), EXIT_MS);
   }, []);
 
-  // toast('Item deleted') or toast({ message, tone, action: { label, onClick } }).
-  // tone: 'success' (default), 'error' or 'info'.
+  // { onGone, shown } by toast id: run once the toast has been on screen and left.
+  const goneRef = useRef(new Map());
+  useEffect(() => {
+    for (const [id, waiting] of [...goneRef.current]) {
+      if (toasts.some((t) => t.id === id)) { waiting.shown = true; continue; }
+      if (!waiting.shown) continue;
+      goneRef.current.delete(id);
+      waiting.onGone();
+    }
+  }, [toasts]);
+
+  // toast('Item deleted') or toast({ message, tone, action: { label, onClick }, onGone }).
+  // tone: 'success' (default), 'error' or 'info'. onGone runs when the toast is
+  // gone for any reason (timed out, closed, pushed out, or its action was used),
+  // for work that waits until Undo is no longer possible.
   const toast = useCallback((opts) => {
     const t = typeof opts === 'string' ? { message: opts } : opts;
     const id = nextToastId++;
+    if (t.onGone) goneRef.current.set(id, { onGone: t.onGone, shown: false });
     setToasts((list) => [...list.slice(-(MAX_TOASTS - 1)), { tone: 'success', ...t, id }]);
     return id;
   }, []);
