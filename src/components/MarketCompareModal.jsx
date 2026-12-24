@@ -4,7 +4,7 @@
 // on the server, see api/_lib/market-prices.js); the demo uses made-up rows.
 import React, { useEffect, useState } from "react";
 import { X, ExternalLink, AlertTriangle } from "lucide-react";
-import { PLATFORM_CONFIG, logoClass } from "./PlatformBadge";
+import { PLATFORM_CONFIG } from "./PlatformBadge";
 import { Spinner } from "./feedback";
 import { panelFrame, panelInset } from "./Panel";
 import { PROFIT_COLOR } from "../themes/themes";
@@ -22,7 +22,7 @@ function MarketName({ market, label, theme }) {
   return (
     <span className={`flex items-center gap-2 min-w-0 ${theme.text}`}>
       {icon ? (
-        <img src={icon} alt="" className={`w-4 h-4 rounded-sm object-contain shrink-0 ${logoClass(icon)}`} />
+        <img src={icon} alt="" className="w-4 h-4 rounded-sm object-contain shrink-0" />
       ) : (
         <span className={`w-4 h-4 rounded-sm shrink-0 grid place-items-center text-[9px] font-semibold bg-zinc-500/15 ${theme.subtext}`}>
           {label.slice(0, 1)}

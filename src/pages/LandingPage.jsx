@@ -12,7 +12,6 @@ import buffLogo from "../assets/platforms/buff163.webp";
 import dmarketLogo from "../assets/platforms/dmarket.webp";
 import Logo from "../components/Logo";
 import { panelFrame, panelInset } from "../components/Panel";
-import { logoClass } from "../components/PlatformBadge";
 
 const SHOTS = `${process.env.PUBLIC_URL || ""}/landing`;
 const TOUR_MS = 7000;
@@ -294,7 +293,7 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
             <ul className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {MARKETS.map((m) => (
                 <li key={m.name} className={`flex items-center gap-3 h-14 px-4 rounded-xl ${theme.card}`}>
-                  <img src={m.logo} alt="" className={`h-6 w-6 rounded-md object-contain ${logoClass(m.logo)}`} />
+                  <img src={m.logo} alt="" className="h-6 w-6 rounded-md object-contain" />
                   <span className={`text-sm font-medium ${theme.textSecondary}`}>{m.name}</span>
                 </li>
               ))}

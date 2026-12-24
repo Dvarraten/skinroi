@@ -5,7 +5,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowDownLeft, Zap } from 'lucide-react';
 import { fmtUsd, splitName, timeAgo } from './cardParts';
-import { PLATFORM_CONFIG, logoClass } from '../../components/PlatformBadge';
+import { PLATFORM_CONFIG } from '../../components/PlatformBadge';
 import { ADDED_COLOR } from '../../themes/themes';
 import { loadRecent, logRecent, mergeRecent, onRecentChange } from '../../utils/recentActivity';
 import PatternChip from '../../components/PatternChip';
@@ -76,7 +76,7 @@ function Market({ platform }) {
   return (
     <span className="inline-flex items-center" title={cfg.label}>
       {cfg.icon ? (
-        <img src={cfg.icon} alt="" className={`h-3.5 w-3.5 rounded-[3px] object-contain ${logoClass(cfg.icon)}`} />
+        <img src={cfg.icon} alt="" className="h-3.5 w-3.5 rounded-[3px] object-contain" />
       ) : (
         <span className="h-3.5 w-3.5 rounded-[3px] bg-zinc-500/20 inline-flex items-center justify-center text-[10px] font-semibold">
           {cfg.label[0]}
