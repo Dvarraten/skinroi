@@ -6,7 +6,7 @@ import { Trash2, CheckCircle, PackageCheck, ChevronRight, X, ArrowDownUp, MoreHo
 import { EmptyState, Spinner } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
-import { PlatformBadge, PLATFORM_CONFIG } from "./PlatformBadge";
+import { PlatformBadge, PLATFORM_CONFIG, logoClass } from "./PlatformBadge";
 import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
 import { CardMedia, CardTitle, CostRow, HoldChip, WEAR_SHORT, parseItemName, formatShortDate, formatDeliveryCountdown } from "./itemCardParts";
@@ -36,7 +36,7 @@ function BestDot({ show }) {
 function MarketIcon({ id, size = 14, className = "" }) {
   const icon = PLATFORM_CONFIG[id]?.icon;
   if (!icon) return null;
-  return <img src={icon} alt="" style={{ width: size, height: size }} className={`rounded-sm object-contain shrink-0 ${className}`} />;
+  return <img src={icon} alt="" style={{ width: size, height: size }} className={`rounded-sm object-contain shrink-0 ${logoClass(icon)} ${className}`} />;
 }
 
 function signedUsd(v) {
@@ -274,7 +274,7 @@ function PlatformIcon({ platform, size = 14 }) {
       <img
         src={platform.icon}
         alt={platform.label}
-        className="rounded-sm object-contain flex-shrink-0"
+        className={`rounded-sm object-contain flex-shrink-0 ${logoClass(platform.icon)}`}
         style={{ width: size, height: size }}
       />
     );
