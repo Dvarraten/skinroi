@@ -22,6 +22,10 @@ export function parseItemName(name) {
   return { baseName: name, wear: null };
 }
 
+// The card grid on Portfolio and Trades: cards from 176px, and always at least
+// two to a row, so a phone shows more than one item at a time.
+export const CARD_COLUMNS = 'repeat(auto-fill, minmax(min(176px, calc(50% - 6px)), 1fr))';
+
 // Short wear labels for the chip on the card image.
 export const WEAR_SHORT = {
   'Factory New': 'FN', 'Minimal Wear': 'MW', 'Field-Tested': 'FT', 'Well-Worn': 'WW', 'Battle-Scarred': 'BS',
@@ -96,7 +100,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
           {wearShort}
         </span>
       )}
-      <div className="absolute top-2 right-2 max-w-[60%] flex flex-col items-end gap-1">
+      <div className={`absolute top-2 right-2 max-w-[60%] flex flex-col items-end gap-1 ${keepNotesOnHover || hideNotes ? '' : 'beside-card-menu'}`}>
         {countdown && (
           <span className={`flex transition-transform ${holdShift}`}><HoldChip countdown={countdown} /></span>
         )}

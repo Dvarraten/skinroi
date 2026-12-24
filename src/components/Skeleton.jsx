@@ -3,6 +3,8 @@
 // Bones use the theme's subtext colour at low opacity, so they fit every theme;
 // the pulse sits on the wrapper because it animates opacity itself.
 
+import { CARD_COLUMNS } from './itemCardParts';
+
 export function Bone({ className = '', theme }) {
   return (
     <span
@@ -48,7 +50,7 @@ export function ItemGridSkeleton({ theme, viewMode = 'grid', count = 8 }) {
           ))}
         </div>
       ) : (
-        <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(172px, 1fr))' }}>
+        <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
           {slots.map(i => <CardSkeleton key={i} theme={theme} />)}
         </div>
       )}

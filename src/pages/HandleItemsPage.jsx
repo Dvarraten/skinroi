@@ -11,6 +11,7 @@ import { useCardExit, useFlip } from '../hooks/useCardExit';
 import { canFly, flyTo, pulse, visibleTarget } from '../hooks/useFlyTo';
 import OutgoingCard from './trades/OutgoingCard';
 import RecentPanel, { useRecentLog } from './trades/RecentPanel';
+import { CARD_COLUMNS } from '../components/itemCardParts';
 import { STEAM_IMG_BASE } from './trades/cardParts';
 import { matchesItem } from '../utils/itemSearch';
 import { displayPhase } from '../shared/dopplerPhase';
@@ -175,7 +176,7 @@ export default function HandleItemsPage({
   const list = tab === 'incoming' ? incoming : outgoing;
   const shown = tab === 'incoming' ? visibleIncomingGroups : visibleOutgoing;
   // The same grid as Portfolio's cards (ItemGrid).
-  const gridCls = 'grid gap-x-3 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(176px,1fr))]';
+  const gridProps = { ref: gridRef, className: 'grid gap-x-3 gap-y-4', style: { gridTemplateColumns: CARD_COLUMNS } };
 
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing]);
@@ -265,7 +266,7 @@ export default function HandleItemsPage({
         ) : shown.length === 0 ? (
           <EmptyState theme={theme} icon={Search} title={`Nothing matches "${searchTerm}"`} />
         ) : tab === 'incoming' ? (
-          <div ref={gridRef} className={gridCls}>
+          <div {...gridProps}>
             {visibleIncomingGroups.map((group) => {
               const key = `in-${group[0].assetid}`;
               return (
@@ -302,7 +303,7 @@ export default function HandleItemsPage({
             })}
           </div>
         ) : (
-          <div ref={gridRef} className={gridCls}>
+          <div {...gridProps}>
             {visibleOutgoing.map((entry) => {
               const key = `out-${entry.assetid}`;
               return (

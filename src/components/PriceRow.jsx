@@ -135,10 +135,11 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
 // Linked USD / local price state. Typing a local price picks YouPin, like the
 // rest of the site (unless a Chinese market is already picked, or
 // `pickYoupinOnLocal` is false because the RMB setting lets the market decide
-// the currency). setPlatform must accept an updater function.
-export function usePricePair(exchangeRate, setPlatform, { pickYoupinOnLocal = true } = {}) {
-  const [usd, setUsd] = useState('');
-  const [local, setLocal] = useState('');
+// the currency). setPlatform must accept an updater function. `initial` is a
+// saved USD price to start from.
+export function usePricePair(exchangeRate, setPlatform, { pickYoupinOnLocal = true, initial = null } = {}) {
+  const [usd, setUsd] = useState(() => (initial > 0 ? String(Math.round(initial * 100) / 100) : ''));
+  const [local, setLocal] = useState(() => (initial > 0 && exchangeRate ? (initial * exchangeRate).toFixed(2) : ''));
   useLocalPriceSync(usd, exchangeRate, setLocal);
   const onUsd = (val) => {
     setUsd(val);
