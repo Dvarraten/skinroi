@@ -117,6 +117,23 @@ Form controls come from `components/ui.jsx` (`Field`, `Input`, `Select`,
 Use them instead of native `<select>` and checkboxes; platform dropdowns use
 `PlatformPicker`.
 
+Addresses: every page has its own path (`utils/routes.js`, state in
+`hooks/usePageRoute.js`: Back / Forward, reload, scroll position on Back, tab title
+with the number of waiting trades). Portfolio's Sold tab is `/sold`. A new page
+needs a path there and a rewrite in `vercel.json` (`routes.test.js` checks it).
+`openPage(name)` in App.js is still how code changes page.
+
+Portfolio's list: search, filters, sorting and totals are plain functions in
+`utils/portfolioFilter.js` + `hooks/usePortfolioView.js`; the menus and the totals
+line (shown while a search or filter narrows the list) are
+`components/PortfolioFilters.jsx`. Portfolio, Trades and Snipes search with
+`matchesItem` (`utils/itemSearch.js`), the same short forms as Add item. The ⋯ menu
+(`itemActions` in `ItemGrid.jsx`) has Edit (`EditItemModal.jsx`,
+`utils/editItem.js`: only changed fields are saved, a sold item's profit is
+worked out again with the fee it sold with) and, for sold items, Move back to
+Holding and Delete. Hover-only controls use `.on-hover` (`index.css`) so touch
+screens always show them.
+
 Visual feedback follows `DESIGN.md` (the design vocabulary; `PRODUCT.md` has
 the product context). `components/feedback.jsx` gives `useFeedback()` →
 `{ toast, confirm }`, `Spinner` and `EmptyState`. Actions that change the
@@ -270,6 +287,9 @@ Snipes. Added cards fly their picture to Portfolio in the navigation
 (`data-fly-target="nav-portfolio"` on the sidebar and tab bar icons, which
 bump on landing), sold cards into their Recent activity row
 (`hooks/useFlyTo.js`).
+Adding, selling and dismissing all offer Undo: `dismissWithUndo` in
+`useSteamSync.js` takes the trade off the list at once but tells the server first
+when the toast is gone (`onGone` in `feedback.jsx`) or the tab closes.
 
 **Snipes**: `GET /api/snipes` (logged-in only) rescans server-fetched sources
 (DMarket) when the last scan is older than 90s, guarded by a Redis lock.
@@ -333,6 +353,10 @@ frame, rows on the inset; wear on the second line) and the filters. "Hide
 filters" slides the filter panel away (`.snipe-filters` in `index.css`): beside
 the list from `xl` (remembered in `skinroi-snipes-filters-open`), above it and
 closed at first on smaller screens.
+
+Deals can be hidden and opened ones say "Seen" (`utils/snipeMarks.js`,
+localStorage, per deal and price, 48 h), so a hidden deal comes back when its
+price changes.
 
 **Liquidity prefilter** (`snipes/liquidity.js`): Snipes only keeps very
 liquid items (Ludvig's Pricempire habit: liquidity >75 %, no cases, capsules,
