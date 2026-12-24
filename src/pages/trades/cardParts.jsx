@@ -85,7 +85,7 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
 export function FromCsfloat({ price = '' }) {
   return (
     <span title="Filled in automatically from your CSFloat trade" className="inline-flex items-center gap-0.5 text-[11px] whitespace-nowrap">
-      <Zap size={10} />{String(price).length < 8 && ' CSFloat'}
+      <Zap size={10} />{String(price).length < 7 && ' CSFloat'}
     </span>
   );
 }

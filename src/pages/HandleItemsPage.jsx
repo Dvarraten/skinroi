@@ -11,7 +11,11 @@ import { useCardExit, useFlip } from '../hooks/useCardExit';
 import { canFly, flyTo, pulse, visibleTarget } from '../hooks/useFlyTo';
 import OutgoingCard from './trades/OutgoingCard';
 import RecentPanel, { useRecentLog } from './trades/RecentPanel';
+import { CARD_COLUMNS } from '../components/itemCardParts';
 import { STEAM_IMG_BASE } from './trades/cardParts';
+import { removeRecent } from '../utils/recentActivity';
+import { matchesItem } from '../utils/itemSearch';
+import { displayPhase } from '../shared/dopplerPhase';
 import { getPlatformFee } from '../utils/platformFees';
 
 // Cost and profit (after the sell fee) for a sold row in Recent activity, worked out
@@ -74,10 +78,12 @@ export default function HandleItemsPage({
   theme,
   incoming = [],
   outgoing = [],
-  onDismiss,
+  dismissWithUndo,
   items = [],
   addItemDirect,
   sellItemDirect,
+  removeItems,
+  restoreItem,
   exchangeRate,
   currencySymbol = '¥',
   displayCurrency = 'CNY',
@@ -112,8 +118,11 @@ export default function HandleItemsPage({
   );
 
   const byQuery = (list) => {
-    const q = searchTerm.toLowerCase().trim();
-    return q ? list.filter((e) => (e.marketHashName || '').toLowerCase().includes(q)) : list;
+    return searchTerm.trim()
+      ? list.filter((e) => matchesItem(searchTerm, e.marketHashName, {
+        phase: displayPhase({ itemName: e.marketHashName, paintIndex: e.paintIndex }), extra: [e.paintSeed],
+      }))
+      : list;
   };
   const compare = (x, y) => {
     switch (sortBy) {
@@ -170,7 +179,7 @@ export default function HandleItemsPage({
   const list = tab === 'incoming' ? incoming : outgoing;
   const shown = tab === 'incoming' ? visibleIncomingGroups : visibleOutgoing;
   // The same grid as Portfolio's cards (ItemGrid).
-  const gridCls = 'grid gap-x-3 gap-y-4 [grid-template-columns:repeat(auto-fill,minmax(176px,1fr))]';
+  const gridProps = { ref: gridRef, className: 'grid gap-x-3 gap-y-4', style: { gridTemplateColumns: CARD_COLUMNS } };
 
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing]);
@@ -181,6 +190,17 @@ export default function HandleItemsPage({
   // into its Recent activity row. When the target isn't on screen (phones,
   // scrolled) or motion is reduced, the card plays its usual check-and-lift
   // exit instead.
+  // Every outcome on this page can be undone from its toast, which puts the
+  // trade back among the cards (`revert` undoes the portfolio side).
+  const settle = (assetids, type, message, revert) => {
+    const { commit, undo } = dismissWithUndo(assetids, type);
+    toast({
+      message,
+      action: { label: 'Undo', onClick: () => { if (undo()) revert?.(); } },
+      onGone: commit,
+    });
+  };
+
   const handOff = (key, row, commit) => {
     const src = gridRef.current
       ?.querySelector(`[data-flip-key="${key}"]`)
@@ -260,7 +280,7 @@ export default function HandleItemsPage({
         ) : shown.length === 0 ? (
           <EmptyState theme={theme} icon={Search} title={`Nothing matches "${searchTerm}"`} />
         ) : tab === 'incoming' ? (
-          <div ref={gridRef} className={gridCls}>
+          <div {...gridProps}>
             {visibleIncomingGroups.map((group) => {
               const key = `in-${group[0].assetid}`;
               return (
@@ -271,33 +291,38 @@ export default function HandleItemsPage({
                 exchangeRate={exchangeRate}
                 currencySymbol={currencySymbol}
                 displayCurrency={displayCurrency}
-                onAddAll={(payloads) => handOff(key, {
-                  key: `${key}-${Date.now()}`,
-                  kind: 'added',
-                  name: group[0].marketHashName,
-                  iconUrl: group[0].iconUrl ? `${STEAM_IMG_BASE}${group[0].iconUrl}/96fx96f` : null,
-                  price: payloads.reduce((sum, p) => sum + (parseFloat(p.purchasePrice) || 0), 0),
-                  count: payloads.length,
-                  platform: payloads[0]?.platform,
-                  floatValue: payloads.length === 1 ? payloads[0].floatValue : undefined,
-                  paintIndex: payloads.length === 1 ? payloads[0].paintIndex : undefined,
-                  paintSeed: payloads.length === 1 ? payloads[0].paintSeed : undefined,
-                }, () => {
-                  let added = 0;
-                  for (const p of payloads) if (addItemDirect(p) != null) added++;
-                  onDismiss(group.map((e) => e.assetid), 'incoming');
-                  if (added > 0) {
-                    toast(added === 1 ? 'Added to your portfolio' : `Added ${added} items to your portfolio`);
-                  }
-                })}
-                onDismissGroup={(ids) => exit(key, 'dismiss', () => onDismiss(ids, 'incoming'))}
+                onAddAll={(payloads) => {
+                  const logKey = `${key}-${Date.now()}`;
+                  handOff(key, {
+                    key: logKey,
+                    kind: 'added',
+                    name: group[0].marketHashName,
+                    iconUrl: group[0].iconUrl ? `${STEAM_IMG_BASE}${group[0].iconUrl}/96fx96f` : null,
+                    price: payloads.reduce((sum, p) => sum + (parseFloat(p.purchasePrice) || 0), 0),
+                    count: payloads.length,
+                    platform: payloads[0]?.platform,
+                    floatValue: payloads.length === 1 ? payloads[0].floatValue : undefined,
+                    paintIndex: payloads.length === 1 ? payloads[0].paintIndex : undefined,
+                    paintSeed: payloads.length === 1 ? payloads[0].paintSeed : undefined,
+                  }, () => {
+                    const added = payloads.map(addItemDirect).filter((id) => id != null);
+                    settle(
+                      group.map((e) => e.assetid), 'incoming',
+                      added.length > 1 ? `Added ${added.length} items to your portfolio` : 'Added to your portfolio',
+                      () => { removeItems(added); removeRecent(logKey); },
+                    );
+                  });
+                }}
+                onDismissGroup={(ids) => exit(key, 'dismiss', () => settle(
+                  ids, 'incoming', ids.length > 1 ? `Dismissed ${ids.length} trades` : 'Dismissed the trade',
+                ))}
               />
               </ExitWrap>
               );
             })}
           </div>
         ) : (
-          <div ref={gridRef} className={gridCls}>
+          <div {...gridProps}>
             {visibleOutgoing.map((entry) => {
               const key = `out-${entry.assetid}`;
               return (
@@ -314,8 +339,9 @@ export default function HandleItemsPage({
                   if (!(parseFloat(salePrice) > 0)) return;
                   const tracked = items.find((i) => i.id === trackedId);
                   const sold = soldSnapshot(tracked, salePrice, platform, customFee);
+                  const logKey = `${key}-${Date.now()}`;
                   handOff(key, {
-                    key: `${key}-${Date.now()}`,
+                    key: logKey,
                     kind: 'sold',
                     name: entry.marketHashName,
                     iconUrl: entry.iconUrl ? `${STEAM_IMG_BASE}${entry.iconUrl}/96fx96f` : null,
@@ -330,12 +356,14 @@ export default function HandleItemsPage({
                   }, () => {
                     const ok = sellItemDirect(trackedId, salePrice, platform, customFee);
                     if (ok) {
-                      onDismiss(assetid, 'outgoing');
-                      toast('Marked as sold');
+                      settle(assetid, 'outgoing', 'Marked as sold', () => {
+                        restoreItem(tracked);
+                        removeRecent(logKey);
+                      });
                     }
                   });
                 }}
-                onDismiss={(id, type) => exit(key, 'dismiss', () => onDismiss(id, type))}
+                onDismiss={(id, type) => exit(key, 'dismiss', () => settle(id, type, 'Dismissed the trade'))}
               />
               </ExitWrap>
               );

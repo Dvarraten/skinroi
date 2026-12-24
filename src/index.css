@@ -139,6 +139,22 @@
   /* Popovers and menus grow from their trigger: set origin-* next to it. */
   .pop-in { animation: pop-in 180ms var(--ease-out); }
 
+  /* Small controls that show on hover or keyboard focus with a mouse, and are
+     always there on touch screens, where nothing hovers (.on-hover). The ⋯
+     button on item cards is also bigger there, with the chips beside it. */
+  .on-hover { transition: opacity 160ms var(--ease-out); }
+  @media (hover: hover) {
+    .on-hover { opacity: 0; }
+    .group:hover .on-hover, .on-hover:focus-within, .on-hover:focus-visible { opacity: 1; }
+  }
+  @media (hover: none) {
+    .card-menu-button { padding: 8px; }
+    .card-menu-item { min-height: 40px; }
+    .card-menu { top: 6px; right: 6px; }
+    .beside-card-menu { right: 40px; max-width: 45%; }
+    .beside-card-menu > * { translate: none; transform: none; opacity: 1; }
+  }
+
   /* Feedback kit (components/feedback.jsx). Exits are faster than entrances. */
   .toast-in { animation: toast-in 220ms var(--ease-out); }
   .toast-out { animation: toast-out 140ms ease-in forwards; }

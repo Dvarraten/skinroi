@@ -1,4 +1,4 @@
-import { buildSearchIndex, searchItems, normalize, thumbUrl } from './itemSearch';
+import { matchesItem, buildSearchIndex, searchItems, normalize, thumbUrl } from './itemSearch';
 
 // A small items.json in the same shape as public/items.json.
 const item = (fullName, { weapon = null, finish = null, exterior = null, stattrak = false, souvenir = false } = {}) => [
@@ -76,4 +76,22 @@ test('normalize and thumbUrl', () => {
   expect(normalize('★ StatTrak™ M4A1-S | Printstream')).toBe('stattrak m4a1 s printstream');
   expect(thumbUrl('https://x/economy/image/abc')).toBe('https://x/economy/image/abc/96fx96f');
   expect(thumbUrl('https://x/other.png')).toBe('https://x/other.png');
+});
+
+test('matchesItem filters a list with the same short forms', () => {
+  const ak = 'AK-47 | Redline (Field-Tested)';
+  expect(matchesItem('', ak)).toBe(true);
+  expect(matchesItem('ak red ft', ak)).toBe(true);
+  expect(matchesItem('ft ak47', ak)).toBe(true);
+  expect(matchesItem('AK-47 | Redline (Field-Tested)', ak)).toBe(true);
+  expect(matchesItem('ak red fn', ak)).toBe(false);
+  expect(matchesItem('st ak', ak)).toBe(false);
+  expect(matchesItem('st ak', 'StatTrak™ AK-47 | Redline (Field-Tested)')).toBe(true);
+  expect(matchesItem('bfk fade', '★ Butterfly Knife | Fade (Factory New)')).toBe(true);
+  expect(matchesItem('knife', '★ Karambit | Doppler (Factory New)')).toBe(true);
+  expect(matchesItem('gloves', '★ Karambit | Doppler (Factory New)')).toBe(false);
+  expect(matchesItem('kara p2', '★ Karambit | Doppler (Factory New)', { phase: 'Phase 2' })).toBe(true);
+  expect(matchesItem('kara ruby', '★ Karambit | Doppler (Factory New)', { phase: 'Phase 2' })).toBe(false);
+  expect(matchesItem('661', 'AK-47 | Case Hardened (Minimal Wear)', { extra: ['', 661] })).toBe(true);
+  expect(matchesItem('ak flip', ak, { extra: ['Quick flip'] })).toBe(true);
 });

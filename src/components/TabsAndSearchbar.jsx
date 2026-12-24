@@ -1,21 +1,16 @@
-// Tab bar (Active / Pending / Sold) with item counts, free-text search,
-// segmented sort control, stacked-view toggle, and bulk-delete select mode.
-// Home hides the tabs and select mode (showTabs / allowSelect = false) and
-// passes its own right-hand `actions` instead.
+// Portfolio's toolbar: search, the Filter button, the segmented sort control,
+// grid / list, and the page's own right-hand `actions`. TabButton is the text
+// tab used above it and on Trades.
 import React from "react";
-import { Search, MousePointer2, LayoutGrid, List } from "lucide-react";
+import { Search, SlidersHorizontal, LayoutGrid, List, X } from "lucide-react";
 import { SlideThumb, useSlideThumb } from "./ui";
 
 const SORTS = {
   active: [
     { label: 'Date',     desc: 'newest',        asc: 'oldest'        },
     { label: 'Price',    desc: 'price-high',    asc: 'price-low'     },
+    { label: 'Profit',   desc: 'gain-high',     asc: 'gain-low', title: 'Profit if sold now: best market after fees, over cost' },
     { label: 'Delivery', desc: 'delivery-late', asc: 'delivery-soon' },
-  ],
-  pending: [
-    { label: 'Date',     desc: 'newest',          asc: 'oldest'           },
-    { label: 'Price',    desc: 'price-high',      asc: 'price-low'        },
-    { label: 'Delivery', desc: 'delivery-late',   asc: 'delivery-soon'    },
   ],
   sold: [
     { label: 'Date',     desc: 'newest',              asc: 'oldest'             },
@@ -47,15 +42,17 @@ export function TabButton({ label, count, isActive, onClick, theme, badgeClass }
 }
 
 export default function TabsAndSearchbar({
-  theme, setActiveTab, activeTab, stats, searchTerm, setSearchTerm, sortBy, setSortBy,
-  selectMode, selectedIds, onEnterSelectMode, onCancelSelectMode, onConfirmBulkDelete,
+  theme, activeTab, searchTerm, setSearchTerm, sortBy, setSortBy,
+  // "Profit" needs sell prices, which guests don't have.
+  canSortGain = false,
+  filtersOpen = false, filterCount = 0, onToggleFilters,
   viewMode, setViewMode,
-  showTabs = true, allowSelect = true, actions = null,
+  actions = null,
 }) {
-  const sorts = SORTS[activeTab] ?? SORTS.active;
+  const sorts = (SORTS[activeTab] ?? SORTS.active).filter((s) => s.desc !== 'gain-high' || canSortGain);
 
   const isSortActive = (sort) => sortBy === sort.desc || sortBy === sort.asc;
-  const [sortRef, sortThumb] = useSlideThumb(`${activeTab}:${sortBy}`);
+  const [sortRef, sortThumb] = useSlideThumb(`${activeTab}:${sortBy}:${sorts.length}`);
   const [viewRef, viewThumb] = useSlideThumb(viewMode);
 
   const handleSortClick = (sort) => {
@@ -70,130 +67,96 @@ export default function TabsAndSearchbar({
     return '';
   };
 
-  const switchTab = (tab) => {
-    setActiveTab(tab);
-    setSortBy('newest');
-  };
-
   return (
     <div className="flex items-center gap-2 flex-wrap">
-        {showTabs && (<>
-        <TabButton
-          label="Active" count={stats.totalActiveCount}
-          isActive={activeTab === 'active'} onClick={() => switchTab('active')}
-          theme={theme}
-          badgeClass={activeTab === 'active' ? `bg-white/15 ${theme.text}` : 'bg-white/5 text-slate-500'}
-        />
-        <TabButton
-          label="Pending" count={stats.totalPending}
-          isActive={activeTab === 'pending'} onClick={() => switchTab('pending')}
-          theme={theme}
-          badgeClass={
-            stats.totalPending > 0
-              ? 'bg-warn/20 text-warn'
-              : activeTab === 'pending' ? `bg-white/15 ${theme.text}` : 'bg-white/5 text-slate-500'
-          }
-        />
-        <TabButton
-          label="Sold" count={stats.totalSoldCount}
-          isActive={activeTab === 'sold'} onClick={() => switchTab('sold')}
-          theme={theme}
-          badgeClass={activeTab === 'sold' ? `bg-white/15 ${theme.text}` : 'bg-white/5 text-slate-500'}
-        />
-
-        <div className="h-5 w-px bg-slate-600/40 mx-1" />
-        </>)}
-
-        {/* Search + segmented sort + view toggle + select */}
-
-        {/* Search */}
-        <div className="relative flex-1 sm:flex-none sm:w-72 min-w-[180px]">
+      {/* Search and Filter share a line of their own on phones */}
+      <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="relative flex-1 sm:flex-none sm:w-64">
           <Search size={13} className={`absolute left-3 top-1/2 -translate-y-1/2 ${theme.subtext} pointer-events-none`} />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search items…"
-            className={`field w-full h-8 pl-8 pr-3 ${theme.input} border rounded-lg text-xs ${theme.textSecondary} placeholder-slate-500 focus:outline-none transition-colors`}
+            onKeyDown={(e) => { if (e.key === 'Escape') setSearchTerm(''); }}
+            placeholder="Search, e.g. ak red ft"
+            aria-label="Search items"
+            className={`field w-full h-8 pl-8 pr-8 ${theme.input} border rounded-lg text-xs ${theme.textSecondary} placeholder-slate-500 focus:outline-none transition-colors`}
           />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              aria-label="Clear search"
+              className={`absolute right-1 top-1 h-6 w-6 inline-flex items-center justify-center rounded-md ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+            >
+              <X size={12} />
+            </button>
+          )}
         </div>
-
-        {/* Segmented sort control */}
-        <div ref={sortRef} className={`relative flex items-center rounded-lg border p-0.5 ${theme.cardBorder}`}>
-          <SlideThumb theme={theme} style={sortThumb} />
-          {sorts.map((sort) => (
-            <button
-              key={sort.label}
-              onClick={() => handleSortClick(sort)}
-              data-on={isSortActive(sort)}
-              aria-pressed={isSortActive(sort)}
-              className={`relative px-2.5 h-[26px] rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
-                isSortActive(sort) ? theme.text : `${theme.subtext} ${theme.textHover}`
-              }`}
-            >
-              {sort.label}{sortArrow(sort)}
-            </button>
-          ))}
-        </div>
-
-        {/* View toggle */}
-        {setViewMode && (
-          <div ref={viewRef} className={`relative flex items-center rounded-lg border p-0.5 ${theme.cardBorder}`}>
-            <SlideThumb theme={theme} style={viewThumb} />
-            <button
-              onClick={() => setViewMode('grid')}
-              title="Grid view"
-              aria-pressed={viewMode === 'grid'}
-              data-on={viewMode === 'grid'}
-              className={`relative px-2 h-[26px] rounded-md transition-colors ${
-                viewMode === 'grid' ? theme.text : `${theme.subtext} ${theme.textHover}`
-              }`}
-            >
-              <LayoutGrid size={14} />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              title="List view"
-              aria-pressed={viewMode === 'list'}
-              data-on={viewMode === 'list'}
-              className={`relative px-2 h-[26px] rounded-md transition-colors ${
-                viewMode === 'list' ? theme.text : `${theme.subtext} ${theme.textHover}`
-              }`}
-            >
-              <List size={14} />
-            </button>
-          </div>
-        )}
-
-        {/* Divider + Select — pushed to far right */}
-        {(allowSelect || actions) && <div className="hidden sm:block h-5 w-px bg-slate-600/40 ml-auto" />}
-        {!allowSelect ? actions : !selectMode ? (
+        {onToggleFilters && (
           <button
-            onClick={onEnterSelectMode}
-            className={`flex items-center gap-1.5 text-xs px-3 h-8 rounded-lg border ${theme.cardBorder} ${theme.subtext} ${theme.textHover} transition-colors`}
+            type="button"
+            onClick={onToggleFilters}
+            aria-expanded={filtersOpen}
+            className={`shrink-0 flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors ${theme.cardBorder} ${
+              filtersOpen || filterCount ? theme.navActive : `${theme.subtext} ${theme.textHover}`
+            }`}
           >
-            <MousePointer2 size={12} />
-            Select
+            <SlidersHorizontal size={13} /> Filter{filterCount > 0 && <span data-amounts-visible className="font-mono">{filterCount}</span>}
           </button>
-        ) : (
-          <>
-            <span className={`text-xs ${theme.subtext}`}>{selectedIds?.size || 0} selected</span>
-            <button
-              onClick={onConfirmBulkDelete}
-              disabled={!selectedIds || selectedIds.size === 0}
-              className="text-xs px-3 h-8 rounded-lg bg-red-600 hover:bg-red-500 text-white font-medium disabled:opacity-40 transition-colors"
-            >
-              Delete
-            </button>
-            <button
-              onClick={onCancelSelectMode}
-              className={`text-xs px-3 h-8 rounded-lg border ${theme.cardBorder} ${theme.subtext} ${theme.textHover} transition-colors`}
-            >
-              Cancel
-            </button>
-          </>
         )}
+      </div>
+
+      {/* Segmented sort control */}
+      <div ref={sortRef} className={`relative flex items-center rounded-lg border p-0.5 ${theme.cardBorder}`}>
+        <SlideThumb theme={theme} style={sortThumb} />
+        {sorts.map((sort) => (
+          <button
+            key={sort.label}
+            onClick={() => handleSortClick(sort)}
+            data-on={isSortActive(sort)}
+            aria-pressed={isSortActive(sort)}
+              title={sort.title}
+            className={`relative px-2.5 h-[26px] rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+              isSortActive(sort) ? theme.text : `${theme.subtext} ${theme.textHover}`
+            }`}
+          >
+            {sort.label}{sortArrow(sort)}
+          </button>
+        ))}
+      </div>
+
+      {/* View toggle */}
+      {setViewMode && (
+        <div ref={viewRef} className={`relative flex items-center rounded-lg border p-0.5 ${theme.cardBorder}`}>
+          <SlideThumb theme={theme} style={viewThumb} />
+          <button
+            onClick={() => setViewMode('grid')}
+            title="Grid view"
+            aria-pressed={viewMode === 'grid'}
+            data-on={viewMode === 'grid'}
+            className={`relative px-2 h-[26px] rounded-md transition-colors ${
+              viewMode === 'grid' ? theme.text : `${theme.subtext} ${theme.textHover}`
+            }`}
+          >
+            <LayoutGrid size={14} />
+          </button>
+          <button
+            onClick={() => setViewMode('list')}
+            title="List view"
+            aria-pressed={viewMode === 'list'}
+            data-on={viewMode === 'list'}
+            className={`relative px-2 h-[26px] rounded-md transition-colors ${
+              viewMode === 'list' ? theme.text : `${theme.subtext} ${theme.textHover}`
+            }`}
+          >
+            <List size={14} />
+          </button>
+        </div>
+      )}
+
+      {actions && <div className="hidden sm:block h-5 w-px bg-slate-600/40 ml-auto" />}
+      {actions}
     </div>
   );
 }
-

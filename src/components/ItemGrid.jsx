@@ -1,15 +1,15 @@
 // The main item list — renders cards for Active, Pending, and Sold tabs.
 // Sell form collapses to a single button by default; click to expand.
 // Trash icon revealed on card hover. Wear chip top-left, notes chip top-right on the image.
-import React, { useState, useRef, useEffect, useMemo } from "react";
-import { Trash2, CheckCircle, PackageCheck, ChevronRight, X, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale } from "lucide-react";
+import React, { useCallback, useState, useRef, useEffect, useMemo } from "react";
+import { Trash2, CheckCircle, PackageCheck, ChevronRight, X, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale, Pencil, Undo2 } from "lucide-react";
 import { EmptyState, Spinner } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
 import { PlatformBadge, PLATFORM_CONFIG } from "./PlatformBadge";
 import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
-import { CardMedia, CardTitle, CostRow, HoldChip, WEAR_SHORT, parseItemName, formatShortDate, formatDeliveryCountdown } from "./itemCardParts";
+import { CARD_COLUMNS, CardMedia, CardTitle, CostRow, HoldChip, WEAR_SHORT, parseItemName, formatShortDate, formatDeliveryCountdown } from "./itemCardParts";
 import StickerRow from "./StickerRow";
 import HoverCard from "./HoverCard";
 import PatternChip from "./PatternChip";
@@ -20,6 +20,7 @@ import { PriceRow } from "./PriceRow";
 import { CNY_MARKETS, useDefaultSellPlatform, usePriceCurrency } from "../hooks/useSettings";
 import { Input } from "./ui";
 import { sellPricesFor, formatAge } from "../utils/sellPrices";
+import EditItemModal from "./EditItemModal";
 import MarketCompareModal from "./MarketCompareModal";
 import { useMarketRows } from "../hooks/useMarketRows";
 import { compareRows, ownMarketLink } from "../utils/marketCompare";
@@ -294,19 +295,59 @@ const compareAction = (onCompare, item) => (onCompare
   ? [{ label: 'Compare markets', icon: <Scale size={12} />, onClick: () => onCompare(item) }]
   : []);
 
+// Portfolio's ⋯ menu for one item (cards and list rows). A sold item can be
+// corrected, taken back or removed; a deposit / withdrawal only removed.
+function itemActions(item, { onSell, onReceived, onCompare, onEdit, onUnsell, onDelete }) {
+  const remove = (label) => ({ label, icon: <Trash2 size={12} />, danger: true, onClick: onDelete });
+  if (item.isTransaction) return [remove('Delete')];
+  const edit = { label: 'Edit', icon: <Pencil size={12} />, onClick: () => onEdit([item]) };
+  if (item.sold) {
+    return [
+      edit,
+      { label: 'Move back to Holding', icon: <Undo2 size={12} />, onClick: () => onUnsell(item.id) },
+      remove('Delete'),
+    ];
+  }
+  return [
+    item.pending
+      ? { label: 'Mark received', icon: <PackageCheck size={12} />, onClick: () => onReceived?.(item.id) }
+      : { label: 'Sell', icon: <ChevronRight size={12} />, onClick: onSell },
+    edit,
+    ...compareAction(onCompare, item),
+    remove(item.pending ? 'Cancel purchase' : 'Delete'),
+  ];
+}
+
 // --- ActionMenu ---
-// "⋯" button with a small dropdown. Used on the Home grid, where cards stay
-// clean and sell / mark received / delete live behind this menu.
+// "⋯" button with a small dropdown, so cards stay clean. On cards it shows on
+// hover, and always on touch screens (`.card-menu` in index.css).
 // actions: [{ label, icon, onClick, danger }]
 function ActionMenu({ actions, theme, className = '' }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) return undefined;
+    const buttons = () => [...ref.current.querySelectorAll('[role="menuitem"]')];
     const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        ref.current?.querySelector('button')?.focus();
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const list = buttons();
+        const at = list.indexOf(document.activeElement);
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        list[at === -1 ? (step === 1 ? 0 : list.length - 1) : (at + step + list.length) % list.length]?.focus();
+      }
+    };
     document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [open]);
 
   return (
@@ -315,19 +356,23 @@ function ActionMenu({ actions, theme, className = '' }) {
         type="button"
         onClick={() => setOpen((o) => !o)}
         title="Actions"
-        className={`p-1 rounded-md transition-colors ${open ? `bg-black/60 ${theme.text}` : 'bg-black/40 text-slate-300 hover:text-white hover:bg-black/60'}`}
+        aria-label="Actions"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={`card-menu-button p-1 rounded-md transition-colors ${open ? 'bg-black/60 text-white' : 'bg-black/40 text-slate-300 hover:text-white hover:bg-black/60'}`}
       >
         <MoreHorizontal size={14} />
       </button>
       {open && (
-        <div className={`pop-in origin-top-right absolute right-0 top-full mt-1 z-40 min-w-[150px] py-1 rounded-lg border shadow-xl ${theme.card} ${theme.cardBorder}`}>
+        <div role="menu" className={`pop-in origin-top-right absolute right-0 top-full mt-1 z-40 min-w-[150px] py-1 rounded-lg border shadow-xl ${theme.card} ${theme.cardBorder}`}>
           {actions.map((a) => (
             <button
               key={a.label}
               type="button"
+              role="menuitem"
               onClick={() => { setOpen(false); a.onClick(); }}
-              className={`w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left transition-colors hover:bg-white/10 ${
-                a.danger ? 'text-red-400' : theme.textSecondary
+              className={`card-menu-item w-full flex items-center gap-2 px-3 py-1.5 text-xs text-left whitespace-nowrap transition-colors ${theme.itemHoverBg} ${
+                a.danger ? 'text-loss' : theme.textSecondary
               }`}
             >
               {a.icon}
@@ -412,6 +457,7 @@ function ItemCard({
   menuActions = false,
   sellPrices = null,
   onCompare = null,
+  onEdit, handleUnsellItem,
 }) {
   const [barColor, setBarColor] = useState(accentHex);
   const [localSellAmount, setLocalSellAmount] = useState('');
@@ -481,19 +527,16 @@ function ItemCard({
 
   const { baseName, wear } = parseItemName(item.itemName);
 
-  const menuItems = item.sold ? [] : [
-    ...(item.pending
-      ? [{ label: 'Mark received', icon: <PackageCheck size={12} />, onClick: () => promotePendingItem && promotePendingItem(item.id) }]
-      : [{ label: 'Sell', icon: <ChevronRight size={12} />, onClick: () => setSellOpen(true) }]),
-    ...compareAction(onCompare, item),
-    {
-      label: item.pending ? 'Cancel purchase' : 'Delete',
-      icon: <Trash2 size={12} />,
-      danger: true,
-      // No confirm: App removes it at once and the toast offers Undo.
-      onClick: () => onDelete(),
-    },
-  ];
+  const menuItems = itemActions(item, {
+    onSell: () => setSellOpen(true),
+    onReceived: promotePendingItem,
+    onCompare,
+    onEdit,
+    onUnsell: handleUnsellItem,
+    // No confirm: App removes it at once and the toast offers Undo.
+    onDelete,
+  });
+  const hasMenu = menuActions || item.sold;
 
   return (
     <div
@@ -531,11 +574,11 @@ function ItemCard({
         <div className="absolute top-2.5 right-2.5 z-30" onClick={(e) => e.stopPropagation()}>
           <DeleteButton onDelete={onDelete} />
         </div>
-      ) : menuActions && menuItems.length > 0 ? (
+      ) : hasMenu ? (
         <ActionMenu
           actions={menuItems}
           theme={theme}
-          className="!absolute top-2.5 right-2.5 z-30 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+          className="card-menu on-hover !absolute top-2.5 right-2.5 z-30"
         />
       ) : null}
 
@@ -553,7 +596,7 @@ function ItemCard({
       <CardMedia
         item={item} wear={wear} countdown={countdown} hideWear={selectMode} theme={theme}
         hideNotes={sellOpen || selectMode}
-        keepNotesOnHover={!(menuActions && menuItems.length > 0)}
+        keepNotesOnHover={!hasMenu}
       />
 
       {/* Accent bar — profit/loss colour once sold (also shows the sell animation) */}
@@ -687,7 +730,7 @@ function ItemCard({
 // --- StackedCard ---
 // Representative card with xN badge. Clicking Sell expands the group to individual cards.
 // Read-only (Home) stacks have no button.
-function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices = null, onCompare = null }) {
+function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices = null, onCompare = null, onEdit }) {
   const rep = items[0];
   const countdown = rep.pending ? formatDeliveryCountdown(rep.expectedDelivery) : null;
   const { baseName, wear } = parseItemName(rep.itemName);
@@ -700,9 +743,9 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
     >
       {menuActions && (
         <ActionMenu
-          actions={[{ label: `Show ${items.length} items`, icon: <Layers size={12} />, onClick: onExpand }, ...compareAction(onCompare, rep)]}
+          actions={[{ label: `Show ${items.length} items`, icon: <Layers size={12} />, onClick: onExpand }, { label: `Edit ${items.length} copies`, icon: <Pencil size={12} />, onClick: () => onEdit(items) }, ...compareAction(onCompare, rep)]}
           theme={theme}
-          className="!absolute top-2.5 right-2.5 z-30 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+          className="card-menu on-hover !absolute top-2.5 right-2.5 z-30"
         />
       )}
       <CardMedia item={rep} wear={wear} countdown={countdown} count={items.length} keepNotesOnHover={!menuActions} perCopy={false} theme={theme} />
@@ -764,6 +807,7 @@ function ListRow({
   onExpandGroup,
   sellPrices = null,
   onCompare = null,
+  onEdit, handleUnsellItem,
 }) {
   const [sellOpen, setSellOpen] = useState(false);
   const [localSellAmount, setLocalSellAmount] = useState('');
@@ -808,6 +852,15 @@ function ListRow({
       setSellOpen(false);
     }, 300);
   };
+
+  const rowActions = itemActions(item, {
+    onSell: () => setSellOpen(true),
+    onReceived: promotePendingItem,
+    onCompare,
+    onEdit,
+    onUnsell: handleUnsellItem,
+    onDelete: () => handleDeleteItem(item.id),
+  });
 
   // A stack shows one copy's name, so it leaves out the per-copy facts.
   const facts = item.isTransaction ? [] : [
@@ -890,6 +943,7 @@ function ListRow({
                 <p className="text-[11px] opacity-70">{item.profitPercent >= 0 ? '+' : ''}{item.profitPercent?.toFixed(1)}%</p>
               )}
             </td>
+            <td className={`${cell} !pl-0`}><ActionMenu theme={theme} actions={rowActions} /></td>
           </>
         ) : (
           <>
@@ -922,19 +976,9 @@ function ListRow({
                   theme={theme}
                   actions={isStack ? [
                     { label: `Show ${count} items`, icon: <Layers size={12} />, onClick: onExpandGroup },
+                    { label: `Edit ${count} copies`, icon: <Pencil size={12} />, onClick: () => onEdit(row.items) },
                     ...compareAction(onCompare, item),
-                  ] : [
-                    ...(item.pending
-                      ? [{ label: 'Mark received', icon: <PackageCheck size={12} />, onClick: () => promotePendingItem && promotePendingItem(item.id) }]
-                      : [{ label: 'Sell', icon: <ChevronRight size={12} />, onClick: () => setSellOpen(true) }]),
-                    ...compareAction(onCompare, item),
-                    {
-                      label: item.pending ? 'Cancel purchase' : 'Delete',
-                      icon: <Trash2 size={12} />,
-                      danger: true,
-                      onClick: () => handleDeleteItem(item.id),
-                    },
-                  ]}
+                  ] : rowActions}
                 />
               )}
             </td>
@@ -972,13 +1016,14 @@ const VISIBLE_STEP = 30;
 export default function ItemGrid({
   sellPlatform = {}, setSellData, sellData = {}, setSellPlatform,
   handleSellItem, handleDeleteItem, promotePendingItem,
-  theme, sortedItems, searchTerm, activeTab,
+  theme, sortedItems, searchTerm, filtered = false, activeTab,
   selectMode, selectedIds, onToggleSelect,
   exchangeRate, currencySymbol, displayCurrency,
   viewMode = 'grid',
   menuActions = false,
   sellPrices = null,
   onImport = null,
+  handleEditItems, handleUnsellItem,
 }) {
   const accentHex = theme.dotColor;
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
@@ -987,9 +1032,21 @@ export default function ItemGrid({
   // Compare markets: the item whose market list is open, if any.
   const [compareItem, setCompareItem] = useState(null);
   const onCompare = sellPrices?.compareMarkets ? setCompareItem : null;
-  const compareModal = compareItem && (
-    <MarketCompareModal theme={theme} item={compareItem} demo={!!sellPrices?.demo} onClose={() => setCompareItem(null)} />
-  );
+  // The copies being edited (one item, or a whole stack), if any.
+  const [editing, setEditing] = useState(null);
+  const closeEdit = useCallback(() => setEditing(null), []);
+  const modals = (<>
+    {compareItem && (
+      <MarketCompareModal theme={theme} item={compareItem} demo={!!sellPrices?.demo} onClose={() => setCompareItem(null)} />
+    )}
+    {editing && (
+      <EditItemModal
+        theme={theme} items={editing}
+        exchangeRate={exchangeRate} currencySymbol={currencySymbol} displayCurrency={displayCurrency}
+        onSave={handleEditItems} onClose={closeEdit}
+      />
+    )}
+  </>);
 
   const listKey = `${activeTab}|${searchTerm}|${sortedItems.length}|${sortedItems[0]?.id ?? ''}`;
   useEffect(() => { setVisibleCount(INITIAL_VISIBLE); setExpandedGroups(new Set()); }, [listKey]);
@@ -1036,13 +1093,14 @@ export default function ItemGrid({
   const hasMore = visibleCount < flatRows.length;
 
   const emptyText =
-    searchTerm ? { title: `Nothing matches "${searchTerm}"`, text: 'Try another name, or clear the search.' }
+    filtered ? { title: 'No items match', text: 'Try fewer filters, or clear the search.' }
+    : searchTerm ? { title: `Nothing matches "${searchTerm}"`, text: 'Try another name, or clear the search.' }
     : activeTab === 'active' && onImport ? { title: 'Your portfolio is empty', text: 'Import the skins in your Steam inventory and type what you paid for them.' }
     : activeTab === 'active' ? { title: 'No items yet', text: 'Add a purchase from the Add page, or import your Steam inventory.' }
     : activeTab === 'pending' ? { title: 'No pending purchases', text: 'Items on trade hold show up here until they arrive.' }
     : { title: 'Nothing sold yet', text: 'Items you sell move here with their profit.' };
-  const emptyIcon = searchTerm ? Search : activeTab === 'sold' ? Receipt : Package;
-  const emptyAction = !searchTerm && activeTab === 'active' && onImport ? (
+  const emptyIcon = searchTerm || filtered ? Search : activeTab === 'sold' ? Receipt : Package;
+  const emptyAction = !searchTerm && !filtered && activeTab === 'active' && onImport ? (
     <button
       type="button"
       onClick={onImport}
@@ -1060,6 +1118,8 @@ export default function ItemGrid({
     menuActions,
     sellPrices,
     onCompare,
+    onEdit: setEditing,
+    handleUnsellItem,
   };
 
   const loadMore = hasMore ? (
@@ -1082,7 +1142,7 @@ export default function ItemGrid({
             <tr className={`border-b ${theme.cardBorder}`}>
               {(sold ? [
                 ['Item'], ['Paid', 'hidden lg:table-cell'], ['Net', 'hidden lg:table-cell', 'After the platform fee'],
-                ['Sold', 'hidden lg:table-cell'], ['Profit', '!text-right'],
+                ['Sold', 'hidden lg:table-cell'], ['Profit', '!text-right'], [''],
               ] : [
                 ['Item'], ['Cost', '!text-right lg:!text-left'],
                 ...(sellPrices ? [['Sell price', 'hidden lg:table-cell', 'Best market after fees; click a price for every market']] : []),
@@ -1111,7 +1171,7 @@ export default function ItemGrid({
           </tbody>
         </table>
         {loadMore}
-        {compareModal}
+        {modals}
       </>
     );
   }
@@ -1119,7 +1179,7 @@ export default function ItemGrid({
   // --- Grid view (default) ---
   return (
     <>
-      <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(176px, 1fr))' }}>
+      <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
         <style>{`
           @keyframes fadeSlideIn {
             from { opacity: 0; transform: translateY(8px); }
@@ -1135,6 +1195,7 @@ export default function ItemGrid({
             menuActions={menuActions}
             sellPrices={sellPrices}
             onCompare={onCompare}
+            onEdit={setEditing}
             onExpand={() => setExpandedGroups(prev => new Set([...prev, row.key]))}
           />
         ) : (
@@ -1157,7 +1218,7 @@ export default function ItemGrid({
       </div>
 
       {loadMore}
-      {compareModal}
+      {modals}
     </>
   );
 }

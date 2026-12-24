@@ -15,9 +15,10 @@ export default function PageHeader({ theme, title, hint, children }) {
 }
 
 // Shared page frame: scrolls, centres the content and sets the gutters.
+// data-page-scroll: hooks/usePageRoute.js remembers its position for Back.
 export function Page({ children, width = "max-w-[1320px]" }) {
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable]">
+    <div data-page-scroll className="flex-1 min-h-0 overflow-y-auto [scrollbar-gutter:stable]">
       <div className={`${width} mx-auto px-4 md:px-8 pt-6 md:pt-8 pb-10`}>{children}</div>
     </div>
   );
