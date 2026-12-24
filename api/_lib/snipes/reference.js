@@ -48,7 +48,7 @@ const CSGOTRADER_TTL_MS = 30 * 60 * 1000;
 const BATCH = 100;
 
 const refCacheKey = (name) => `skinroi:snipes:ref:${name}`;
-const steamDtCacheKey = (name) => `skinroi:snipes:sdt:${name}`;
+export const steamDtCacheKey = (name) => `skinroi:snipes:sdt:${name}`;
 
 export function referenceProvider() {
   if (process.env.CSPRICEAPI_KEY) return 'cspriceapi';

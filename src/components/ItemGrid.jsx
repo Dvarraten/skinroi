@@ -190,7 +190,7 @@ function heldDays(item) {
 
 // "Sold Nov 30 · held 14 days" for the sold card.
 function heldText(item) {
-  const sold = `Sold ${formatShortDate(item.dateSold)}`;
+  const sold = `${item.swap ? 'Swapped' : 'Sold'} ${formatShortDate(item.dateSold)}`;
   const held = heldDays(item);
   return held ? `${sold} · held ${held}` : sold;
 }

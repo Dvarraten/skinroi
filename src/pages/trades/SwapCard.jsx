@@ -1,0 +1,209 @@
+// A swap on Trades: one Steam trade where skins went both ways. The cost of
+// what was given carries over to what was received, plus or minus cash
+// (utils/swaps.js), so the only thing to type is the cash, if any.
+import React, { useMemo, useState } from 'react';
+import { ArrowRight, X } from 'lucide-react';
+import { Input, Segmented, Select } from '../../components/ui';
+import { panelFrame, panelInset } from '../../components/Panel';
+import { WEAR_SHORT, formatShortDate, parseItemName } from '../../components/itemCardParts';
+import PhaseChip from '../../components/PhaseChip';
+import PatternChip from '../../components/PatternChip';
+import RarityGlow from '../../components/RarityGlow';
+import { matchOutgoing } from '../../utils/tradeMatch';
+import { splitEven, swapTotals } from '../../utils/swaps';
+import { ActionButton, detectedMs, fmtUsd, timeAgo } from './cardParts';
+import { entryIcon } from './payload';
+
+const CASH = [
+  { value: 'none', label: 'No cash' },
+  { value: 'paid', label: 'I paid' },
+  { value: 'got', label: 'I got' },
+];
+const amount = (text) => Math.max(0, parseFloat(text) || 0);
+
+function Skin({ entry, theme, children }) {
+  const { baseName, wear } = parseItemName(entry.marketHashName || '');
+  const icon = entryIcon(entry);
+  const facts = [
+    wear && WEAR_SHORT[wear],
+    typeof entry.floatValue === 'number' && `Float ${entry.floatValue.toFixed(4)}`,
+  ].filter(Boolean).join(' · ');
+  return (
+    <li className="flex flex-col gap-2">
+      <div className="relative h-20 flex items-center justify-center">
+        <RarityGlow name={entry.marketHashName} />
+        {icon && <img src={icon} alt="" loading="lazy" className="relative h-[72px] w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />}
+        <PhaseChip small name={entry.marketHashName} paintIndex={entry.paintIndex} className="absolute bottom-0 right-0" />
+        <PatternChip small name={entry.marketHashName} seed={entry.paintSeed} className="absolute bottom-0 right-0" />
+      </div>
+      <div className="min-w-0">
+        <p title={entry.marketHashName} className={`text-[13px] font-semibold leading-tight line-clamp-2 ${theme.text}`}>{baseName}</p>
+        <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>{facts || '\u00a0'}</p>
+      </div>
+      {children}
+    </li>
+  );
+}
+
+function Side({ title, theme, children }) {
+  return (
+    <div className={`min-w-0 p-2.5 ${panelInset(theme)}`}>
+      <p className={`text-[11px] font-medium ${theme.subtext}`}>{title}</p>
+      <ul className="mt-1 flex flex-col gap-4">{children}</ul>
+    </div>
+  );
+}
+
+const Line = ({ label, value, theme }) => (
+  <p className={`flex items-baseline justify-between gap-2 text-[12px] ${theme.subtext}`}>
+    {label}<span className={`font-mono tabular-nums ${theme.text}`}>{value}</span>
+  </p>
+);
+
+export default function SwapCard({ swap, items, theme, onRecord, onDismiss }) {
+  const { given, received } = swap;
+  // Which portfolio item each given skin is: { assetid: item id, or '' for none }.
+  const [chosen, setChosen] = useState({});
+  const [cashMode, setCashMode] = useState('none');
+  const [cashText, setCashText] = useState('');
+  const [typed, setTyped] = useState({}); // costs the user typed, by assetid
+  const [done, setDone] = useState(false);
+
+  // The best match for each, never the same item twice.
+  const matches = useMemo(() => {
+    const taken = new Set(Object.values(chosen).filter(Boolean));
+    return given.map((entry) => {
+      const { exact, candidates } = matchOutgoing(entry, items);
+      const list = exact ? [exact] : candidates.filter((c) => c.matchType === 'name');
+      const pick = chosen[entry.assetid];
+      const item = pick === '' ? null
+        : list.find((c) => String(c.id) === pick) || list.find((c) => !taken.has(String(c.id))) || null;
+      if (item) taken.add(String(item.id));
+      return { entry, item, exact: !!exact, list };
+    });
+  }, [given, items, chosen]);
+
+  const cash = cashMode === 'none' ? 0 : amount(cashText) * (cashMode === 'paid' ? 1 : -1);
+  const known = matches.every((m) => m.item);
+  const { cost, total, gain } = swapTotals(matches.map((m) => m.item?.purchasePrice), cash);
+  const parts = splitEven(total, received.length);
+  const costOf = (entry, i) => typed[entry.assetid] ?? (known || total > 0 ? parts[i].toFixed(2) : '');
+  const costs = received.map((entry, i) => amount(costOf(entry, i)));
+  const left = Math.round((total - costs.reduce((a, b) => a + b, 0)) * 100) / 100;
+  // With every given skin tracked the total is known: one received skin has
+  // nothing to type, several have to add up to it.
+  const fixed = known && received.length === 1;
+  const ready = fixed || (costs.every((c) => c > 0) && (!known || Math.abs(left) < 0.01));
+
+  const submit = () => {
+    setDone(true);
+    onRecord({
+      given: matches.filter((m) => m.item).map((m) => m.item),
+      received: received.map((entry, i) => ({ entry, cost: fixed ? total : costs[i] })),
+      cashPaid: Math.max(0, cash),
+      gain,
+    });
+  };
+
+  const ms = detectedMs(given[0]);
+  return (
+    <article className={`relative group h-full flex flex-col ${panelFrame(theme)}`} style={{ animation: 'fadeSlideIn 0.3s ease both' }}>
+      <div className="flex items-center justify-between min-h-[30px] pl-2 pr-1 pb-1">
+        <h3 className={`text-[13px] font-semibold ${theme.text}`}>Swap</h3>
+        <span className={`ml-auto mr-2 text-[11px] ${theme.subtext}`} title={ms ? new Date(ms).toLocaleString() : undefined}>{timeAgo(ms)}</span>
+        <button type="button" onClick={onDismiss} title="Dismiss" aria-label="Dismiss" className={`h-6 w-6 inline-flex items-center justify-center rounded-md ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}>
+          <X size={13} />
+        </button>
+      </div>
+
+      <div className="relative grid grid-cols-2 gap-1.5 flex-1">
+        <Side title="You gave" theme={theme}>
+          {matches.map(({ entry, item, exact, list }) => (
+            <Skin key={entry.assetid} entry={entry} theme={theme}>
+              {exact || list.length === 0 ? (
+                item
+                  ? <Line theme={theme} label="Cost" value={fmtUsd(item.purchasePrice)} />
+                  : <p className="text-[11px] text-warn">Not in your portfolio</p>
+              ) : (
+                <Select
+                  theme={theme}
+                  compact
+                  ariaLabel="Portfolio item"
+                  value={item ? String(item.id) : ''}
+                  onChange={(v) => setChosen((c) => ({ ...c, [entry.assetid]: v }))}
+                  options={[
+                    ...list.map((c) => ({ value: String(c.id), label: `${fmtUsd(c.purchasePrice)} · ${formatShortDate(c.datePurchased)}` })),
+                    { value: '', label: 'Not in my portfolio' },
+                  ]}
+                />
+              )}
+            </Skin>
+          ))}
+        </Side>
+        <span className={`absolute top-14 left-1/2 -translate-x-1/2 z-10 h-6 w-6 rounded-full inline-flex items-center justify-center ${theme.card} ${theme.subtext}`}>
+          <ArrowRight size={13} aria-hidden />
+        </span>
+        <Side title="You got" theme={theme}>
+          {received.map((entry, i) => (
+            <Skin key={entry.assetid} entry={entry} theme={theme}>
+              {fixed ? <Line theme={theme} label="New cost" value={fmtUsd(total)} /> : (
+                <Input
+                  theme={theme}
+                  compact
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  prefix="$"
+                  placeholder="Cost"
+                  aria-label={`Cost of ${entry.marketHashName} in USD`}
+                  value={costOf(entry, i)}
+                  onChange={(e) => setTyped((t) => ({ ...t, [entry.assetid]: e.target.value }))}
+                />
+              )}
+            </Skin>
+          ))}
+        </Side>
+      </div>
+
+      <div className="px-2 pt-2.5 pb-2 flex flex-col gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented theme={theme} small ariaLabel="Cash in the swap" value={cashMode} onChange={setCashMode} options={CASH} />
+          {cashMode !== 'none' && (
+            <Input
+              theme={theme}
+              compact
+              autoFocus
+              className="flex-1 min-w-[96px]"
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              prefix="$"
+              placeholder="Amount"
+              aria-label="Cash in USD"
+              value={cashText}
+              onChange={(e) => setCashText(e.target.value)}
+            />
+          )}
+        </div>
+        {!fixed && known && Math.abs(left) >= 0.01 && (
+          <p className="text-[12px] text-warn">
+            The costs should add up to {fmtUsd(total)}: {fmtUsd(left)} {left > 0 ? 'left' : 'too much'}.
+          </p>
+        )}
+        {gain > 0 && <Line theme={theme} label={`Cash over the ${fmtUsd(cost)} cost, counted as profit`} value={fmtUsd(gain)} />}
+        <ActionButton
+          theme={theme}
+          done={done}
+          doneLabel="Recorded"
+          disabled={done || !ready}
+          onClick={submit}
+          title="The cost moves to the new skin. No sale or profit is counted."
+        >
+          Record swap
+        </ActionButton>
+      </div>
+    </article>
+  );
+}

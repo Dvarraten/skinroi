@@ -16,6 +16,8 @@ import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { useFeedback, Spinner, EmptyState } from "../components/feedback";
 import { PLATFORMS } from "../utils/platforms";
+import { matchesItem } from "../utils/itemSearch";
+import { displayPhase } from "../shared/dopplerPhase";
 import { flyTo } from "../hooks/useFlyTo";
 import { groupInventory, itemCategory, CATEGORY_OPTIONS, markImportDone } from "../utils/inventoryImport";
 
@@ -140,10 +142,13 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
   const categoryOptions = CATEGORY_OPTIONS.filter((o) => o.value === "all" || counts[o.value]);
 
   const visible = useMemo(() => {
-    const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
-    return groups.filter((g) =>
-      (category === "all" || itemCategory(g.name) === category) &&
-      terms.every((t) => g.name.toLowerCase().includes(t)));
+    return groups.filter((g) => (
+      (category === "all" || itemCategory(g.name) === category)
+      && matchesItem(search, g.name, {
+        phase: displayPhase({ itemName: g.name, paintIndex: g.copies[0]?.paintIndex }),
+        extra: g.copies.map((c) => c.paintSeed),
+      })
+    ));
   }, [groups, search, category]);
 
   const priceOf = (g) => {

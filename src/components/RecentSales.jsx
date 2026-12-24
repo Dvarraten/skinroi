@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { ArrowDownUp } from "lucide-react";
 import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
+import { signed } from "./chartParts";
+import { isPlainSwap } from "../utils/swaps";
 import { useItemImage } from "../utils/itemImages";
 
 function SaleRow({ item, theme }) {
@@ -40,10 +42,10 @@ function SaleRow({ item, theme }) {
       </div>
       <div className="text-right shrink-0">
         <p className={`text-xs font-mono font-semibold ${isGain ? "text-profit" : "text-loss"}`}>
-          {isGain ? "+" : ""}${profit.toFixed(2)}
+          {signed(profit)}
         </p>
         <p className={`text-[11px] font-mono mt-0.5 ${theme.subtext}`}>
-          {isGain ? "+" : ""}{(item.profitPercent ?? 0).toFixed(1)}%
+          {(item.profitPercent ?? 0) >= 0 ? "+" : "−"}{Math.abs(item.profitPercent ?? 0).toFixed(1)}%
         </p>
       </div>
     </div>
@@ -52,7 +54,7 @@ function SaleRow({ item, theme }) {
 
 export default function RecentSales({ items, theme, limit = 6 }) {
   const sold = [...items]
-    .filter(i => i.sold)
+    .filter(i => i.sold && !isPlainSwap(i))
     .sort((a, b) => {
       const aTime = a.soldAt ?? (a.dateSold ? new Date(a.dateSold).getTime() : 0);
       const bTime = b.soldAt ?? (b.dateSold ? new Date(b.dateSold).getTime() : 0);

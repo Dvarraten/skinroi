@@ -1,12 +1,15 @@
+import { isPlainSwap } from './swaps';
+
 // One month's trading in numbers, for the shareable recap image. Counted like
 // Portfolio's Overview (sales by their date, deposit / withdrawal fees in the
 // profit), so the two never disagree.
 const monthOf = (date) => String(date || '').slice(0, 7);
+const isSale = (i) => i.sold && !i.isTransaction && !isPlainSwap(i);
 const saleMonth = (item) => monthOf(item.dateSold || item.datePurchased);
 
 // Months with at least one sale, newest first: ["2026-12", "2026-11"].
 export function recapMonths(items) {
-  const months = items.filter((i) => i.sold && !i.isTransaction).map(saleMonth);
+  const months = items.filter(isSale).map(saleMonth);
   return [...new Set(months)].filter((m) => /^\d{4}-\d{2}$/.test(m)).sort().reverse();
 }
 
@@ -16,7 +19,7 @@ export function monthLabel(month) {
 }
 
 export function monthRecap(items, month) {
-  const closed = items.filter((i) => i.sold && saleMonth(i) === month);
+  const closed = items.filter((i) => i.sold && !isPlainSwap(i) && saleMonth(i) === month);
   const sales = closed.filter((i) => !i.isTransaction);
   const sum = (list, key) => list.reduce((s, i) => s + (Number(i[key]) || 0), 0);
   const profit = sum(closed, 'profit');

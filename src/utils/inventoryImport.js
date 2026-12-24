@@ -71,7 +71,7 @@ export const CATEGORY_OPTIONS = [
 
 // Example inventory for the demo. The demo portfolio starts with no held
 // items (buildDemoPortfolio held: false); its skins are here instead, the
-// first seven already picked with a price so one click adds them. Four carry
+// first seven already picked with a price so one click adds them. Five carry
 // the asset ids of the demo's outgoing trades (utils/demoTrades.js), so once
 // imported those trades find their item. All images are built in
 // (utils/demoImages.js). Same shape as GET /api/inventory/state?steamInventory=1
@@ -83,7 +83,7 @@ const DEMO_ROWS = [
   ['★ Karambit | Doppler (Factory New)', 0.0091, 264, 4280, 'demo-11', 6, 415],
   ['★ Butterfly Knife | Gamma Doppler (Factory New)', 0.0214, 547, 6150, null, 11, 568],
   ['★ Karambit | Doppler (Factory New)', 0.0123, 382, 812.4, null, 4],
-  ['★ Sport Gloves | Vice (Field-Tested)', 0.2245, 611, 1188, null, 33],
+  ['★ Sport Gloves | Vice (Field-Tested)', 0.2245, 611, 1188, 'demo-12', 33],
   ['AWP | Asiimov (Field-Tested)', 0.2861, 318, 104.9, 'demo-6', 9],
   ['AK-47 | Vulcan (Minimal Wear)', 0.1107, 902, 231, 'demo-7', 16],
   ['USP-S | Kill Confirmed (Minimal Wear)', 0.0874, 140, 61.3, 'demo-8', 27],
@@ -93,7 +93,7 @@ const DEMO_ROWS = [
   ['★ M9 Bayonet | Doppler (Factory New)', 0.0176, 93, null, null, null, 415],
   ['Glock-18 | Gamma Doppler (Factory New)', 0.0312, 701, null, null, null, 1119],
   ['★ Butterfly Knife | Doppler (Factory New)', 0.0087, 418],
-  ['★ Skeleton Knife | Case Hardened (Field-Tested)', 0.2196, 661],
+  ['★ Skeleton Knife | Case Hardened (Field-Tested)', 0.2196, 661, null, 'demo-13'],
   ['★ Specialist Gloves | Fade (Field-Tested)', 0.2911, 207],
   ['AK-47 | Asiimov (Field-Tested)', 0.2533, 90],
   ['AK-47 | Fuel Injector (Field-Tested)', 0.1984, 512],

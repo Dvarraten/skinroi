@@ -6,6 +6,7 @@
 // and never saves anything: not to localStorage and never to /api/items.
 import { useState, useEffect, useRef } from 'react';
 import { getPlatformFee } from '../utils/platformFees';
+import { swapOutItem } from '../utils/swaps';
 import { buildDemoPortfolio } from '../utils/demoPortfolio';
 
 // Unique, increasing ids for items added in quick succession (a Steam import
@@ -310,6 +311,9 @@ export const useItems = (steamId, { demo = false } = {}) => {
     // (useCsfloatAutoSync) or 'steam-import' (ImportPage). Trades' Recent activity reads it from the item,
     // so the list is the same in every browser.
     addedVia = null,
+    // Came in a swap: the cash paid on top of the skins given for it
+    // (utils/swaps.js), 0 when none.
+    swapCash = null,
   }) => {
     if (!itemName || !purchasePrice) return null;
     const newItem = {
@@ -348,6 +352,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
     if (typeof acquiredAt === 'number' && Number.isFinite(acquiredAt)) {
       newItem.acquiredAt = acquiredAt;
     }
+    if (swapCash != null) newItem.swapCash = swapCash;
     if (addedVia) newItem.addedVia = addedVia;
     if (assetid != null && assetid !== '') {
       newItem.assetid = String(assetid);
@@ -441,6 +446,19 @@ export const useItems = (steamId, { demo = false } = {}) => {
     return true;
   };
 
+  // Closes held items that were given away in a swap. `gain` is the cash that
+  // came in beyond what they cost, shared by cost.
+  const swapOutItems = (ids, gain = 0) => {
+    const gone = new Set(ids);
+    setItems((prev) => {
+      const given = prev.filter((i) => gone.has(i.id));
+      const cost = given.reduce((sum, i) => sum + (Number(i.purchasePrice) || 0), 0);
+      return prev.map((i) => (gone.has(i.id)
+        ? swapOutItem(i, cost > 0 ? (gain * (Number(i.purchasePrice) || 0)) / cost : gain / given.length)
+        : i));
+    });
+  };
+
   return {
     items,
     setItems,
@@ -467,5 +485,6 @@ export const useItems = (steamId, { demo = false } = {}) => {
     promotePendingItem,
     handleBulkDelete,
     handleAddTransaction,
+    swapOutItems,
   };
 };

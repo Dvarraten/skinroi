@@ -10,6 +10,7 @@ import {
   AreaChart, Area, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from "recharts";
 import { valueSeries, localDay } from "../utils/portfolioValue";
+import { isPlainSwap } from "../utils/swaps";
 import PageHeader, { Page } from "../components/PageHeader";
 import RecentSales from "../components/RecentSales";
 import Panel from "../components/Panel";
@@ -66,7 +67,7 @@ export default function AnalyticsPage({
   const valueHover = useChartHover();
   const lineColor = totalInPeriod >= 0 ? PROFIT_COLOR : LOSS_COLOR;
 
-  const sales = useMemo(() => items.filter((i) => i.sold && !i.isTransaction), [items]);
+  const sales = useMemo(() => items.filter((i) => i.sold && !i.isTransaction && !isPlainSwap(i)), [items]);
   const [recapOpen, setRecapOpen] = useState(false);
   const closeRecap = useCallback(() => setRecapOpen(false), []);
   const winRate = sales.length > 0
@@ -115,7 +116,7 @@ export default function AnalyticsPage({
       if (it.isTransaction) continue;
       const bought = months.find((m) => m.key === `${it.datePurchased || ""}`.slice(0, 7));
       if (bought) bought.bought += 1;
-      const sold = it.sold && months.find((m) => m.key === `${it.dateSold || ""}`.slice(0, 7));
+      const sold = it.sold && !isPlainSwap(it) && months.find((m) => m.key === `${it.dateSold || ""}`.slice(0, 7));
       if (sold) sold.sold += 1;
     }
     return months;
@@ -175,7 +176,7 @@ export default function AnalyticsPage({
           <Headline
             value={signed(profitAt ? profitAt.cumulative : totalInPeriod)}
             tone={(profitAt ? profitAt.cumulative : totalInPeriod) >= 0 ? "text-profit" : "text-loss"}
-            note={hoverNote(profitAt ? profitAt.date : PERIODS.find((p) => p.key === chartPeriod)?.name.toLowerCase())}
+            note={hoverNote(profitAt ? shortDay(profitAt.date) : PERIODS.find((p) => p.key === chartPeriod)?.name.toLowerCase())}
           />
           <div className="h-48">
             {cumulativeData.length === 0 ? (
@@ -190,7 +191,7 @@ export default function AnalyticsPage({
                     </linearGradient>
                   </defs>
                   <CartesianGrid stroke={theme.chartGrid} vertical={false} />
-                  <XAxis dataKey="date" tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={32} />
+                  <XAxis dataKey="date" tickFormatter={shortDay} tick={axisTick} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={32} />
                   <YAxis tick={axisTick} axisLine={false} tickLine={false} tickFormatter={axisMoney} width={52} />
                   {silentTooltip}
                   <Area
@@ -208,6 +209,7 @@ export default function AnalyticsPage({
                     line={theme.chartCrosshair}
                     pill={lineColor}
                     pillText={theme.chartOnData}
+                    formatX={shortDay}
                     formatY={(v) => signed(v)}
                   />
                 </AreaChart>
