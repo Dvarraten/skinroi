@@ -9,7 +9,7 @@ import { PlatformBadge } from "./PlatformBadge";
 import { parseItemName, formatShortDate, formatDeliveryCountdown, HoldChip, StorageChip } from "./itemCardParts";
 import { splitStickerName } from "./StickerRow";
 import FloatBar from "./FloatBar";
-import RarityGlow from "./RarityGlow";
+import RarityLine from "./RarityLine";
 import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
 import { signed, money } from "./chartParts";
@@ -33,7 +33,7 @@ function Picture({ item, theme }) {
   const large = largeImage(url);
   return (
     <div className={`relative h-52 sm:h-64 flex items-center justify-center ${panelInset(theme)}`}>
-      <RarityGlow name={item.itemName} strong />
+      <RarityLine name={item.itemName} />
       {large && failed !== large && (
         <img
           key={large}
