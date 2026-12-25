@@ -8,14 +8,17 @@
 export const DEFAULT_BASE_URL = 'https://www.skinroi.com';
 
 // The extension's secret is only ever sent to these addresses (the For
-// developers setting can't point it anywhere else).
+// developers setting can't point it anywhere else). The Chrome Web Store
+// version (scripts/build-extension.js) has no access to the development ones,
+// so there only skinroi.com is left.
 export const ALLOWED_BASE_URLS = [
   'https://www.skinroi.com',
   'https://skinroi.com',
   'https://dvich-cs2-tracker.vercel.app',
   'http://localhost:3000',
   'http://localhost:3001',
-];
+].filter((url) => chrome.runtime.getManifest().host_permissions.includes(`${url}/*`));
+export const HAS_DEV_ADDRESSES = ALLOWED_BASE_URLS.some((url) => !url.endsWith('skinroi.com'));
 
 export function isAllowedBaseUrl(url) {
   return ALLOWED_BASE_URLS.includes(String(url || '').trim().replace(/\/+$/, ''));
@@ -100,4 +103,5 @@ export const STORAGE_KEYS = {
   INV_PUSH: 'skinroi_invPush',
   RECENT_TRADES: 'skinroi_recentTrades',
   TRADE_STATUS: 'skinroi_tradeStatus',
+  SNIPES_FEEDER: 'skinroi_snipesFeeder',
 };
