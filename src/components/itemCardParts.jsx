@@ -111,7 +111,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
   const wearShort = wear ? WEAR_SHORT[wear] : null;
   // A full sticker row would run into the chip on the right, so it moves up a line.
   const applied = (item.stickers?.length || 0) + (item.keychains?.length || 0);
-  const liftStickers = applied > 3
+  const liftStickers = applied > 2
     && (!!sellPriceTarget(item).phase || (perCopy && item.paintSeed != null && !!patternKind(item.itemName)));
   const holdShift = HOLD_SHIFT[corner || (hideNotes ? 'always' : keepNotesOnHover ? '' : 'hover')] || '';
   return (
@@ -157,8 +157,8 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
         )}
       </div>
       {(item.stickers || item.keychains) && (
-        <div className={`absolute left-2 ${liftStickers ? 'bottom-8' : 'bottom-2'}`}>
-          <StickerRow stickers={item.stickers} keychains={item.keychains} size={18} theme={theme} />
+        <div className={`absolute left-2 max-w-[calc(100%-1rem)] flex ${liftStickers ? 'bottom-8' : 'bottom-2'}`}>
+          <StickerRow stickers={item.stickers} keychains={item.keychains} size={27} theme={theme} />
         </div>
       )}
     </div>
