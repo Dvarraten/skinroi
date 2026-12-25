@@ -39,6 +39,12 @@ export const RECAP_COLORS = {
   bg: '#111114', inset: '#0a0a0c', text: '#ffffff', subtext: '#a1a1aa', line: '#2e2e34', shadow: 'rgba(0,0,0,0.6)',
 };
 
+// The item card in the CSFloat watch's Discord messages (worker/src/card.js):
+// the Dark theme's card, picture area and text.
+export const CARD_COLORS = {
+  card: '#1a1a1e', inset: '#0e0e11', chip: 'rgba(0,0,0,0.6)', text: '#f4f4f4', subtext: '#a1a1aa',
+};
+
 // Colours of each Doppler phase, picked from the Steam pictures: the two that
 // dominate the blade (from, to) and a lighter one for text on a dark chip.
 // Phase 1-4 look different on Doppler and Gamma Doppler. See PhaseChip.jsx.
