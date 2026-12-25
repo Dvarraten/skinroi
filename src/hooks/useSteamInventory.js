@@ -18,7 +18,7 @@ function errorText(data, status) {
 // `complete`: every page was read. `total`: items Steam says there are.
 // `fetchedAt` / `source`: when and by whom ('extension' = the copy the
 // extension last sent, which can be days old when Steam refuses the server).
-const EMPTY = { rows: [], complete: false, total: null, fetchedAt: null, source: null };
+const EMPTY = { rows: [], complete: false, total: null, fetchedAt: null, source: null, code: null };
 
 export function useSteamInventory(demo) {
   const [state, setState] = useState(() => (demo
@@ -31,7 +31,7 @@ export function useSteamInventory(demo) {
     try {
       const res = await fetch(`${BASE}/api/inventory/state?steamInventory=1${fresh ? '&fresh=1' : ''}`);
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(errorText(data, res.status));
+      if (!res.ok) throw Object.assign(new Error(errorText(data, res.status)), { code: data.code });
       setState({
         loading: false,
         error: null,
@@ -40,9 +40,10 @@ export function useSteamInventory(demo) {
         total: data.total ?? null,
         fetchedAt: data.fetchedAt ?? null,
         source: data.source ?? null,
+        code: null,
       });
     } catch (e) {
-      setState({ ...EMPTY, loading: false, error: e.message });
+      setState({ ...EMPTY, loading: false, error: e.message, code: e.code || null });
     }
   }, [demo]);
 
