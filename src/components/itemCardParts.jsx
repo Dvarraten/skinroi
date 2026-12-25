@@ -34,8 +34,13 @@ export const WEAR_SHORT = {
   'Factory New': 'FN', 'Minimal Wear': 'MW', 'Field-Tested': 'FT', 'Well-Worn': 'WW', 'Battle-Scarred': 'BS',
 };
 
+// One formatter, since toLocaleDateString builds a new one on every call.
+const SHORT_DATE = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
+
 export function formatShortDate(value) {
-  return value ? new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—';
+  const date = value ? new Date(value) : null;
+  if (!date) return '—';
+  return Number.isNaN(date.getTime()) ? 'Invalid Date' : SHORT_DATE.format(date);
 }
 
 function ItemThumbnail({ item }) {
