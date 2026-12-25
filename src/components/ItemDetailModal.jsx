@@ -6,7 +6,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { X, ChevronLeft, ChevronRight, Pencil, Scale } from "lucide-react";
 import { panelFrame, panelInset } from "./Panel";
 import { PlatformBadge } from "./PlatformBadge";
-import { parseItemName, formatShortDate, formatDeliveryCountdown, HoldChip } from "./itemCardParts";
+import { parseItemName, formatShortDate, formatDeliveryCountdown, HoldChip, StorageChip } from "./itemCardParts";
 import { splitStickerName } from "./StickerRow";
 import FloatBar from "./FloatBar";
 import RarityGlow from "./RarityGlow";
@@ -240,6 +240,7 @@ export default function ItemDetailModal({ theme, itemId, list, items, sellPrices
                 <PhaseChip name={item.itemName} paintIndex={item.paintIndex} />
                 <PatternChip name={item.itemName} seed={item.paintSeed} />
                 {countdown && <HoldChip countdown={countdown} />}
+                <StorageChip item={item} />
               </div>
               <Stickers item={item} theme={theme} />
             </div>
@@ -250,8 +251,14 @@ export default function ItemDetailModal({ theme, itemId, list, items, sellPrices
               <Fact theme={theme} label="Bought for"><span className="font-mono">${money(item.purchasePrice)}</span></Fact>
               {item.sold && <Fact theme={theme} label="Sold for, after fee"><span className="font-mono">${money(item.purchasePrice + item.profit)}</span></Fact>}
               <Deal theme={theme} label="Bought" date={item.datePurchased} platform={item.platform} />
-              {item.sold && <Deal theme={theme} label="Sold" date={item.dateSold} platform={item.soldPlatform} />}
+              {item.sold && <Deal theme={theme} label={item.swap ? "Swapped" : "Sold"} date={item.dateSold} platform={item.soldPlatform} />}
               {item.sold && <Fact theme={theme} label="Profit"><span className={`font-mono ${tone(item.profit)}`}>{signed(item.profit)}</span></Fact>}
+              {item.listed && !item.sold && (
+                <Fact theme={theme} label="Listed for">
+                  <span className="font-mono">${money(item.listed.price)}</span>
+                  <span className="block -ml-1.5"><PlatformBadge platform={item.listed.platform} size="xs" /></span>
+                </Fact>
+              )}
               <Fact theme={theme} label="Held for">{held != null ? days(held) : "—"}</Fact>
             </dl>
             {item.notes && <p className={`text-[12px] break-words ${theme.textSecondary}`}>{item.notes}</p>}

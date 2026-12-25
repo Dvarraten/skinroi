@@ -55,6 +55,7 @@ function slimTrade(t, steamId) {
   if (!side) return null;
 
   const item = t.contract.item || {};
+  const at = Date.parse(t.accepted_at || t.created_at || '');
   return {
     offerId,
     side,
@@ -63,6 +64,7 @@ function slimTrade(t, steamId) {
     marketHashName: typeof item.market_hash_name === 'string' ? item.market_hash_name : '',
     csfloatTradeId: String(t.id),
     ...(t.contract_id != null ? { listingId: String(t.contract_id) } : {}),
+    ...(Number.isFinite(at) ? { at } : {}),
     ...itemDetails(item),
   };
 }
@@ -235,6 +237,7 @@ export function boughtItemDetails(trades) {
       offerId: t.offerId,
       name: t.marketHashName,
       price: t.priceUsd,
+      ...(t.at ? { at: t.at } : {}),
       ...detailsFor({}, t),
     }));
 }

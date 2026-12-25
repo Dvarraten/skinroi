@@ -13,7 +13,7 @@ import { planMissing } from "../utils/inventorySync";
 import { groupInventory } from "../utils/inventoryImport";
 import GoneFromSteam from "./GoneFromSteam";
 
-export default function UpdateInventoryPage({ theme, user, demo = false, items, onResolveMissing, onDismissMissing, onOpenImport }) {
+export default function UpdateInventoryPage({ theme, user, demo = false, items, outgoing = [], onResolveMissing, onStorage, onOpenImport }) {
   const inv = useSteamInventory(demo);
   const { dismissed: importDismissed } = useImportDismissed(user?.steamId, demo);
   const gone = useMemo(() => planMissing(items, inv.rows), [items, inv.rows]);
@@ -29,7 +29,7 @@ export default function UpdateInventoryPage({ theme, user, demo = false, items, 
       <PageHeader
         theme={theme}
         title="Update inventory"
-        hint="Items in your portfolio that are no longer in your Steam inventory. Add a price to mark one sold, leave it empty to remove it, or dismiss it to keep it in your portfolio (storage unit items aren't visible to Steam)."
+        hint="Items in your portfolio that are no longer in your Steam inventory. Pick them and say what happened: sold, moved to a storage unit, or remove them."
       >
         {!inv.loading && !inv.error && newCount > 0 && onOpenImport && (
           <button onClick={onOpenImport} className={btn} title="Steam items you don't track yet">
@@ -60,11 +60,12 @@ export default function UpdateInventoryPage({ theme, user, demo = false, items, 
           theme={theme}
           btn={btn}
           missing={gone.missing}
-          dismissed={gone.dismissed}
+          stored={gone.stored}
+          trades={outgoing}
           skipped={gone.skipped}
           complete={inv.complete}
           onResolve={onResolveMissing}
-          onDismiss={onDismissMissing}
+          onStorage={onStorage}
         />
       )}
     </Page>

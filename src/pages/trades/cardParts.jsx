@@ -82,9 +82,9 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
 // Inside the price field when the price was filled in from the CSFloat trade
 // (⚡ marks automatic things on this page, as in Recent activity).
 // A long price needs the room, so then it is only the ⚡.
-export function FromCsfloat({ price = '' }) {
+export function FromCsfloat({ price = '', title = 'Filled in automatically from your CSFloat trade' }) {
   return (
-    <span title="Filled in automatically from your CSFloat trade" className="inline-flex items-center gap-0.5 text-[11px] whitespace-nowrap">
+    <span title={title} className="inline-flex items-center gap-0.5 text-[11px] whitespace-nowrap">
       <Zap size={10} />{String(price).length < 7 && ' CSFloat'}
     </span>
   );

@@ -17,6 +17,8 @@ import { useValueHistory } from './hooks/useValueHistory';
 import { useWatchLimits } from './hooks/useWatchLimits';
 import { portfolioSnapshot, withSnapshot } from './utils/portfolioValue';
 import { applyItemEdit, unsellItem } from './utils/editItem';
+import { withListing } from './utils/listing';
+import { priceReference } from './utils/priceCheck';
 import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
 import { portfolioStats } from './utils/portfolioStats';
@@ -178,49 +180,46 @@ export default function CS2TradingTracker() {
       action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
     });
   };
-  // Update inventory page: items with a price are marked sold,
-  // the rest removed, all undone together.
+  // Update inventory page: items with a price are marked sold, the rest
+  // removed, and the trades they left in are cleared from Trades. One Undo.
   const resolveMissing = (changes, platform) => {
     const ids = new Set(changes.map(c => c.id));
     const snapshots = items.filter(i => ids.has(i.id));
     let sold = 0;
     for (const c of changes) {
-      if (c.salePrice && sellItemDirect(c.id, c.salePrice, platform, undefined, 'steam-sync')) sold++;
+      if (c.salePrice && sellItemDirect(c.id, c.salePrice, c.platform || platform, undefined, 'steam-sync')) sold++;
     }
     handleBulkDelete(changes.filter(c => !c.salePrice).map(c => c.id));
+    const trades = changes.map(c => c.trade).filter(Boolean);
+    const cleared = trades.length ? steamSync.dismissWithUndo(trades, 'outgoing') : null;
     const removed = changes.length - sold;
-    const parts = [sold && `marked ${sold} sold`, removed && `removed ${removed}`].filter(Boolean).join(', ');
+    const parts = [
+      sold && `marked ${sold} sold`, removed && `removed ${removed}`,
+      cleared && `cleared ${trades.length} trade${trades.length === 1 ? '' : 's'}`,
+    ].filter(Boolean).join(', ');
     toast({
       message: parts.charAt(0).toUpperCase() + parts.slice(1),
-      action: {
-        label: 'Undo',
-        onClick: () => setItems(prev => {
-          const byId = new Map(snapshots.map(s => [s.id, s]));
-          const kept = prev.map(i => (byId.has(i.id) ? byId.get(i.id) : i));
-          const back = snapshots.filter(s => !prev.some(i => i.id === s.id));
-          return [...back, ...kept];
-        }),
-      },
+      action: { label: 'Undo', onClick: () => { cleared?.undo(); snapshots.forEach(restoreItem); } },
+      onGone: cleared?.commit,
     });
   };
-  // Update inventory page: Dismiss hides picked items from the gone list
-  // (e.g. ones in a storage unit) without changing them; Show again undoes it.
-  const setSyncDismissed = (ids, on) => {
-    const set = new Set(ids);
-    if (!set.size) return;
-    const apply = (flag) => setItems(prev => prev.map(i => {
-      if (!set.has(i.id)) return i;
-      if (flag) return { ...i, syncDismissed: true };
-      const { syncDismissed, ...rest } = i;
-      return rest;
-    }));
-    apply(on);
-    const n = set.size;
-    toast({
-      message: on ? `Dismissed ${n} item${n === 1 ? '' : 's'}` : `${n} item${n === 1 ? '' : 's'} back in the list`,
-      action: { label: 'Undo', onClick: () => apply(!on) },
-    });
+  // Changes some items at once, with one Undo.
+  const changeItems = (ids, change, message) => {
+    const picked = new Set(ids);
+    const snapshots = items.filter(i => picked.has(i.id));
+    if (!snapshots.length) return;
+    setItems(prev => prev.map(i => (picked.has(i.id) ? change(i) : i)));
+    toast({ message, action: { label: 'Undo', onClick: () => snapshots.forEach(restoreItem) } });
   };
+  // "Listed for sale" from the ⋯ menu; null takes the listing away.
+  const listItem = (id, listing) => changeItems(
+    [id], i => withListing(i, listing), listing ? 'Marked as listed for sale' : 'No longer listed',
+  );
+  // In a storage unit (or back from one): Update inventory then doesn't ask
+  // about it, since Steam's inventory leaves those items out.
+  const setInStorage = (ids, on) => changeItems(ids, ({ inStorage, syncDismissed, ...rest }) => (
+    on ? { ...rest, inStorage: true } : rest
+  ), `${ids.length === 1 ? 'Marked as' : `${ids.length} items marked as`} ${on ? 'in' : 'not in'} a storage unit`);
   const markReceived = (id) => {
     const snapshot = items.find(i => i.id === id);
     promotePendingItem(id);
@@ -466,6 +465,7 @@ export default function CS2TradingTracker() {
             sellData, setSellData, sellPlatform, setSellPlatform,
             handleSellItem: sellItem, handleDeleteItem: deleteItem, promotePendingItem: markReceived,
             handleEditItems: editItems, handleUnsellItem: unsell,
+            handleListItem: listItem, handleStorageItems: setInStorage,
           }}
           exchangeRate={exchangeRate}
           currencySymbol={currencySymbol}
@@ -487,6 +487,7 @@ export default function CS2TradingTracker() {
           steamId={user?.steamId}
           itemsReady={portfolioReady}
           onAddTransaction={addTransaction}
+          priceRef={(item) => priceReference(item, { items, prices: (sellPrices || lastSellPrices)?.prices, online: !!user })}
         />
       )}
 
@@ -501,7 +502,8 @@ export default function CS2TradingTracker() {
           demo={demo}
           items={items}
           onResolveMissing={resolveMissing}
-          onDismissMissing={setSyncDismissed}
+          outgoing={steamSync.outgoing}
+          onStorage={setInStorage}
           onOpenImport={() => openPage('import')}
         />
       )}

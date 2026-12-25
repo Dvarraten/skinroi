@@ -6,6 +6,8 @@
 // and never saves anything: not to localStorage and never to /api/items.
 import { useState, useEffect, useRef } from 'react';
 import { getPlatformFee } from '../utils/platformFees';
+import { withoutHeldNotes } from '../utils/listing';
+import { localDay } from '../utils/portfolioValue';
 import { swapOutItem } from '../utils/swaps';
 import { buildDemoPortfolio } from '../utils/demoPortfolio';
 
@@ -15,6 +17,16 @@ let lastDirectId = 0;
 const nextDirectId = () => {
   lastDirectId = Math.max(Date.now(), lastDirectId + 1);
   return lastDirectId;
+};
+
+// The float and pattern typed on Add item, when they are possible ones.
+const copyFacts = ({ floatValue, paintSeed }) => {
+  const float = parseFloat(floatValue);
+  const seed = parseInt(paintSeed, 10);
+  return {
+    ...(float > 0 && float < 1 ? { floatValue: float } : {}),
+    ...(seed >= 0 && seed <= 1000 ? { paintSeed: seed } : {}),
+  };
 };
 
 export const useItems = (steamId, { demo = false } = {}) => {
@@ -59,6 +71,9 @@ export const useItems = (steamId, { demo = false } = {}) => {
     pending: false,
     expectedDelivery: '',
     iconUrl: null,
+    datePurchased: '', // '' = today
+    floatValue: '',
+    paintSeed: '',
   });
   const [sellData, setSellData] = useState({});
   const [sellPlatform, setSellPlatform] = useState({});
@@ -218,7 +233,8 @@ export const useItems = (steamId, { demo = false } = {}) => {
   const handleAddItem = () => {
     if (!formData.itemName || !formData.purchasePrice) return;
 
-    const purchaseDate = new Date();
+    const today = localDay();
+    const datePurchased = formData.datePurchased || today;
     const quantity = Math.max(1, parseInt(formData.quantity) || 1);
     const isPending = !!formData.pending;
     // Default expected delivery = exactly 7 days (168 hours) — Steam trade protection window.
@@ -233,7 +249,10 @@ export const useItems = (steamId, { demo = false } = {}) => {
       itemName: formData.itemName,
       purchasePrice: parseFloat(formData.purchasePrice),
       notes: formData.notes,
-      datePurchased: purchaseDate.toISOString().split('T')[0],
+      datePurchased,
+      // An older purchase sorts by its date, not by when it was added.
+      ...(datePurchased < today ? { acquiredAt: new Date(`${datePurchased}T12:00`).getTime() } : {}),
+      ...(quantity === 1 ? copyFacts(formData) : {}),
       sold: false,
       salePrice: null,
       platform: formData.platform,
@@ -244,10 +263,11 @@ export const useItems = (steamId, { demo = false } = {}) => {
       iconUrl: formData.iconUrl || null,
     }));
 
-    setItems([...newItems, ...items]);
+    setItems(prev => [...newItems, ...prev]);
     setFormData({
       itemName: '', purchasePrice: '', notes: '', platform: 'csfloat',
       quantity: 1, pending: false, expectedDelivery: '', iconUrl: null,
+      datePurchased: '', floatValue: '', paintSeed: '',
     });
   };
 
@@ -265,7 +285,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
         const profitPercent = (profit / item.purchasePrice) * 100;
 
         return {
-          ...item,
+          ...withoutHeldNotes(item),
           sold: true,
           salePrice,
           soldPlatform: platform,
@@ -432,7 +452,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
       const profit = netSalePrice - item.purchasePrice;
       const profitPercent = (profit / item.purchasePrice) * 100;
       return {
-        ...item,
+        ...withoutHeldNotes(item),
         sold: true,
         salePrice: price,
         soldPlatform: platform,

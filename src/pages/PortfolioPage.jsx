@@ -39,7 +39,7 @@ export default function PortfolioPage({
   }, [viewMode]);
   const {
     sellData, setSellData, sellPlatform, setSellPlatform,
-    handleSellItem, handleDeleteItem, promotePendingItem, handleEditItems, handleUnsellItem,
+    handleSellItem, handleDeleteItem, promotePendingItem, handleEditItems, handleUnsellItem, handleListItem, handleStorageItems,
   } = itemActions;
 
   return (
@@ -134,6 +134,8 @@ export default function PortfolioPage({
             handleSellItem={handleSellItem} handleDeleteItem={handleDeleteItem}
             promotePendingItem={promotePendingItem}
             handleEditItems={handleEditItems} handleUnsellItem={handleUnsellItem}
+          handleListItem={handleListItem}
+          handleStorageItems={handleStorageItems}
             exchangeRate={exchangeRate}
             currencySymbol={currencySymbol}
             displayCurrency={displayCurrency}

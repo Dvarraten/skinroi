@@ -7,7 +7,8 @@ import { nameMatchScore } from './nameMatch';
 
 const isActive = (it) => it && !it.sold && !it.isTransaction;
 
-// Returns { exact, candidates }. `exact` is the item with the same assetid
+// Returns { exact, candidates, sold }. `sold` is the same copy when it is already
+// marked sold (e.g. on Update inventory), so there is nothing left to do. `exact` is the item with the same assetid
 // (or null). `candidates` is the fallback list when there is no exact match:
 // same-name items first (ones without an assetid before ones with one, oldest
 // first), else names at least 90 % alike, each tagged with matchType.
@@ -16,6 +17,8 @@ export function matchOutgoing(entry, items = []) {
   if (entry?.assetid != null) {
     const exact = active.find((it) => it.assetid != null && String(it.assetid) === String(entry.assetid));
     if (exact) return { exact, candidates: [] };
+    const sold = items.find((it) => it?.sold && it.assetid != null && String(it.assetid) === String(entry.assetid));
+    if (sold) return { exact: null, candidates: [], sold };
   }
 
   const name = (entry?.marketHashName || '').toLowerCase();
