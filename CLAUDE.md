@@ -223,7 +223,7 @@ Redis from `api/_lib/tests/helpers.js`, never a real database).
 **Marketplace connections**: users link marketplace API keys on the
 Connections page (`src/pages/ConnectionsPage.jsx`, providers and step texts in
 `src/utils/connections.js`, step screenshots in `public/connections/{id}-{n}.png`,
-hidden until the file exists). `GET/POST/DELETE /api/items?connections=1`
+a drawing from `components/StepDrawing.jsx` until the file exists). `GET/POST/DELETE /api/items?connections=1`
 (`api/_lib/connections.js`) checks a key against the marketplace before saving
 (CSFloat: `/api/v1/me` must return the signed-in Steam ID; Skinport:
 `/v1/account/transactions?limit=1`), seals it with `secret-box.js` (AES-256-GCM,
@@ -232,8 +232,8 @@ is bound in so a blob can't move between users) and stores it in
 `skinroi:conn:{steamId}`. Keys never go back to the browser, only status and a
 `…abcd` hint. Changing the secret makes saved keys unreadable; users then
 reconnect. The owner of the server's `CSFLOAT_API_KEY` sees CSFloat as
-connected ("Set on the server"). Skinport can be connected but its trades are
-not imported yet; DMarket, Waxpeer and BitSkins are listed as coming soon.
+connected ("Set on the server"). Skinport's trades are not imported yet, so it is
+listed as coming soon unless a key is already saved (`importing: false`); DMarket, Waxpeer and BitSkins are listed as coming soon.
 
 **CSFloat prices (server → CSFloat)**: `GET /api/inventory/state` fetches the
 user's CSFloat trades (undocumented `GET csfloat.com/api/v1/me/trades`, auth with
@@ -506,6 +506,36 @@ fee label for sell pickers; `PLATFORMS` lists every market the site handles (log
 and names from `PLATFORM_CONFIG`). CS.MONEY is 3% above $1000 and SkinBaron 2% on
 expensive items (pass the sale price).
 
+**Inventory value** (`components/PortfolioHero.jsx`): the headline and solid
+line are market value after fees (value history + today's snapshot), the dashed
+line is what the held items cost.
+
+**Listed for sale and storage units** (`utils/listing.js`): an item's ⋯ menu sets
+`listed: { platform, price, at }` (chip with the price, amber when that market's
+lowest listing is under it, `undercutBy`; the sell form starts on it) and
+`inStorage`. Both are Status filters, and `withoutHeldNotes` drops them when the
+item is sold or swapped.
+
+**Swaps** (`utils/swaps.js`, `pages/trades/SwapCard.jsx`): incoming and outgoing
+entries of one Steam offer without CSFloat prices are one card on Trades' Swaps
+tab. What the given skins cost, plus or minus cash, is split over the ones
+received; the given ones are closed at cost with `swap: true`, so a plain swap
+gives no profit and is left out of sales figures (`isPlainSwap`).
+
+**Price check** (`utils/priceCheck.js`, `components/PriceCheck.jsx`): only on the
+click on Add / Mark sold, a price far from the known one asks "Is this right?".
+The reference is the sell price or an own earlier copy, else
+`GET /api/items?sellPrices=1&ref={name}` (cached SteamDT row only, never a fetch).
+
+**CSV** (`exportCSV.js`, `importCSV.js`): the last column holds the whole item as
+JSON, so an export imports back without loss; items already there are skipped.
+
+**Settings sync** (`hooks/useSettingsSync.js`, `api/_lib/settings.js`): settings
+and currency come with `GET /api/items` and are saved with
+`POST /api/items?settings=1`, 1.5 s after a change. The account's win over the
+browser's. Theme and Hide amounts stay per browser. A new synced setting needs a
+line in `SYNCED` and in `cleanSettings`.
+
 **Portfolio Overview** (`components/OverviewFigures.jsx`, numbers from
 `periodOverview` in `utils/portfolioStats.js`): only Profit, ROI, Bought and
 Sold, no descriptive lines. Profit is one bar per step of the period (max 30
@@ -550,6 +580,11 @@ Fonts are bundled with `@fontsource` (no Google Fonts request). If you add a
 cookie, a tracker or a service that sees user data, update the policy too:
 the "no cookie banner" promise depends on it.
 
+Site statistics also has the week before, the owner's notes on days
+(`POST /api/auth/me?stats=1`) and how far accounts of the last 60 days get
+(`readRetention`: paired, first item, back after a week; two sorted sets of
+new accounts only).
+
 **Forum post** (owner-only, sidebar → "Forum post", same `isAdmin`
 gate as Site statistics): `src/pages/ForumPostPage.jsx` turns held items into
 a Steam CS2 trading forum post (`src/utils/forumPost.js`: short titles like
@@ -567,7 +602,9 @@ own rows under the item, or is shortened to one row (`longRows`: `below` /
 `short`, picked on the page).
 Without the optional [code] box the tree indent uses no-break spaces, since
 Steam squashes spaces and emoticons don't render in [code]. Read-only,
-settings in localStorage. Items come from the public Steam inventory by
+settings in localStorage. The preview (`components/ForumPreview.jsx`,
+`utils/bbcode.js`) is drawn from the same BBCode, and single skins can be left out
+(`excluded`). Items come from the public Steam inventory by
 default (`?steamInventory=1`, float, stickers and Doppler phase from the icon;
 cost from the portfolio by assetid or name), or from the portfolio with
 phases filled in from the inventory. The inventory is read again every 5 min
@@ -608,7 +645,7 @@ The landing page is a guided tour (chapters Import, Snipes, Portfolio,
 Trades, Analytics beside a screenshot that changes every 7 s). Its screenshots
 (`public/landing/{import,snipes,portfolio,trades,analytics}.webp`, `-light` for
 Light) are taken from the demo with
-`npm run landing:shots` (and `SHOTS_THEME=light`) (`scripts/landing-screenshots.js`, Playwright, needs
+`npm run landing:shots` (and `SHOTS_THEME=light`; `-phone` files are the same pages at phone size, used under 640 px) (`scripts/landing-screenshots.js`, Playwright, needs
 `npm start` running and access to Steam's image CDN). "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
 
@@ -644,11 +681,11 @@ else same name with the closest float (assetids change when trade protection
 ends, typed floats have 4 decimals), so only a shortfall of copies counts;
 each copy claimed once; items bought in the last 8 days or pending
 are skipped since Steam hides trade-protected items; nothing is listed when
-the inventory had more than 3 pages, `complete` in the API answer). Picked
-items with a price are marked sold (`soldVia: 'steam-sync'`), the rest
-removed, with one Undo (`resolveMissing` in App.js). Dismiss hides picked items
-from that list without changing them (`syncDismissed` on the item, saved with
-the portfolio; "Show again" and Undo clear it), e.g. storage unit items. Its header links to
+the inventory had more than 3 pages, `complete` in the API answer). Mark sold
+takes the picked items with a price (`soldVia: 'steam-sync'`), Remove all picked, with one Undo (`resolveMissing` in App.js). "In storage unit" keeps
+picked items and leaves them out of the list (`inStorage`; `syncDismissed` is the
+older mark). An item that left in a trade still waiting on Trades says "Traded",
+has its CSFloat price filled in, and the trade is cleared with it. Its header links to
 Import when Steam has untracked items.
 `useInventoryDetails` (App.js) uses the same request to fill in float, paint
 seed, Doppler phase and stickers on unsold items that lack them (by assetid,
@@ -779,6 +816,8 @@ npm run items:update
 | `skinroi:valuehist:{steamId}`   | Daily portfolio cost + market value snapshots (max 730) |
 | `skinroi:csfloat:trades:{steamId}` | Slim CSFloat trades for price prefill (5 min TTL) |
 | `skinroi:csfloat:trades-fail:{steamId}` | /me/trades failed: don't retry (5 min, 15 after 429) |
+| `skinroi:csfloat:trades-info:{steamId}` | When /me/trades last worked and how many trades (30 d TTL) |
+| `skinroi:settings:{steamId}`     | Settings page values that follow the account      |
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
 | `skinroi:conn:csfloat-env-owner` | Steam ID behind the server's CSFLOAT_API_KEY (24h TTL) |
 | `skinroi:steaminv:{steamId}`     | Public Steam inventory for import (10 min TTL)   |
@@ -786,6 +825,8 @@ npm run items:update
 | `skinroi:stats:d:{day}`         | Daily site counters (hash, 400 d TTL)            |
 | `skinroi:stats:uv:{day}` / `au:{day}` | Unique visitors / active users, HyperLogLog (100 d TTL) |
 | `skinroi:stats:users`            | Every Steam ID that has signed in (sign-up count) |
+| `skinroi:stats:joined` / `seen` | Accounts of the last 60 days by sign-up / last visit (sorted sets) |
+| `skinroi:stats:notes`            | The owner's notes on days                         |
 | `skinroi:stats:cache`            | Admin stats summary (10 min TTL)                 |
 | `skinroi:snipes:deals`           | Current snipe candidates (24 h window, max 250)   |
 | `skinroi:snipes:meta`            | Last scan time + per-source status                |

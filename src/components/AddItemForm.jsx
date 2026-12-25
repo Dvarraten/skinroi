@@ -132,7 +132,7 @@ export default function AddItemForm({
         </Field>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-[1.5fr_1fr_1fr] gap-3">
         <Field theme={theme} label="Date bought" className="col-span-2 sm:col-span-1 min-w-0">
           <Input
             theme={theme}
