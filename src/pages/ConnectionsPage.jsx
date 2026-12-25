@@ -8,6 +8,8 @@ import PageHeader, { Page } from "../components/PageHeader";
 import useConnections from "../hooks/useConnections";
 import { Spinner, useFeedback } from "../components/feedback";
 import { CONNECTION_PROVIDERS } from "../utils/connections";
+import { formatAge } from "../utils/sellPrices";
+import StepDrawing from "../components/StepDrawing";
 import { PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 
 function formatDate(ts) {
@@ -40,10 +42,10 @@ function Status({ theme, state }) {
   );
 }
 
-// A step screenshot; hidden until the file exists in public/connections/.
-function StepImage({ theme, src }) {
+// A step's screenshot, or its drawing until the file exists in public/connections/.
+function StepImage({ theme, src, drawing }) {
   const [missing, setMissing] = useState(false);
-  if (!src || missing) return null;
+  if (!src || missing) return <StepDrawing theme={theme} name={drawing} />;
   return (
     <img
       src={`${process.env.PUBLIC_URL || ""}/connections/${src}`}
@@ -112,6 +114,7 @@ function ConnectForm({ theme, provider, onConnect, submitLabel = "Connect" }) {
 
 function Steps({ theme, provider }) {
   return (
+    <>
     <ol className="space-y-4">
       {provider.steps.map((step, i) => (
         <li key={i} className="flex gap-3">
@@ -132,11 +135,15 @@ function Steps({ theme, provider }) {
                 </a>
               )}
             </p>
-            <StepImage theme={theme} src={step.image} />
+            <StepImage theme={theme} src={step.image} drawing={step.drawing} />
           </div>
         </li>
       ))}
     </ol>
+    {provider.steps.some((s) => s.drawing) && (
+      <p className={`text-[11px] ${theme.subtext}`}>The pictures are simple drawings. {provider.name} can look a little different.</p>
+    )}
+    </>
   );
 }
 
@@ -159,6 +166,10 @@ function ConnectedDetails({ theme, provider, status, onConnect, onDisconnect }) 
     }
   };
 
+  const { lastFetch } = status;
+  const fetched = provider.importing === false ? "Nothing is imported from here yet"
+    : lastFetch ? `${lastFetch.count} trade${lastFetch.count === 1 ? "" : "s"}, ${formatAge(Date.now() - lastFetch.at)}`
+      : "Nothing yet. Trades are read when you open Trades or Portfolio.";
   const facts = status.viaServer
     ? [["Key", "Set on the server"]]
     : [
@@ -180,6 +191,8 @@ function ConnectedDetails({ theme, provider, status, onConnect, onDisconnect }) 
             <dd className={`${theme.textSecondary} ${mono ? "font-mono" : ""}`}>{v}</dd>
           </React.Fragment>
         ))}
+        <dt className={theme.subtext}>Last read</dt>
+        <dd className={theme.textSecondary}>{fetched}</dd>
         <dt className={theme.subtext}>Imports</dt>
         <dd className={theme.textSecondary}>{provider.imports}</dd>
       </dl>
@@ -240,15 +253,17 @@ function ConnectedDetails({ theme, provider, status, onConnect, onDisconnect }) 
 }
 
 function ProviderRow({ theme, provider, status, open, onToggle, onConnect, onDisconnect }) {
-  const state = !provider.available
+  // Without anything to import, a new key would only sit there.
+  const soon = !provider.available || (provider.importing === false && !status?.connected);
+  const state = soon
     ? "soon"
     : !status?.connected
       ? "off"
       : status.status === "error" ? "error" : "ok";
-  const expandable = provider.available && status;
+  const expandable = !soon && status;
 
   return (
-    <li className={`border-t first:border-t-0 ${theme.cardBorder} ${provider.available ? "" : "opacity-60"}`}>
+    <li className={`border-t first:border-t-0 ${theme.cardBorder} ${soon ? "opacity-60" : ""}`}>
       <button
         type="button"
         onClick={expandable ? onToggle : undefined}
@@ -259,7 +274,11 @@ function ProviderRow({ theme, provider, status, open, onToggle, onConnect, onDis
         <Logo theme={theme} provider={provider} />
         <div className="min-w-0 flex-1">
           <p className={`text-[14px] font-medium ${theme.text}`}>{provider.name}</p>
-          <p className={`text-[12px] truncate ${theme.subtext}`}>{provider.imports}</p>
+          <p className={`text-[12px] truncate ${theme.subtext}`}>
+            {state === "ok" && status.lastFetch ? `Read ${formatAge(Date.now() - status.lastFetch.at)}, ${status.lastFetch.count} trades`
+              : provider.importing === false && !soon ? "Key saved. Nothing is imported from here yet."
+                : provider.imports}
+          </p>
         </div>
         <Status theme={theme} state={state} />
         {expandable && (

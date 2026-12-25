@@ -12,6 +12,8 @@
 // { error: 'conflict', version } when another tab saved in between, so a
 // stale tab can't overwrite newer edits. A POST without baseVersion (an
 // older open tab) is still accepted.
+// POST /api/items?settings=1 — account settings (see _lib/settings.js); GET
+//                       returns them as `settings`, null when never saved
 // /api/items?history=1 — daily portfolio value snapshots (see _lib/value-history.js)
 // /api/items?backup=1 — daily cron: copy portfolios to the backup database
 //                       (see _lib/backup.js)
@@ -20,6 +22,7 @@ import { handleSellPrices } from '../_lib/sell-prices.js';
 import { handleConnections } from '../_lib/connections.js';
 import { handleMarketPrices } from '../_lib/market-prices.js';
 import { handleValueHistory } from '../_lib/value-history.js';
+import { handleSettings, settingsKey } from '../_lib/settings.js';
 import { handleBackup } from '../_lib/backup.js';
 import { withPortfolioPhase } from '../_lib/doppler-phase.js';
 import { getRedis } from '../_lib/redis.js';
@@ -44,6 +47,7 @@ async function handler(req, res) {
   if (req.query?.sellPrices) return handleSellPrices(req, res);
   if (req.query?.connections) return handleConnections(req, res);
   if (req.query?.marketPrices) return handleMarketPrices(req, res);
+  if (req.query?.settings) return handleSettings(req, res);
   if (req.query?.history) return handleValueHistory(req, res);
   if (req.query?.backup) return handleBackup(req, res);
 
@@ -59,11 +63,11 @@ async function handler(req, res) {
 
   if (req.method === 'GET') {
     const client = getRedis();
-    const [raw, ver] = await client.mget(itemsKey(steamId), versionKey(steamId));
+    const [raw, ver, settings] = await client.mget(itemsKey(steamId), versionKey(steamId), settingsKey(steamId));
     const version = Number(ver) || 0;
 
     if (raw !== null) {
-      return res.json({ items: Array.isArray(raw) ? raw.map(withPortfolioPhase) : [], version });
+      return res.json({ items: Array.isArray(raw) ? raw.map(withPortfolioPhase) : [], version, settings });
     }
 
     // New key missing — check legacy key and migrate if found.
@@ -71,12 +75,12 @@ async function handler(req, res) {
     if (Array.isArray(legacy) && legacy.length > 0) {
       await client.set(itemsKey(steamId), legacy);
       await client.del(legacyItemsKey(steamId));
-      return res.json({ items: legacy, migrated: true });
+      return res.json({ items: legacy, migrated: true, settings });
     }
 
     // Key has never been written — signal the client to migrate localStorage
     // items rather than overwrite with [].
-    return res.json({ items: [], firstLogin: true });
+    return res.json({ items: [], firstLogin: true, settings });
   }
 
   if (req.method === 'POST') {

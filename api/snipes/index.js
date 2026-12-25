@@ -6,6 +6,7 @@
 //        Requires a SkinROI session so anonymous traffic can't burn API quota.
 // GET ?since=<meta.updatedAt> — { unchanged: true, meta } when the deals
 //        haven't changed since, so polling doesn't re-read the whole list.
+// GET ?meta=1 — only { meta }: when the last scan was, for the About page.
 // GET ?demo=1 — public, delayed preview for the logged-out demo: only deals
 //        first seen at least 15 min ago, at most 40 (see _lib/snipes/demo.js), without
 //        buy links. Never rescans, only reads Redis, and is CDN-cached.
@@ -67,6 +68,13 @@ async function handleGet(req, res) {
   if (!(await getSessionSteamId(req))) return res.status(401).json({ error: 'not authenticated' });
 
   res.setHeader('Cache-Control', 'no-store');
+  if (req.query?.meta) {
+    try {
+      return res.json({ meta: await loadSnipesMeta() });
+    } catch (e) {
+      return res.status(503).json({ error: serverErrorText(e) });
+    }
+  }
   let scanned = false;
   try {
     scanned = await ensureFresh();

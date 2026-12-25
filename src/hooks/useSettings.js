@@ -1,5 +1,5 @@
-// Account settings (the Settings page, account menu). Kept in localStorage per
-// browser, like the theme and currency, so they cost no Redis commands.
+// Account settings (the Settings page, account menu). Kept in localStorage, and
+// for signed-in users also with the account (useSettingsSync.js).
 // App owns the state (useSettingsRoot) and shares it through SettingsContext
 // together with the live exchange rates, so any price field can follow the
 // settings without prop drilling.
@@ -56,13 +56,21 @@ export function useSettingsState() {
       return next;
     });
   }, []);
+  // Settings from the account (useSettingsSync), over this browser's own.
+  const mergeSettings = useCallback((patch) => {
+    setSettings((prev) => {
+      const next = { ...prev, ...patch };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+      return next;
+    });
+  }, []);
   // Own fees go into platformFees.js before anything renders a fee, so every
   // getPlatformFee caller (sell forms, Snipes, sell prices) uses them.
   setFeeOverrides(settings.fees);
   useEffect(() => {
     document.documentElement.classList.toggle('hide-amounts', !!settings.hideAmounts);
   }, [settings.hideAmounts]);
-  return { settings, setSetting };
+  return { settings, setSetting, mergeSettings };
 }
 
 // The SettingsContext value: settings plus the live exchange rates.
