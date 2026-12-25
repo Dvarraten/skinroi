@@ -74,7 +74,7 @@ export const PATTERN_COLORS = {
   blue: { from: '#6fb1ff', via: '#2f6df0', to: '#1a3fb0', text: '#8fc0ff' },
 };
 
-// Two monochrome themes. Colour is kept for data (profit, loss, warnings) and
+// Two calm themes: neutral greys (Dark), blue-greys with a navy accent (Light). Colour is kept for data (profit, loss, warnings) and
 // for the skins themselves; chrome, selection and primary buttons are neutral.
 export const themes = {
   // ── Dark (default) ───────────────────────────────────────────────────────
@@ -136,52 +136,52 @@ export const themes = {
   // ── Light ────────────────────────────────────────────────────────────────
   light: {
     name: "Light",
-    dot: "bg-[#d9c8b0]",
-    dotColor: "#d9c8b0",
-    accentColor: "#5b3a1e",
+    dot: "bg-[#e6ebf1]",
+    dotColor: "#e6ebf1",
+    accentColor: "#1f4b82",
     // Ring and tick on picked cards (Import / Update inventory): softer than accentColor.
-    pickedColor: "#7a5534",
-    pickedTick: "#fbf6ef",
-    // Light browns that get lighter the closer a surface is: page #bda486, card
-    // frame #d9c8b0, inside a card #efe5d7. The near-black sidebar stands apart.
-    // Accents (selection, primary button, chart lines) are dark brown. Each surface
+    pickedColor: "#1f4b82",
+    pickedTick: "#ffffff",
+    // Pale blue-greys that get lighter the closer a surface is: page #d3dae3, card
+    // frame #e6ebf1, inside a card #f5f7fa. The navy sidebar stands apart.
+    // Accents (selection, primary button, chart lines) are navy blue. Each surface
     // carries tone classes (index.css) that set the --t-* colours for what is on it.
-    bg: "tone-light tone-page bg-[#bda486]",
-    inset: "tone-light bg-[#efe5d7]",
-    sidebar: "tone-dark bg-[#202020]",
-    card: "tone-light tone-frame bg-[#d9c8b0]",
-    cardHover: "hover:border-[#8a6a4a]",
+    bg: "tone-light tone-page bg-[#d3dae3]",
+    inset: "tone-light bg-[#f5f7fa]",
+    sidebar: "tone-dark bg-[#1b2a41]",
+    card: "tone-light tone-frame bg-[#e6ebf1]",
+    cardHover: "hover:border-[#8297b1]",
     cardBorder: "border-[color:var(--t-line)]",
-    panel: "tone-light bg-[#f5eee3]",
+    panel: "tone-light bg-[#f5f7fa]",
     panelBorder: "border-[color:var(--t-line)]",
     input: "bg-[color:var(--t-field)] border-transparent text-[color:var(--t-text)]",
     inputSell: "bg-[color:var(--t-field)] border-transparent text-[color:var(--t-text)]",
     tabActive: "bg-[color:var(--t-primary)] text-[color:var(--t-on-primary)]",
-    tabInactive: "tone-light tone-frame bg-[#d9c8b0] text-[#2a1f16] hover:bg-[#e3d5c0] border border-[color:var(--t-line)]",
+    tabInactive: "tone-light tone-frame bg-[#e6ebf1] text-[#142033] hover:bg-[#ffffff] border border-[color:var(--t-line)]",
     accent: "text-[color:var(--t-text)]",
-    accentBg: "bg-[#5b3a1e] hover:bg-[#734c2a]",
+    accentBg: "bg-[#1f4b82] hover:bg-[#2a5d9e]",
     primary: "bg-[color:var(--t-primary)] text-[color:var(--t-on-primary)] hover:bg-[color:var(--t-primary-hover)]",
     soft: "bg-[color:var(--t-soft)] text-[color:var(--t-text)] hover:bg-[color:var(--t-soft-hover)]",
     navActive: "bg-[color:var(--t-active)] text-[color:var(--t-text)]",
     subtext: "text-[color:var(--t-subtext)]",
     text: "text-[color:var(--t-text)]",
     textSecondary: "text-[color:var(--t-text-2)]",
-    row: "bg-white/30 hover:bg-white/60",
+    row: "bg-[color:var(--t-row)] hover:bg-[color:var(--t-hover)]",
     textHover: "hover:text-[color:var(--t-text)]",
     itemHoverBg: "hover:bg-[color:var(--t-hover)]",
-    soldCard: "tone-light tone-frame bg-[#d9c8b0] border-[color:var(--t-line)]",
-    sidebarItem: "tone-light bg-[#efe5d7] hover:bg-[#f5eee3] border-[#d9c8b0]",
-    header: "tone-light tone-page bg-[#bda486] border-b border-[color:var(--t-line)]",
+    soldCard: "tone-light tone-frame bg-[#e6ebf1] border-[color:var(--t-line)]",
+    sidebarItem: "tone-light bg-[#f5f7fa] hover:bg-[#ffffff] border-[#e6ebf1]",
+    header: "tone-light tone-page bg-[#d3dae3] border-b border-[color:var(--t-line)]",
     // Charts always sit on a light inset.
-    chartGrid: "#d5c5ae",
-    chartAxis: "#5e4a37",
-    chartTooltipBg: "#f5eee3",
-    chartTooltipBorder: "#d9c8b0",
-    chartLine: "#5b3a1e",
-    chartMuted: "#a07f5d",
-    chartCrosshair: "#a07f5d",
-    chartPillText: "#fbf6ef",
-    chartOnData: "#2a1f16",
-    chartColors: ["#5b3a1e", PROFIT_COLOR, WARN_COLOR, LOSS_COLOR, SAP_CHART_COLORS[5], SAP_CHART_COLORS[6]],
+    chartGrid: "#d5dde7",
+    chartAxis: "#475569",
+    chartTooltipBg: "#f5f7fa",
+    chartTooltipBorder: "#e6ebf1",
+    chartLine: "#1f4b82",
+    chartMuted: "#8297b1",
+    chartCrosshair: "#8297b1",
+    chartPillText: "#ffffff",
+    chartOnData: "#142033",
+    chartColors: ["#1f4b82", PROFIT_COLOR, WARN_COLOR, LOSS_COLOR, SAP_CHART_COLORS[5], SAP_CHART_COLORS[6]],
   },
 };
