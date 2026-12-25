@@ -28,7 +28,11 @@ const TRADES = [
   ['incoming', '★ Butterfly Knife | Doppler (Factory New)', 6, 0.0118, 152, 7420, [], 415],
   ['incoming', '★ Karambit | Gamma Doppler (Factory New)', 70, 0.0263, 888, null, [], 568],
   ['outgoing', '★ Karambit | Doppler (Factory New)', 12, 0.0091, 264, 4695, [], 415],
+  // A swap: both have the same trade id (SWAP).
+  ['outgoing', '★ Sport Gloves | Vice (Field-Tested)', 210, 0.2245, 611, null, []],
+  ['incoming', '★ Skeleton Knife | Case Hardened (Field-Tested)', 210, 0.2196, 661, null, []],
 ];
+const SWAP = [12, 13];
 
 export function buildDemoTrades(now = Date.now()) {
   return TRADES.map(([type, marketHashName, minutesAgo, floatValue, paintSeed, csfloatPrice, stickers, paintIndex], i) => ({
@@ -37,7 +41,7 @@ export function buildDemoTrades(now = Date.now()) {
     marketHashName,
     iconUrl: demoIconPath(marketHashName, PAINT_INDEX_PHASES[paintIndex]),
     detectedAt: new Date(now - minutesAgo * MIN).toISOString(),
-    tradeid: `demo-trade-${i + 1}`,
+    tradeid: SWAP.includes(i + 1) ? 'demo-swap' : `demo-trade-${i + 1}`,
     ...(floatValue != null ? { floatValue } : {}),
     ...(paintSeed != null ? { paintSeed } : {}),
     ...(paintIndex != null ? { paintIndex } : {}),

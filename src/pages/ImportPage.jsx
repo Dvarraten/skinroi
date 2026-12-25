@@ -4,7 +4,7 @@
 // 10 min on the server; the demo has its own example rows), lets the user
 // filter and pick items, type what each cost, and adds them in one go.
 // Dismiss hides picked items from the list (hooks/useImportDismissed.js).
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSteamInventory } from "../hooks/useSteamInventory";
 import { useImportDismissed } from "../hooks/useImportDismissed";
 import { ArrowRight, Check, Download, RefreshCw, Search, PackageOpen, Lock, EyeOff } from "lucide-react";
@@ -16,6 +16,11 @@ import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { useFeedback, Spinner, EmptyState } from "../components/feedback";
 import { PLATFORMS } from "../utils/platforms";
+import { matchesItem } from "../utils/itemSearch";
+import { displayPhase } from "../shared/dopplerPhase";
+import { useCsfloatBought } from "../hooks/useCsfloatBought";
+import { csfloatPaid } from "../utils/paidOnCsfloat";
+import { FromCsfloat } from "./trades/cardParts";
 import { flyTo } from "../hooks/useFlyTo";
 import { groupInventory, itemCategory, CATEGORY_OPTIONS, markImportDone } from "../utils/inventoryImport";
 
@@ -31,7 +36,7 @@ const splitName = (name) => {
   return { weapon, skin, wear };
 };
 
-function ItemCard({ theme, group, picked, price, onToggle, onPrice }) {
+function ItemCard({ theme, group, picked, price, fromCsfloat, onToggle, onPrice }) {
   const { weapon, skin, wear } = splitName(group.name);
   const copies = group.copies.length;
   const first = group.copies[0];
@@ -93,6 +98,7 @@ function ItemCard({ theme, group, picked, price, onToggle, onPrice }) {
           prefix="$"
           placeholder={copies > 1 ? "Paid each" : "What you paid"}
           aria-label={`What you paid for ${group.name}, in USD${copies > 1 ? ", per item" : ""}`}
+          suffix={fromCsfloat ? <FromCsfloat price={price} title="Filled in from your CSFloat purchase" /> : null}
           value={price ?? ""}
           onChange={(e) => onPrice(e.target.value)}
         />
@@ -140,11 +146,29 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
   const categoryOptions = CATEGORY_OPTIONS.filter((o) => o.value === "all" || counts[o.value]);
 
   const visible = useMemo(() => {
-    const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
-    return groups.filter((g) =>
-      (category === "all" || itemCategory(g.name) === category) &&
-      terms.every((t) => g.name.toLowerCase().includes(t)));
+    return groups.filter((g) => (
+      (category === "all" || itemCategory(g.name) === category)
+      && matchesItem(search, g.name, {
+        phase: displayPhase({ itemName: g.name, paintIndex: g.copies[0]?.paintIndex }),
+        extra: g.copies.map((c) => c.paintSeed),
+      })
+    ));
   }, [groups, search, category]);
+
+  // Skins bought on CSFloat: the price is filled in and the skin picked, until
+  // the user changes either.
+  const bought = useCsfloatBought(!demo && !!user);
+  const paid = useMemo(() => csfloatPaid(groups, bought), [groups, bought]);
+  const filled = useRef(new Set());
+  useEffect(() => {
+    const fresh = [...paid].filter(([key]) => !filled.current.has(key));
+    if (!fresh.length) return;
+    fresh.forEach(([key]) => filled.current.add(key));
+    setPrices((p) => ({ ...Object.fromEntries(fresh.map(([key, t]) => [key, t.price.toFixed(2)])), ...p }));
+    setPicked((p) => ({ ...Object.fromEntries(fresh.map(([key]) => [key, true])), ...p }));
+  }, [paid]);
+  // The price in the field is still the CSFloat one.
+  const fromCsfloat = (g) => (paid.has(g.key) && prices[g.key] === paid.get(g.key).price.toFixed(2) ? paid.get(g.key) : null);
 
   const priceOf = (g) => {
     const v = parseFloat(prices[g.key]);
@@ -185,7 +209,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
         const id = addItemDirect({
           itemName: c.name,
           purchasePrice: priceOf(g),
-          platform,
+          platform: fromCsfloat(g) ? 'csfloat' : platform,
           iconUrl: c.iconUrl,
           assetid: c.assetid,
           floatValue: c.floatValue ?? null,
@@ -193,7 +217,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           paintIndex: c.paintIndex ?? null,
           stickers: c.stickers ?? null,
           keychains: c.keychains ?? null,
-          acquiredAt: c.acquiredAt ?? null,
+          acquiredAt: c.acquiredAt ?? fromCsfloat(g)?.at ?? null,
           addedVia: 'steam-import',
         });
         if (id != null) added++;
@@ -207,7 +231,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
     if (!demo) markImportDone(user?.steamId);
     onDone?.();
     setJustAdded((n) => n + added);
-    toast(`Added ${added} item${added === 1 ? "" : "s"} to your portfolio`);
+    toast({ message: `Added ${added} item${added === 1 ? "" : "s"} to your portfolio`, brief: true });
   };
 
   const dismissPicked = () => {
@@ -243,7 +267,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
       <PageHeader
         theme={theme}
         title="Import inventory"
-        hint="Pick the skins in your Steam inventory you want to track and type what you paid. Items you already track are left out, and Dismiss hides the ones you don't want to track."
+        hint="Pick the skins in your Steam inventory you want to track and type what you paid. Skins you bought on CSFloat get their price from there. Items you already track are left out, and Dismiss hides the ones you don't want to track."
       >
         {!demo && (
           <button onClick={inv.reload} disabled={inv.loading} className={btn}>
@@ -302,6 +326,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
                   group={g}
                   picked={!!picked[g.key]}
                   price={prices[g.key]}
+                  fromCsfloat={!!fromCsfloat(g)}
                   onToggle={() => setPicked((p) => ({ ...p, [g.key]: !p[g.key] }))}
                   onPrice={(v) => {
                     setPrices((p) => ({ ...p, [g.key]: v }));

@@ -15,6 +15,7 @@ export const PAGE_PATHS = {
   watch: '/csfloat-watch',
   forum: '/forum-post',
   admin: '/statistics',
+  collection: '/collection',
 };
 
 const PATH_PAGES = Object.fromEntries(Object.entries(PAGE_PATHS).map(([page, path]) => [path, page]));
@@ -43,7 +44,11 @@ const TITLES = {
   watch: 'CSFloat watch',
   forum: 'Forum post',
   admin: 'Site statistics',
+  collection: 'Public collection',
 };
+
+// A public collection, /u/{name}: its own page outside the app (index.js).
+export const publicCollectionName = (pathname) => /^\/u\/([^/]+)\/?$/.exec(pathname || '')?.[1].toLowerCase() || null;
 
 // Browser tab title: "(3) Snipes · SkinROI", the number being trades that wait.
 export function pageTitle(page, waiting = 0) {

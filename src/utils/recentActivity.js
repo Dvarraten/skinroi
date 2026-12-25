@@ -92,7 +92,7 @@ export function portfolioRecentRows(items, now = Date.now()) {
         price: it.salePrice, count: 1, at: it.soldAt, platform: it.soldPlatform || it.platform,
         floatValue: typeof it.floatValue === 'number' ? it.floatValue : undefined,
         paintIndex: it.paintIndex, paintSeed: it.paintSeed,
-        auto: it.soldVia === 'csfloat-auto' || undefined, itemId: it.id,
+        auto: it.soldVia === 'csfloat-auto' || undefined, itemId: it.id, swap: it.swap || undefined,
       });
     }
   }

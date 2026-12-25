@@ -4,10 +4,11 @@
 // Numbers come from GET /api/auth/me?stats=1 (daily counters, api/_lib/stats.js).
 import Panel from "../components/Panel";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { RefreshCw } from "lucide-react";
+import { BarChart, Bar, ReferenceLine, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import { RefreshCw, X } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
-import { Spinner, EmptyState } from "../components/feedback";
+import { Input } from "../components/ui";
+import { Spinner, EmptyState, useFeedback } from "../components/feedback";
 
 const SOURCE_LABELS = {
   direct: "Direct / unknown", x: "X (Twitter)", reddit: "Reddit", google: "Google",
@@ -28,13 +29,103 @@ const countryName = (code) => {
   try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code; } catch { return code; }
 };
 
-function Figure({ theme, label, value, hint }) {
+// "+25 % vs 12 the week before"; without a base there is no percentage.
+function change(now, before) {
+  if (!before) return "0 the week before";
+  const pct = Math.round(((now - before) / before) * 100);
+  return `${pct > 0 ? "+" : ""}${pct}% vs ${fmt(before)} the week before`;
+}
+
+function Figure({ theme, label, value, before, hint }) {
   return (
     <div className={`py-3 pr-4 sm:pl-5 sm:first:pl-0 sm:border-l sm:first:border-l-0 ${theme.cardBorder}`}>
       <p className={`text-xs ${theme.subtext}`}>{label}</p>
-      <p className={`mt-1 text-lg font-mono font-medium leading-tight ${theme.text}`}>{value}</p>
+      <p className={`mt-1 text-lg font-mono font-medium leading-tight ${theme.text}`}>{fmt(value)}</p>
+      {before != null && <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>{change(value, before)}</p>}
       {hint && <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>{hint}</p>}
     </div>
+  );
+}
+
+// Notes on days ("posted on Reddit"), marked in the chart above them.
+function Notes({ theme, notes, onChange }) {
+  const [day, setDay] = useState(() => new Date().toISOString().slice(0, 10));
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { toast } = useFeedback();
+  const send = async (body) => {
+    setBusy(true);
+    try {
+      const r = await fetch("/api/auth/me?stats=1", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      });
+      const json = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(json.error || `HTTP ${r.status}`);
+      onChange(json.notes);
+      return true;
+    } catch (err) {
+      toast({ tone: "error", message: `Could not save the note: ${err.message}` });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+  const add = async (e) => {
+    e.preventDefault();
+    if (await send({ day, text })) setText("");
+  };
+  return (
+    <div className={`mt-4 pt-3 border-t ${theme.cardBorder}`}>
+      <form onSubmit={add} className="flex flex-wrap gap-2">
+        <Input theme={theme} compact type="date" className="w-[150px]" value={day} onChange={(e) => setDay(e.target.value)} aria-label="Day of the note" />
+        <Input theme={theme} compact className="flex-1 min-w-[180px]" maxLength={120} value={text} onChange={(e) => setText(e.target.value)} placeholder="What happened, like Posted on Reddit" aria-label="Note" />
+        <button type="submit" disabled={busy || !text.trim() || !day} className={`h-8 px-3 rounded-lg text-[13px] font-medium disabled:opacity-40 ${theme.soft}`}>Add note</button>
+      </form>
+      {notes.length > 0 && (
+        <ul className="mt-2 max-h-40 overflow-y-auto">
+          {notes.map((n) => (
+            <li key={n.id} className="group flex items-center gap-3 py-1 text-[13px]">
+              <span className={`w-14 shrink-0 text-xs ${theme.subtext}`}>{shortDay(n.day)}</span>
+              <span className={`min-w-0 break-words ${theme.textSecondary}`}>{n.text}</span>
+              <button type="button" disabled={busy} onClick={() => send({ remove: n.id })} aria-label={`Remove the note ${n.text}`} className={`on-hover ml-auto shrink-0 p-1 rounded-md ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}>
+                <X size={13} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+// How far the accounts of the last 60 days got.
+function Retention({ theme, data }) {
+  if (!data?.accounts) {
+    return <p className={`text-[13px] py-2 ${theme.subtext}`}>No new accounts yet. Accounts are followed from the day this was added.</p>;
+  }
+  const rows = [
+    ["New accounts", data.accounts, null],
+    ["Paired the extension", data.paired, data.accounts],
+    ["Added a first item", data.withItems, data.accounts],
+    ["Came back after a week", data.back, data.weekOld],
+  ];
+  return (
+    <>
+      <ol>
+        {rows.map(([label, value, of], i) => (
+          <li key={label} className={`flex items-baseline justify-between gap-4 py-2.5 text-[13px] ${i ? `border-t ${theme.cardBorder}` : ""}`}>
+            <span className={theme.textSecondary}>{label}</span>
+            <span className={`font-mono tabular-nums ${theme.text}`}>
+              {fmt(value)}
+              {of != null && <span className={`ml-2 ${theme.subtext}`}>{of ? `${Math.round((value / of) * 100)}% of ${fmt(of)}` : "too early"}</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className={`mt-3 text-[11px] leading-relaxed ${theme.subtext}`}>
+        The last row only counts accounts that are at least a week old.
+      </p>
+    </>
   );
 }
 
@@ -122,12 +213,14 @@ export default function AdminPage({ theme }) {
     if (!data) return null;
     const daily = data.daily || [];
     const last7 = daily.slice(-7);
+    const prev7 = daily.slice(-14, -7);
     const toRows = (obj, labels) => Object.entries(obj || {})
       .map(([key, value]) => ({ key, value, label: labels ? labels[key] || key : countryName(key) }))
       .sort((a, b) => b.value - a.value);
     return {
       daily,
       chart: daily.map((d) => ({ ...d, label: shortDay(d.day) })),
+      prev: { logins: sum(prev7, "logins"), signups: sum(prev7, "signups"), demo: sum(prev7, "demo") },
       signins7: sum(last7, "logins"),
       signups7: sum(last7, "signups"),
       demo7: sum(last7, "demo"),
@@ -151,6 +244,7 @@ export default function AdminPage({ theme }) {
     };
   }, [data]);
 
+  const notes = data?.notes || [];
   const tooltipStyle = {
     background: theme.chartTooltipBg,
     border: `1px solid ${theme.chartTooltipBorder}`,
@@ -201,12 +295,12 @@ export default function AdminPage({ theme }) {
           )}
 
           <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-y ${theme.cardBorder}`}>
-            <Figure theme={theme} label="Visitors, 7 days" value={fmt(data.totals.visitors7)} hint={`${fmt(data.totals.visitors30)} in 30 days`} />
-            <Figure theme={theme} label="Steam sign-ins, 7 days" value={fmt(view.signins7)} />
-            <Figure theme={theme} label="New accounts, 7 days" value={fmt(view.signups7)} />
-            <Figure theme={theme} label="Demo starts, 7 days" value={fmt(view.demo7)} />
-            <Figure theme={theme} label="Active users, 7 days" value={fmt(data.totals.active7)} hint={`${fmt(data.totals.active30)} in 30 days`} />
-            <Figure theme={theme} label="Accounts in total" value={fmt(data.totals.accounts)} />
+            <Figure theme={theme} label="Visitors, 7 days" value={data.totals.visitors7} before={data.totals.visitorsPrev7} hint={`${fmt(data.totals.visitors30)} in 30 days`} />
+            <Figure theme={theme} label="Steam sign-ins, 7 days" value={view.signins7} before={view.prev.logins} />
+            <Figure theme={theme} label="New accounts, 7 days" value={view.signups7} before={view.prev.signups} />
+            <Figure theme={theme} label="Demo starts, 7 days" value={view.demo7} before={view.prev.demo} />
+            <Figure theme={theme} label="Active users, 7 days" value={data.totals.active7} before={data.totals.activePrev7} hint={`${fmt(data.totals.active30)} in 30 days`} />
+            <Figure theme={theme} label="Accounts in total" value={data.totals.accounts} />
           </div>
 
           <Section theme={theme} title="Visitors per day" aside="Last 30 days">
@@ -222,11 +316,17 @@ export default function AdminPage({ theme }) {
                     labelStyle={{ color: theme.chartAxis }}
                     itemStyle={{ color: theme.chartLine }}
                     formatter={(v, name) => [fmt(v), name]}
+                    labelFormatter={(label) => [label, ...notes.filter((n) => shortDay(n.day) === label).map((n) => n.text)].join(" · ")}
                   />
+                  {/* A dashed line on each day with a note. */}
+                  {[...new Set(notes.map((n) => n.day))].filter((d) => view.daily.some((x) => x.day === d)).map((d) => (
+                    <ReferenceLine key={d} x={shortDay(d)} stroke={theme.chartAxis} strokeDasharray="3 3" />
+                  ))}
                   <Bar dataKey="visitors" name="Visitors" fill={theme.chartLine} radius={[4, 4, 0, 0]} maxBarSize={18} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            <Notes theme={theme} notes={notes} onChange={(next) => setData((d) => ({ ...d, notes: next }))} />
           </Section>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
@@ -247,7 +347,10 @@ export default function AdminPage({ theme }) {
             </Section>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
+            <Section theme={theme} title="How far new accounts get" aside="60 days">
+              <Retention theme={theme} data={data.retention} />
+            </Section>
             <Section theme={theme} title="Where new accounts come from" aside="30 days">
               <Breakdown theme={theme} rows={view.signupSources} empty="No new accounts yet" />
               <p className={`mt-3 text-[11px] leading-relaxed ${theme.subtext}`}>

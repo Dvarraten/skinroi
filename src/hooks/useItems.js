@@ -6,6 +6,9 @@
 // and never saves anything: not to localStorage and never to /api/items.
 import { useState, useEffect, useRef } from 'react';
 import { getPlatformFee } from '../utils/platformFees';
+import { withoutHeldNotes } from '../utils/listing';
+import { localDay } from '../utils/portfolioValue';
+import { swapOutItem } from '../utils/swaps';
 import { buildDemoPortfolio } from '../utils/demoPortfolio';
 
 // Unique, increasing ids for items added in quick succession (a Steam import
@@ -14,6 +17,16 @@ let lastDirectId = 0;
 const nextDirectId = () => {
   lastDirectId = Math.max(Date.now(), lastDirectId + 1);
   return lastDirectId;
+};
+
+// The float and pattern typed on Add item, when they are possible ones.
+const copyFacts = ({ floatValue, paintSeed }) => {
+  const float = parseFloat(floatValue);
+  const seed = parseInt(paintSeed, 10);
+  return {
+    ...(float > 0 && float < 1 ? { floatValue: float } : {}),
+    ...(seed >= 0 && seed <= 1000 ? { paintSeed: seed } : {}),
+  };
 };
 
 export const useItems = (steamId, { demo = false } = {}) => {
@@ -58,18 +71,25 @@ export const useItems = (steamId, { demo = false } = {}) => {
     pending: false,
     expectedDelivery: '',
     iconUrl: null,
+    datePurchased: '', // '' = today
+    floatValue: '',
+    paintSeed: '',
   });
+  // The account's Settings page, which comes with the portfolio (useSettingsSync).
+  const [remoteSettings, setRemoteSettings] = useState(undefined);
   const [sellData, setSellData] = useState({});
   const [sellPlatform, setSellPlatform] = useState({});
 
   // Load items — from API when logged in, localStorage otherwise
   useEffect(() => {
+    setRemoteSettings(undefined);
     setIsLoaded(false);
     setLoadedFor(null);
     if (steamId) {
       fetch('/api/items')
         .then(r => r.json())
-        .then(({ items, firstLogin, version }) => {
+        .then(({ items, firstLogin, version, settings }) => {
+          if (settings !== undefined) setRemoteSettings(settings);
           versionRef.current = Number.isInteger(version) ? version : null;
           if (firstLogin) {
             // Key never written — migrate any existing localStorage items so
@@ -152,8 +172,9 @@ export const useItems = (steamId, { demo = false } = {}) => {
     if (!forId) return;
     fetch('/api/items')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(({ items: stored, version }) => {
+      .then(({ items: stored, version, settings }) => {
         if (forId !== steamIdRef.current || !Array.isArray(stored)) return;
+        if (settings) setRemoteSettings(settings);
         clearTimeout(saveTimerRef.current);
         versionRef.current = Number.isInteger(version) ? version : null;
         skipSaveRef.current = true;
@@ -217,7 +238,8 @@ export const useItems = (steamId, { demo = false } = {}) => {
   const handleAddItem = () => {
     if (!formData.itemName || !formData.purchasePrice) return;
 
-    const purchaseDate = new Date();
+    const today = localDay();
+    const datePurchased = formData.datePurchased || today;
     const quantity = Math.max(1, parseInt(formData.quantity) || 1);
     const isPending = !!formData.pending;
     // Default expected delivery = exactly 7 days (168 hours) — Steam trade protection window.
@@ -232,7 +254,10 @@ export const useItems = (steamId, { demo = false } = {}) => {
       itemName: formData.itemName,
       purchasePrice: parseFloat(formData.purchasePrice),
       notes: formData.notes,
-      datePurchased: purchaseDate.toISOString().split('T')[0],
+      datePurchased,
+      // An older purchase sorts by its date, not by when it was added.
+      ...(datePurchased < today ? { acquiredAt: new Date(`${datePurchased}T12:00`).getTime() } : {}),
+      ...(quantity === 1 ? copyFacts(formData) : {}),
       sold: false,
       salePrice: null,
       platform: formData.platform,
@@ -243,10 +268,11 @@ export const useItems = (steamId, { demo = false } = {}) => {
       iconUrl: formData.iconUrl || null,
     }));
 
-    setItems([...newItems, ...items]);
+    setItems(prev => [...newItems, ...prev]);
     setFormData({
       itemName: '', purchasePrice: '', notes: '', platform: 'csfloat',
       quantity: 1, pending: false, expectedDelivery: '', iconUrl: null,
+      datePurchased: '', floatValue: '', paintSeed: '',
     });
   };
 
@@ -264,7 +290,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
         const profitPercent = (profit / item.purchasePrice) * 100;
 
         return {
-          ...item,
+          ...withoutHeldNotes(item),
           sold: true,
           salePrice,
           soldPlatform: platform,
@@ -310,6 +336,9 @@ export const useItems = (steamId, { demo = false } = {}) => {
     // (useCsfloatAutoSync) or 'steam-import' (ImportPage). Trades' Recent activity reads it from the item,
     // so the list is the same in every browser.
     addedVia = null,
+    // Came in a swap: the cash paid on top of the skins given for it
+    // (utils/swaps.js), 0 when none.
+    swapCash = null,
   }) => {
     if (!itemName || !purchasePrice) return null;
     const newItem = {
@@ -348,6 +377,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
     if (typeof acquiredAt === 'number' && Number.isFinite(acquiredAt)) {
       newItem.acquiredAt = acquiredAt;
     }
+    if (swapCash != null) newItem.swapCash = swapCash;
     if (addedVia) newItem.addedVia = addedVia;
     if (assetid != null && assetid !== '') {
       newItem.assetid = String(assetid);
@@ -427,7 +457,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
       const profit = netSalePrice - item.purchasePrice;
       const profitPercent = (profit / item.purchasePrice) * 100;
       return {
-        ...item,
+        ...withoutHeldNotes(item),
         sold: true,
         salePrice: price,
         soldPlatform: platform,
@@ -441,6 +471,19 @@ export const useItems = (steamId, { demo = false } = {}) => {
     return true;
   };
 
+  // Closes held items that were given away in a swap. `gain` is the cash that
+  // came in beyond what they cost, shared by cost.
+  const swapOutItems = (ids, gain = 0) => {
+    const gone = new Set(ids);
+    setItems((prev) => {
+      const given = prev.filter((i) => gone.has(i.id));
+      const cost = given.reduce((sum, i) => sum + (Number(i.purchasePrice) || 0), 0);
+      return prev.map((i) => (gone.has(i.id)
+        ? swapOutItem(i, cost > 0 ? (gain * (Number(i.purchasePrice) || 0)) / cost : gain / given.length)
+        : i));
+    });
+  };
+
   return {
     items,
     setItems,
@@ -451,6 +494,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
     // 'saved', 'failed' or 'conflict' (signed-in only). retrySave sends the
     // list now; dismissConflict hides the "changed in another tab" note.
     saveStatus,
+    remoteSettings,
     retrySave: () => { saveAttemptsRef.current = 0; saveNowRef.current(); },
     dismissConflict: () => setSaveStatus((s) => (s === 'conflict' ? 'saved' : s)),
     formData,
@@ -467,5 +511,6 @@ export const useItems = (steamId, { demo = false } = {}) => {
     promotePendingItem,
     handleBulkDelete,
     handleAddTransaction,
+    swapOutItems,
   };
 };

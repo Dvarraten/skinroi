@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, ArrowDownLeft, ArrowUpRight, Puzzle, Check } from 'lucide-react';
+import { Search, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Puzzle, Check } from 'lucide-react';
 import { TabButton } from '../components/TabsAndSearchbar';
 import { Page } from '../components/PageHeader';
 import { AddButton, Input, Segmented } from '../components/ui';
@@ -10,10 +10,14 @@ import IncomingCard from './trades/IncomingCard';
 import { useCardExit, useFlip } from '../hooks/useCardExit';
 import { canFly, flyTo, pulse, visibleTarget } from '../hooks/useFlyTo';
 import OutgoingCard from './trades/OutgoingCard';
+import SwapCard from './trades/SwapCard';
+import { incomingPayload } from './trades/payload';
 import RecentPanel, { useRecentLog } from './trades/RecentPanel';
 import { CARD_COLUMNS } from '../components/itemCardParts';
 import { STEAM_IMG_BASE } from './trades/cardParts';
 import { removeRecent } from '../utils/recentActivity';
+import { groupSwaps } from '../utils/swaps';
+import { priceReference } from '../utils/priceCheck';
 import { matchesItem } from '../utils/itemSearch';
 import { displayPhase } from '../shared/dopplerPhase';
 import { getPlatformFee } from '../utils/platformFees';
@@ -30,7 +34,7 @@ function soldSnapshot(item, salePrice, platform, customFee) {
 
 // Trades: Steam trades the extension found, as image-first cards. Incoming
 // cards become portfolio items once the user enters what they paid; outgoing
-// cards mark the matching portfolio item sold.
+// cards mark the matching portfolio item sold; swaps move the cost over.
 // The cards live in ./trades/.
 
 // Grid cell around a trade card: plays the card's exit (index.css,
@@ -73,15 +77,25 @@ function NotPairedState({ theme, extension, onChange }) {
   );
 }
 
+const NONE = [];
+const EMPTY = {
+  incoming: { icon: ArrowDownLeft, title: 'No new items', text: "Items you receive in Steam trades show up here. You're all caught up." },
+  outgoing: { icon: ArrowUpRight, title: 'Nothing sent', text: 'Items that leave your inventory in a trade show up here.' },
+  swaps: { icon: ArrowLeftRight, title: 'No swaps', text: 'Trades with skins both ways show up here.' },
+};
+
 // ─── Main page ──────────────────────────────────────────────────────────────
 export default function HandleItemsPage({
   theme,
-  incoming = [],
-  outgoing = [],
+  incoming: allIncoming = NONE,
+  outgoing: allOutgoing = NONE,
   dismissWithUndo,
   items = [],
   addItemDirect,
   sellItemDirect,
+  swapOutItems,
+  sellPrices = null,
+  signedIn = false,
   removeItems,
   restoreItem,
   exchangeRate,
@@ -91,7 +105,18 @@ export default function HandleItemsPage({
   refreshState,
   onAdd,
 }) {
-  const [tab, setTab] = useState('incoming');
+  // Trades with skins both ways are shown as one card, on their own tab.
+  const { swaps, incoming, outgoing } = useMemo(
+    () => groupSwaps(allIncoming, allOutgoing), [allIncoming, allOutgoing],
+  );
+  // Opens on the first tab with something waiting. The trades can arrive after
+  // the page has opened, so the choice is made once there are any.
+  const [picked, setTab] = useState(null);
+  const firstWaiting = incoming.length ? 'incoming' : outgoing.length ? 'outgoing' : swaps.length ? 'swaps' : null;
+  useEffect(() => {
+    if (!picked && firstWaiting) setTab(firstWaiting);
+  }, [picked, firstWaiting]);
+  const tab = picked || firstWaiting || 'incoming';
   const { toast } = useFeedback();
   const { leaving, exit } = useCardExit();
   const gridRef = useRef(null);
@@ -163,6 +188,13 @@ export default function HandleItemsPage({
     return groups.sort((a, b) => compare(a[0], b[0]));
   }, [incoming, searchTerm, sortBy]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const visibleSwaps = useMemo(() => {
+    const kept = new Set(byQuery(swaps.flatMap((s) => [...s.received, ...s.given])));
+    return swaps
+      .filter((s) => [...s.received, ...s.given].some((e) => kept.has(e)))
+      .sort((a, b) => compare(a.received[0], b.received[0]));
+  }, [swaps, searchTerm, sortBy]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const visibleOutgoing = useMemo(
     () => [...byQuery(outgoing)].sort(compare),
     [outgoing, searchTerm, sortBy] // eslint-disable-line react-hooks/exhaustive-deps
@@ -171,18 +203,27 @@ export default function HandleItemsPage({
   // Value of everything waiting to be handled, at the CSFloat trade price.
   // Trades that did not go through CSFloat have no price and are left out.
   const pendingValue = useMemo(() => {
-    const all = [...incoming, ...outgoing];
+    const all = [...allIncoming, ...allOutgoing];
     const priced = all.filter((e) => typeof e.csfloatPrice === 'number');
     return { value: priced.reduce((sum, e) => sum + e.csfloatPrice, 0), priced: priced.length, total: all.length };
-  }, [incoming, outgoing]);
+  }, [allIncoming, allOutgoing]);
 
-  const list = tab === 'incoming' ? incoming : outgoing;
-  const shown = tab === 'incoming' ? visibleIncomingGroups : visibleOutgoing;
+  const list = { incoming, outgoing, swaps }[tab];
+  const shown = { incoming: visibleIncomingGroups, outgoing: visibleOutgoing, swaps: visibleSwaps }[tab];
+  // Where the other trades are, for a tab that is empty.
+  const elsewhere = [
+    ['incoming', incoming.length, 'incoming'], ['outgoing', outgoing.length, 'outgoing'], ['swaps', swaps.length, swaps.length === 1 ? 'swap' : 'swaps'],
+  ].filter(([key, count]) => key !== tab && count > 0);
+
+  // What a skin usually costs, to catch a mistyped price on Add / Mark sold.
+  const priceRef = (entry) => (entry.csfloatPrice != null
+    ? { usd: entry.csfloatPrice, from: 'market' }
+    : priceReference({ itemName: entry.marketHashName, paintIndex: entry.paintIndex }, { items, prices: sellPrices?.prices, online: signedIn }));
   // The same grid as Portfolio's cards (ItemGrid).
   const gridProps = { ref: gridRef, className: 'grid gap-x-3 gap-y-4', style: { gridTemplateColumns: CARD_COLUMNS } };
 
   // Cards glide into place when one leaves (or the list is filtered).
-  useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing]);
+  useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing, visibleSwaps]);
 
   // Add or sell from a card: the row goes on top of Recent activity and the
   // card fades; `commit` saves once the card is gone. An added item's picture
@@ -192,12 +233,34 @@ export default function HandleItemsPage({
   // exit instead.
   // Every outcome on this page can be undone from its toast, which puts the
   // trade back among the cards (`revert` undoes the portfolio side).
-  const settle = (assetids, type, message, revert) => {
-    const { commit, undo } = dismissWithUndo(assetids, type);
-    toast({
-      message,
-      action: { label: 'Undo', onClick: () => { if (undo()) revert?.(); } },
-      onGone: commit,
+  const settle = (assetids, type, message, revert, brief = false) => {
+    settleAll([dismissWithUndo(assetids, type)], message, revert, brief);
+  };
+  const settleAll = (parts, message, revert, brief = false) => toast({
+    message,
+    brief,
+    action: { label: 'Undo', onClick: () => { if (parts.map((p) => p.undo()).some(Boolean)) revert?.(); } },
+    onGone: () => parts.forEach((p) => p.commit()),
+  });
+  // Both sides of a swap leave the list, and come back, together.
+  const settleSwap = (swap, message, revert) => settleAll([
+    dismissWithUndo(swap.received.map((e) => e.assetid), 'incoming'),
+    dismissWithUndo(swap.given.map((e) => e.assetid), 'outgoing'),
+  ], message, revert);
+
+  const recordSwap = (swap, { given, received, cashPaid, gain }) => {
+    const ids = given.map((i) => i.id);
+    const share = Math.round((cashPaid / received.length) * 100) / 100;
+    swapOutItems(ids, gain);
+    const added = received
+      // An item needs a cost to be saved, so one that ended up free costs a cent.
+      .map(({ entry, cost }) => addItemDirect(incomingPayload(entry, {
+        purchasePrice: Math.max(0.01, cost), platform: 'other', swapCash: given.length ? share : null,
+      })))
+      .filter((id) => id != null);
+    settleSwap(swap, 'Swap recorded, the cost moved over', () => {
+      removeItems(added);
+      given.forEach(restoreItem);
     });
   };
 
@@ -240,12 +303,15 @@ export default function HandleItemsPage({
           <div className={`flex items-center gap-6 w-full sm:w-auto border-b sm:border-b-0 ${theme.cardBorder}`}>
             <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => switchTab('incoming')} theme={theme} badgeClass={theme.subtext} />
             <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => switchTab('outgoing')} theme={theme} badgeClass={theme.subtext} />
+            {(swaps.length > 0 || tab === 'swaps') && (
+              <TabButton label="Swaps" count={swaps.length} isActive={tab === 'swaps'} onClick={() => switchTab('swaps')} theme={theme} badgeClass={theme.subtext} />
+            )}
           </div>
           {(list.length > 0 || onAdd) && (
             <div className="flex items-center gap-2 sm:pb-2.5 w-full sm:w-auto">
               {list.length > 0 && pendingValue.priced > 0 && (
                 <p
-                  className={`hidden lg:block mr-2 text-[12px] whitespace-nowrap ${theme.subtext}`}
+                  className={`hidden ${swaps.length ? '2xl:block' : 'lg:block'} mr-2 text-[12px] whitespace-nowrap ${theme.subtext}`}
                   title={pendingValue.priced < pendingValue.total ? `${pendingValue.priced} of ${pendingValue.total} trades have a CSFloat price` : 'Value of the waiting trades at their CSFloat price'}
                 >
                   Waiting <span className={`font-mono tabular-nums font-medium ${theme.text}`}>≈ {pendingValue.value >= 1000 ? `$${Math.round(pendingValue.value).toLocaleString('en-US')}` : fmtUsd(pendingValue.value)}</span>
@@ -274,11 +340,35 @@ export default function HandleItemsPage({
         {list.length === 0 && extension && !extension.connected ? (
           <NotPairedState theme={theme} extension={extension} onChange={refreshState} />
         ) : list.length === 0 ? (
-          tab === 'incoming'
-            ? <EmptyState theme={theme} icon={ArrowDownLeft} title="No new items" text="Items you receive in Steam trades show up here. You're all caught up." />
-            : <EmptyState theme={theme} icon={ArrowUpRight} title="Nothing sent" text="Items that leave your inventory in a trade show up here." />
+          <EmptyState
+            theme={theme}
+            {...EMPTY[tab]}
+            text={elsewhere.length ? `But ${elsewhere.map(([, count, label]) => `${count} ${label}`).join(' and ')} still waiting.` : EMPTY[tab].text}
+            action={elsewhere.length > 0 && (
+              <button type="button" onClick={() => switchTab(elsewhere[0][0])} className={`h-8 px-3 rounded-lg text-xs font-medium ${theme.soft}`}>
+                Show {elsewhere[0][2]}
+              </button>
+            )}
+          />
         ) : shown.length === 0 ? (
           <EmptyState theme={theme} icon={Search} title={`Nothing matches "${searchTerm}"`} />
+        ) : tab === 'swaps' ? (
+          <div ref={gridRef} className="grid gap-3 grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
+            {visibleSwaps.map((swap) => {
+              const key = `swap-${swap.tradeid}`;
+              return (
+                <ExitWrap key={key} flipKey={key} kind={leaving[key]} theme={theme}>
+                  <SwapCard
+                    swap={swap}
+                    items={items}
+                    theme={theme}
+                    onRecord={(result) => exit(key, 'done', () => recordSwap(swap, result))}
+                    onDismiss={() => exit(key, 'dismiss', () => settleSwap(swap, 'Dismissed the swap'))}
+                  />
+                </ExitWrap>
+              );
+            })}
+          </div>
         ) : tab === 'incoming' ? (
           <div {...gridProps}>
             {visibleIncomingGroups.map((group) => {
@@ -286,6 +376,7 @@ export default function HandleItemsPage({
               return (
               <ExitWrap key={key} flipKey={key} kind={leaving[key]} theme={theme}>
               <IncomingCard
+                priceRef={priceRef}
                 entries={group}
                 theme={theme}
                 exchangeRate={exchangeRate}
@@ -310,6 +401,7 @@ export default function HandleItemsPage({
                       group.map((e) => e.assetid), 'incoming',
                       added.length > 1 ? `Added ${added.length} items to your portfolio` : 'Added to your portfolio',
                       () => { removeItems(added); removeRecent(logKey); },
+                      true,
                     );
                   });
                 }}
@@ -328,6 +420,7 @@ export default function HandleItemsPage({
               return (
               <ExitWrap key={key} flipKey={key} kind={leaving[key]} theme={theme}>
               <OutgoingCard
+                priceRef={priceRef}
                 entry={entry}
                 items={items}
                 allActiveItems={activeItems}

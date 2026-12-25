@@ -1,6 +1,6 @@
 // Slim strip above the page while a logged-out visitor tries the demo.
 import React from "react";
-import steamLogo from "../assets/platforms/steam.png";
+import SteamIcon from "./SteamIcon";
 
 export default function DemoBanner({ theme, onLogin, onExit }) {
   return (
@@ -17,7 +17,7 @@ export default function DemoBanner({ theme, onLogin, onExit }) {
           onClick={onLogin}
           className={`flex items-center gap-1.5 font-medium transition-colors ${theme.text} hover:opacity-80`}
         >
-          <img src={steamLogo} alt="" className={`h-3.5 w-3.5 ${theme.iconOnSurface}`} /> Sign in with Steam
+          <SteamIcon className="h-3.5 w-3.5" /> Sign in with Steam
         </button>
       </div>
     </div>

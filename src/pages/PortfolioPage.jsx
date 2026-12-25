@@ -15,7 +15,7 @@ import { usePortfolioView } from '../hooks/usePortfolioView';
 import { NO_FILTERS, activeFilterCount, listTotals } from '../utils/portfolioFilter';
 
 export default function PortfolioPage({
-  theme, user, loading, items, stats, sellPrices,
+  theme, user, loading, items, stats, sellPrices, valueHistory, valueSnapshot,
   extension, onExtensionChange, onImportSteam, canImport = false, onUpdateInventory, onAddManually,
   portfolioTab, setPortfolioTab, itemActions,
   exchangeRate, currencySymbol, displayCurrency,
@@ -39,7 +39,7 @@ export default function PortfolioPage({
   }, [viewMode]);
   const {
     sellData, setSellData, sellPlatform, setSellPlatform,
-    handleSellItem, handleDeleteItem, promotePendingItem, handleEditItems, handleUnsellItem,
+    handleSellItem, handleDeleteItem, promotePendingItem, handleEditItems, handleUnsellItem, handleListItem, handleStorageItems,
   } = itemActions;
 
   return (
@@ -61,6 +61,8 @@ export default function PortfolioPage({
       <PortfolioHero
         stats={stats}
         items={items}
+        history={valueHistory}
+        snapshot={valueSnapshot}
         theme={theme}
         loading={loading}
       />
@@ -132,10 +134,12 @@ export default function PortfolioPage({
             handleSellItem={handleSellItem} handleDeleteItem={handleDeleteItem}
             promotePendingItem={promotePendingItem}
             handleEditItems={handleEditItems} handleUnsellItem={handleUnsellItem}
+          handleListItem={handleListItem}
+          handleStorageItems={handleStorageItems}
             exchangeRate={exchangeRate}
             currencySymbol={currencySymbol}
             displayCurrency={displayCurrency}
-            theme={theme} sortedItems={sortedItems}
+            theme={theme} sortedItems={sortedItems} allItems={items}
             searchTerm={searchTerm} filtered={filterCount > 0} activeTab={portfolioTab}
             viewMode={viewMode}
             sellPrices={portfolioTab === 'active' ? sellPrices : null}

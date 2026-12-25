@@ -2,11 +2,12 @@
 // note, and for a sold item the sale too. For a stack the change goes to
 // every copy. Only fields that were changed are sent, so copies keep what
 // they don't share (their own notes and dates).
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { X } from "lucide-react";
 import { Field, Input } from "./ui";
 import { panelFrame, panelInset } from "./Panel";
 import { PriceRow, usePricePair } from "./PriceRow";
+import { useDialog } from "../hooks/useDialog";
 import { usePriceCurrency } from "../hooks/useSettings";
 import { PLATFORMS, SELL_PLATFORMS } from "../utils/platforms";
 import { getPlatformFee } from "../utils/platformFees";
@@ -91,26 +92,7 @@ export default function EditItemModal({ theme, items, exchangeRate, currencySymb
   const dirty = Object.keys(patch).length > 0;
   const result = item.sold && valid ? applyItemEdit(item, patch) : null;
 
-  const opener = useRef(document.activeElement);
-  const dialogRef = useRef(null);
-  useEffect(() => {
-    const from = opener.current;
-    const onKey = (e) => {
-      if (e.key === "Escape") { onClose(); return; }
-      // Tab stays inside the dialog (its market menus are portaled to <body>).
-      if (e.key !== "Tab" || !dialogRef.current?.contains(document.activeElement)) return;
-      const list = [...dialogRef.current.querySelectorAll("button:not(:disabled), input:not(:disabled)")];
-      const edge = e.shiftKey ? list[0] : list[list.length - 1];
-      if (document.activeElement !== edge) return;
-      e.preventDefault();
-      (e.shiftKey ? list[list.length - 1] : list[0]).focus();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      if (from?.isConnected) from.focus?.({ preventScroll: true });
-    };
-  }, [onClose]);
+  const dialogRef = useDialog(onClose);
 
   const submit = (e) => {
     e.preventDefault();

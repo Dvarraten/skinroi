@@ -5,8 +5,11 @@ import { Input, Select } from '../../components/ui';
 import { useBlueTable } from '../../hooks/useBlueTable';
 import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
 import { patternKind, patternPercent } from '../../shared/patternPercent';
+import PriceQuestion, { usePriceCheck } from '../../components/PriceCheck';
 import { SELL_PLATFORMS } from '../../utils/platforms';
 import { getPlatformFee } from '../../utils/platformFees';
+import { matchesItem } from '../../utils/itemSearch';
+import { displayPhase } from '../../shared/dopplerPhase';
 import { matchOutgoing } from '../../utils/tradeMatch';
 import { splitName, fmtUsd, fmtDate, TradeCard, PriceLabel, FromCsfloat, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
@@ -37,9 +40,10 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
 
   const options = useMemo(() => {
     if (!searching) return candidates;
-    const q = query.toLowerCase().trim();
-    if (!q) return [];
-    return allActiveItems.filter((it) => (it.itemName || '').toLowerCase().includes(q)).slice(0, 30);
+    if (!query.trim()) return [];
+    return allActiveItems
+      .filter((it) => matchesItem(query, it.itemName, { phase: displayPhase(it), extra: [it.paintSeed] }))
+      .slice(0, 30);
   }, [searching, query, candidates, allActiveItems]);
 
   useEffect(() => {
@@ -104,7 +108,7 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
   );
 }
 
-export default function OutgoingCard({ entry, items, allActiveItems, onMatch, onDismiss, theme, exchangeRate, currencySymbol, displayCurrency }) {
+export default function OutgoingCard({ entry, items, allActiveItems, priceRef, onMatch, onDismiss, theme, exchangeRate, currencySymbol, displayCurrency }) {
   const match = useMemo(() => matchOutgoing(entry, items), [entry, items]);
   const [selectedId, setSelectedId] = useState(match.exact ? String(match.exact.id) : '');
   const defaultPlatform = useDefaultTradePlatform();
@@ -112,6 +116,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
   // With the RMB setting on, YouPin / Buff163 switch the price field to ¥.
   const fx = usePriceCurrency(platform, { exchangeRate, currencySymbol, displayCurrency });
   const [customFee, setCustomFee] = useState('');
+  const priceCheck = usePriceCheck();
   const [confirming, setConfirming] = useState(false);
   const price = usePricePair(fx.exchangeRate, setPlatform, { pickYoupinOnLocal: fx.pickYoupinOnLocal });
   const fromCsfloat = useCsfloatPrefill(entry.csfloatPrice, fx.exchangeRate, price.usd, price.setUsd, price.setLocal, setPlatform);
@@ -126,9 +131,27 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
 
   const submit = () => {
     if (!selected || !(saleAmt > 0)) return;
-    setConfirming(true);
-    onMatch({ trackedId: selected.id, salePrice: saleAmt, platform, customFee: customFee || undefined, assetid: entry.assetid });
+    // The item's own cost says most here, unless today's price is known.
+    const cost = selected.purchasePrice > 0 ? { usd: selected.purchasePrice, from: 'cost' } : null;
+    const known = priceRef(entry);
+    const ref = known && !(known instanceof Promise) ? known : cost || known;
+    priceCheck.check(saleAmt, ref, () => {
+      setConfirming(true);
+      onMatch({ trackedId: selected.id, salePrice: saleAmt, platform, customFee: customFee || undefined, assetid: entry.assetid });
+    });
   };
+  const question = priceCheck.questionFor(saleAmt);
+
+  if (match.sold) {
+    return (
+      <TradeCard theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')}>
+        <p className={`text-[12px] leading-snug ${theme.textSecondary}`}>
+          Already sold in your portfolio for <span className={`font-mono ${theme.text}`}>{fmtUsd(match.sold.salePrice || 0)}</span> on {fmtDate(match.sold.dateSold)}.
+        </p>
+        <ActionButton theme={theme} onClick={() => onDismiss(entry.assetid, 'outgoing')}>Clear trade</ActionButton>
+      </TradeCard>
+    );
+  }
 
   return (
     <TradeCard theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')}>
@@ -169,6 +192,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
               </span>
             </div>
           )}
+          {question ? <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} confirmLabel="Sell anyway" /> : (
           <ActionButton
             theme={theme}
             done={confirming}
@@ -178,6 +202,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, onMatch, on
           >
             Mark sold
           </ActionButton>
+          )}
         </div>
     </TradeCard>
   );

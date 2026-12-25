@@ -3,13 +3,16 @@
 //     GitHub's contribution graph.
 //   - A year: its twelve months as small calendars; click one to open it.
 //   - A month of that year: a full calendar with the day numbers.
+// A click on a day with sales lists them under the calendar.
 // Colour strength follows the biggest day in the view being shown.
 import React, { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import { PROFIT_COLOR, LOSS_COLOR } from "../themes/themes";
 import { localDay } from "../utils/portfolioValue";
 import Panel from "./Panel";
 import { Select } from "./ui";
-import { signed, shortDay } from "./chartParts";
+import { money, signed, shortDay } from "./chartParts";
+import { isPlainSwap } from "../utils/swaps";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RECENT_WEEKS = 13;
@@ -62,20 +65,31 @@ function cellColor(theme, profit, maxAbs) {
 
 // One square with its hover card (date + profit). `future` days are drawn
 // faint and have no card.
-function DayCell({ theme, date, profit, maxAbs, label, future = false, small = false }) {
+function DayCell({ theme, date, profit, maxAbs, label, future = false, small = false, sales = 0, picked = false, onPick }) {
   if (future) {
     return <div className={`aspect-square ${small ? "rounded-[2px]" : "rounded-[3px]"} opacity-40`} style={{ backgroundColor: theme.chartGrid }} />;
   }
+  const Cell = onPick && sales > 0 ? "button" : "div";
+  const click = Cell === "button" ? {
+    type: "button",
+    onClick: () => onPick(picked ? null : date),
+    "aria-pressed": picked,
+    "aria-label": `${shortDay(date)}: ${signed(profit)}, show the sales`,
+  } : {};
   return (
     <div className="relative group">
-      <div
-        className={`aspect-square ${small ? "rounded-[2px]" : "rounded-[3px]"} cursor-default flex items-center justify-center`}
-        style={{ backgroundColor: cellColor(theme, profit, maxAbs) }}
+      <Cell
+        {...click}
+        className={`block w-full aspect-square ${small ? "rounded-[2px]" : "rounded-[3px]"} ${click.onClick ? "cursor-pointer" : "cursor-default"} flex items-center justify-center`}
+        style={{
+          backgroundColor: cellColor(theme, profit, maxAbs),
+          boxShadow: picked ? `0 0 0 2px ${theme.chartLine}` : undefined,
+        }}
       >
         {label != null && (
           <span className={`text-[10px] tabular-nums leading-none ${profit ? "text-white/90" : theme.subtext}`}>{label}</span>
         )}
-      </div>
+      </Cell>
       <div className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1.5 rounded-lg text-[10px] whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 z-20 ${theme.panel} border ${theme.cardBorder} shadow-lg`}>
         <div className={`${theme.subtext} mb-0.5`}>{shortDay(date)}</div>
         <div className={`font-mono font-semibold ${!profit ? theme.subtext : profit > 0 ? "text-profit" : "text-loss"}`}>
@@ -86,22 +100,55 @@ function DayCell({ theme, date, profit, maxAbs, label, future = false, small = f
   );
 }
 
+// What was sold on the picked day, in the room under the calendar.
+function DaySales({ theme, date, sales, onClose }) {
+  const total = sales.reduce((sum, i) => sum + (i.profit ?? 0), 0);
+  return (
+    <div className="mt-4 fade-in">
+      <p className={`flex items-center gap-2 text-xs ${theme.subtext}`}>
+        <span className={`font-medium ${theme.text}`}>{shortDay(date)}</span>
+        {sales.length} sold
+        <span className={`ml-auto font-mono ${total >= 0 ? "text-profit" : "text-loss"}`}>{signed(total)}</span>
+        <button type="button" onClick={onClose} aria-label="Close the day" className={`-mr-1 p-1 rounded-md ${theme.textHover} ${theme.itemHoverBg}`}><X size={13} /></button>
+      </p>
+      <ul className={`mt-1.5 max-h-44 overflow-y-auto border-t ${theme.cardBorder}`}>
+        {sales.map((i) => (
+          <li key={i.id} title={i.itemName} className={`flex items-baseline gap-3 py-1.5 border-b last:border-b-0 text-xs ${theme.cardBorder}`}>
+            <span className={`min-w-0 truncate ${theme.textSecondary}`}>{i.itemName}</span>
+            <span className={`ml-auto shrink-0 font-mono ${theme.subtext}`}>${money(i.salePrice ?? 0)}</span>
+            <span className={`w-[72px] shrink-0 text-right font-mono ${(i.profit ?? 0) >= 0 ? "text-profit" : "text-loss"}`}>{signed(i.profit ?? 0)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function DailyProfitPanel({ theme, items = [] }) {
   // "recent" or a year number; month is "all" or 0–11.
   const [year, setYear] = useState("recent");
   const [month, setMonth] = useState("all");
+  const [day, setDay] = useState(null); // "YYYY-MM-DD" whose sales are listed
 
-  // Profit per local day, from every sale.
-  const profits = useMemo(() => {
+  // The sales and profit of each day.
+  const salesByDay = useMemo(() => {
     const map = new Map();
     for (const it of items) {
-      if (!it.sold || !it.dateSold || it.isTransaction) continue;
+      if (!it.sold || !it.dateSold || it.isTransaction || isPlainSwap(it)) continue;
       const key = String(it.dateSold).slice(0, 10);
-      map.set(key, (map.get(key) ?? 0) + (it.profit ?? 0));
+      map.set(key, [...(map.get(key) || []), it]);
     }
-    for (const [k, v] of map) map.set(k, Math.round(v * 100) / 100);
+    for (const list of map.values()) list.sort((a, b) => (b.profit ?? 0) - (a.profit ?? 0));
     return map;
   }, [items]);
+  const profits = useMemo(() => {
+    const map = new Map();
+    for (const [key, list] of salesByDay) {
+      map.set(key, Math.round(list.reduce((sum, i) => sum + (i.profit ?? 0), 0) * 100) / 100);
+    }
+    return map;
+  }, [salesByDay]);
+  const cell = (date) => ({ date, sales: salesByDay.get(date)?.length, picked: day === date, onPick: setDay });
 
   const now = new Date();
   const todayKey = localDay(now.getTime());
@@ -131,6 +178,7 @@ export default function DailyProfitPanel({ theme, items = [] }) {
   const pickYear = (y) => {
     setYear(y);
     setMonth("all");
+    setDay(null);
   };
 
   // The 13-week grid: one column per week, the current week last.
@@ -191,7 +239,7 @@ export default function DailyProfitPanel({ theme, items = [] }) {
         <div className="flex items-center gap-1.5">
           <Select theme={theme} compact align="right" value={year} onChange={pickYear} options={yearOptions} ariaLabel="Year" />
           {year !== "recent" && (
-            <Select theme={theme} compact align="right" value={month} onChange={setMonth} options={monthOptions} ariaLabel="Month" />
+            <Select theme={theme} compact align="right" value={month} onChange={(m) => { setMonth(m); setDay(null); }} options={monthOptions} ariaLabel="Month" />
           )}
         </div>
       }
@@ -209,7 +257,7 @@ export default function DailyProfitPanel({ theme, items = [] }) {
               <React.Fragment key={w}>
                 <span className={`text-[10px] leading-3 whitespace-nowrap ${theme.subtext}`}>{week[0]?.month ?? ""}</span>
                 {week.map((d, i) => (d
-                  ? <DayCell key={i} theme={theme} date={d.date} profit={d.profit} maxAbs={recent.maxAbs} />
+                  ? <DayCell key={i} theme={theme} {...cell(d.date)} profit={d.profit} maxAbs={recent.maxAbs} />
                   : <span key={i} />))}
               </React.Fragment>
             ))}
@@ -252,11 +300,13 @@ export default function DailyProfitPanel({ theme, items = [] }) {
           </div>
           <div className="grid grid-cols-7 gap-1">
             {calendar.blocks[0].rows.flat().map((d, i) => (d
-              ? <DayCell key={i} theme={theme} date={d.date} profit={d.profit} maxAbs={calendar.maxAbs} future={d.future} label={d.day} />
+              ? <DayCell key={i} theme={theme} {...cell(d.date)} profit={d.profit} maxAbs={calendar.maxAbs} future={d.future} label={d.day} />
               : <span key={i} />))}
           </div>
         </div>
       )}
+
+      {day && salesByDay.has(day) && <DaySales theme={theme} date={day} sales={salesByDay.get(day)} onClose={() => setDay(null)} />}
 
       <p className={`mt-auto pt-4 text-xs ${theme.subtext}`}>
         {view.tradingDays === 0

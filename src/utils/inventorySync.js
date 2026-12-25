@@ -17,8 +17,8 @@
 // trade protection out of the marketable inventory, so they'd look gone.
 // Pending items (still on trade hold) are skipped for the same reason.
 //
-// Items the user dismissed on the page (`syncDismissed`, e.g. ones in a
-// storage unit) are returned apart in `dismissed`, not in `missing`.
+// Items marked as in a storage unit (`inStorage`, or `syncDismissed` from
+// before 2026-12-25) are returned apart in `stored`, not in `missing`.
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const RECENT_DAYS = 8;
@@ -34,10 +34,14 @@ function boughtAt(it) {
 
 const sameFloat = (a, b) => Math.abs(a - b) < 1e-6;
 
-// Returns { missing: [item], dismissed: [item], skipped: number } where
+// Returns { missing, stored: [item], skipped: number } where
 // skipped counts held items not found but too new (or pending) to call gone.
 export function planMissing(items = [], rows = [], { now = Date.now() } = {}) {
-  const held = items.filter(isHeld);
+  const inStorage = (it) => !!(it.inStorage || it.syncDismissed);
+  // Stored items come first out of the comparison, so they never claim a copy
+  // that belongs to one still in the inventory.
+  const stored = items.filter((it) => isHeld(it) && inStorage(it));
+  const held = items.filter((it) => isHeld(it) && !inStorage(it));
   const byAsset = new Set(rows.map((r) => String(r.assetid)));
   const claimed = new Set();
   let open = [];
@@ -85,13 +89,11 @@ export function planMissing(items = [], rows = [], { now = Date.now() } = {}) {
   open = open.filter((it) => !found.has(it) && !take(it, () => true));
 
   const missing = [];
-  const dismissed = [];
   let skipped = 0;
   for (const it of open) {
     const at = boughtAt(it);
     if (it.pending || (at != null && now - at < RECENT_DAYS * DAY_MS)) skipped++;
-    else if (it.syncDismissed) dismissed.push(it);
     else missing.push(it);
   }
-  return { missing, dismissed, skipped };
+  return { missing, stored, skipped };
 }
