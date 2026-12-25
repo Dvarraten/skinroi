@@ -8,6 +8,7 @@
 import { createServer } from 'node:net';
 import { config, WATCH_CHECK_GAP_MS, WATCH_LOCK_PORT, WATCH_MIN_GAP_MS, WATCH_ITEM_GAP_MS, WATCH_PROFILE_DIR } from './config.js';
 import { createCsfloatPage } from './browser.js';
+import { createCardRenderer } from './card.js';
 import { createDiscord } from './discord.js';
 import { CsfloatPausedError, createGate } from './gate.js';
 import { NotPairedError, createSkinroiClient } from './skinroi.js';
@@ -23,15 +24,19 @@ const fail = (msg) => { console.error(msg); process.exit(1); };
 // Settings on the site are saved in the browser, so the messages can't see them.
 setFeeOverrides({ youpin: config.youpinFee });
 
-const discord = createDiscord({ token: config.discordBotToken, userId: config.discordUserId });
+const cards = createCardRenderer();
+const discord = createDiscord({ token: config.discordBotToken, userId: config.discordUserId, renderCard: cards.render, log });
 
+const TEST_IMAGE = 'https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSI_-RHGavzOtyufRkASq2lkxx4W-HnNyqJC3FZwYoC5p0Q7FfthW6wdWxPu-371Pdit5HnyXgznQeHYY5wyA';
 if (has('--test-alert')) {
   if (!discord.enabled) fail('Put DISCORD_BOT_TOKEN and DISCORD_USER_ID in worker/.env first (see README).');
+  await cards.start().catch(() => {});
   await discord.send({
-    id: '1', name: 'TEST AK-47 | Redline (Field-Tested)', phase: null, priceUsd: 100, float: 0.1534, image: null, stickers: 0,
+    id: '1', name: 'AK-47 | Redline (Field-Tested)', phase: null, priceUsd: 100, float: 0.1534, paintSeed: 412, image: TEST_IMAGE, stickers: 0,
     buffUsd: 110, youpinUsd: 108, nextUsd: 106, nextRange: '0.15-0.18', orderUsd: 98, liquidity: 90, trendPct: 2.4, score: 66,
     reasons: [{ type: 'buff', pct: 9.1 }, { type: 'order', pct: 2 }],
   }).catch((err) => fail(`Could not send: ${err.message}`));
+  await cards.close();
   console.log('Sent. Check your Discord messages.');
   process.exit(0);
 }
@@ -80,12 +85,15 @@ watch = createWatch({
 });
 
 async function shutdown(code = 0) {
-  await csf.close();
+  await Promise.all([csf.close(), cards.close()]);
   process.exit(code);
 }
 process.on('SIGINT', () => { log('Stopping…'); shutdown(0); });
 
 log(`Listing watch → ${config.skinroiUrl}, about every ${config.watchSeconds} s, ${discord.enabled ? 'alerts as Discord DMs' : 'Discord is not set up: alerts only on the page'}`);
+
+// Ready before the first alert. If it can't open, alerts go out as text.
+if (discord.enabled) cards.start().catch((err) => log(`no cards in the messages: ${err.message.split('\n')[0]}`));
 
 let checkedAccount = false;
 for (;;) {

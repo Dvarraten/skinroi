@@ -20,7 +20,7 @@
 // No network or clock of its own: everything comes in through createWatch(),
 // so the tests run without CSFloat. watch-main.js wires up the real things.
 
-import { normalizeCsfloatListings } from '../../api/_lib/snipes/csfloat.js';
+import { STEAM_IMG, normalizeCsfloatListings } from '../../api/_lib/snipes/csfloat.js';
 import { itemKey } from '../../api/_lib/snipes/normalize.js';
 import { liquidityScore } from '../../src/shared/liquidity.js';
 import { DEFAULT_WATCH_SETTINGS, cleanWatchSettings, floatRange, watchReasons } from '../../src/shared/listingWatch.js';
@@ -97,6 +97,11 @@ export function toWatchListings(rows, s) {
         float: l.float,
         paintSeed: l.paintSeed,
         stickers: l.stickers.length,
+        // Their pictures, for the card in the Discord message.
+        applied: [...(r.item.stickers || []), ...(r.item.keychains || [])]
+          .filter((x) => x.icon_url)
+          .slice(0, 6)
+          .map((x) => ({ image: STEAM_IMG + x.icon_url, wear: x.wear || 0 })),
         image: l.image,
         listedAt: l.listedAt,
         // CSFloat's own estimate for this copy; only decides who is looked up first.
@@ -247,9 +252,10 @@ export function createWatch({ csfetch, similarFetch = csfetch, ordersFetch = csf
     followUp.add(alert);
     if (first) log(`ALERT $${l.priceUsd.toFixed(2)} ${l.name} https://csfloat.com/item/${l.id}`);
     if (!notify.enabled) return;
+    const message = { ...alert, applied: l.applied };
     try {
-      if (first) l.messageId = await notify.send(alert);
-      else if (l.messageId) await notify.update(l.messageId, alert);
+      if (first) l.messageId = await notify.send(message);
+      else if (l.messageId) await notify.update(l.messageId, message);
       discordError = null;
     } catch (err) {
       discordError = err.message || String(err);
