@@ -5,6 +5,8 @@
 // /api/items?connections=1 — marketplace API keys (see _lib/connections.js)
 // /api/items?marketPrices=1&name=… — one item's price on many markets via
 //                           CSMarketAPI, for Compare markets (see _lib/market-prices.js)
+// /api/items?collection=1, ?publicCollection={name} — the page a user can share
+//                           at /u/{name} (see _lib/collection.js)
 // GET /api/items?v=1 — only the portfolio's version number (cheap check)
 //
 // Versioning: every save bumps skinroi:items-ver:{steamId}. GET returns
@@ -24,6 +26,7 @@ import { handleMarketPrices } from '../_lib/market-prices.js';
 import { handleValueHistory } from '../_lib/value-history.js';
 import { handleSettings, settingsKey } from '../_lib/settings.js';
 import { handleBackup } from '../_lib/backup.js';
+import { handleCollection, handlePublicCollection } from '../_lib/collection.js';
 import { withPortfolioPhase } from '../_lib/doppler-phase.js';
 import { getRedis } from '../_lib/redis.js';
 import { withSentry } from '../_lib/sentry.js';
@@ -50,6 +53,8 @@ async function handler(req, res) {
   if (req.query?.settings) return handleSettings(req, res);
   if (req.query?.history) return handleValueHistory(req, res);
   if (req.query?.backup) return handleBackup(req, res);
+  if (req.query?.collection) return handleCollection(req, res);
+  if (req.query?.publicCollection) return handlePublicCollection(req, res);
 
   const steamId = await getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });

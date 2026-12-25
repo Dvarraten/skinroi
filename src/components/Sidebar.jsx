@@ -6,7 +6,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import {
   Activity, BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
-  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock,
+  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock, Share2,
 } from "lucide-react";
 import SteamIcon from "./SteamIcon";
 import Logo from "./Logo";
@@ -299,6 +299,9 @@ export default function Sidebar({
                 </button>
                 <button onClick={() => { onNavigate("connections"); setAccountOpen(false); }} className={menuRow}>
                   <KeyRound size={14} /> Marketplace connections
+                </button>
+                <button onClick={() => { onNavigate("collection"); setAccountOpen(false); }} className={menuRow}>
+                  <Share2 size={14} /> Public collection
                 </button>
                 {user.isAdmin && (
                   <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>

@@ -33,6 +33,7 @@ import PortfolioPage from './pages/PortfolioPage';
 import AboutPage from './pages/AboutPage';
 import ConnectionsPage from './pages/ConnectionsPage';
 import SettingsPage from './pages/SettingsPage';
+import CollectionPage from './pages/CollectionPage';
 import { useSettingsSync } from './hooks/useSettingsSync';
 import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
 import AdminPage from './pages/AdminPage';
@@ -305,7 +306,7 @@ export default function CS2TradingTracker() {
 
   const isHome             = !activePage;
   const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
-  const liveSellPrices = useSellPrices(!!user && (isHome || activePage === 'about' || isForumPage));
+  const liveSellPrices = useSellPrices(!!user && (isHome || activePage === 'about' || activePage === 'collection' || isForumPage));
   // The demo shows made-up sell prices for its example items.
   const demoSellPrices = useMemo(() => (demo ? buildDemoSellPrices() : null), [demo]);
   const sellPrices = demo ? demoSellPrices : liveSellPrices;
@@ -527,6 +528,17 @@ export default function CS2TradingTracker() {
       {isWatchPage && <WatchPage theme={themeStyles} items={items} valueHistory={valueHistory} onLimitsSeen={watchLimits.markSeen} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
+
+      {activePage === 'collection' && (
+        <CollectionPage
+          theme={themeStyles}
+          items={items}
+          itemsLoading={itemsLoading}
+          prices={(sellPrices || lastSellPrices)?.prices}
+          user={user}
+          onLogin={signIn}
+        />
+      )}
 
       {isSettingsPage && (
         <SettingsPage

@@ -75,9 +75,26 @@
     {
       "source": "/statistics",
       "destination": "/index.html"
+    },
+    {
+      "source": "/collection",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/u/:name",
+      "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/u/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [
