@@ -3,6 +3,7 @@
 // server; this only reads them back. Polls while enabled and the tab
 // is visible. Logged-in users only (guests have no extension pairing).
 import { useCallback, useEffect, useState } from "react";
+import { earlyFetch } from "../utils/earlyFetch";
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || "";
 // CSFloat prices refresh every 48 h and YouPin is cached 30 min on the server,
@@ -15,7 +16,7 @@ export function useSellPrices(enabled) {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch(`${BASE}/api/items?sellPrices=1`, { credentials: "include" });
+      const res = await earlyFetch(`${BASE}/api/items?sellPrices=1`, { credentials: "include" });
       if (!res.ok) return;
       const json = await res.json();
       setData({ prices: json.prices || {}, status: json.status || {}, compareMarkets: !!json.compareMarkets });

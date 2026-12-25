@@ -12,7 +12,7 @@ skinroi/
 ├── api/                  Vercel serverless functions (production backend)
 │   ├── _lib/             Shared server-side utilities (not exposed as routes)
 │   │   ├── auth.js             HMAC session cookie for logged-in SkinROI users
-│   │   ├── profile.js          Steam display name + avatar (Redis-cached 24h)
+│   │   ├── profile.js          Steam display name + avatar (Redis, refreshed after 24h)
 │   │   ├── redis.js            Shared Upstash Redis client factory
 │   │   ├── state.js            Read/write per-user pending list + tombstones
 │   │   ├── extension-store.js  Pairing codes + long-lived extension secrets
@@ -158,6 +158,26 @@ The look is monochrome: neutral greys in Dark, browns in Light, white (Dark) or 
 selection and the one primary button (`theme.primary`), and colour only for
 data (profit, loss, warnings) and the skins. `tailwind.config.js` maps every
 `slate-*` class to zinc so older components stay neutral.
+
+## Loading speed
+
+Portfolio is the start page and must not wait for the rest of the site:
+- Every other page is its own file (`pages/lazyPages.js`, `lazyPage` in
+  `utils/lazyPage.js`), fetched when the browser is idle after Portfolio is up.
+  A new page goes there, not as a plain import in App.js. Recharts is a third of
+  the code, so Portfolio only reaches it through the lazy `InventoryValueChart`:
+  never import it (or `ChartCrosshair`) from something Portfolio uses.
+- `index.js` sends `/api/auth/me`, `/api/items` and the sell prices at once
+  (`utils/earlyFetch.js`) when localStorage `skinroi-signed-in` says someone was
+  signed in; the hooks pick those answers up with `earlyFetch(url)`.
+- A list that was just loaded is not saved back (`skipSaveRef` in `useItems`),
+  unless `GET /api/items` says `changed`. An error answer is never treated as
+  an empty portfolio.
+- `ItemCard`, `StackedCard` and `ListRow` are `memo()`: pass them stable props
+  (handlers go through `hooks/useStableHandlers.js`).
+- No Tailwind safelist: write class names out in full.
+- `items.json`, `skins.json` and `stickers/` are cached a day in the browser
+  (`vercel.json`).
 
 ## Key Data Flows
 
@@ -823,7 +843,7 @@ npm run items:update
 | `skinroi:items:{steamId}`        | Portfolio item array                              |
 | `skinroi:items-ver:{steamId}`    | Portfolio version, bumped on every save (409 guard) |
 | `skinroi:sync:{steamId}:state`   | Pending list, tombstones, processed-trade dedup   |
-| `skinroi:profile:{steamId}`      | Cached Steam display name + avatar (24h TTL)      |
+| `skinroi:profile:{steamId}`      | Steam display name + avatar (refreshed after 24 h, 30 d TTL) |
 | `skinroi:ext-pair:{code}`        | Short-lived pairing code (10 min TTL)             |
 | `skinroi:ext-secret:{secret}`    | Reverse lookup: Bearer secret → steamId           |
 | `skinroi:ext-info:{steamId}`     | Extension version, pairedAt, lastSeen             |

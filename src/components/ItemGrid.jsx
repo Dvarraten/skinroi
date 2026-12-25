@@ -1,7 +1,7 @@
 // The main item list — renders cards for Active, Pending, and Sold tabs.
 // Sell form collapses to a single button by default; click to expand.
 // Trash icon revealed on card hover. Wear chip top-left, notes chip top-right on the image.
-import React, { useCallback, useState, useRef, useEffect, useMemo } from "react";
+import React, { memo, useCallback, useState, useRef, useEffect, useMemo } from "react";
 import { Trash2, CheckCircle, PackageCheck, Tag, Archive, ChevronRight, X, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale, Pencil, Undo2 } from "lucide-react";
 import { EmptyState, Spinner } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
@@ -17,7 +17,8 @@ import PhaseChip from "./PhaseChip";
 import { displayPhase, sellPriceTarget } from "../shared/dopplerPhase";
 import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
 import { PriceRow } from "./PriceRow";
-import { CNY_MARKETS, useDefaultSellPlatform, usePriceCurrency } from "../hooks/useSettings";
+import { useStableHandlers } from "../hooks/useStableHandlers";
+import { CNY_MARKETS, useDefaultSellPlatform, usePriceCurrency, useSettings } from "../hooks/useSettings";
 import { Input } from "./ui";
 import { sellPricesFor, formatAge } from "../utils/sellPrices";
 import ListingModal from "./ListingModal";
@@ -142,6 +143,7 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
 }
 
 function SellPriceRow({ item, sellPrices, theme }) {
+  useSettings(); // own seller fees change what each market pays
   const { rows, best } = sellPricesFor(sellPrices.prices, item, Date.now());
   const priced = rows.filter((r) => r.state === 'ok');
   // The one shown on the button: the market that pays more, or the only
@@ -468,9 +470,11 @@ function SellForm({
 }
 
 // --- ItemCard ---
+// Cards and rows are memo(): the page renders again for every answer that comes
+// in while it loads, and for each letter typed in the search.
 
-function ItemCard({
-  item, index, theme, accentHex,
+const ItemCard = memo(function ItemCard({
+  item, theme, accentHex,
   sellData, setSellData, sellPlatform, setSellPlatform,
   handleSellItem, handleDeleteItem, promotePendingItem,
   selectMode, isSelected, onToggleSelect,
@@ -573,7 +577,7 @@ function ItemCard({
         ${soldFeedback && !item.sold ? 'ring-2 ring-profit/60' : ''}
         ${selectMode ? 'cursor-pointer' : ''}
       `}
-      style={{ animationDelay: `${index * 40}ms`, animation: 'fadeSlideIn 0.3s ease both' }}
+      style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       {selectMode && (
         <div
@@ -752,13 +756,14 @@ function ItemCard({
       </div>
     </div>
   );
-}
+});
 
 
 // --- StackedCard ---
 // Representative card with xN badge. Clicking Sell expands the group to individual cards.
 // Read-only (Home) stacks have no button.
-function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices = null, onCompare = null, onEdit, onOpen }) {
+const StackedCard = memo(function StackedCard({ items, theme, rowKey, onExpandGroup, menuActions = false, sellPrices = null, onCompare = null, onEdit, onOpen }) {
+  const onExpand = () => onExpandGroup(rowKey);
   const rep = items[0];
   const countdown = rep.pending ? formatDeliveryCountdown(rep.expectedDelivery) : null;
   const { baseName, wear } = parseItemName(rep.itemName);
@@ -809,7 +814,7 @@ function StackedCard({ items, theme, onExpand, menuActions = false, sellPrices =
       </div>
     </div>
   );
-}
+});
 
 // --- ListRow ---
 // One table row of the list view, with the same facts as a card: wear, float,
@@ -827,7 +832,7 @@ function MarketPrice({ label, platform, value, strong, theme }) {
   );
 }
 
-function ListRow({
+const ListRow = memo(function ListRow({
   row, theme,
   sellData, setSellData, sellPlatform, setSellPlatform,
   handleSellItem, handleDeleteItem, promotePendingItem,
@@ -1012,7 +1017,7 @@ function ListRow({
                 <ActionMenu
                   theme={theme}
                   actions={isStack ? [
-                    { label: `Show ${count} items`, icon: <Layers size={12} />, onClick: onExpandGroup },
+                    { label: `Show ${count} items`, icon: <Layers size={12} />, onClick: () => onExpandGroup(row.key) },
                     { label: `Edit ${count} copies`, icon: <Pencil size={12} />, onClick: () => onEdit(row.items) },
                     ...compareAction(onCompare, item),
                   ] : rowActions}
@@ -1043,11 +1048,12 @@ function ListRow({
       )}
     </React.Fragment>
   );
-}
+});
 
 // --- ItemGrid ---
 
-const INITIAL_VISIBLE = 60;
+// The first cards fill the window; the rest follow once those are on screen.
+const INITIAL_VISIBLE = 30;
 const VISIBLE_STEP = 30;
 
 export default function ItemGrid({
@@ -1065,6 +1071,7 @@ export default function ItemGrid({
   const accentHex = theme.dotColor;
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [expandedGroups, setExpandedGroups] = useState(new Set());
+  const expandGroup = useCallback((key) => setExpandedGroups((prev) => new Set([...prev, key])), []);
   const sentinelRef = useRef(null);
   // Compare markets: the item whose market list is open, if any.
   const [compareItem, setCompareItem] = useState(null);
@@ -1142,7 +1149,9 @@ export default function ItemGrid({
     if (!node || visibleCount >= flatRows.length) return;
     const obs = new IntersectionObserver(
       (entries) => { if (entries[0].isIntersecting) setVisibleCount(c => Math.min(c + VISIBLE_STEP, flatRows.length)); },
-      { rootMargin: '300px' }
+      // The page scrolls inside its own container, and a margin only counts
+      // against the root it is given.
+      { root: node.closest('[data-page-scroll]'), rootMargin: '1000px' }
     );
     obs.observe(node);
     return () => obs.disconnect();
@@ -1169,9 +1178,12 @@ export default function ItemGrid({
     </button>
   ) : null;
 
+  const handlers = useStableHandlers({
+    handleSellItem, handleDeleteItem, promotePendingItem, handleUnsellItem, onStorage: handleStorageItems,
+  });
   const commonProps = {
     theme, sellData, setSellData, sellPlatform, setSellPlatform,
-    handleSellItem, handleDeleteItem, promotePendingItem,
+    ...handlers,
     selectMode, selectedIds, onToggleSelect,
     exchangeRate, currencySymbol, displayCurrency,
     menuActions,
@@ -1179,9 +1191,7 @@ export default function ItemGrid({
     onCompare,
     onEdit: setEditing,
     onList: setListing,
-    onStorage: handleStorageItems,
     onOpen: setDetailId,
-    handleUnsellItem,
   };
 
   const loadMore = hasMore ? (
@@ -1219,7 +1229,7 @@ export default function ItemGrid({
               <ListRow
                 key={row.key}
                 row={row}
-                onExpandGroup={() => setExpandedGroups(prev => new Set([...prev, row.key]))}
+                onExpandGroup={expandGroup}
                 {...commonProps}
               />
             ))}
@@ -1249,7 +1259,7 @@ export default function ItemGrid({
           }
         `}</style>
 
-        {visibleRows.map((row, index) => row.type === 'stack' ? (
+        {visibleRows.map((row) => row.type === 'stack' ? (
           <StackedCard
             key={row.key}
             items={row.items}
@@ -1259,13 +1269,13 @@ export default function ItemGrid({
             onCompare={onCompare}
             onEdit={setEditing}
             onOpen={setDetailId}
-            onExpand={() => setExpandedGroups(prev => new Set([...prev, row.key]))}
+            rowKey={row.key}
+            onExpandGroup={expandGroup}
           />
         ) : (
           <ItemCard
             key={row.key}
             item={row.item}
-            index={index}
             isSelected={selectedIds && selectedIds.has(row.item.id)}
             initialSellOpen={row.expandedSell}
             {...commonProps}
