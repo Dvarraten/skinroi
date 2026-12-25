@@ -65,10 +65,9 @@
   .item-open:hover img[data-fly-source] { transform: scale(1.06); }
 }
 
-/* RarityGlow.jsx: --rarity is the tier's colour, --glow its strength. */
-.rarity-glow {
-  background: radial-gradient(ellipse 62% 70% at 50% 52%, color-mix(in srgb, var(--rarity) var(--glow), transparent), transparent);
-}
+/* RarityLine.jsx: --rarity is the tier's colour. A background, so the box's
+   rounded corners cut the line's ends. */
+.rarity-line { background: linear-gradient(var(--rarity), var(--rarity)) bottom / 100% 2px no-repeat; }
 
 /* Light theme (themes.js): a grey page, a near-black sidebar and cards with a darker
    frame around a lighter inside. Every surface sets the colours of what sits on it, so

@@ -8,7 +8,7 @@ import { panelFrame, panelInset } from '../../components/Panel';
 import { WEAR_SHORT, formatShortDate, parseItemName } from '../../components/itemCardParts';
 import PhaseChip from '../../components/PhaseChip';
 import PatternChip from '../../components/PatternChip';
-import RarityGlow from '../../components/RarityGlow';
+import RarityLine from '../../components/RarityLine';
 import { matchOutgoing } from '../../utils/tradeMatch';
 import { splitEven, swapTotals } from '../../utils/swaps';
 import { ActionButton, detectedMs, fmtUsd, timeAgo } from './cardParts';
@@ -31,7 +31,7 @@ function Skin({ entry, theme, children }) {
   return (
     <li className="flex flex-col gap-2">
       <div className="relative h-20 flex items-center justify-center">
-        <RarityGlow name={entry.marketHashName} />
+        <RarityLine name={entry.marketHashName} />
         {icon && <img src={icon} alt="" loading="lazy" className="relative h-[72px] w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />}
         <PhaseChip small name={entry.marketHashName} paintIndex={entry.paintIndex} className="absolute bottom-0 right-0" />
         <PatternChip small name={entry.marketHashName} seed={entry.paintSeed} className="absolute bottom-0 right-0" />

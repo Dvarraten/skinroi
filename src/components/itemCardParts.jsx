@@ -8,7 +8,7 @@ import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
 import ListingChip from "./ListingChip";
 import StickerRow from "./StickerRow";
-import RarityGlow from "./RarityGlow";
+import RarityLine from "./RarityLine";
 import FloatBar from "./FloatBar";
 import { sellPriceTarget } from "../shared/dopplerPhase";
 import { patternKind } from "../shared/patternPercent";
@@ -114,7 +114,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
       onClick={onOpen}
       className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${onOpen ? 'item-open cursor-pointer' : ''} ${theme.inset}`}
     >
-      {!item.isTransaction && <RarityGlow name={item.itemName} />}
+      {!item.isTransaction && <RarityLine name={item.itemName} />}
       <ItemThumbnail item={item} />
       {wearShort && !hideWear && (
         <span title={wear} className="absolute top-2 left-2 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200">

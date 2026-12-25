@@ -25,7 +25,7 @@ import ListingChip from "./ListingChip";
 import EditItemModal from "./EditItemModal";
 import ItemDetailModal from "./ItemDetailModal";
 import FloatBar from "./FloatBar";
-import RarityGlow from "./RarityGlow";
+import RarityLine from "./RarityLine";
 import MarketCompareModal from "./MarketCompareModal";
 import { useMarketRows } from "../hooks/useMarketRows";
 import { compareRows, ownMarketLink } from "../utils/marketCompare";
@@ -206,7 +206,7 @@ function ListThumb({ item, onOpen, theme }) {
       onClick={onOpen}
       className={`relative w-[54px] h-[42px] sm:w-[72px] sm:h-[52px] rounded-lg flex items-center justify-center shrink-0 ${onOpen ? 'cursor-pointer' : ''} ${theme.inset}`}
     >
-      {!item.isTransaction && <RarityGlow name={item.itemName} />}
+      {!item.isTransaction && <RarityLine name={item.itemName} />}
       {item.isTransaction ? (
         <ArrowDownUp size={18} className={item.transactionType === 'deposit' ? 'text-profit/70' : 'text-loss/70'} />
       ) : url && !failed ? (
