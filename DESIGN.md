@@ -219,7 +219,8 @@ Form controls come from `components/ui.jsx`: `Field`, `Input`, `Select`,
 - **Success:** a toast says what happened in the product's words ("Sold
   AK-47 | Redline", "CSFloat connected"). One line, no exclamation marks.
 - **Undo over confirm:** removing or changing portfolio data happens at once
-  and the toast offers **Undo** (6 s, paused on hover). Do not use
+  and the toast offers **Undo** (6 s, paused on hover; 3 s for
+  "Added …", `brief`). Do not use
   `window.confirm` anywhere.
 - **Confirm dialog** only for steps Undo can't reverse (disconnecting the
   extension, removing an API key): `await confirm({ title, text,

@@ -231,7 +231,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
     if (!demo) markImportDone(user?.steamId);
     onDone?.();
     setJustAdded((n) => n + added);
-    toast(`Added ${added} item${added === 1 ? "" : "s"} to your portfolio`);
+    toast({ message: `Added ${added} item${added === 1 ? "" : "s"} to your portfolio`, brief: true });
   };
 
   const dismissPicked = () => {
