@@ -72,7 +72,11 @@ async function handler(req, res) {
     const version = Number(ver) || 0;
 
     if (raw !== null) {
-      return res.json({ items: Array.isArray(raw) ? raw.map(withPortfolioPhase) : [], version, settings });
+      const stored = Array.isArray(raw) ? raw : [];
+      const items = stored.map(withPortfolioPhase);
+      // changed: a phase was filled in, so the site should save the list once.
+      const changed = items.some((item, i) => item !== stored[i]);
+      return res.json({ items, version, settings, ...(changed ? { changed } : {}) });
     }
 
     // New key missing — check legacy key and migrate if found.

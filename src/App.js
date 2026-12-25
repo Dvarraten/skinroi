@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { Suspense, useState, useEffect, useMemo } from 'react';
 import { themes } from './themes/themes';
 import './index.css';
 
@@ -28,24 +28,15 @@ import { trackStat } from './utils/siteStats';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
 import SaveStatusChip from './components/SaveStatusChip';
-import HandleItemsPage from './pages/HandleItemsPage';
 import PortfolioPage from './pages/PortfolioPage';
-import AboutPage from './pages/AboutPage';
-import ConnectionsPage from './pages/ConnectionsPage';
-import SettingsPage from './pages/SettingsPage';
-import CollectionPage from './pages/CollectionPage';
+import {
+  AboutPage, AddPage, AdminPage, AnalyticsPage, CollectionPage, ConnectionsPage, ForumPostPage, HandleItemsPage,
+  ImportPage, LandingPage, SettingsPage, SnipesPage, UpdateInventoryPage, WatchPage, preloadPages,
+} from './pages/lazyPages';
+import { whenIdle } from './utils/lazyPage';
 import { useSettingsSync } from './hooks/useSettingsSync';
 import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
-import AdminPage from './pages/AdminPage';
-import ForumPostPage from './pages/ForumPostPage';
-import WatchPage from './pages/WatchPage';
-import AnalyticsPage from './pages/AnalyticsPage';
-import AddPage from './pages/AddPage';
-import SnipesPage from './pages/SnipesPage';
-import LandingPage from './pages/LandingPage';
 import DemoBanner from './components/DemoBanner';
-import ImportPage from './pages/ImportPage';
-import UpdateInventoryPage from './pages/UpdateInventoryPage';
 import { importDone, markImportDone } from './utils/inventoryImport';
 import { useImportBadge } from './hooks/useImportBadge';
 import { useImportDismissed } from './hooks/useImportDismissed';
@@ -333,6 +324,8 @@ export default function CS2TradingTracker() {
   // Auth or portfolio still on its way: Home shows skeletons, not empty states.
   // The demo is all local data, so it never waits.
   const homeLoading = !demo && (authLoading || itemsLoading);
+  // The other pages are files of their own: fetch them once this one is in place.
+  useEffect(() => (showLanding || homeLoading ? undefined : whenIdle(preloadPages)), [showLanding, homeLoading]);
   const isAnalyticsPage    = activePage === 'analytics';
   const isAddPage          = activePage === 'add';
   const isHandleItemsPage  = activePage === 'handleItems';
@@ -391,13 +384,15 @@ export default function CS2TradingTracker() {
     <SettingsContext.Provider value={settingsApi}>
     <div className={`flex flex-col md:flex-row h-[100dvh] overflow-hidden ${themeStyles.bg} ${themeStyles.text}`}>
       {showLanding && (
-        <LandingPage
-          theme={themeStyles}
-          isDark={theme === 'dark'}
-          onLogin={signIn}
-          onDemo={() => { startDemo(); openPage(null); }}
-          onGuest={continueAsGuest}
-        />
+        <Suspense fallback={null}>
+          <LandingPage
+            theme={themeStyles}
+            isDark={theme === 'dark'}
+            onLogin={signIn}
+            onDemo={() => { startDemo(); openPage(null); }}
+            onGuest={continueAsGuest}
+          />
+        </Suspense>
       )}
 
       {!showLanding && (<>
@@ -446,6 +441,7 @@ export default function CS2TradingTracker() {
         />
       )}
 
+      <Suspense fallback={<div role="status" aria-label="Loading page" className="flex-1" />}>
       {/* ── Portfolio ─────────────────────────────────────────────────────── */}
       {isHome && (
         <PortfolioPage
@@ -594,6 +590,7 @@ export default function CS2TradingTracker() {
           onAdd={() => openPage('add')}
         />
       )}
+      </Suspense>
       </main>
 
       <MobileTabBar

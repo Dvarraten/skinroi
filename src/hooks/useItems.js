@@ -10,6 +10,7 @@ import { withoutHeldNotes } from '../utils/listing';
 import { localDay } from '../utils/portfolioValue';
 import { swapOutItem } from '../utils/swaps';
 import { buildDemoPortfolio } from '../utils/demoPortfolio';
+import { earlyFetch } from '../utils/earlyFetch';
 
 // Unique, increasing ids for items added in quick succession (a Steam import
 // adds hundreds in one go; Date.now() + random could collide).
@@ -85,10 +86,16 @@ export const useItems = (steamId, { demo = false } = {}) => {
     setRemoteSettings(undefined);
     setIsLoaded(false);
     setLoadedFor(null);
+    skipSaveRef.current = false;
     if (steamId) {
-      fetch('/api/items')
-        .then(r => r.json())
-        .then(({ items, firstLogin, version, settings }) => {
+      earlyFetch('/api/items')
+        // An error answer has no items: it must not count as an empty portfolio,
+        // which would then be saved over the stored one.
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+        .then(({ items, firstLogin, version, settings, changed }) => {
+          // What was just loaded is what the server has, so don't send it back
+          // (unless the server filled something in, or it is this browser's list).
+          skipSaveRef.current = !firstLogin && !changed;
           if (settings !== undefined) setRemoteSettings(settings);
           versionRef.current = Number.isInteger(version) ? version : null;
           if (firstLogin) {

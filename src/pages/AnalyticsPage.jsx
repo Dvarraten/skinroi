@@ -17,8 +17,9 @@ import Panel from "../components/Panel";
 import { Select } from "../components/ui";
 import MonthRecapModal from "../components/MonthRecapModal";
 import DailyProfitPanel from "../components/DailyProfitPanel";
-import ChartCrosshair, { useChartHover } from "../components/ChartCrosshair";
+import ChartCrosshair from "../components/ChartCrosshair";
 import {
+  useChartHover,
   PERIODS, PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, axisMoney,
 } from "../components/chartParts";
 

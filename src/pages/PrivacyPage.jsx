@@ -10,6 +10,7 @@ import { LEGAL_NAME, CONTACT_EMAIL, POLICY_UPDATED } from "../utils/legal";
 const STORAGE = [
   { name: "cs2-session", kind: "Cookie", why: "Keeps you signed in. Holds your Steam ID with a signature, nothing else.", lasts: "30 days or until you sign out" },
   { name: "cs2-theme, skinroi-currency, skinroi-settings, sort, view and filter settings", kind: "Local storage", why: "Remembers your choices (Dark or Light, currency, sorting, Snipes filters, the Settings page).", lasts: "Until you clear site data" },
+  { name: "skinroi-signed-in", kind: "Local storage", why: "Says that someone is signed in (not who), so your portfolio can start loading at once.", lasts: "Until you sign out" },
   { name: "cs2-trading-items", kind: "Local storage", why: "Your portfolio when you use SkinROI as a guest, without an account.", lasts: "Until you clear site data" },
   { name: "cs2-auth-dismissed, onboarding and save stamps", kind: "Local storage", why: "Remembers that you chose guest mode, closed the checklist, or when the app last saved.", lasts: "Until you clear site data" },
   { name: "skinroi-trades-recent, skinroi-import-dismissed", kind: "Local storage", why: "The Recent activity list on Trades, and the Steam items you chose to hide on Import inventory (by item id).", lasts: "Until you clear site data" },
@@ -72,7 +73,7 @@ export default function PrivacyPage({ theme }) {
 
           <H2 theme={theme}>What we store when you sign in</H2>
           <ul className="mt-3 space-y-2 list-disc pl-5">
-            <Li theme={theme}><b className={theme.text}>Your Steam ID</b>, plus the public display name and avatar Steam shows (refreshed every 24 hours). We never see your Steam password.</Li>
+            <Li theme={theme}><b className={theme.text}>Your Steam ID</b>, plus the public display name and avatar Steam shows (refreshed when you visit, at most every 24 hours). We never see your Steam password.</Li>
             <Li theme={theme}><b className={theme.text}>Your portfolio</b>: the items, prices, dates, notes, deposits and withdrawals you add, and daily snapshots of its value.</Li>
             <Li theme={theme}><b className={theme.text}>Your settings</b>: currency, your own seller fees and the choices about trades and selling, so every device has the same.</Li>
             <Li theme={theme}><b className={theme.text}>Trades from the extension</b>, if you pair it: accepted Steam trades (trade id, items, float, paint seed, stickers) waiting for you on the Trades page, and lowest-price lookups for items you own.</Li>

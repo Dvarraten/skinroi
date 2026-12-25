@@ -10,9 +10,10 @@ import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "./index.css";
 import App from "./App";
-import PrivacyPage from "./pages/PrivacyPage";
-import PublicCollectionPage from "./pages/PublicCollectionPage";
-import { publicCollectionName } from "./utils/routes";
+import { InventoryValueChart } from "./components/PortfolioHero";
+import { LandingPage, PAGES, PrivacyPage, PublicCollectionPage } from "./pages/lazyPages";
+import { pageFromLocation, publicCollectionName } from "./utils/routes";
+import { startEarly, wasSignedIn } from "./utils/earlyFetch";
 import { themes } from "./themes/themes";
 import { loadVercelAnalytics } from "./utils/siteStats";
 
@@ -43,10 +44,26 @@ const savedTheme = (() => { try { return localStorage.getItem("cs2-theme"); } ca
 const theme = themes[savedTheme] || themes.dark;
 if (standalone) document.documentElement.style.colorScheme = savedTheme === "light" ? "light" : "dark";
 
+// Ask for what this address needs before React starts, instead of one thing
+// after the other: the open page's file and, when signed in, the portfolio.
+if (!standalone) {
+  const page = pageFromLocation(window.location);
+  const portfolio = !page || page === "sold";
+  if (wasSignedIn()) {
+    startEarly(["/api/auth/me", "/api/items", ...(portfolio ? ["/api/items?sellPrices=1"] : [])]);
+    if (portfolio) InventoryValueChart.preload();
+  } else {
+    LandingPage.preload();
+  }
+  PAGES[page]?.preload();
+}
+
 root.render(
   <React.StrictMode>
+    <React.Suspense fallback={null}>
     {isPrivacy && <PrivacyPage theme={theme} />}
     {!isPrivacy && collection && <PublicCollectionPage theme={theme} name={collection} />}
     {!standalone && <App />}
+    </React.Suspense>
   </React.StrictMode>,
 );
