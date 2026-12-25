@@ -144,7 +144,7 @@ ${score == null ? '' : `<span class="chip score">Score <span style="color:${scor
 ${applied.length ? `<div class="stickers">${applied.map((s) => `<img src="${esc(s.image)}" alt="" style="opacity:${s.wear > 0 ? Math.max(0.35, 1 - s.wear * 0.7) : 1}">`).join('')}</div>` : ''}
 ${gemChip(a)}</div>
 <div class="info"><div><h1>${esc(base)}</h1>
-<div class="sub"><span>${a.float == null ? '&nbsp;' : `Float ${a.float.toFixed(4)}`}</span><span>${a.paintSeed == null ? '' : `Pattern #${esc(a.paintSeed)}`}</span></div>
+<div class="sub"><span>${a.float == null ? '&nbsp;' : `Float ${a.float.toFixed(4)}`}</span><span>${a.paintSeed == null ? '' : `#${esc(a.paintSeed)}`}</span></div>
 ${floatBar(a.float, facts)}</div>
 <div class="row"><div class="price"><p>Price</p><strong>${usd(a.priceUsd)}</strong></div>${profits ? `<div class="profit"><p>Profit after fees</p><ul>${profits}</ul></div>` : ''}</div>
 <div class="stats">${stats}</div></div></div></body></html>`;
