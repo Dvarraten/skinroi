@@ -12,6 +12,9 @@ export const FeedbackContext = createContext(null);
 
 const TOAST_MS = 4000;
 const TOAST_WITH_ACTION_MS = 6000;
+// "Added …": the item already flew to its place, so a glance is enough.
+const BRIEF_MS = 2000;
+const BRIEF_WITH_ACTION_MS = 3000;
 const EXIT_MS = 140; // matches .toast-out in index.css
 const MAX_TOASTS = 3;
 
@@ -40,8 +43,8 @@ export function useFeedbackRoot() {
     }
   }, [toasts]);
 
-  // toast('Item deleted') or toast({ message, tone, action: { label, onClick }, onGone }).
-  // tone: 'success' (default), 'error' or 'info'. onGone runs when the toast is
+  // toast('Item deleted') or toast({ message, tone, action: { label, onClick }, onGone, brief }).
+  // tone: 'success' (default), 'error' or 'info'. brief: gone in half the time. onGone runs when the toast is
   // gone for any reason (timed out, closed, pushed out, or its action was used),
   // for work that waits until Undo is no longer possible.
   const toast = useCallback((opts) => {
@@ -92,23 +95,26 @@ export function useFeedback() {
 }
 
 function ToastRow({ toast, theme, onRemove }) {
-  const { id, message, tone, action, leaving } = toast;
+  const { id, message, tone, action, brief, leaving } = toast;
   const [paused, setPaused] = useState(false);
   const onClose = useCallback(() => onRemove(id), [onRemove, id]);
 
   useEffect(() => {
     if (paused || leaving) return undefined;
-    const timer = setTimeout(onClose, action ? TOAST_WITH_ACTION_MS : TOAST_MS);
+    const timer = setTimeout(onClose, brief
+      ? (action ? BRIEF_WITH_ACTION_MS : BRIEF_MS)
+      : (action ? TOAST_WITH_ACTION_MS : TOAST_MS));
     return () => clearTimeout(timer);
-  }, [paused, leaving, action, onClose]);
+  }, [paused, leaving, action, brief, onClose]);
 
   const Icon = tone === 'error' ? AlertCircle : tone === 'info' ? Info : Check;
 
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      // Only a real mouse pauses it: a tap has no "leave", so it would stay for good.
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPaused(true); }}
+      onPointerLeave={() => setPaused(false)}
       className={`pointer-events-auto flex items-center gap-2.5 w-full min-h-11 pl-3.5 pr-1.5 py-1.5 rounded-xl border shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)] ${theme.panel} ${theme.panelBorder} ${leaving ? 'toast-out' : 'toast-in'}`}
     >
       <Icon

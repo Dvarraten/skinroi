@@ -233,11 +233,12 @@ export default function HandleItemsPage({
   // exit instead.
   // Every outcome on this page can be undone from its toast, which puts the
   // trade back among the cards (`revert` undoes the portfolio side).
-  const settle = (assetids, type, message, revert) => {
-    settleAll([dismissWithUndo(assetids, type)], message, revert);
+  const settle = (assetids, type, message, revert, brief = false) => {
+    settleAll([dismissWithUndo(assetids, type)], message, revert, brief);
   };
-  const settleAll = (parts, message, revert) => toast({
+  const settleAll = (parts, message, revert, brief = false) => toast({
     message,
+    brief,
     action: { label: 'Undo', onClick: () => { if (parts.map((p) => p.undo()).some(Boolean)) revert?.(); } },
     onGone: () => parts.forEach((p) => p.commit()),
   });
@@ -400,6 +401,7 @@ export default function HandleItemsPage({
                       group.map((e) => e.assetid), 'incoming',
                       added.length > 1 ? `Added ${added.length} items to your portfolio` : 'Added to your portfolio',
                       () => { removeItems(added); removeRecent(logKey); },
+                      true,
                     );
                   });
                 }}

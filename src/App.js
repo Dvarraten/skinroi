@@ -233,6 +233,7 @@ export default function CS2TradingTracker() {
     handleAddItem();
     toast({
       message: qty > 1 ? `Added ${qty}× ${name}` : `Added ${name}`,
+      brief: true,
       action: { label: 'View', onClick: () => openPage(null) },
     });
   };
