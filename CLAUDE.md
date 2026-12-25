@@ -715,7 +715,7 @@ zipped, written by `npm run items:update` through `scripts/build-skin-facts.js`)
 has one row per skin: rarity tier and lowest / highest float. `RarityLine` is a
 2px line under the picture in the tier's colour (`RARITY_COLORS`, knives and gloves gold) and
 `FloatBar` shows where the float sits from FN to BS; both are in the shared card
-parts, so Portfolio and Trades have them, and in Portfolio's list view.
+parts, so Portfolio, Trades and Import have them, and in Portfolio's list view.
 
 **Item detail view** (`components/ItemDetailModal.jsx`): a click on an item's
 picture or name on Portfolio opens it large, with float, stickers by name, sell
