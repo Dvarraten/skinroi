@@ -1,6 +1,6 @@
 // Pieces shared by the panel charts (Analytics, Portfolio): the period
 // buttons, the headline number, the empty state and number formatting.
-import React from "react";
+import React, { useState } from "react";
 
 export const PERIODS = [
   { key: "7d", label: "7d", name: "7 days" },
@@ -12,10 +12,13 @@ export const PERIOD_DAYS = { "7d": 7, "30d": 30, "90d": 90 };
 
 export const money = (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const signed = (n) => `${n >= 0 ? "+" : "−"}$${money(Math.abs(n))}`;
+// One formatter for all "Nov 21" dates: toLocaleDateString builds a new one on
+// every call, which was a noticeable part of drawing a page of cards.
+const SHORT_DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 // "2026-11-21" → "Nov 21", read as a local date.
 export const shortDay = (d) => {
   const [y, m, day] = String(d).split("-").map(Number);
-  return new Date(y, m - 1, day).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  return SHORT_DATE.format(new Date(y, m - 1, day));
 };
 // Axis label: −$75 rather than $-75.
 export const axisMoney = (v) => `${v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString("en-US")}`;
@@ -64,3 +67,21 @@ export function ChartEmpty({ theme, children }) {
   );
 }
 
+// The hovered data index, for the panel headline. Spread `onChart` on the
+// chart. Recharts sets `cursor: default` inline on its wrapper, so the pointer
+// has to be changed through the chart's own `style`, not on a parent.
+export function useChartHover() {
+  const [index, setIndex] = useState(null);
+  return {
+    index,
+    onChart: {
+      className: "crosshair-chart",
+      style: { cursor: index == null ? "default" : "none" },
+      onMouseMove: (state) => {
+        const i = state?.activeTooltipIndex ?? state?.activeIndex;
+        setIndex(i == null ? null : Number(i));
+      },
+      onMouseLeave: () => setIndex(null),
+    },
+  };
+}

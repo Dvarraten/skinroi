@@ -3,14 +3,15 @@
 // market value after fees (daily snapshots, plus today from the sell prices),
 // the fainter dashed one what the items cost, so the gap is the unrealised
 // profit. Without sell prices (guests) only the cost is known, and it says so.
-import React, { useMemo, useState } from "react";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
+import React, { Suspense, useMemo, useState } from "react";
+import { lazyPage } from "../utils/lazyPage";
 import { valueSeries, withSnapshot, localDay } from "../utils/portfolioValue";
 import Panel from "./Panel";
 import OverviewFigures from "./OverviewFigures";
-import ChartCrosshair, { useChartHover } from "./ChartCrosshair";
-import { PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, axisMoney } from "./chartParts";
+import { PERIOD_DAYS, PeriodPicker, Headline, ChartEmpty, money, signed, shortDay, useChartHover } from "./chartParts";
 import { Bone } from "./Skeleton";
+
+export const InventoryValueChart = lazyPage(() => import("./InventoryValueChart"));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -86,50 +87,9 @@ export default function PortfolioHero({ stats, items = [], history = null, snaps
               {rows.length < 2 ? (
                 <ChartEmpty theme={theme}>Your inventory value over time appears here once you hold items.</ChartEmpty>
               ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={rows} margin={{ top: 6, right: 4, bottom: 0, left: 0 }} {...hover.onChart}>
-                    <defs>
-                      <linearGradient id="heroGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={theme.chartLine} stopOpacity={0.12} />
-                        <stop offset="100%" stopColor={theme.chartLine} stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid stroke={theme.chartGrid} vertical={false} />
-                    <XAxis dataKey="d" tickFormatter={shortDay} tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={32} />
-                    <YAxis tick={{ fill: theme.chartAxis, fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={axisMoney} width={60} />
-                    <Tooltip content={() => null} cursor={false} isAnimationActive={false} />
-                    <Area
-                      type="linear"
-                      dataKey="cost"
-                      stroke={hasValue ? theme.chartAxis : theme.chartLine}
-                      strokeWidth={hasValue ? 1.25 : 1.75}
-                      strokeDasharray={hasValue ? "4 3" : undefined}
-                      fill={hasValue ? "none" : "url(#heroGrad)"}
-                      dot={false}
-                      activeDot={hasValue ? false : { r: 4, fill: theme.chartLine, strokeWidth: 0 }}
-                      isAnimationActive={false}
-                    />
-                    <Area
-                      type="linear"
-                      dataKey="market"
-                      connectNulls
-                      stroke={theme.chartLine}
-                      strokeWidth={1.75}
-                      fill="url(#heroGrad)"
-                      dot={marketDays === 1 ? { r: 3, fill: theme.chartLine, strokeWidth: 0 } : false}
-                      activeDot={{ r: 4, fill: theme.chartLine, strokeWidth: 0 }}
-                      isAnimationActive={false}
-                    />
-                    <ChartCrosshair
-                      dataKey="shown"
-                      line={theme.chartCrosshair}
-                      pill={theme.chartLine}
-                      pillText={theme.chartPillText}
-                      formatX={shortDay}
-                      formatY={(v) => `$${money(v)}`}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
+                <Suspense fallback={null}>
+                  <InventoryValueChart theme={theme} rows={rows} hasValue={hasValue} marketDays={marketDays} onChart={hover.onChart} />
+                </Suspense>
               )}
             </div>
           </>

@@ -1,14 +1,15 @@
 // Fetches a Steam user's display name and avatar URL from the public profile
-// XML endpoint and caches the result in Redis for 24 hours.
-import { Redis } from '@upstash/redis';
+// XML endpoint and caches the result in Redis. After 24 hours it is read again,
+// but the sign-in check waits for this, so a slow Steam only holds it up briefly:
+// the saved profile is used and the next visit tries again.
+import { getRedis } from './redis.js';
 
-const PROFILE_TTL = 86400; // 24 hours
+const FRESH_MS = 24 * 60 * 60 * 1000;
+const PROFILE_TTL = 30 * 86400; // how long a profile is kept, in seconds
+const REFRESH_WAIT_MS = 400;
 
-function getRedis() {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) return null;
-  return new Redis({ url, token });
+function redisOrNull() {
+  try { return getRedis(); } catch { return null; }
 }
 
 // Pulls the avatar + name out of either the ?xml=1 response or the normal
@@ -51,20 +52,22 @@ async function fetchFromSteam(steamId) {
   }
 }
 
-export async function getProfile(steamId) {
-  const redis = getRedis();
+export async function getProfile(steamId, now = Date.now()) {
+  const redis = redisOrNull();
   const key = `skinroi:profile:${steamId}`;
 
-  if (redis) {
-    const cached = await redis.get(key).catch(() => null);
-    if (cached) return cached;
-  }
+  const cached = redis ? await redis.get(key).catch(() => null) : null;
+  const saved = cached && { avatarUrl: cached.avatarUrl, personaName: cached.personaName };
+  if (saved && now - (cached.at || 0) < FRESH_MS) return saved;
 
-  const profile = await fetchFromSteam(steamId);
+  const refresh = fetchFromSteam(steamId).then(async (profile) => {
+    if (!profile.avatarUrl) return saved || profile;
+    if (redis) await redis.set(key, { ...profile, at: now }, { ex: PROFILE_TTL }).catch(() => {});
+    return profile;
+  });
+  if (!saved) return refresh;
 
-  if (redis && profile.avatarUrl) {
-    redis.set(key, profile, { ex: PROFILE_TTL }).catch(() => {});
-  }
-
-  return profile;
+  let timer;
+  const wait = new Promise((resolve) => { timer = setTimeout(resolve, REFRESH_WAIT_MS, saved); });
+  return Promise.race([refresh, wait]).finally(() => clearTimeout(timer));
 }

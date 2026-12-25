@@ -1,10 +1,10 @@
 // Crosshair for the Analytics line charts: dashed vertical and horizontal
 // lines through the highlighted data point, with its value in a pill on the
 // y-axis and its date in a pill on the x-axis. It replaces the mouse pointer:
-// useChartHover hides the system one while a point is highlighted, and the
+// useChartHover (chartParts.jsx) hides the system one while a point is highlighted, and the
 // solid cross here sits on that point instead. Render it inside a Recharts
 // chart that has a <Tooltip content={() => null} cursor={false} />.
-import React, { useState } from "react";
+import React from "react";
 import {
   useIsTooltipActive, useActiveTooltipCoordinate, useActiveTooltipLabel, useActiveTooltipDataPoints,
   usePlotArea, useYAxisScale, ZIndexLayer,
@@ -86,23 +86,4 @@ export default function ChartCrosshair({ dataKey, line, pill, pillText, formatX 
       </ZIndexLayer>
     </g>
   );
-}
-
-// The hovered data index, for the panel headline. Spread `onChart` on the
-// chart. Recharts sets `cursor: default` inline on its wrapper, so the pointer
-// has to be changed through the chart's own `style`, not on a parent.
-export function useChartHover() {
-  const [index, setIndex] = useState(null);
-  return {
-    index,
-    onChart: {
-      className: "crosshair-chart",
-      style: { cursor: index == null ? "default" : "none" },
-      onMouseMove: (state) => {
-        const i = state?.activeTooltipIndex ?? state?.activeIndex;
-        setIndex(i == null ? null : Number(i));
-      },
-      onMouseLeave: () => setIndex(null),
-    },
-  };
 }
