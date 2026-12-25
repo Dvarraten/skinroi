@@ -35,7 +35,7 @@ function StickerImage({ row, size }) {
       loading="lazy"
       onError={() => setFailed(true)}
       style={style}
-      className="object-contain drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]"
+      className="object-contain"
     />
   );
 }
