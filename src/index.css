@@ -69,46 +69,35 @@
    rounded corners cut the line's ends. */
 .rarity-line { background: linear-gradient(var(--rarity), var(--rarity)) bottom / 100% 2px no-repeat; }
 
-/* Light theme (themes.js): a brown page, card frames lighter than it and card insides
-   lightest, beside a near-black sidebar. Every surface sets the colours of what sits on
+/* Light theme (themes.js): a pale blue-grey page, card frames lighter than it and card
+   insides lightest, beside a navy sidebar. Every surface sets the colours of what sits on
    it, so a component's text is right on any of them. tone-page and tone-frame adjust
    tone-light. */
 @layer components {
   .tone-dark {
-    --t-text: #f4f4f4; --t-text-2: #f4f4f4; --t-subtext: #c9c9c9; --t-placeholder: #b5b5b5;
-    --t-line: rgb(255 255 255 / 0.18); --t-field: #333333;
-    --t-active: rgb(255 255 255 / 0.13); --t-hover: rgb(255 255 255 / 0.07);
-    --t-soft: #3a3a3a; --t-soft-hover: #464646;
-    --t-primary: #f4f4f4; --t-on-primary: #202020; --t-primary-hover: #dcdcdc;
-   
+    --t-text: #f4f6f9; --t-text-2: #f4f6f9; --t-subtext: #c3cede; --t-placeholder: #aebccf;
+    --t-line: rgb(255 255 255 / 0.18); --t-field: #2b3c57;
+    --t-active: rgb(255 255 255 / 0.14); --t-hover: rgb(255 255 255 / 0.07);
+    --t-soft: #30435f; --t-soft-hover: #3b5073;
+    --t-primary: #f4f6f9; --t-on-primary: #1b2a41; --t-primary-hover: #dbe2ec;
     --t-profit: #4ade80; --t-loss: #fca5a5; --t-warn: #fcd34d;
-    --accent: #f4f4f4;
+    --accent: #f4f6f9;
     color: var(--t-text);
   }
   /* Steam's own forum colours, for the Forum post preview */
   .forum-preview { background: #1b2838; color: #acb2b8; }
   .tone-light {
-    --t-text: #2a1f16; --t-text-2: #2a1f16; --t-subtext: #5e4a37; --t-placeholder: #6b5641;
-    --t-line: rgb(91 58 30 / 0.2); --t-field: #f9f4ec;
-    --t-active: rgb(91 58 30 / 0.26); --t-hover: rgb(91 58 30 / 0.09);
-    --t-soft: #d0b897; --t-soft-hover: #c4a985;
-    --t-primary: #5b3a1e; --t-on-primary: #fbf6ef; --t-primary-hover: #734c2a;
-    --t-profit: #14693a; --t-loss: #b3201f; --t-warn: #8a4b08;
-    --accent: #5b3a1e;
+    --t-text: #142033; --t-text-2: #142033; --t-subtext: #475569; --t-placeholder: #526074;
+    --t-line: rgb(27 42 65 / 0.16); --t-field: #e8edf3; --t-row: rgb(31 75 130 / 0.045);
+    --t-active: rgb(31 75 130 / 0.17); --t-hover: rgb(31 75 130 / 0.07);
+    --t-soft: #d9e1eb; --t-soft-hover: #cbd6e4;
+    --t-primary: #1f4b82; --t-on-primary: #ffffff; --t-primary-hover: #2a5d9e;
+    --t-profit: #0f6b3a; --t-loss: #b3201f; --t-warn: #8a4b08;
+    --accent: #1f4b82;
     color: var(--t-text);
   }
-  .tone-page {
-    --t-subtext: #3d2c1c; --t-placeholder: #54412f; --t-field: #efe5d7;
-    --t-line: rgb(60 38 18 / 0.28); --t-active: rgb(91 58 30 / 0.3);
-    --t-soft: #e3d5c0; --t-soft-hover: #efe5d7;
-    --t-profit: #0b4524; --t-loss: #7d1212; --t-warn: #5a2f04;
-  }
-  .tone-frame {
-    --t-subtext: #4c3925; --t-placeholder: #54412f; --t-field: #efe5d7;
-    --t-active: rgb(91 58 30 / 0.24);
-    --t-soft: #efe5d7; --t-soft-hover: #f9f4ec;
-    --t-profit: #0f5a30; --t-loss: #961919; --t-warn: #6d3a06;
-  }
+  .tone-page, .tone-frame { --t-field: #f5f7fa; --t-soft: #f5f7fa; --t-soft-hover: #ffffff; }
+  .tone-page { --t-subtext: #414e61; --t-placeholder: #526074; --t-profit: #0c5c31; --t-loss: #a01b1a; --t-warn: #7a4207; }
 }
 
 @layer utilities {

@@ -69,7 +69,7 @@ export function HoldChip({ countdown }) {
     <span
       title={title}
       aria-label={title}
-      className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200 whitespace-nowrap"
+      className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/60 text-slate-200 whitespace-nowrap"
     >
       <Icon size={10} strokeWidth={2.5} className="opacity-70" />
       {countdown.label}
@@ -83,7 +83,7 @@ export function StorageChip({ item }) {
   return (
     <span
       title="In a storage unit, so not in your Steam inventory"
-      className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200 whitespace-nowrap"
+      className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/60 text-slate-200 whitespace-nowrap"
     >
       <Archive size={10} strokeWidth={2.5} className="opacity-70" /> Storage
     </span>
@@ -123,7 +123,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
       {!item.isTransaction && <RarityLine name={item.itemName} />}
       <ItemThumbnail item={item} />
       {wearShort && !hideWear && (
-        <span title={wear} className="absolute top-2 left-2 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200">
+        <span title={wear} className="absolute top-2 left-2 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/60 text-slate-200">
           {wearShort}
         </span>
       )}
@@ -140,7 +140,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
         {item.notes && !hideNotes && (
           <span
             title={item.notes}
-            className={`max-w-full truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/50 text-warn transition-opacity ${
+            className={`max-w-full truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/60 text-warn transition-opacity ${
               keepNotesOnHover ? '' : 'group-hover:opacity-0 group-focus-within:opacity-0'
             }`}
           >

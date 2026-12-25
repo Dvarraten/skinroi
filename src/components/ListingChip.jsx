@@ -17,7 +17,7 @@ export default function ListingChip({ item, prices, className = "" }) {
     <span
       title={title}
       aria-label={title}
-      className={`inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 whitespace-nowrap ${cheaper != null ? "text-warn" : "text-slate-200"} ${className}`}
+      className={`inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/60 whitespace-nowrap ${cheaper != null ? "text-warn" : "text-slate-200"} ${className}`}
     >
       <Tag size={10} strokeWidth={2.5} className="opacity-70" /> {usd(price)}
     </span>

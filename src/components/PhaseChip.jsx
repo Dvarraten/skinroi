@@ -11,7 +11,7 @@ export function GemChip({ title, colors, gradient, small = false, className = ''
   return (
     <span
       title={title}
-      className={`inline-flex items-center whitespace-nowrap font-semibold tracking-wide bg-black/70 ${
+      className={`inline-flex items-center whitespace-nowrap font-semibold tracking-wide bg-black/80 ${
         small ? 'gap-[3px] text-[9px] leading-none px-1 py-[3px] rounded' : 'gap-1 h-5 px-1.5 text-[10px] rounded-md'
       } ${className}`}
       style={{ color: colors.text }}
