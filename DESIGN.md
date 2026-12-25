@@ -168,11 +168,11 @@ Item cards look the same on Portfolio and Trades (`components/itemCardParts.jsx`
 a dense grid (cards from 176px) with the compact card title (14px) under the
 picture, 12px between columns and 16px between rows.
 
-Tables of numbers (Snipes): every number column is two lines, the number on
-the first and its context (market, liquidity, ROI) on the second, so the
-numbers in a row share one baseline. Columns have fixed widths so they line up
-from row to row, on phones too. Rows are parted by space and a hover fill, not
-lines; the header's sort and currency are `plain` (no outline). Only Profit is
+Tables of numbers (Snipes): every number is one line, centred on the row, so
+the numbers share one baseline. A price has its market's logo before it (name on
+hover), logos lined up at the column's left edge. Columns have fixed widths so they line up
+from row to row, on phones too. Each row is a faint tile of
+its own (`theme.row`) 4px from the next, not parted by lines; the header's sort and currency are `plain` (no outline). Only Profit is
 large and coloured, ROI beside it is neutral.
 
 Small multiples (the Analytics daily grid) fill their row with even cells
