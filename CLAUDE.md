@@ -724,6 +724,17 @@ image CDN sends no CORS header, so the canvas loads pictures through our own
 `/steam-image/…` rewrite in `vercel.json`; `npm start` has no rewrite, so the
 picture is missing there.
 
+**Public collection** (account menu, `pages/CollectionPage.jsx`): the user picks
+held items to show at `/u/{name}` (`pages/PublicCollectionPage.jsx`, rendered
+outside the app in `index.js` like /privacy; `X-Robots-Tag: noindex`). Off until
+Publish; new purchases never appear by themselves and sold ones drop out.
+`api/_lib/collection.js`: `GET/POST /api/items?collection=1` for the owner,
+`GET /api/items?publicCollection={name}` for visitors (CDN 60 s, Redis 5 min, no
+other query params). `publicItem` lists every field that may leave the server:
+never add prices, dates, markets, notes, asset ids or the Steam ID there. Name
+rules are in `src/shared/collectionName.js`; a name stays its owner's while the
+page is off. `ShowcaseCard` draws the items in both places.
+
 **Fade % and blue %** (`src/shared/patternPercent.js`): Fade, Amber Fade and
 Acid Fade get a fade % computed from the paint seed (80-100 %, the open-source
 calculation CSFloat and Skinport use; Buff163 measures pictures and can
@@ -817,6 +828,9 @@ npm run items:update
 | `skinroi:csfloat:trades:{steamId}` | Slim CSFloat trades for price prefill (5 min TTL) |
 | `skinroi:csfloat:trades-fail:{steamId}` | /me/trades failed: don't retry (5 min, 15 after 429) |
 | `skinroi:csfloat:trades-info:{steamId}` | When /me/trades last worked and how many trades (30 d TTL) |
+| `skinroi:pub:{steamId}`          | Public collection: name, picked item ids, on / off |
+| `skinroi:pub-name:{name}`        | Public collection name → steamId                  |
+| `skinroi:pub-page:{name}`        | What visitors get, ready made (5 min TTL)         |
 | `skinroi:settings:{steamId}`     | Settings page values that follow the account      |
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
 | `skinroi:conn:csfloat-env-owner` | Steam ID behind the server's CSFLOAT_API_KEY (24h TTL) |
