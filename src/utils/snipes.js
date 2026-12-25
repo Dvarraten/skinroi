@@ -20,7 +20,9 @@ export const SELL_MARKETS = ["youpin", "buff163", "csfloat", "dmarket", "steam",
 
 export const DEFAULT_SNIPE_FILTERS = {
   version: 6,
-  buyMarkets: ["csfloat", "dmarket", ...CSMARKET_MARKETS],
+  // Every market: most deals can be an item's lowest YouPin / Buff163 ask, so
+  // leaving those out could open the page on an empty list.
+  buyMarkets: BUY_MARKETS,
   sellMarkets: ["youpin", "buff163"],
   minRoi: 2,                  // %
   minProfit: 0,               // display currency
@@ -38,6 +40,14 @@ export const DEFAULT_SNIPE_FILTERS = {
   maxRefAgeMin: 60,
   search: "",
   sortBy: "roi",
+};
+
+// The demo has no saved filters and few deals, so it also sells on every
+// market. Not Steam: it pays more on paper, but takes 15 % and its money
+// stays on Steam.
+export const DEMO_SNIPE_FILTERS = {
+  ...DEFAULT_SNIPE_FILTERS,
+  sellMarkets: SELL_MARKETS.filter((m) => m !== "steam"),
 };
 
 // Older saved filters. Version 1 (before buy/sell markets) maps the old
