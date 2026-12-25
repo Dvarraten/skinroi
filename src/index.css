@@ -69,7 +69,7 @@
    rounded corners cut the line's ends. */
 .rarity-line { background: linear-gradient(var(--rarity), var(--rarity)) bottom / 100% 2px no-repeat; }
 
-/* Light theme (themes.js): a grey page, a near-black sidebar and cards with a darker
+/* Light theme (themes.js): a beige page, a near-black sidebar and light brown cards with a darker
    frame around a lighter inside. Every surface sets the colours of what sits on it, so
    a component's text is right on any of them. tone-page and tone-frame adjust tone-light. */
 @layer components {
@@ -87,25 +87,24 @@
   /* Steam's own forum colours, for the Forum post preview */
   .forum-preview { background: #1b2838; color: #acb2b8; }
   .tone-light {
-    --t-text: #202020; --t-text-2: #202020; --t-subtext: #505050; --t-placeholder: #5c5c5c;
-    --t-line: rgb(32 32 32 / 0.15); --t-field: #f4f4f4;
-    --t-active: rgb(32 32 32 / 0.2); --t-hover: rgb(32 32 32 / 0.07);
-    --t-soft: #c2c2c2; --t-soft-hover: #b4b4b4;
-    --t-primary: #202020; --t-on-primary: #f4f4f4; --t-primary-hover: #3a3a3a;
-   
+    --t-text: #2a1f16; --t-text-2: #2a1f16; --t-subtext: #5e4a37; --t-placeholder: #6b5641;
+    --t-line: rgb(91 58 30 / 0.2); --t-field: #f9f4ec;
+    --t-active: rgb(91 58 30 / 0.26); --t-hover: rgb(91 58 30 / 0.09);
+    --t-soft: #d0b897; --t-soft-hover: #c4a985;
+    --t-primary: #5b3a1e; --t-on-primary: #fbf6ef; --t-primary-hover: #734c2a;
     --t-profit: #14693a; --t-loss: #b3201f; --t-warn: #8a4b08;
-    --accent: #202020;
+    --accent: #5b3a1e;
     color: var(--t-text);
   }
   .tone-page {
-    --t-subtext: #464646; --t-field: #f0f0f0; --t-active: rgb(32 32 32 / 0.28);
-    --t-soft: #b0b0b0; --t-soft-hover: #a4a4a4;
+    --t-subtext: #54412f; --t-field: #f4ede3; --t-active: rgb(91 58 30 / 0.32);
+    --t-soft: #c2a682; --t-soft-hover: #b59872;
     --t-profit: #115c32; --t-loss: #9b1c1c; --t-warn: #75400a;
   }
   .tone-frame {
-    --t-subtext: #383838; --t-placeholder: #505050; --t-field: #e6e6e6;
-    --t-active: rgb(32 32 32 / 0.2);
-    --t-soft: #e0e0e0; --t-soft-hover: #ebebeb;
+    --t-subtext: #46341f; --t-placeholder: #54412f; --t-field: #efe5d8;
+    --t-active: rgb(91 58 30 / 0.24);
+    --t-soft: #ebe0d1; --t-soft-hover: #f4ede3;
     --t-profit: #0b4524; --t-loss: #7d1212; --t-warn: #5f3304;
   }
 }
