@@ -349,7 +349,8 @@ the page to compare with (off by default, fee
 deal from it (`SELL_MARKETS` in `scan.js` leaves it out) and skips Dopplers.
 
 The page is two panels without lines: the deal list (column labels on the
-frame, rows on the inset; wear on the second line) and the filters. "Hide
+frame, rows on the inset, each a faint tile (`theme.row`); wear on the second
+line; prices with only the market's logo before them) and the filters. "Hide
 filters" slides the filter panel away (`.snipe-filters` in `index.css`): beside
 the list from `xl` (remembered in `skinroi-snipes-filters-open`), above it and
 closed at first on smaller screens.
@@ -645,6 +646,8 @@ add a line there when adding a demo item). Logged-out Snipes starts with example
 deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 `GET /api/snipes?demo=1` once that has any: deals first seen 15+ min ago,
 without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
+The examples stay until some of those pass `DEMO_SNIPE_FILTERS` (every buy
+market, every sell market but Steam).
 The landing page is a guided tour (chapters Import, Snipes, Portfolio,
 Trades, Analytics beside a screenshot that changes every 7 s). Its screenshots
 (`public/landing/{import,snipes,portfolio,trades,analytics}.webp`, `-light` for
