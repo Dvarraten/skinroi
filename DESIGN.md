@@ -13,11 +13,11 @@ colors:
   text-secondary: "#d4d4d8"
   text-muted: "#a1a1aa"
   selection: "#fafafa"
-  light-bg: "#cecece"
+  light-bg: "#dcd3c7"
   light-sidebar: "#202020"
-  light-card: "#b4b4b4"
-  light-inset: "#e0e0e0"
-  light-selection: "#202020"
+  light-card: "#c6b094"
+  light-inset: "#ebe0d1"
+  light-selection: "#5b3a1e"
   profit: "#22c55e"
   loss: "#ef4444"
   warn: "#f59e0b"
@@ -113,7 +113,7 @@ skill in `.claude/skills/impeccable` (`/impeccable polish`, `audit`,
 
 A working tool in **Operate** mode: the user completes tasks (check holdings,
 log a trade, act on a snipe). Monochrome by choice: neutral zinc greys, white
-(Dark) or near-black (Light) for selection and the one primary button, and
+(Dark) or dark brown (Light) for selection and the one primary button, and
 colour only for data and the skins. Precision and restraint carry the brand;
 the skin images are the only decoration.
 
@@ -123,8 +123,8 @@ the skin images are the only decoration.
 All chrome is zinc. `tailwind.config.js` maps every `slate-*` class to zinc.
 Dark surfaces step up from `bg-base` to `bg-panel`, `bg-card`, `bg-input`,
 `bg-hover`. Borders are one hairline (`border`); `border-strong` for inputs
-and card hover. Light is neutral grey: a #cecece page, a near-black sidebar and
-cards whose frame (#b4b4b4) is darker than their inside (#e0e0e0), so text colour follows the
+and card hover. Light is light brown: a beige #dcd3c7 page, a near-black sidebar and
+cards whose tan frame (#c6b094) is darker than their inside (#ebe0d1), so text colour follows the
 surface (`tone-dark` / `tone-light`, adjusted by `tone-page` / `tone-frame`, in `index.css`).
 
 ### Data colours (the only colour)

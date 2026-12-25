@@ -147,14 +147,14 @@ steps Undo can't reverse (disconnect extension, remove an API key) use
 Surfaces: page `theme.bg`, card / panel frame `theme.card`, the area inside a card
 (item picture, panel body) `theme.inset`, and the sidebar / tab bar `theme.sidebar`,
 so cards stand apart from the page (Dark: page #111114, card #1a1a1e, inset #0e0e11,
-sidebar #0c0c0f; Light: page #cecece, card frame #b4b4b4, inset #e0e0e0, popover #ebebeb,
+sidebar #0c0c0f; Light: page #dcd3c7, card frame #c6b094, inset #ebe0d1, popover #f2eadf,
 sidebar #202020). In Light the frame is darker than the inside, and only the sidebar has
 light text. Its surface tokens carry `tone-dark` / `tone-light` (plus `tone-page` /
 `tone-frame`, `index.css`), which set the `--t-*`
 colours that `theme.text`, `theme.subtext`, borders, fields and `text-profit` /
 `text-loss` read. So put text in theme tokens, never in a fixed grey, and use
 `var(--accent)` (not `theme.accentColor`) for a line that can sit on the page.
-The look is monochrome: neutral greys, white (Dark) or near-black (Light) for
+The look is monochrome: neutral greys in Dark, browns in Light, white (Dark) or dark brown (Light) for
 selection and the one primary button (`theme.primary`), and colour only for
 data (profit, loss, warnings) and the skins. `tailwind.config.js` maps every
 `slate-*` class to zinc so older components stay neutral.
