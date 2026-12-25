@@ -9,7 +9,8 @@
 //
 // Options (environment variables): SKINROI_URL (default http://localhost:3000),
 // SHOTS_THEME=light for Light mode (files end in -light), SHOTS_SCALE (default 2: sharp on
-// high-DPI screens). Writes import, snipes, portfolio, trades and analytics .webp: a 1440x820 layout saved at 2880x1640.
+// high-DPI screens). Writes import, snipes, portfolio, trades and analytics .webp: a 1440x820 layout saved at 2880x1640,
+// and the same pages as a phone shows them (-phone, 390x600 at 780x1200).
 const path = require('path');
 const fs = require('fs');
 
@@ -24,16 +25,19 @@ try {
 const BASE = process.env.SKINROI_URL || 'http://localhost:3000';
 const THEME = process.env.SHOTS_THEME === 'light' ? 'light' : 'dark';
 const OUT = process.env.SHOTS_OUT || path.join(__dirname, '..', 'public', 'landing');
-const VIEWPORT = { width: 1440, height: 820 };
+const DEVICES = [
+  { suffix: '', viewport: { width: 1440, height: 820 } },
+  { suffix: '-phone', phone: true, viewport: { width: 390, height: 600 } },
+];
 const SCALE = Number(process.env.SHOTS_SCALE) || 2;
 
-// [file, sidebar button to open the page]
+// [file, sidebar button to open the page, its address (the phone's tab bar lacks some)]
 const SHOTS = [
-  ['import', 'Import inventory'],
-  ['snipes', 'Snipes'],
-  ['portfolio', 'Portfolio'],
-  ['trades', 'Trades'],
-  ['analytics', 'Analytics'],
+  ['import', 'Import inventory', '/import'],
+  ['snipes', 'Snipes', '/snipes'],
+  ['portfolio', 'Portfolio', '/'],
+  ['trades', 'Trades', '/trades'],
+  ['analytics', 'Analytics', '/analytics'],
 ];
 // Light shots get their own files so the landing page can match the theme.
 const SUFFIX = THEME === 'light' ? '-light' : '';
@@ -64,9 +68,8 @@ async function toWebp(page, png) {
   return Buffer.from(dataUrl.split(',')[1], 'base64');
 }
 
-(async () => {
-  const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: SCALE });
+async function takeShots(browser, { suffix, viewport, phone = false }) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: SCALE, isMobile: phone, hasTouch: phone });
   await page.addInitScript((theme) => {
     sessionStorage.setItem('skinroi-demo', '1');
     localStorage.setItem('cs2-theme', theme);
@@ -78,8 +81,15 @@ async function toWebp(page, png) {
   const nav = page.getByRole('navigation', { name: 'Main' }).first();
 
   const shots = [];
-  for (const [file, label] of SHOTS) {
-    await nav.getByRole('button', { name: label, exact: false }).first().click();
+  for (const [file, label, address] of SHOTS) {
+    if (phone) {
+      await page.evaluate((to) => {
+        window.history.pushState({}, '', to);
+        window.dispatchEvent(new PopStateEvent('popstate'));
+        window.scrollTo(0, 0);
+      }, address);
+      await page.waitForTimeout(500);
+    } else await nav.getByRole('button', { name: label, exact: false }).first().click();
     // Import: the demo starts with an empty portfolio and some skins already
     // picked and priced; type the price of the next three, as a new user would.
     if (label === 'Import inventory') {
@@ -88,7 +98,7 @@ async function toWebp(page, png) {
       const values = await fields.evaluateAll((els) => els.map((el) => el.value));
       const first = values.indexOf('');
       for (let i = 0; i < typed.length; i++) await fields.nth(first + i).fill(typed[i]);
-      await page.mouse.move(0, VIEWPORT.height - 1);
+      await page.mouse.move(0, viewport.height - 1);
     }
     // Add one incoming trade so Recent activity isn't empty in the shot.
     if (label === 'Trades') {
@@ -104,7 +114,7 @@ async function toWebp(page, png) {
     }
     // The shots should look signed in: no demo strip, no "Example deals"
     // notes, and an account row instead of the sidebar's Sign in button.
-    await page.evaluate(() => {
+    await page.evaluate((isPhone) => {
       document.querySelector('[data-demo-banner]')?.remove();
       const byText = (sel, re) => [...document.querySelectorAll(sel)].filter((e) => re.test(e.textContent.trim()));
       byText('span', /^(Example deals|Delayed 15\+ min preview)$/).forEach((e) => e.remove());
@@ -116,17 +126,27 @@ async function toWebp(page, png) {
         const row = document.createElement('div');
         row.dataset.shotAccount = '1';
         row.className = 'flex items-center gap-2.5 p-1.5 rounded-lg w-full text-[13px] font-medium';
-        row.innerHTML = '<span style="width:28px;height:28px;border-radius:9999px;background:rgba(127,127,127,.28)"></span><span>Trader</span>';
+        row.innerHTML = '<span style="width:28px;height:28px;border-radius:9999px;background:rgba(127,127,127,.28)"></span>'
+          + (isPhone ? '' : '<span>Trader</span>');
+        if (isPhone) row.style.cssText = 'width:auto;margin-left:auto';
         b.style.display = 'none';
         b.before(row);
       });
-    });
-    await page.mouse.move(0, VIEWPORT.height - 1);
+    }, phone);
+    await page.mouse.move(0, viewport.height - 1);
     await waitForImages(page);
+    // Typing prices on a phone scrolls down: back to the top, or for Import to
+    // the first row of skins (its intro fills a phone's screen).
+    await page.evaluate((top) => {
+      document.activeElement?.blur();
+      // The page scrolls inside the app, not the window.
+      document.querySelectorAll('*').forEach((el) => { if (el.scrollTop) el.scrollTo({ top, behavior: 'instant' }); });
+    }, phone && label === 'Import inventory' ? 318 : 0);
+    await page.waitForTimeout(400);
     const png = await page.screenshot();
     // Written at the end: a new file in public/ makes the dev server reload
     // the page, which would reset the demo halfway through.
-    shots.push([path.join(OUT, `${file}${SUFFIX}.webp`), await toWebp(page, png)]);
+    shots.push([path.join(OUT, `${file}${suffix}${SUFFIX}.webp`), await toWebp(page, png)]);
     // Then add them, so the other pages show a full portfolio.
     if (label === 'Import inventory') {
       await page.locator('button', { hasText: /Add \d+ to portfolio/ }).evaluate((b) => b.click());
@@ -137,6 +157,14 @@ async function toWebp(page, png) {
     }
   }
 
+  await page.close();
+  return shots;
+}
+
+(async () => {
+  const browser = await chromium.launch();
+  const shots = [];
+  for (const device of DEVICES) shots.push(...await takeShots(browser, device));
   await browser.close();
   for (const [out, data] of shots) {
     fs.writeFileSync(out, data);
