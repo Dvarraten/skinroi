@@ -4,10 +4,11 @@
 // unchanged deal list costs one small read instead of the whole list.
 // demo = logged-out preview: delayed deals without buy links, polled slowly.
 // The preview starts with example deals (utils/demoSnipes) so it never opens
-// empty, and swaps them for the server's delayed deals once there are any.
+// empty, and swaps them for the server's delayed deals once some of them pass the demo's filters.
 // example is true while the example deals are shown.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { buildDemoSnipes } from "../utils/demoSnipes";
+import { DEMO_SNIPE_FILTERS, selectSnipes } from "../utils/snipes";
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || "";
 const POLL_MS = 30 * 1000;
@@ -38,8 +39,9 @@ export function useSnipes({ demo = false } = {}) {
       if (!aliveRef.current) return;
       if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
       if (demo) {
-        // Keep the example deals until the delayed feed has something.
-        if (data.deals?.length) {
+        // Keep the example deals until the delayed feed has something the
+        // demo's own filters show, so the list never goes empty by itself.
+        if (selectSnipes(data.deals || [], DEMO_SNIPE_FILTERS).length) {
           setDeals(data.deals);
           setExample(false);
         }
