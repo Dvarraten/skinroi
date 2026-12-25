@@ -696,9 +696,10 @@ shared IPs with 429 most of the time, so the extension also POSTs the ctx 2
 inventory it reads each poll (`{ inventory: { pages, complete } }` to
 `/api/extension/trades`, slimmed by `slimInventoryPage`, only when the asset
 ids changed or hourly) into `skinroi:steaminv-ext:{steamId}` (7 d): used first
-while under 15 min old, else as the fallback when Steam refuses (`complete`
-only while under 2 h old, so Update inventory never lists items from a stale
-copy).
+while under 15 min old, else as the fallback when Steam refuses (Update
+inventory then says how old the copy is and counts "bought in the last 8 days"
+from its `fetchedAt`, so nothing bought since looks gone; a read cut short
+never replaces a whole copy).
 "Update inventory" (`pages/UpdateInventoryPage.jsx` + `GoneFromSteam.jsx`,
 opened by the small button of that name in Portfolio's toolbar, not in the
 menu) reads the same inventory (`hooks/useSteamInventory.js`, shared with
