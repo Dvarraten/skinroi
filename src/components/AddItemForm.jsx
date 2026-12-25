@@ -1,11 +1,13 @@
 // Form for adding an item by hand: name autocomplete, price, quantity,
-// platform, notes and the trade-hold switch. Calls back into useItems on
+// platform, date bought (today unless changed), float, pattern, notes and the trade-hold switch. Calls back into useItems on
 // submit. Rendered inside a card on the Add page.
 import React, { useState, useEffect } from "react";
 import { Check, Minus, Plus } from "lucide-react";
 import ItemAutoComplete from "./ItemAutoComplete";
 import PlatformPicker from "./PlatformPicker";
 import PricePair from "./PricePair";
+import PriceQuestion, { usePriceCheck } from "./PriceCheck";
+import { localDay } from "../utils/portfolioValue";
 import { Field, Input, Switch } from "./ui";
 import { useItemImage } from "../utils/itemImages";
 import { PLATFORMS } from "../utils/platforms";
@@ -20,6 +22,7 @@ export default function AddItemForm({
   exchangeRate = null,
   currencySymbol = '¥',
   displayCurrency = 'CNY',
+  priceRef = () => null,
 }) {
   const [success, setSuccess] = useState(false);
   const [cnyPrice, setCnyPrice] = useState('');
@@ -38,6 +41,9 @@ export default function AddItemForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resolvedIcon, formData.itemName]);
 
+  const price = parseFloat(formData.purchasePrice);
+  const priceCheck = usePriceCheck();
+  const question = priceCheck.questionFor(price);
   const ready = !!formData.itemName && !!formData.purchasePrice;
   const quantity = parseInt(formData.quantity) || 1;
   const setQuantity = (n) => setFormData({ ...formData, quantity: Math.max(1, Math.min(999, n)) });
@@ -45,10 +51,12 @@ export default function AddItemForm({
   const onSubmit = (e) => {
     e.preventDefault();
     if (!ready) return;
-    handleAddItem();
-    setCnyPrice('');
-    setSuccess(true);
-    setTimeout(() => setSuccess(false), 2000);
+    priceCheck.check(price, priceRef(formData), () => {
+      handleAddItem();
+      setCnyPrice('');
+      setSuccess(true);
+      setTimeout(() => setSuccess(false), 2000);
+    });
   };
 
   const defaultDeliveryISO = (() => {
@@ -124,13 +132,56 @@ export default function AddItemForm({
         </Field>
       </div>
 
+      <div className="grid grid-cols-2 sm:grid-cols-[1.5fr_1fr_1fr] gap-3">
+        <Field theme={theme} label="Date bought" className="col-span-2 sm:col-span-1 min-w-0">
+          <Input
+            theme={theme}
+            type="date"
+            max={localDay()}
+            value={formData.datePurchased || localDay()}
+            onChange={(e) => setFormData({ ...formData, datePurchased: e.target.value })}
+            aria-label="Date bought"
+          />
+        </Field>
+        {/* Every copy has its own float and pattern, so only for a single one. */}
+        {quantity === 1 && (<>
+          <Field theme={theme} label="Float" className="min-w-0">
+            <Input
+              theme={theme}
+              type="number"
+              min="0"
+              max="1"
+              step="any"
+              inputMode="decimal"
+              placeholder="0.0712"
+              value={formData.floatValue}
+              onChange={(e) => setFormData({ ...formData, floatValue: e.target.value })}
+              aria-label="Float"
+            />
+          </Field>
+          <Field theme={theme} label="Pattern" className="min-w-0">
+            <Input
+              theme={theme}
+              type="number"
+              min="0"
+              max="1000"
+              step="1"
+              inputMode="numeric"
+              placeholder="661"
+              value={formData.paintSeed}
+              onChange={(e) => setFormData({ ...formData, paintSeed: e.target.value })}
+              aria-label="Pattern (paint seed)"
+            />
+          </Field>
+        </>)}
+      </div>
 
       <Field theme={theme} label="Notes">
         <Input
           theme={theme}
           value={formData.notes}
           onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-          placeholder="Float, pattern, stickers (optional)"
+          placeholder="Optional"
         />
       </Field>
 
@@ -165,6 +216,7 @@ export default function AddItemForm({
         </div>
       )}
 
+      {question ? <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} /> : (
       <button
         type="submit"
         disabled={!ready && !success}
@@ -177,6 +229,7 @@ export default function AddItemForm({
           `Add ${quantity > 1 ? `${quantity} items` : "item"}${formData.pending ? " on hold" : ""}`
         )}
       </button>
+      )}
     </form>
   );
 }

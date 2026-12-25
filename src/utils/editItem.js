@@ -47,6 +47,6 @@ export function applyItemEdit(item, patch) {
 
 // A sold item as it was before the sale: back among the holdings.
 export function unsellItem(item) {
-  const { soldPlatform, dateSold, soldAt, soldVia, ...rest } = item;
+  const { soldPlatform, dateSold, soldAt, soldVia, swap, ...rest } = item;
   return { ...rest, sold: false, salePrice: null, profit: null, profitPercent: null };
 }

@@ -12,7 +12,7 @@
 // poll doesn't hit CSFloat on every request.
 
 import { getRedis } from './redis.js';
-import { getCredentials, isEnvCsfloatOwner, markConnectionError } from './connections.js';
+import { csfloatInfoKey, getCredentials, isEnvCsfloatOwner, markConnectionError } from './connections.js';
 
 const API_BASE = 'https://csfloat.com/api/v1/me/trades';
 const PAGE_LIMIT = 100;
@@ -25,6 +25,8 @@ const CACHE_KEY = (steamId) => `skinroi:csfloat:trades:${steamId}`;
 // After a failed fetch nothing is cached, so without this every open tab's
 // 30 s poll of /api/inventory/state would call CSFloat again. 429 waits longer.
 const FAIL_KEY = (steamId) => `skinroi:csfloat:trades-fail:${steamId}`;
+// When the last fetch worked and how many trades it gave (Connections page).
+const INFO_TTL_S = 30 * 24 * 60 * 60;
 const FAIL_TTL_S = 5 * 60;
 const RATE_LIMITED_TTL_S = 15 * 60;
 
@@ -55,6 +57,7 @@ function slimTrade(t, steamId) {
   if (!side) return null;
 
   const item = t.contract.item || {};
+  const at = Date.parse(t.accepted_at || t.created_at || '');
   return {
     offerId,
     side,
@@ -63,6 +66,7 @@ function slimTrade(t, steamId) {
     marketHashName: typeof item.market_hash_name === 'string' ? item.market_hash_name : '',
     csfloatTradeId: String(t.id),
     ...(t.contract_id != null ? { listingId: String(t.contract_id) } : {}),
+    ...(Number.isFinite(at) ? { at } : {}),
     ...itemDetails(item),
   };
 }
@@ -164,7 +168,10 @@ export async function loadCsfloatTrades(steamId) {
 
   try {
     const trades = await fetchAllTrades(apiKey, steamId);
-    await redis.set(CACHE_KEY(steamId), trades, { ex: CACHE_TTL_S });
+    await redis.pipeline()
+      .set(CACHE_KEY(steamId), trades, { ex: CACHE_TTL_S })
+      .set(csfloatInfoKey(steamId), { at: Date.now(), count: trades.length }, { ex: INFO_TTL_S })
+      .exec();
     return trades;
   } catch (err) {
     console.warn('[csfloat-trades] fetch failed:', err.message || err);
@@ -235,6 +242,7 @@ export function boughtItemDetails(trades) {
       offerId: t.offerId,
       name: t.marketHashName,
       price: t.priceUsd,
+      ...(t.at ? { at: t.at } : {}),
       ...detailsFor({}, t),
     }));
 }

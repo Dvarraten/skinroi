@@ -1,4 +1,4 @@
-import { portfolioStats, periodStats, periodOverview } from './portfolioStats';
+import { portfolioStats, periodStats, periodOverview, dailyProfit } from './portfolioStats';
 
 const DAY = 24 * 60 * 60 * 1000;
 const iso = (msAgo) => new Date(Date.now() - msAgo).toISOString();
@@ -63,5 +63,23 @@ describe('periodOverview', () => {
     const o = periodOverview([], null, now);
     expect(o.steps).toHaveLength(7);
     expect(o.steps.every((s) => s.profit === 0 && s.runningRoi === null)).toBe(true);
+  });
+});
+
+describe('dailyProfit', () => {
+  const now = new Date(2026, 10, 20, 12).getTime();
+  const sale = (dateSold, profit) => ({ sold: true, dateSold, profit, purchasePrice: 1 });
+
+  test('has a row for every day, also those without a sale', () => {
+    const rows = dailyProfit([sale('2026-11-15', 5), sale('2026-11-18', -2), sale('2026-11-18', 1), sale('2026-10-01', 9)], 7, now);
+    expect(rows.map((r) => r.date)).toEqual(['14', '15', '16', '17', '18', '19', '20'].map((d) => `2026-11-${d}`));
+    expect(rows.map((r) => r.profit)).toEqual([0, 5, 0, 0, -1, 0, 0]);
+    expect(rows[4].count).toBe(2);
+  });
+  test('all time starts at the first sale; no sales gives no rows', () => {
+    const rows = dailyProfit([sale('2026-10-01', 9)], null, now);
+    expect(rows[0]).toEqual({ date: '2026-10-01', profit: 9, count: 1 });
+    expect(rows).toHaveLength(51);
+    expect(dailyProfit([sale('2026-10-01', 9)], 7, now)).toEqual([]);
   });
 });

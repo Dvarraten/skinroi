@@ -10,7 +10,7 @@ import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
 import { parseItemName } from "../components/itemCardParts";
-import { Field, Input, SectionTitle, Segmented, Select, Slider, Switch } from "../components/ui";
+import { Chip, Field, Input, SectionTitle, Segmented, Select, Slider, Switch } from "../components/ui";
 import { useListingWatch } from "../hooks/useListingWatch";
 import { useWatchResults } from "../hooks/useWatchResults";
 import { cleanWatchSettings, reasonText } from "../shared/listingWatch";
@@ -25,6 +25,9 @@ import { moneyColor, Outcome, signed, usd } from "./watch/parts";
 // The program checks in every 5 min; past this it has stopped.
 const RUNNING_MS = 11 * 60 * 1000;
 const SORT_KEY = "skinroi-watch-sort";
+const FOR_SALE_KEY = "skinroi-watch-for-sale";
+// Sold, taken down or bought by the owner: nothing left to act on.
+const isOver = (r) => !!r && (r.state === "sold" || r.state === "gone" || !!r.boughtUsd);
 const TABS = [
   { value: "alerts", label: "Alerts" },
   { value: "results", label: "Results" },
@@ -55,6 +58,14 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
     try { localStorage.setItem(SORT_KEY, value); } catch {}
   };
 
+  const [forSale, setForSale] = useState(() => {
+    try { return localStorage.getItem(FOR_SALE_KEY) === "1"; } catch { return false; }
+  });
+  const toggleForSale = () => {
+    setForSale(!forSale);
+    try { localStorage.setItem(FOR_SALE_KEY, forSale ? "0" : "1"); } catch {}
+  };
+
   const [tab, setTab] = useState("alerts");
   const [days, setDays] = useState(7);
   const { results: raw, error: resultsError, load: loadResults } = useWatchResults(days);
@@ -66,8 +77,10 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
 
   // Earlier alerts under the min liquidity are hidden, not deleted.
   const minLiquidity = data?.settings.minLiquidity || 0;
-  const alerts = sortAlerts((data?.alerts || []).filter((a) => !minLiquidity || a.liquidity >= minLiquidity), sortBy);
-  const hidden = (data?.alerts.length || 0) - alerts.length;
+  const liquid = (data?.alerts || []).filter((a) => !minLiquidity || a.liquidity >= minLiquidity);
+  const hidden = (data?.alerts.length || 0) - liquid.length;
+  const alerts = sortAlerts(forSale ? liquid.filter((a) => !isOver(outcomes.get(a.id))) : liquid, sortBy);
+  const over = liquid.length - alerts.length;
 
   return (
     <Page>
@@ -106,20 +119,26 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
           <Panel
             theme={theme}
             title="Alerts"
-            aside={alerts.length > 1 && (
-              <Select theme={theme} plain align="right" ariaLabel="Sort alerts by" className="w-[128px]" value={sortBy} onChange={changeSort} options={WATCH_SORTS} />
+            aside={liquid.length > 1 && (
+              <div className="flex items-center gap-1.5">
+                <Chip theme={theme} selected={forSale} onClick={toggleForSale}>Still for sale</Chip>
+                <Select theme={theme} plain align="right" ariaLabel="Sort alerts by" className="w-[128px]" value={sortBy} onChange={changeSort} options={WATCH_SORTS} />
+              </div>
             )}
             className="lg:flex-1"
             bodyClassName="p-1.5"
           >
             {alerts.length === 0 ? (
               <p className={`px-3 py-8 text-[13px] ${theme.subtext}`}>
-                {hidden > 0 ? "No alerts at this liquidity yet." : data.status
+                {over > 0 ? `All ${over} are sold or taken down.` : hidden > 0 ? "No alerts at this liquidity yet." : data.status
                   ? "Nothing cheap enough yet. Alerts show up here and on Discord as they are found."
                   : "The watch has not run yet. Start it on your computer with npm run watch in the worker folder."}
               </p>
             ) : (
               <ul>{alerts.map((a) => <AlertRow key={a.id} alert={a} outcome={outcomes.get(a.id)} theme={theme} now={now} />)}</ul>
+            )}
+            {over > 0 && alerts.length > 0 && (
+              <p className={`px-3 pb-3 pt-1 text-xs ${theme.subtext}`}>{over} sold or taken down hidden</p>
             )}
             {hidden > 0 && (
               <p className={`px-3 pb-3 pt-1 text-xs ${theme.subtext}`}>

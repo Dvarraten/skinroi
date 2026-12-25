@@ -19,14 +19,24 @@
 //   skinroi:stats:uv:{day}  HyperLogLog of visitor hashes
 //   skinroi:stats:au:{day}  HyperLogLog of signed-in Steam IDs (active users)
 //   skinroi:stats:users     set of every Steam ID that has signed in
+//   skinroi:stats:joined    sorted set: accounts by when they were created, the
+//                           last RETENTION_DAYS (how far new accounts get)
+//   skinroi:stats:seen      the same accounts by when they last opened the site
+//   skinroi:stats:notes     the owner's notes on days [{ id, day, text }]
 //   skinroi:stats:cache     the admin summary (10 min)
-import { createHash, createHmac } from 'crypto';
+import { createHash, createHmac, randomUUID } from 'crypto';
 import { getRedis } from './redis.js';
 
 const DAY_TTL_S = 400 * 24 * 3600;   // daily counters: a bit over a year
 const HLL_TTL_S = 100 * 24 * 3600;   // unique-visitor sets: 100 days
 const CACHE_TTL_S = 600;
 const SUMMARY_DAYS = 30;
+const RETENTION_DAYS = 60;
+const DAY_MS = 86400000;
+const JOINED = 'skinroi:stats:joined';
+const SEEN = 'skinroi:stats:seen';
+const NOTES = 'skinroi:stats:notes';
+const MAX_NOTES = 100;
 
 const BOT_RE = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|headless|lighthouse|python|curl|wget|httpclient|vercel-screenshot|monitor/i;
 
@@ -156,7 +166,7 @@ export async function trackEvent(req, body = {}) {
   await n.exec();
 }
 
-// A signed-in app load (from /api/auth/me): one command.
+// A signed-in app load (from /api/auth/me): one command, three the first time a day.
 export async function trackActive(steamId) {
   if (!statsEnabled() || !steamId || isAdmin(steamId)) return;
   const day = dayKey();
@@ -164,7 +174,11 @@ export async function trackActive(steamId) {
   const added = await redis.pfadd(`skinroi:stats:au:${day}`, String(steamId));
   if (Number(added) === 1) {
     // Cheap enough to refresh only when the set grew.
-    await redis.expire(`skinroi:stats:au:${day}`, HLL_TTL_S);
+    const p = redis.pipeline();
+    p.expire(`skinroi:stats:au:${day}`, HLL_TTL_S);
+    // xx: only accounts already in the set, i.e. created in the last 60 days.
+    p.zadd(SEEN, { xx: true }, { score: Date.now(), member: String(steamId) });
+    await p.exec();
   }
 }
 
@@ -206,6 +220,9 @@ export async function trackLogin(steamId, { source = '', campaign = '' } = {}) {
   s.hincrby(dKey, `su:${source || 'direct'}`, 1);
   const cmp = cleanCampaign(campaign);
   if (cmp) s.hincrby(dKey, `suc:${cmp}`, 1);
+  const joined = { score: Date.now(), member: String(steamId) };
+  s.zadd(JOINED, joined);
+  s.zadd(SEEN, joined);
   await s.exec();
 }
 
@@ -222,6 +239,58 @@ function addInto(target, prefix, hash) {
     const key = k.slice(prefix.length);
     target[key] = (target[key] || 0) + Number(v || 0);
   }
+}
+
+// How far the accounts of the last 60 days got: paired the extension, has
+// something in the portfolio, and opened the site a week or more after joining
+// (out of those old enough). Older accounts are dropped from both sets here.
+async function readRetention(redis, now = Date.now()) {
+  const since = now - RETENTION_DAYS * DAY_MS;
+  const old = (await redis.zrange(JOINED, 0, since, { byScore: true })).map(String);
+  if (old.length) await redis.pipeline().zrem(JOINED, ...old).zrem(SEEN, ...old).exec();
+  const flat = await redis.zrange(JOINED, 0, -1, { withScores: true });
+  const accounts = [];
+  for (let i = 0; i < flat.length; i += 2) accounts.push({ id: String(flat[i]), joined: Number(flat[i + 1]) });
+  const out = { days: RETENTION_DAYS, accounts: accounts.length, paired: 0, withItems: 0, weekOld: 0, back: 0 };
+  if (!accounts.length) return out;
+  const p = redis.pipeline();
+  for (const a of accounts) {
+    p.exists(`skinroi:ext-info:${a.id}`);
+    p.strlen(`skinroi:items:${a.id}`); // an empty list is "[]"
+  }
+  p.zmscore(SEEN, accounts.map((a) => a.id));
+  const r = await p.exec();
+  const seen = r[r.length - 1] || [];
+  accounts.forEach((a, i) => {
+    if (Number(r[2 * i])) out.paired += 1;
+    if (Number(r[2 * i + 1]) > 2) out.withItems += 1;
+    if (now - a.joined < 7 * DAY_MS) return;
+    out.weekOld += 1;
+    if (Number(seen[i]) - a.joined >= 7 * DAY_MS) out.back += 1;
+  });
+  return out;
+}
+
+// The owner's notes: what was posted on which day, shown in the visitor chart.
+export async function readNotes() {
+  const list = await getRedis().get(NOTES);
+  return Array.isArray(list) ? list : [];
+}
+
+// { day, text } adds a note, { remove: id } takes one away. Returns the notes,
+// newest day first, or null when the input makes no sense.
+export async function changeNotes({ day, text, remove } = {}) {
+  const notes = await readNotes();
+  let next;
+  if (remove) next = notes.filter((n) => n.id !== remove);
+  else {
+    const clean = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (!clean || !/^\d{4}-\d{2}-\d{2}$/.test(day || '') || Number.isNaN(Date.parse(day))) return null;
+    next = [{ id: randomUUID().slice(0, 8), day, text: clean }, ...notes];
+  }
+  next = next.sort((a, b) => b.day.localeCompare(a.day)).slice(0, MAX_NOTES);
+  await getRedis().set(NOTES, next);
+  return next;
 }
 
 // The admin page's numbers for the last 30 days. Cached 10 min so reloading
@@ -246,13 +315,15 @@ export async function readSummary({ refresh = false } = {}) {
   p.pfcount(...auKeys.slice(-7));
   p.pfcount(...auKeys);
   p.scard('skinroi:stats:users');
+  p.pfcount(...uvKeys.slice(-14, -7));
+  p.pfcount(...auKeys.slice(-14, -7));
   const r = await p.exec();
 
   const n = days.length;
   const hashes = r.slice(0, n);
   const uv = r.slice(n, 2 * n);
   const au = r.slice(2 * n, 3 * n);
-  const [uv7, uv30, au7, au30, users] = r.slice(3 * n).map(Number);
+  const [uv7, uv30, au7, au30, users, uvPrev7, auPrev7] = r.slice(3 * n).map(Number);
 
   const num = (h, k) => Number(h?.[k] || 0);
   const daily = days.map((day, i) => ({
@@ -283,12 +354,14 @@ export async function readSummary({ refresh = false } = {}) {
     totals: {
       visitors7: uv7, visitors30: uv30,
       active7: au7, active30: au30,
+      visitorsPrev7: uvPrev7, activePrev7: auPrev7,
       // The set holds a '0' marker once seeded.
       accounts: Math.max(0, users - 1),
     },
     daily,
     sources, countries, devices,
     signupSources, campaigns, signupCampaigns,
+    retention: await readRetention(redis),
     enabled: statsEnabled(),
   };
   await redis.set('skinroi:stats:cache', JSON.stringify(summary), { ex: CACHE_TTL_S });

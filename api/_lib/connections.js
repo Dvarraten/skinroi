@@ -17,6 +17,8 @@ import { getSessionSteamId } from './auth.js';
 import { seal, open } from './secret-box.js';
 
 const KEY = (steamId) => `skinroi:conn:${steamId}`;
+// { at, count } of the last CSFloat trade fetch, written by csfloat-trades.js.
+export const csfloatInfoKey = (steamId) => `skinroi:csfloat:trades-info:${steamId}`;
 // Who the server's own CSFLOAT_API_KEY belongs to, so its owner sees CSFloat
 // as connected without pasting the key again.
 const ENV_OWNER_KEY = 'skinroi:conn:csfloat-env-owner';
@@ -173,6 +175,7 @@ async function publicStatus(steamId) {
   if (!out.csfloat.connected && (await isEnvCsfloatOwner(steamId))) {
     out.csfloat = { connected: true, status: 'ok', viaServer: true, hint: '', addedAt: null, checkedAt: null };
   }
+  if (out.csfloat.connected) out.csfloat.lastFetch = (await getRedis().get(csfloatInfoKey(steamId))) || null;
   return out;
 }
 
@@ -180,7 +183,7 @@ async function publicStatus(steamId) {
 async function clearProviderCaches(steamId, provider) {
   if (provider !== 'csfloat') return;
   try {
-    await getRedis().del(`skinroi:csfloat:trades:${steamId}`, `skinroi:csfloat:trades-fail:${steamId}`);
+    await getRedis().del(`skinroi:csfloat:trades:${steamId}`, `skinroi:csfloat:trades-fail:${steamId}`, csfloatInfoKey(steamId));
   } catch {
     // Best effort; the caches expire in minutes anyway.
   }

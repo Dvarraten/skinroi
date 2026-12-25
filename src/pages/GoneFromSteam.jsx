@@ -1,11 +1,11 @@
-// The list on the Update inventory page: held portfolio items
-// with no copy left in the Steam inventory (utils/inventorySync.js). The user
-// picks the ones to clear; a picked item with a price is marked sold at that
-// price, one without is removed. App applies it with Undo in the toast.
-// Dismiss hides the picked items from this list without changing them
-// (`syncDismissed` on the item, so it follows the portfolio between devices).
-import React, { useState } from "react";
-import { Check, PackageOpen, PackageCheck, AlertTriangle, EyeOff } from "lucide-react";
+// The list on the Update inventory page: held portfolio items with no copy
+// left in the Steam inventory (utils/inventorySync.js). For the picked ones the
+// user says what happened: sold (needs a price), in a storage unit (stays in
+// the portfolio, marked so) or removed. App applies it with Undo in the toast.
+// An item that left in a trade still waiting on Trades says so, with that
+// trade's CSFloat price filled in, and the trade is cleared with it.
+import React, { useMemo, useState } from "react";
+import { Archive, ArrowUpRight, Check, PackageOpen, PackageCheck, AlertTriangle, Trash2 } from "lucide-react";
 import { Input } from "../components/ui";
 import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
@@ -25,7 +25,7 @@ const splitName = (name) => {
   return { weapon, skin, wear };
 };
 
-function GoneCard({ theme, item, picked, price, onToggle, onPrice }) {
+function GoneCard({ theme, item, trade, picked, price, onToggle, onPrice }) {
   const { weapon, skin, wear } = splitName(item.itemName);
   const img = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
   const toggleKey = (e) => {
@@ -48,6 +48,11 @@ function GoneCard({ theme, item, picked, price, onToggle, onPrice }) {
           ? <img src={img} alt="" loading="lazy" draggable={false} className={`w-[78%] h-[78%] object-contain transition-opacity ${picked ? "" : "opacity-60"}`} />
           : <PackageOpen size={22} className={theme.subtext} />}
         <div className="absolute top-2 left-2 flex gap-1">
+          {trade && (
+            <span title="This item left in a trade that is waiting on Trades" className={`order-last px-1.5 h-5 inline-flex items-center gap-0.5 rounded-md text-[10px] font-semibold ${theme.card} ${theme.textSecondary}`}>
+              <ArrowUpRight size={10} /> Traded
+            </span>
+          )}
           {wear && <span className={`px-1.5 h-5 inline-flex items-center rounded-md text-[10px] font-semibold ${theme.card} ${theme.textSecondary}`}>{wear}</span>}
         </div>
         <PhaseChip name={item.itemName} paintIndex={item.paintIndex} className="absolute bottom-2 right-2" />
@@ -78,7 +83,7 @@ function GoneCard({ theme, item, picked, price, onToggle, onPrice }) {
           inputMode="decimal"
           prefix="$"
           placeholder="Sold for"
-          aria-label={`What you sold ${item.itemName} for, in USD. Leave empty to remove it.`}
+          aria-label={`What you sold ${item.itemName} for, in USD`}
           value={price ?? ""}
           onChange={(e) => onPrice(e.target.value)}
         />
@@ -87,42 +92,59 @@ function GoneCard({ theme, item, picked, price, onToggle, onPrice }) {
   );
 }
 
-export default function GoneFromSteam({ theme, missing, dismissed = [], skipped, complete, onResolve, onDismiss, btn }) {
+export default function GoneFromSteam({ theme, missing, stored = [], trades = [], skipped, complete, onResolve, onStorage, btn }) {
   const [picked, setPicked] = useState({});
-  const [prices, setPrices] = useState({});
+  const [typed, setTyped] = useState({});
   const [platform, setPlatform] = useState("csfloat");
 
-  const priceOf = (id) => {
-    const v = parseFloat(prices[id]);
+  const tradeOf = useMemo(() => {
+    const byAsset = new Map(trades.map((t) => [String(t.assetid), t]));
+    return (it) => (it.assetid != null && byAsset.get(String(it.assetid))) || null;
+  }, [trades]);
+  // What is in the price field: what was typed, else the trade's CSFloat price.
+  const shownPrice = (it) => typed[it.id] ?? tradeOf(it)?.csfloatPrice?.toFixed(2) ?? "";
+  const priceOf = (it) => {
+    const v = parseFloat(shownPrice(it));
     return Number.isFinite(v) && v > 0 ? v : null;
   };
   const chosen = missing.filter((it) => picked[it.id]);
-  const sellCount = chosen.filter((it) => priceOf(it.id) != null).length;
-  const removeCount = chosen.length - sellCount;
+  const priced = chosen.filter((it) => priceOf(it) != null);
+  const quiet = `inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
   const allPicked = missing.length > 0 && missing.every((it) => picked[it.id]);
 
-  const apply = () => {
-    if (!chosen.length) return;
-    onResolve(chosen.map((it) => ({ id: it.id, salePrice: priceOf(it.id) })), platform);
-    setPicked({});
-    setPrices({});
+  // Takes the handled items out of the selection.
+  const finish = (list) => {
+    const ids = new Set(list.map((it) => String(it.id)));
+    const keep = (o) => Object.fromEntries(Object.entries(o).filter(([id]) => !ids.has(id)));
+    setPicked(keep);
+    setTyped(keep);
+  };
+  const resolve = (list, change) => {
+    if (!list.length) return;
+    onResolve(list.map(change), platform);
+    finish(list);
+  };
+  const markSold = () => resolve(priced, (it) => ({
+    id: it.id,
+    salePrice: priceOf(it),
+    // A price that came from the CSFloat trade was a sale there.
+    platform: typed[it.id] == null ? "csfloat" : platform,
+    trade: tradeOf(it)?.assetid,
+  }));
+  const remove = () => resolve(chosen, (it) => ({ id: it.id, trade: tradeOf(it)?.assetid }));
+  const store = () => {
+    onStorage(chosen.map((it) => it.id), true);
+    finish(chosen);
   };
 
-  const dismiss = () => {
-    if (!chosen.length || !onDismiss) return;
-    onDismiss(chosen.map((it) => it.id), true);
-    setPicked({});
-    setPrices({});
-  };
-
-  const dismissedNote = dismissed.length > 0 && onDismiss && (
+  const storedNote = stored.length > 0 && (
     <p className={`text-xs ${theme.subtext}`}>
-      {dismissed.length} dismissed item{dismissed.length === 1 ? "" : "s"} hidden.{" "}
+      {stored.length} item{stored.length === 1 ? " is" : "s are"} marked as in a storage unit.{" "}
       <button
-        onClick={() => onDismiss(dismissed.map((it) => it.id), false)}
+        onClick={() => onStorage(stored.map((it) => it.id), false)}
         className={`underline underline-offset-2 ${theme.textHover}`}
       >
-        Show again
+        List {stored.length === 1 ? "it" : "them"} again
       </button>
     </p>
   );
@@ -151,9 +173,9 @@ export default function GoneFromSteam({ theme, missing, dismissed = [], skipped,
           theme={theme}
           icon={PackageCheck}
           title="Portfolio matches Steam"
-          text={dismissed.length ? "Every item you hold is still in your Steam inventory, apart from the ones you dismissed." : "Every item you hold in your portfolio is still in your Steam inventory."}
+          text={stored.length ? "Every item you hold is still in your Steam inventory, apart from the ones in a storage unit." : "Every item you hold in your portfolio is still in your Steam inventory."}
         />
-        {(skippedNote || dismissedNote) && <div className="text-center space-y-1">{skippedNote}{dismissedNote}</div>}
+        {(skippedNote || storedNote) && <div className="text-center space-y-1">{skippedNote}{storedNote}</div>}
       </>
     );
   }
@@ -179,50 +201,50 @@ export default function GoneFromSteam({ theme, missing, dismissed = [], skipped,
             theme={theme}
             item={it}
             picked={!!picked[it.id]}
-            price={prices[it.id]}
+            trade={tradeOf(it)}
+            price={shownPrice(it)}
             onToggle={() => setPicked((p) => ({ ...p, [it.id]: !p[it.id] }))}
             onPrice={(v) => {
-              setPrices((p) => ({ ...p, [it.id]: v }));
+              setTyped((p) => ({ ...p, [it.id]: v }));
               if (v) setPicked((p) => ({ ...p, [it.id]: true }));
             }}
           />
         ))}
       </div>
 
-      {(skippedNote || dismissedNote) && <div className="mt-4 space-y-1">{skippedNote}{dismissedNote}</div>}
+      {(skippedNote || storedNote) && <div className="mt-4 space-y-1">{skippedNote}{storedNote}</div>}
 
       <div className="sticky bottom-3 md:bottom-4 mt-6 z-10">
         <div className={`${panelFrame(theme)} shadow-xl shadow-black/20`}>
           <div className={`${panelInset(theme)} flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5`}>
             <p className={`text-[13px] ${theme.subtext}`} aria-live="polite">
               <span className={`font-mono tabular-nums ${theme.text}`}>{chosen.length}</span> selected
-              {chosen.length > 0 && <> · {sellCount} sold, {removeCount} removed</>}
+              {priced.length < chosen.length && <> · <span className="text-warn">{chosen.length - priced.length} without a price</span></>}
             </p>
-            {sellCount > 0 && (
-              <div className="flex items-center gap-2 sm:ml-auto">
-                <span className={`text-xs ${theme.subtext}`}>Sold on</span>
-                <div className="w-36">
-                  <PlatformPicker value={platform} onChange={setPlatform} theme={theme} platforms={SELL_PLATFORMS} compact ariaLabel="Sold on" />
-                </div>
-              </div>
-            )}
-            {onDismiss && (
-              <button
-                onClick={dismiss}
-                disabled={chosen.length === 0}
-                title="Hide from this list and keep in your portfolio"
-                className={`${sellCount > 0 ? "" : "sm:ml-auto"} inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
-              >
-                <EyeOff size={14} /> Dismiss
+            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+              <button onClick={remove} disabled={chosen.length === 0} title="Take the picked items out of your portfolio. No sale is recorded." className={quiet}>
+                <Trash2 size={14} /> Remove{chosen.length > 0 && ` ${chosen.length}`}
               </button>
-            )}
-            <button
-              onClick={apply}
-              disabled={chosen.length === 0}
-              className={`${sellCount > 0 || onDismiss ? "" : "sm:ml-auto"} inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.soft}`}
-            >
-              {chosen.length > 0 ? `Update ${chosen.length} item${chosen.length === 1 ? "" : "s"}` : "Update portfolio"}
-            </button>
+              <button onClick={store} disabled={chosen.length === 0} title="Keep in your portfolio. Steam doesn't show what is in a storage unit." className={quiet}>
+                <Archive size={14} /> In storage unit
+              </button>
+              {priced.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs ${theme.subtext}`}>Sold on</span>
+                  <div className="w-36">
+                    <PlatformPicker value={platform} onChange={setPlatform} theme={theme} platforms={SELL_PLATFORMS} compact ariaLabel="Sold on" />
+                  </div>
+                </div>
+              )}
+              <button
+                onClick={markSold}
+                disabled={priced.length === 0}
+                title={priced.length === 0 ? "Type what you sold them for first" : undefined}
+                className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 ${theme.soft}`}
+              >
+                Mark {priced.length > 0 ? `${priced.length} sold` : "sold"}
+              </button>
+            </div>
           </div>
         </div>
       </div>

@@ -2,11 +2,14 @@
 // with its chips, the name with float and pattern, and the cost row. Change
 // them here and both pages stay the same.
 import React, { useState } from "react";
-import { Lock, Unlock, ArrowDownUp } from "lucide-react";
+import { Archive, Lock, Unlock, ArrowDownUp } from "lucide-react";
 import { PlatformBadge } from "./PlatformBadge";
 import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
+import ListingChip from "./ListingChip";
 import StickerRow from "./StickerRow";
+import RarityLine from "./RarityLine";
+import FloatBar from "./FloatBar";
 import { sellPriceTarget } from "../shared/dopplerPhase";
 import { patternKind } from "../shared/patternPercent";
 import { useItemImage } from "../utils/itemImages";
@@ -47,7 +50,7 @@ function ItemThumbnail({ item }) {
   }
   if (!url || failed) return <div data-fly-source className="w-14 h-14 rounded-lg bg-white/5" />;
   return (
-    <img data-fly-source src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="h-24 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />
+    <img data-fly-source src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="relative h-24 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />
   );
 }
 
@@ -68,6 +71,19 @@ export function HoldChip({ countdown }) {
   );
 }
 
+// Kept in a storage unit, where Steam's inventory doesn't show it.
+export function StorageChip({ item }) {
+  if (!item.inStorage || item.sold) return null;
+  return (
+    <span
+      title="In a storage unit, so not in your Steam inventory"
+      className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200 whitespace-nowrap"
+    >
+      <Archive size={10} strokeWidth={2.5} className="opacity-70" /> Storage
+    </span>
+  );
+}
+
 // Where the hold chip moves so it never sits under the card's corner button:
 // 'hover' (Portfolio's ⋯ menu), 'touch' (Trades' dismiss, always there on
 // phones) or 'always' (cancel sell / delete).
@@ -84,8 +100,9 @@ const HOLD_SHIFT = {
 // The action menu / close buttons also sit top-right, so the hold chip slides
 // aside for them (`corner`, worked out from the notes props unless given), and
 // the notes chip fades out on hover when there is a menu
-// (keepNotesOnHover=false) and hides with hideNotes.
-export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, corner, perCopy = true, theme }) {
+// (keepNotesOnHover=false) and hides with hideNotes. onOpen: a click opens the
+// detail view (the name in CardTitle is the button for keyboards).
+export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, corner, perCopy = true, onOpen, prices = null, theme }) {
   const wearShort = wear ? WEAR_SHORT[wear] : null;
   // A full sticker row would run into the chip on the right, so it moves up a line.
   const applied = (item.stickers?.length || 0) + (item.keychains?.length || 0);
@@ -93,7 +110,11 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
     && (!!sellPriceTarget(item).phase || (perCopy && item.paintSeed != null && !!patternKind(item.itemName)));
   const holdShift = HOLD_SHIFT[corner || (hideNotes ? 'always' : keepNotesOnHover ? '' : 'hover')] || '';
   return (
-    <div className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${theme.inset}`}>
+    <div
+      onClick={onOpen}
+      className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${onOpen ? 'item-open cursor-pointer' : ''} ${theme.inset}`}
+    >
+      {!item.isTransaction && <RarityLine name={item.itemName} />}
       <ItemThumbnail item={item} />
       {wearShort && !hideWear && (
         <span title={wear} className="absolute top-2 left-2 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200">
@@ -103,6 +124,12 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
       <div className={`absolute top-2 right-2 max-w-[60%] flex flex-col items-end gap-1 ${keepNotesOnHover || hideNotes ? '' : 'beside-card-menu'}`}>
         {countdown && (
           <span className={`flex transition-transform ${holdShift}`}><HoldChip countdown={countdown} /></span>
+        )}
+        {!hideNotes && ((perCopy && item.listed) || item.inStorage) && (
+          <span className={`flex flex-col items-end gap-1 transition-transform ${countdown ? '' : holdShift}`}>
+            {perCopy && <ListingChip item={item} prices={prices} />}
+            <StorageChip item={item} />
+          </span>
         )}
         {item.notes && !hideNotes && (
           <span
@@ -137,7 +164,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
 // seed) on the right. Wear, phase and notes are badges on the image,
 // so the wear is only repeated here when that badge is hidden (select mode).
 // A stack shows one copy's name, so it leaves out the per-copy facts.
-export function CardTitle({ item, baseName, wear, showWear, perCopy = true, theme }) {
+export function CardTitle({ item, baseName, wear, showWear, perCopy = true, onOpen, theme }) {
   const sub = [
     showWear ? wear : null,
     perCopy && typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null,
@@ -146,12 +173,13 @@ export function CardTitle({ item, baseName, wear, showWear, perCopy = true, them
   return (
     <div className="min-w-0">
       <h3 title={item.itemName} className={`text-[14px] font-semibold tracking-[-0.01em] ${theme.text} leading-tight line-clamp-2`}>
-        {baseName}
+        {onOpen ? <button type="button" onClick={onOpen} className="text-left active:!scale-100">{baseName}</button> : baseName}
       </h3>
       <p className={`flex items-baseline justify-between gap-2 text-[11px] ${theme.subtext} leading-tight mt-1`}>
         <span className="min-w-0 truncate">{sub || '\u00a0'}</span>
         {pattern && <span title="Paint seed" className="shrink-0">{pattern}</span>}
       </p>
+      {perCopy && <FloatBar name={item.itemName} value={item.floatValue} theme={theme} className="mt-2" />}
     </div>
   );
 }

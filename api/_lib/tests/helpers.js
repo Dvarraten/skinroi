@@ -32,6 +32,23 @@ export class FakeRedis {
   async hgetall(k) { this.log('hgetall', k); return this.data.get(k) || null; }
   async pfadd(k, v) { this.log('pfadd', k, v); const s = this.data.get(k) || new Set(); const had = s.has(v); s.add(v); this.data.set(k, s); return had ? 0 : 1; }
   async sadd(k, ...v) { this.log('sadd', k, ...v); const s = this.data.get(k) || new Set(); let n = 0; for (const x of v) if (!s.has(x)) { s.add(x); n += 1; } this.data.set(k, s); return n; }
+  async zadd(k, ...args) {
+    this.log('zadd', k, ...args);
+    const opts = 'score' in args[0] ? {} : args.shift();
+    const z = this.data.get(k) || new Map();
+    for (const { score, member } of args) if (!opts.xx || z.has(member)) z.set(member, score);
+    if (z.size) this.data.set(k, z);
+    return null;
+  }
+  async zrange(k, from, to, opts = {}) {
+    this.log('zrange', k, from, to, opts);
+    const rows = [...(this.data.get(k) || new Map())].sort((a, b) => a[1] - b[1]);
+    if (opts.byScore) return rows.filter(([, s]) => s >= from && s <= to).map(([m]) => m);
+    return opts.withScores ? rows.flat() : rows.map(([m]) => m);
+  }
+  async zrem(k, ...members) { this.log('zrem', k, ...members); members.forEach((m) => this.data.get(k)?.delete(m)); return members.length; }
+  async zmscore(k, members) { this.log('zmscore', k, members); return members.map((m) => this.data.get(k)?.get(m) ?? null); }
+  async strlen(k) { this.log('strlen', k); return this.data.has(k) ? JSON.stringify(this.data.get(k)).length : 0; }
   async expire(k) { this.log('expire', k); return 1; }
   async scan() { this.log('scan'); return ['0', []]; }
   pipeline() {

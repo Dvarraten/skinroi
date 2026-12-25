@@ -17,6 +17,9 @@
 //          (prices[key].youpin is filled in from SteamDT on the fly).
 //          SteamDT has no per-phase prices, so a Doppler's YouPin price is
 //          the lowest of any phase, flagged anyPhase so the site says so.
+//   GET &ref={name} — { usd }: YouPin's lowest listing for any skin, only if
+//          SteamDT's row is in the cache (null otherwise, never a fetch). The
+//          site asks when a price is added, to catch typing mistakes.
 //   POST — Bearer secret only. Body: { results: [{ name, market, priceUsd?,
 //          priceCny?, count?, error? }], status?: { [market]: errorText|null } }
 
@@ -24,7 +27,7 @@ import { getRedis } from './redis.js';
 import { getSessionSteamId } from './auth.js';
 import { extractBearer, resolveSecret } from './extension-store.js';
 import { getCnyPerUsd } from './snipes/fx.js';
-import { loadSteamDtRows } from './snipes/reference.js';
+import { loadSteamDtRows, steamDtCacheKey } from './snipes/reference.js';
 import { sellPriceTarget, needsPhase } from './doppler-phase.js';
 import { csmarketKey } from './market-prices.js';
 
@@ -115,6 +118,14 @@ function toPrice(v) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
+async function cachedYoupinUsd(redis, name) {
+  // SteamDT mixes the phases of a Doppler, which differ by thousands.
+  if (name.length > 200 || needsPhase(name)) return null;
+  const row = await redis.get(steamDtCacheKey(name));
+  if (!row?.youpin?.sell) return null;
+  return Math.round((row.youpin.sell / (await getCnyPerUsd())) * 100) / 100;
+}
+
 export async function handleSellPrices(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const bearer = extractBearer(req);
@@ -122,6 +133,7 @@ export async function handleSellPrices(req, res) {
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });
 
   const redis = getRedis();
+  if (req.method === 'GET' && req.query?.ref) return res.json({ usd: await cachedYoupinUsd(redis, String(req.query.ref)) });
   const [items, stored] = await redis.mget(itemsKey(steamId), key(steamId));
   const targets = ownedTargets(items);
   const names = targets.map((t) => t.key);

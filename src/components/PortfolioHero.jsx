@@ -1,9 +1,11 @@
 // Top of the Portfolio page, in the same panels as Analytics: the inventory
-// value over time (what the items you hold cost, day by day) beside the
-// Overview (OverviewFigures.jsx).
+// value over time beside the Overview (OverviewFigures.jsx). The line is the
+// market value after fees (daily snapshots, plus today from the sell prices),
+// the fainter dashed one what the items cost, so the gap is the unrealised
+// profit. Without sell prices (guests) only the cost is known, and it says so.
 import React, { useMemo, useState } from "react";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { valueSeries, localDay } from "../utils/portfolioValue";
+import { valueSeries, withSnapshot, localDay } from "../utils/portfolioValue";
 import Panel from "./Panel";
 import OverviewFigures from "./OverviewFigures";
 import ChartCrosshair, { useChartHover } from "./ChartCrosshair";
@@ -12,18 +14,36 @@ import { Bone } from "./Skeleton";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export default function PortfolioHero({ stats, items = [], theme, loading = false }) {
+function LegendLine({ color, dashed = false, children }) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span aria-hidden className="w-3 border-t-2" style={{ borderColor: color, borderStyle: dashed ? "dashed" : "solid" }} />
+      <span>{children}</span>
+    </span>
+  );
+}
+
+export default function PortfolioHero({ stats, items = [], history = null, snapshot = null, theme, loading = false }) {
   const [period, setPeriod] = useState("30d");
   const [overviewPeriod, setOverviewPeriod] = useState("30d");
   const hover = useChartHover();
-  // What the held items cost at the end of each day in the period.
+  // No item has a price yet: the snapshot is then just the cost.
+  const today = snapshot?.priced > 0 ? snapshot : null;
   const rows = useMemo(() => {
     const days = PERIOD_DAYS[period] ?? null;
     const fromDay = days == null ? null : localDay(Date.now() - (days - 1) * DAY_MS);
-    return valueSeries(items, [], { fromDay });
-  }, [items, period]);
-  const change = rows.length >= 2 ? rows[rows.length - 1].cost - rows[0].cost : null;
+    const snaps = today ? withSnapshot(history, today) : history || [];
+    // `shown` is what the crosshair sits on: the value, or the cost on a day without one.
+    return valueSeries(items, snaps, { fromDay }).map((r) => ({ ...r, shown: r.market ?? r.cost }));
+  }, [items, period, history, today]);
   const at = hover.index != null ? rows[hover.index] : null;
+  const marketDays = rows.filter((r) => r.market != null).length;
+  const hasValue = marketDays > 0;
+  // Today's value, else the last one stored (sell prices are still loading).
+  const market = today?.market ?? history?.[history.length - 1]?.market ?? null;
+  const now = { cost: stats.totalActive, market: stats.totalActiveCount > 0 ? market : null };
+  const row = at || now;
+  const gain = row.market != null ? row.market - row.cost : null;
 
   return (
     <section aria-label="Portfolio summary" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -42,13 +62,25 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
           <>
             <Headline
               compact
-              value={`$${money(at ? at.cost : stats.totalActive)}`}
+              value={`$${money(row.market ?? row.cost)}`}
               tone={theme.text}
-              note={at
-                ? <span className={`text-xs ${theme.subtext}`}>{shortDay(at.d)}</span>
-                : change != null && change !== 0 && (
-                  <span className={`text-xs font-mono tabular-nums ${theme.subtext}`}>{signed(change)}</span>
+              note={(<>
+                {gain != null && (
+                  <span
+                    title="Value after fees, compared with what the items cost"
+                    className={`text-xs font-mono tabular-nums ${gain >= 0 ? "text-profit" : "text-loss"}`}
+                  >
+                    {signed(gain)}
+                  </span>
                 )}
+                {at && <span className={`text-xs ${theme.subtext}`}>{shortDay(at.d)}</span>}
+                <span className={`ml-auto flex items-center gap-x-3 text-[11px] whitespace-nowrap ${theme.subtext}`}>
+                  {hasValue && <LegendLine color={theme.chartLine}>Value</LegendLine>}
+                  <LegendLine color={hasValue ? theme.chartAxis : theme.chartLine} dashed={hasValue}>
+                    Cost{row.market != null && <span className="hidden sm:inline font-mono tabular-nums"> ${money(row.cost)}</span>}
+                  </LegendLine>
+                </span>
+              </>)}
             />
             <div className="flex-1 min-h-[112px] max-h-[136px]">
               {rows.length < 2 ? (
@@ -69,15 +101,27 @@ export default function PortfolioHero({ stats, items = [], theme, loading = fals
                     <Area
                       type="linear"
                       dataKey="cost"
+                      stroke={hasValue ? theme.chartAxis : theme.chartLine}
+                      strokeWidth={hasValue ? 1.25 : 1.75}
+                      strokeDasharray={hasValue ? "4 3" : undefined}
+                      fill={hasValue ? "none" : "url(#heroGrad)"}
+                      dot={false}
+                      activeDot={hasValue ? false : { r: 4, fill: theme.chartLine, strokeWidth: 0 }}
+                      isAnimationActive={false}
+                    />
+                    <Area
+                      type="linear"
+                      dataKey="market"
+                      connectNulls
                       stroke={theme.chartLine}
                       strokeWidth={1.75}
                       fill="url(#heroGrad)"
-                      dot={false}
+                      dot={marketDays === 1 ? { r: 3, fill: theme.chartLine, strokeWidth: 0 } : false}
                       activeDot={{ r: 4, fill: theme.chartLine, strokeWidth: 0 }}
                       isAnimationActive={false}
                     />
                     <ChartCrosshair
-                      dataKey="cost"
+                      dataKey="shown"
                       line={theme.chartCrosshair}
                       pill={theme.chartLine}
                       pillText={theme.chartPillText}

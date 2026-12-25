@@ -15,8 +15,10 @@ import { useSellPrices } from './hooks/useSellPrices';
 import { freshnessRows } from './utils/freshness';
 import { useValueHistory } from './hooks/useValueHistory';
 import { useWatchLimits } from './hooks/useWatchLimits';
-import { portfolioSnapshot } from './utils/portfolioValue';
+import { portfolioSnapshot, withSnapshot } from './utils/portfolioValue';
 import { applyItemEdit, unsellItem } from './utils/editItem';
+import { withListing } from './utils/listing';
+import { priceReference } from './utils/priceCheck';
 import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
 import { portfolioStats } from './utils/portfolioStats';
@@ -31,6 +33,8 @@ import PortfolioPage from './pages/PortfolioPage';
 import AboutPage from './pages/AboutPage';
 import ConnectionsPage from './pages/ConnectionsPage';
 import SettingsPage from './pages/SettingsPage';
+import CollectionPage from './pages/CollectionPage';
+import { useSettingsSync } from './hooks/useSettingsSync';
 import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
 import AdminPage from './pages/AdminPage';
 import ForumPostPage from './pages/ForumPostPage';
@@ -105,21 +109,27 @@ export default function CS2TradingTracker() {
   const {
     items, setItems, portfolioReady, itemsLoading, formData, setFormData, sellData, setSellData,
     sellPlatform, setSellPlatform, handleAddItem, handleSellItem, handleDeleteItem,
-    addItemDirect, sellItemDirect, promotePendingItem, handleAddTransaction, handleBulkDelete,
-    saveStatus, retrySave, dismissConflict,
+    addItemDirect, sellItemDirect, promotePendingItem, handleAddTransaction, handleBulkDelete, swapOutItems,
+    saveStatus, remoteSettings, retrySave, dismissConflict,
   } = useItems(user?.steamId, { demo });
 
   const handleImportCSV = (file) => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (e) => {
-      const imported = importFromCSV(e.target.result);
+      const { items: imported, skipped } = importFromCSV(e.target.result, items);
       if (imported.length === 0) {
-        toast({ tone: 'error', message: 'No items found in that file. Check that it is a SkinROI CSV export.' });
+        toast(skipped
+          ? 'Everything in that file is already in your portfolio.'
+          : { tone: 'error', message: 'No items found in that file. Check that it is a SkinROI CSV export.' });
         return;
       }
       setItems(prev => [...imported, ...prev]);
-      toast(`Imported ${imported.length} item${imported.length === 1 ? '' : 's'}`);
+      const already = skipped ? `, ${skipped} already there` : '';
+      toast({
+        message: `Imported ${imported.length} item${imported.length === 1 ? '' : 's'}${already}`,
+        action: { label: 'Undo', onClick: () => handleBulkDelete(imported.map(i => i.id)) },
+      });
     };
     reader.readAsText(file);
   };
@@ -172,49 +182,46 @@ export default function CS2TradingTracker() {
       action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
     });
   };
-  // Update inventory page: items with a price are marked sold,
-  // the rest removed, all undone together.
+  // Update inventory page: items with a price are marked sold, the rest
+  // removed, and the trades they left in are cleared from Trades. One Undo.
   const resolveMissing = (changes, platform) => {
     const ids = new Set(changes.map(c => c.id));
     const snapshots = items.filter(i => ids.has(i.id));
     let sold = 0;
     for (const c of changes) {
-      if (c.salePrice && sellItemDirect(c.id, c.salePrice, platform, undefined, 'steam-sync')) sold++;
+      if (c.salePrice && sellItemDirect(c.id, c.salePrice, c.platform || platform, undefined, 'steam-sync')) sold++;
     }
     handleBulkDelete(changes.filter(c => !c.salePrice).map(c => c.id));
+    const trades = changes.map(c => c.trade).filter(Boolean);
+    const cleared = trades.length ? steamSync.dismissWithUndo(trades, 'outgoing') : null;
     const removed = changes.length - sold;
-    const parts = [sold && `marked ${sold} sold`, removed && `removed ${removed}`].filter(Boolean).join(', ');
+    const parts = [
+      sold && `marked ${sold} sold`, removed && `removed ${removed}`,
+      cleared && `cleared ${trades.length} trade${trades.length === 1 ? '' : 's'}`,
+    ].filter(Boolean).join(', ');
     toast({
       message: parts.charAt(0).toUpperCase() + parts.slice(1),
-      action: {
-        label: 'Undo',
-        onClick: () => setItems(prev => {
-          const byId = new Map(snapshots.map(s => [s.id, s]));
-          const kept = prev.map(i => (byId.has(i.id) ? byId.get(i.id) : i));
-          const back = snapshots.filter(s => !prev.some(i => i.id === s.id));
-          return [...back, ...kept];
-        }),
-      },
+      action: { label: 'Undo', onClick: () => { cleared?.undo(); snapshots.forEach(restoreItem); } },
+      onGone: cleared?.commit,
     });
   };
-  // Update inventory page: Dismiss hides picked items from the gone list
-  // (e.g. ones in a storage unit) without changing them; Show again undoes it.
-  const setSyncDismissed = (ids, on) => {
-    const set = new Set(ids);
-    if (!set.size) return;
-    const apply = (flag) => setItems(prev => prev.map(i => {
-      if (!set.has(i.id)) return i;
-      if (flag) return { ...i, syncDismissed: true };
-      const { syncDismissed, ...rest } = i;
-      return rest;
-    }));
-    apply(on);
-    const n = set.size;
-    toast({
-      message: on ? `Dismissed ${n} item${n === 1 ? '' : 's'}` : `${n} item${n === 1 ? '' : 's'} back in the list`,
-      action: { label: 'Undo', onClick: () => apply(!on) },
-    });
+  // Changes some items at once, with one Undo.
+  const changeItems = (ids, change, message) => {
+    const picked = new Set(ids);
+    const snapshots = items.filter(i => picked.has(i.id));
+    if (!snapshots.length) return;
+    setItems(prev => prev.map(i => (picked.has(i.id) ? change(i) : i)));
+    toast({ message, action: { label: 'Undo', onClick: () => snapshots.forEach(restoreItem) } });
   };
+  // "Listed for sale" from the ⋯ menu; null takes the listing away.
+  const listItem = (id, listing) => changeItems(
+    [id], i => withListing(i, listing), listing ? 'Marked as listed for sale' : 'No longer listed',
+  );
+  // In a storage unit (or back from one): Update inventory then doesn't ask
+  // about it, since Steam's inventory leaves those items out.
+  const setInStorage = (ids, on) => changeItems(ids, ({ inStorage, syncDismissed, ...rest }) => (
+    on ? { ...rest, inStorage: true } : rest
+  ), `${ids.length === 1 ? 'Marked as' : `${ids.length} items marked as`} ${on ? 'in' : 'not in'} a storage unit`);
   const markReceived = (id) => {
     const snapshot = items.find(i => i.id === id);
     promotePendingItem(id);
@@ -227,6 +234,7 @@ export default function CS2TradingTracker() {
     handleAddItem();
     toast({
       message: qty > 1 ? `Added ${qty}× ${name}` : `Added ${name}`,
+      brief: true,
       action: { label: 'View', onClick: () => openPage(null) },
     });
   };
@@ -260,6 +268,7 @@ export default function CS2TradingTracker() {
     currency1, setCurrency1, currency1Symbol,
     displayCurrency, setDisplayCurrency, currencySymbol,
   } = useExchangeRate();
+  useSettingsSync({ steamId: user?.steamId, remote: remoteSettings, settingsState, currency: displayCurrency, setCurrency: setDisplayCurrency });
   // Shared with every price field and the Settings page.
   const settingsApi = useSettingsValue(settingsState, allRates);
 
@@ -296,7 +305,8 @@ export default function CS2TradingTracker() {
   const theme = themePref === 'system' ? systemTheme : themePref;
 
   const isHome             = !activePage;
-  const liveSellPrices = useSellPrices(!!user && isHome);
+  const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
+  const liveSellPrices = useSellPrices(!!user && (isHome || activePage === 'about' || activePage === 'collection' || isForumPage));
   // The demo shows made-up sell prices for its example items.
   const demoSellPrices = useMemo(() => (demo ? buildDemoSellPrices() : null), [demo]);
   const sellPrices = demo ? demoSellPrices : liveSellPrices;
@@ -314,7 +324,11 @@ export default function CS2TradingTracker() {
   );
   const liveValueHistory = useValueHistory(user?.steamId, valueSnapshot);
   // The demo draws its value curve from made-up snapshots.
-  const demoValueHistory = useMemo(() => (demo ? buildDemoValueHistory(items) : null), [demo, items]);
+  const demoValueHistory = useMemo(() => {
+    if (!demo) return null;
+    const history = buildDemoValueHistory(items);
+    return valueSnapshot?.count ? withSnapshot(history, valueSnapshot) : history;
+  }, [demo, items, valueSnapshot]);
   const valueHistory = demo ? demoValueHistory : liveValueHistory;
   // Auth or portfolio still on its way: Home shows skeletons, not empty states.
   // The demo is all local data, so it never waits.
@@ -326,7 +340,6 @@ export default function CS2TradingTracker() {
   const isConnectionsPage  = activePage === 'connections';
   const isSettingsPage     = activePage === 'settings';
   const isAdminPage        = activePage === 'admin' && !!user?.isAdmin;
-  const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
   const isWatchPage        = activePage === 'watch' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
   // The owner hears about it when CSFloat rate limits the listing watch.
@@ -442,6 +455,8 @@ export default function CS2TradingTracker() {
           items={items}
           stats={stats}
           sellPrices={sellPrices}
+          valueHistory={valueHistory}
+          valueSnapshot={valueSnapshot}
           extension={steamSync.extension}
           onExtensionChange={steamSync.refreshState}
           onImportSteam={() => openPage('import')}
@@ -454,6 +469,7 @@ export default function CS2TradingTracker() {
             sellData, setSellData, sellPlatform, setSellPlatform,
             handleSellItem: sellItem, handleDeleteItem: deleteItem, promotePendingItem: markReceived,
             handleEditItems: editItems, handleUnsellItem: unsell,
+            handleListItem: listItem, handleStorageItems: setInStorage,
           }}
           exchangeRate={exchangeRate}
           currencySymbol={currencySymbol}
@@ -475,10 +491,11 @@ export default function CS2TradingTracker() {
           steamId={user?.steamId}
           itemsReady={portfolioReady}
           onAddTransaction={addTransaction}
+          priceRef={(item) => priceReference(item, { items, prices: (sellPrices || lastSellPrices)?.prices, online: !!user })}
         />
       )}
 
-      {isAboutPage && <AboutPage theme={themeStyles} onOpenSettings={() => openPage('settings')} />}
+      {isAboutPage && <AboutPage theme={themeStyles} onOpenSettings={() => openPage('settings')} signedIn={!!user} demo={demo} sellPrices={sellPrices || lastSellPrices} ratesAt={lastUpdated} extension={steamSync.extension} />}
 
       {isAdminPage && <AdminPage theme={themeStyles} />}
 
@@ -489,7 +506,8 @@ export default function CS2TradingTracker() {
           demo={demo}
           items={items}
           onResolveMissing={resolveMissing}
-          onDismissMissing={setSyncDismissed}
+          outgoing={steamSync.outgoing}
+          onStorage={setInStorage}
           onOpenImport={() => openPage('import')}
         />
       )}
@@ -505,11 +523,22 @@ export default function CS2TradingTracker() {
           onOpenPortfolio={() => openPage(null)}
         />
       )}
-      {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} />}
+      {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} pricesLoading={!sellPrices && !lastSellPrices} />}
 
       {isWatchPage && <WatchPage theme={themeStyles} items={items} valueHistory={valueHistory} onLimitsSeen={watchLimits.markSeen} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
+
+      {activePage === 'collection' && (
+        <CollectionPage
+          theme={themeStyles}
+          items={items}
+          itemsLoading={itemsLoading}
+          prices={(sellPrices || lastSellPrices)?.prices}
+          user={user}
+          onLogin={signIn}
+        />
+      )}
 
       {isSettingsPage && (
         <SettingsPage
@@ -520,7 +549,8 @@ export default function CS2TradingTracker() {
           onDisplayCurrency={setDisplayCurrency}
           onExportCSV={() => exportToCSV(items)}
           onImportCSV={handleImportCSV}
-          itemCount={items.length}
+          items={items}
+          signedIn={!!user}
         />
       )}
 
@@ -547,6 +577,9 @@ export default function CS2TradingTracker() {
           items={items}
           addItemDirect={addItemDirect}
           sellItemDirect={sellItemDirect}
+          swapOutItems={swapOutItems}
+          sellPrices={sellPrices || lastSellPrices}
+          signedIn={!!user}
           promotePendingItem={promotePendingItem}
           exchangeRate={exchangeRate}
           currencySymbol={currencySymbol}

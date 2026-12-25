@@ -59,11 +59,19 @@
   ::-webkit-scrollbar-thumb:hover { background: #34343b; }
 }
 
+/* A card picture that opens the detail view lifts a little under the pointer. */
+.item-open img[data-fly-source] { transition: transform 220ms var(--ease-out); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .item-open:hover img[data-fly-source] { transform: scale(1.06); }
+}
+
+/* RarityLine.jsx: --rarity is the tier's colour. A background, so the box's
+   rounded corners cut the line's ends. */
+.rarity-line { background: linear-gradient(var(--rarity), var(--rarity)) bottom / 100% 2px no-repeat; }
+
 /* Light theme (themes.js): a grey page, a near-black sidebar and cards with a darker
    frame around a lighter inside. Every surface sets the colours of what sits on it, so
-   a component's text is right on any of them. tone-page and tone-frame adjust tone-light.
-   --t-icon*: the Steam logo is white on a near-black tile, so it is flipped where
-   needed and blended until the tile disappears. */
+   a component's text is right on any of them. tone-page and tone-frame adjust tone-light. */
 @layer components {
   .tone-dark {
     --t-text: #f4f4f4; --t-text-2: #f4f4f4; --t-subtext: #c9c9c9; --t-placeholder: #b5b5b5;
@@ -71,18 +79,20 @@
     --t-active: rgb(255 255 255 / 0.13); --t-hover: rgb(255 255 255 / 0.07);
     --t-soft: #3a3a3a; --t-soft-hover: #464646;
     --t-primary: #f4f4f4; --t-on-primary: #202020; --t-primary-hover: #dcdcdc;
-    --t-icon: contrast(1.4); --t-icon-blend: screen; --t-icon-on-primary: invert(1) brightness(1.2);
+   
     --t-profit: #4ade80; --t-loss: #fca5a5; --t-warn: #fcd34d;
     --accent: #f4f4f4;
     color: var(--t-text);
   }
+  /* Steam's own forum colours, for the Forum post preview */
+  .forum-preview { background: #1b2838; color: #acb2b8; }
   .tone-light {
     --t-text: #202020; --t-text-2: #202020; --t-subtext: #505050; --t-placeholder: #5c5c5c;
     --t-line: rgb(32 32 32 / 0.15); --t-field: #f4f4f4;
     --t-active: rgb(32 32 32 / 0.2); --t-hover: rgb(32 32 32 / 0.07);
     --t-soft: #c2c2c2; --t-soft-hover: #b4b4b4;
     --t-primary: #202020; --t-on-primary: #f4f4f4; --t-primary-hover: #3a3a3a;
-    --t-icon: invert(1) brightness(1.2); --t-icon-blend: multiply; --t-icon-on-primary: none;
+   
     --t-profit: #14693a; --t-loss: #b3201f; --t-warn: #8a4b08;
     --accent: #202020;
     color: var(--t-text);

@@ -6,9 +6,9 @@
 import React, { useRef, useState, useEffect } from "react";
 import {
   Activity, BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
-  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock,
+  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock, Share2,
 } from "lucide-react";
-import steamLogo from "../assets/platforms/steam.png";
+import SteamIcon from "./SteamIcon";
 import Logo from "./Logo";
 import CurrencyConverter from "./CurrencyConverter";
 import DataStatus, { statusColor } from "./DataStatus";
@@ -300,6 +300,9 @@ export default function Sidebar({
                 <button onClick={() => { onNavigate("connections"); setAccountOpen(false); }} className={menuRow}>
                   <KeyRound size={14} /> Marketplace connections
                 </button>
+                <button onClick={() => { onNavigate("collection"); setAccountOpen(false); }} className={menuRow}>
+                  <Share2 size={14} /> Public collection
+                </button>
                 {user.isAdmin && (
                   <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>
                     <BarChart3 size={14} /> Site statistics
@@ -343,7 +346,7 @@ export default function Sidebar({
           onClick={onLogin}
           className={`flex items-center justify-center gap-2 h-9 px-3 rounded-lg border text-[13px] font-medium transition-colors ${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}
         >
-          <img src={steamLogo} alt="" className={`h-4 w-4 ${theme.iconOnSurface}`} />
+          <SteamIcon />
           <span>Sign in<span className="hidden md:inline"> with Steam</span></span>
         </button>
       )}

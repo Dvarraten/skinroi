@@ -150,7 +150,7 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
             const sold = r.kind === 'sold';
             const { base, wear } = splitName(r.name);
             const hasFloat = typeof r.floatValue === 'number';
-            const [profit, roi] = sold ? profitParts(p, theme) : [null, null];
+            const [profit, roi] = sold && !(r.swap && !p?.profit) ? profitParts(p, theme) : [null, null];
             // Every line stays on one line; a long name is cut with … and
             // the full name is in its tooltip.
             return (
@@ -165,7 +165,7 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
                     {base}
                   </p>
                   <div className={`flex items-center gap-1.5 whitespace-nowrap text-[11px] leading-tight ${theme.subtext}`}>
-                    {sold && <span className={theme.textSecondary}>Sold</span>}
+                    {sold && <span className={theme.textSecondary}>{r.swap ? 'Swapped' : 'Sold'}</span>}
                     {r.price != null && <span className={`font-mono tabular-nums ${theme.textSecondary}`}>{fmtUsd(r.price)}</span>}
                     <Market platform={r.platform} />
                     {r.auto && (

@@ -5,10 +5,12 @@
 // settings (trade link, toggles) stay in this browser's localStorage.
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Copy, ExternalLink, RefreshCw, Shuffle } from "lucide-react";
+import { Check, Copy, ExternalLink, RefreshCw, Shuffle } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import { Field, Input, Segmented, Switch, SectionTitle } from "../components/ui";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
+import ForumPreview from "../components/ForumPreview";
+import Panel from "../components/Panel";
 import { useBlueTable } from "../hooks/useBlueTable";
 import { patternKind } from "../shared/patternPercent";
 import {
@@ -26,7 +28,7 @@ const REFRESH_MS = 5 * 60 * 1000;
 const FOCUS_MS = 60 * 1000;
 const DEFAULTS = {
   source: "steam", floats: true, prices: false, holds: true, minPrice: 5, monospace: false, longRows: "below",
-  tradeUrl: "", note: "", icons: DEFAULT_ICONS,
+  tradeUrl: "", note: "", view: "preview", excluded: [], icons: DEFAULT_ICONS,
 };
 const readSettings = () => {
   try {
@@ -48,7 +50,32 @@ async function copyText(text) {
   }
 }
 
-export default function ForumPostPage({ theme, items, prices }) {
+// One skin of the inventory: a click leaves it out of the post, or puts it back.
+function SkinRow({ theme, group: g, on, onToggle }) {
+  return (
+    <li>
+      <button
+        type="button"
+        aria-pressed={on}
+        onClick={onToggle}
+        title={on ? "Leave out of the post" : "Put back in the post"}
+        className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-left text-[13px] ${theme.itemHoverBg} ${on ? theme.text : theme.subtext}`}
+      >
+        <span className={`shrink-0 grid place-items-center w-4 h-4 rounded border ${theme.cardBorder} ${on ? theme.navActive : ""}`}>
+          {on && <Check size={11} />}
+        </span>
+        <span className={`min-w-0 truncate ${on ? "" : "line-through"}`}>
+          {g.label}{g.stickers && <span className={theme.subtext}> ({g.stickers})</span>}
+        </span>
+        <span className={`ml-auto shrink-0 font-mono text-xs ${theme.subtext}`}>
+          {g.count > 1 && `${g.count}x `}{g.unit != null && `$${g.unit.toFixed(2)}`}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+export default function ForumPostPage({ theme, items, prices, pricesLoading = false }) {
   const { toast } = useFeedback();
   const [settings, setSettings] = useState(readSettings);
   const set = (patch) => setSettings((s) => ({ ...s, ...patch }));
@@ -106,13 +133,17 @@ export default function ForumPostPage({ theme, items, prices }) {
     [fromSteam, inventory.rows, items]
   );
   // One group per item + wear + Doppler phase; cheap items left out.
-  const rows = useMemo(
+  const candidates = useMemo(
     () => forumGroups(sourceItems, prices, { holds: settings.holds, minPrice }),
     [sourceItems, prices, settings.holds, minPrice]
   );
+  // Skins the owner took out by hand, remembered by name, phase and stickers.
+  const excluded = useMemo(() => new Set(settings.excluded || []), [settings.excluded]);
+  const rows = useMemo(() => candidates.filter((g) => !excluded.has(g.key)), [candidates, excluded]);
+  const toggleSkin = (key) => set({ excluded: excluded.has(key) ? [...excluded].filter((k) => k !== key) : [...excluded, key] });
   const hiddenCheap = useMemo(
-    () => (minPrice > 0 ? forumGroups(sourceItems, prices, { holds: settings.holds }).length - rows.length : 0),
-    [sourceItems, prices, settings.holds, minPrice, rows.length]
+    () => (minPrice > 0 ? forumGroups(sourceItems, prices, { holds: settings.holds }).length - candidates.length : 0),
+    [sourceItems, prices, settings.holds, minPrice, candidates.length]
   );
 
   const titles = useMemo(() => titleOptions(rows, settings.icons), [rows, settings.icons]);
@@ -190,7 +221,7 @@ export default function ForumPostPage({ theme, items, prices }) {
 
       {settings.source === "steam" && inventory.state === "loading" ? (
         <div className={`flex items-center gap-2 py-20 justify-center text-[13px] ${theme.subtext}`}><Spinner /> Loading your Steam inventory…</div>
-      ) : !rows.length ? (
+      ) : !candidates.length ? (
         <EmptyState theme={theme} title="Nothing to post" text="Items you hold show up here once they're in your portfolio." />
       ) : (
         <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)]">
@@ -237,7 +268,7 @@ export default function ForumPostPage({ theme, items, prices }) {
                 checked={settings.prices && hasPrices}
                 onChange={(v) => set({ prices: v })}
                 label="Prices"
-                hint={hasPrices ? "Lowest YouPin / CSFloat listing" : "Open Portfolio first to load sell prices"}
+                hint={hasPrices ? "Lowest YouPin / CSFloat listing" : pricesLoading ? "Loading prices…" : "No fresh prices for these skins"}
               />
               <Switch theme={theme} checked={settings.holds} onChange={(v) => set({ holds: v })} label="Items on trade hold" />
               <Switch
@@ -267,7 +298,7 @@ export default function ForumPostPage({ theme, items, prices }) {
             <Field
               theme={theme}
               label="Leave out items under"
-              hint={`${hasPrices ? "By listing price" : "By what you paid (no sell prices loaded)"}${hiddenCheap ? ` · ${hiddenCheap} left out` : ""}`}
+              hint={`${hasPrices ? "By listing price" : pricesLoading ? "Loading prices…" : "By what you paid, no fresh prices"}${hiddenCheap ? ` · ${hiddenCheap} left out` : ""}`}
             >
               <Input
                 theme={theme}
@@ -344,8 +375,16 @@ export default function ForumPostPage({ theme, items, prices }) {
 
             <Field
               theme={theme}
-              label="Post (Steam BBCode)"
+              label="Post"
               aside={
+                <div className="flex items-center gap-3">
+                <Segmented
+                  theme={theme}
+                  value={settings.view}
+                  onChange={(v) => set({ view: v })}
+                  options={[{ value: "preview", label: "Preview" }, { value: "bbcode", label: "BBCode" }]}
+                  ariaLabel="Show the post as"
+                />
                 <button
                   type="button"
                   onClick={copyPost}
@@ -353,9 +392,10 @@ export default function ForumPostPage({ theme, items, prices }) {
                 >
                   <Copy size={12} /> Copy post
                 </button>
+                </div>
               }
             >
-              <textarea
+              {settings.view === "preview" ? <ForumPreview body={body} title={title} /> : <textarea
                 readOnly
                 value={body}
                 spellCheck={false}
@@ -363,8 +403,25 @@ export default function ForumPostPage({ theme, items, prices }) {
                 onFocus={(e) => e.target.select()}
                 rows={Math.min(34, body.split("\n").length + 1)}
                 className={`field w-full rounded-lg border px-3 py-2.5 font-mono text-[12px] leading-[1.55] resize-y focus:outline-none ${theme.input} ${theme.text}`}
-              />
+              />}
             </Field>
+
+            <Panel
+              theme={theme}
+              title="Skins in the post"
+              aside={excluded.size > 0 && rows.length < candidates.length && (
+                <button type="button" onClick={() => set({ excluded: [] })} className={`px-1.5 text-xs ${theme.subtext} ${theme.textHover}`}>
+                  Put {candidates.length - rows.length} back
+                </button>
+              )}
+              bodyClassName="p-1.5"
+            >
+              <ul className="max-h-80 overflow-y-auto">
+                {candidates.map((g) => (
+                  <SkinRow key={g.key} theme={theme} group={g} on={!excluded.has(g.key)} onToggle={() => toggleSkin(g.key)} />
+                ))}
+              </ul>
+            </Panel>
           </section>
         </div>
       )}
