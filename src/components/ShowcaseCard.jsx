@@ -64,8 +64,8 @@ export default function ShowcaseCard({ theme, item, picked = false, onToggle }) 
           <PatternChip name={item.itemName} seed={item.paintSeed} />
         </div>
         {(item.stickers || item.keychains) && (
-          <div className="absolute bottom-2 left-2">
-            <StickerRow stickers={item.stickers} keychains={item.keychains} size={onToggle ? 16 : 20} theme={theme} />
+          <div className="absolute bottom-2 left-2 max-w-[calc(100%-1rem)] flex">
+            <StickerRow stickers={item.stickers} keychains={item.keychains} size={onToggle ? 24 : 30} theme={theme} />
           </div>
         )}
       </div>
