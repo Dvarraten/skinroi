@@ -1,7 +1,7 @@
 import { buildDemoPortfolio, buildDemoSellPrices } from './demoPortfolio';
 import { buildDemoTrades } from './demoTrades';
 import { buildDemoSnipes } from './demoSnipes';
-import { DEFAULT_SNIPE_FILTERS, SELL_MARKETS, selectSnipes } from './snipes';
+import { DEMO_SNIPE_FILTERS, selectSnipes } from './snipes';
 import { sellPriceTarget } from '../shared/dopplerPhase';
 import { groupInventory, buildDemoInventory, itemCategory } from './inventoryImport';
 
@@ -56,9 +56,18 @@ test('every demo item has a built-in image', () => {
 
 test('example snipes all pass the demo filters', () => {
   const now = Date.UTC(2026, 10, 15);
-  const filters = { ...DEFAULT_SNIPE_FILTERS, sellMarkets: SELL_MARKETS, maxAgeMin: 60 };
+  const filters = { ...DEMO_SNIPE_FILTERS, maxAgeMin: 60 };
   const deals = buildDemoSnipes(now);
   expect(selectSnipes(deals, filters, { now })).toHaveLength(deals.length);
+});
+
+test("the demo shows deals bought at YouPin's and Buff163's lowest ask", () => {
+  const now = Date.UTC(2026, 10, 15);
+  const deals = ['youpin', 'buff163'].map((market, i) => {
+    const d = buildDemoSnipes(now)[i];
+    return { ...d, market, itemLevel: true, priceUsd: d.refs.csfloat.priceUsd * 0.8 };
+  });
+  expect(selectSnipes(deals, DEMO_SNIPE_FILTERS, { now })).toHaveLength(2);
 });
 
 test('demo sell prices cover every held demo item', () => {

@@ -147,14 +147,14 @@ steps Undo can't reverse (disconnect extension, remove an API key) use
 Surfaces: page `theme.bg`, card / panel frame `theme.card`, the area inside a card
 (item picture, panel body) `theme.inset`, and the sidebar / tab bar `theme.sidebar`,
 so cards stand apart from the page (Dark: page #111114, card #1a1a1e, inset #0e0e11,
-sidebar #0c0c0f; Light: page #cecece, card frame #b4b4b4, inset #e0e0e0, popover #ebebeb,
-sidebar #202020). In Light the frame is darker than the inside, and only the sidebar has
-light text. Its surface tokens carry `tone-dark` / `tone-light` (plus `tone-page` /
+sidebar #0c0c0f; Light: page #bda486, card frame #d9c8b0, inset #efe5d7, popover #f5eee3,
+sidebar #202020). In Light the page is darkest, then the frame, then the inside, and only the
+sidebar has light text. Its surface tokens carry `tone-dark` / `tone-light` (plus `tone-page` /
 `tone-frame`, `index.css`), which set the `--t-*`
 colours that `theme.text`, `theme.subtext`, borders, fields and `text-profit` /
 `text-loss` read. So put text in theme tokens, never in a fixed grey, and use
 `var(--accent)` (not `theme.accentColor`) for a line that can sit on the page.
-The look is monochrome: neutral greys, white (Dark) or near-black (Light) for
+The look is monochrome: neutral greys in Dark, browns in Light, white (Dark) or dark brown (Light) for
 selection and the one primary button (`theme.primary`), and colour only for
 data (profit, loss, warnings) and the skins. `tailwind.config.js` maps every
 `slate-*` class to zinc so older components stay neutral.
@@ -349,7 +349,8 @@ the page to compare with (off by default, fee
 deal from it (`SELL_MARKETS` in `scan.js` leaves it out) and skips Dopplers.
 
 The page is two panels without lines: the deal list (column labels on the
-frame, rows on the inset; wear on the second line) and the filters. "Hide
+frame, rows on the inset, each a faint tile (`theme.row`); wear on the second
+line; prices with only the market's logo before them) and the filters. "Hide
 filters" slides the filter panel away (`.snipe-filters` in `index.css`): beside
 the list from `xl` (remembered in `skinroi-snipes-filters-open`), above it and
 closed at first on smaller screens.
@@ -645,6 +646,8 @@ add a line there when adding a demo item). Logged-out Snipes starts with example
 deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 `GET /api/snipes?demo=1` once that has any: deals first seen 15+ min ago,
 without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
+The examples stay until some of those pass `DEMO_SNIPE_FILTERS` (every buy
+market, every sell market but Steam).
 The landing page is a guided tour (chapters Import, Snipes, Portfolio,
 Trades, Analytics beside a screenshot that changes every 7 s). Its screenshots
 (`public/landing/{import,snipes,portfolio,trades,analytics}.webp`, `-light` for

@@ -89,8 +89,8 @@ test("sells where it pays most", () => {
 test("a YouPin lowest ask is never sold back on YouPin", () => {
   const d = { ...busy(), id: "youpin:x", market: "youpin", itemLevel: true };
   expect(evaluateDeal(d, f()).refMarket).toBe("buff163");
-  expect(passes(d)).toBe(false); // YouPin isn't a default buy market
-  expect(passes(d, f({ buyMarkets: ["youpin"] }))).toBe(true);
+  expect(passes(d)).toBe(true); // every buy market is on by default
+  expect(passes(d, f({ buyMarkets: ["csfloat"] }))).toBe(false);
 });
 
 test("old saved filters keep their buy markets and lose the old liquidity fields", () => {
