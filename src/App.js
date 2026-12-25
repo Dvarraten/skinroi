@@ -33,6 +33,7 @@ import PortfolioPage from './pages/PortfolioPage';
 import AboutPage from './pages/AboutPage';
 import ConnectionsPage from './pages/ConnectionsPage';
 import SettingsPage from './pages/SettingsPage';
+import { useSettingsSync } from './hooks/useSettingsSync';
 import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
 import AdminPage from './pages/AdminPage';
 import ForumPostPage from './pages/ForumPostPage';
@@ -108,7 +109,7 @@ export default function CS2TradingTracker() {
     items, setItems, portfolioReady, itemsLoading, formData, setFormData, sellData, setSellData,
     sellPlatform, setSellPlatform, handleAddItem, handleSellItem, handleDeleteItem,
     addItemDirect, sellItemDirect, promotePendingItem, handleAddTransaction, handleBulkDelete, swapOutItems,
-    saveStatus, retrySave, dismissConflict,
+    saveStatus, remoteSettings, retrySave, dismissConflict,
   } = useItems(user?.steamId, { demo });
 
   const handleImportCSV = (file) => {
@@ -265,6 +266,7 @@ export default function CS2TradingTracker() {
     currency1, setCurrency1, currency1Symbol,
     displayCurrency, setDisplayCurrency, currencySymbol,
   } = useExchangeRate();
+  useSettingsSync({ steamId: user?.steamId, remote: remoteSettings, settingsState, currency: displayCurrency, setCurrency: setDisplayCurrency });
   // Shared with every price field and the Settings page.
   const settingsApi = useSettingsValue(settingsState, allRates);
 
@@ -301,7 +303,8 @@ export default function CS2TradingTracker() {
   const theme = themePref === 'system' ? systemTheme : themePref;
 
   const isHome             = !activePage;
-  const liveSellPrices = useSellPrices(!!user && isHome);
+  const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
+  const liveSellPrices = useSellPrices(!!user && (isHome || activePage === 'about' || isForumPage));
   // The demo shows made-up sell prices for its example items.
   const demoSellPrices = useMemo(() => (demo ? buildDemoSellPrices() : null), [demo]);
   const sellPrices = demo ? demoSellPrices : liveSellPrices;
@@ -335,7 +338,6 @@ export default function CS2TradingTracker() {
   const isConnectionsPage  = activePage === 'connections';
   const isSettingsPage     = activePage === 'settings';
   const isAdminPage        = activePage === 'admin' && !!user?.isAdmin;
-  const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
   const isWatchPage        = activePage === 'watch' && !!user?.isAdmin;
   const isSnipesPage       = activePage === 'snipes';
   // The owner hears about it when CSFloat rate limits the listing watch.
@@ -491,7 +493,7 @@ export default function CS2TradingTracker() {
         />
       )}
 
-      {isAboutPage && <AboutPage theme={themeStyles} onOpenSettings={() => openPage('settings')} />}
+      {isAboutPage && <AboutPage theme={themeStyles} onOpenSettings={() => openPage('settings')} signedIn={!!user} demo={demo} sellPrices={sellPrices || lastSellPrices} ratesAt={lastUpdated} extension={steamSync.extension} />}
 
       {isAdminPage && <AdminPage theme={themeStyles} />}
 
@@ -519,7 +521,7 @@ export default function CS2TradingTracker() {
           onOpenPortfolio={() => openPage(null)}
         />
       )}
-      {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} />}
+      {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} pricesLoading={!sellPrices && !lastSellPrices} />}
 
       {isWatchPage && <WatchPage theme={themeStyles} items={items} valueHistory={valueHistory} onLimitsSeen={watchLimits.markSeen} />}
 
@@ -534,7 +536,8 @@ export default function CS2TradingTracker() {
           onDisplayCurrency={setDisplayCurrency}
           onExportCSV={() => exportToCSV(items)}
           onImportCSV={handleImportCSV}
-          itemCount={items.length}
+          items={items}
+          signedIn={!!user}
         />
       )}
 

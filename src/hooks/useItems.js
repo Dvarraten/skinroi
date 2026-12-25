@@ -75,17 +75,21 @@ export const useItems = (steamId, { demo = false } = {}) => {
     floatValue: '',
     paintSeed: '',
   });
+  // The account's Settings page, which comes with the portfolio (useSettingsSync).
+  const [remoteSettings, setRemoteSettings] = useState(undefined);
   const [sellData, setSellData] = useState({});
   const [sellPlatform, setSellPlatform] = useState({});
 
   // Load items — from API when logged in, localStorage otherwise
   useEffect(() => {
+    setRemoteSettings(undefined);
     setIsLoaded(false);
     setLoadedFor(null);
     if (steamId) {
       fetch('/api/items')
         .then(r => r.json())
-        .then(({ items, firstLogin, version }) => {
+        .then(({ items, firstLogin, version, settings }) => {
+          if (settings !== undefined) setRemoteSettings(settings);
           versionRef.current = Number.isInteger(version) ? version : null;
           if (firstLogin) {
             // Key never written — migrate any existing localStorage items so
@@ -168,8 +172,9 @@ export const useItems = (steamId, { demo = false } = {}) => {
     if (!forId) return;
     fetch('/api/items')
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then(({ items: stored, version }) => {
+      .then(({ items: stored, version, settings }) => {
         if (forId !== steamIdRef.current || !Array.isArray(stored)) return;
+        if (settings) setRemoteSettings(settings);
         clearTimeout(saveTimerRef.current);
         versionRef.current = Number.isInteger(version) ? version : null;
         skipSaveRef.current = true;
@@ -489,6 +494,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
     // 'saved', 'failed' or 'conflict' (signed-in only). retrySave sends the
     // list now; dismissConflict hides the "changed in another tab" note.
     saveStatus,
+    remoteSettings,
     retrySave: () => { saveAttemptsRef.current = 0; saveNowRef.current(); },
     dismissConflict: () => setSaveStatus((s) => (s === 'conflict' ? 'saved' : s)),
     formData,

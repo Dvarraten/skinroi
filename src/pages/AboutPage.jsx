@@ -4,11 +4,13 @@
 // the landing page's job, not this one's. Fees come from platformFees.js, so
 // an own fee from Settings shows here too; keep the "how old" column in step
 // with maxAgeMs in utils/sellPrices.js and the Snipes caches.
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import Panel from "../components/Panel";
 import { SELL_PLATFORMS } from "../utils/platforms";
 import { formatPlatformFee, getPlatformFee } from "../utils/platformFees";
+import { formatAge, SELL_PRICE_MARKETS } from "../utils/sellPrices";
 import { CONTACT_EMAIL } from "../utils/legal";
 
 const MARKETS = SELL_PLATFORMS.filter((p) => p.icon)
@@ -19,11 +21,39 @@ const SELL = 120;
 const usd = (n) => `$${n.toFixed(2)}`;
 
 const PRICES = [
-  { what: "YouPin price on your skins", from: "SteamDT", age: "Up to 1 hour old" },
-  { what: "CSFloat price on your skins", from: "CSFloat, read by the extension", age: "Up to 2 days old" },
-  { what: "New listings in Snipes", from: "CSFloat and DMarket", age: "Checked every few minutes" },
+  { id: "youpin", what: "YouPin price on your skins", from: "SteamDT", age: "Up to 1 hour old" },
+  { id: "csfloat", what: "CSFloat price on your skins", from: "CSFloat, read by the extension", age: "Up to 2 days old" },
+  { id: "snipes", what: "New listings in Snipes", from: "CSFloat and DMarket", age: "Checked every few minutes" },
   { what: "Market prices Snipes compares with", from: "SteamDT, CSFloat, DMarket and CSMarketAPI", age: "Often under an hour, at most a day" },
-  { what: "Exchange rates", from: "ExchangeRate-API", age: "Updated once a day" },
+  { id: "rates", what: "Exchange rates", from: "ExchangeRate-API", age: "Updated once a day" },
+];
+
+// The questions that come up when something is missing.
+const HELP = [
+  {
+    q: "A trade doesn't show up under Trades",
+    steps: [
+      "Chrome has to be open with the extension installed, and it checks every five minutes. Open the extension and press Check now to skip the wait.",
+      "The Steam account in Chrome has to be the one you signed in here with.",
+      "Trades you accepted before you paired the extension are never listed. Add those with Import inventory or + Add.",
+    ],
+  },
+  {
+    q: "A skin has no price",
+    steps: [
+      "CSFloat prices are read by the extension, a few skins every five minutes. A big inventory takes a while the first time.",
+      "YouPin prices older than an hour and CSFloat prices older than two days are hidden, not shown as if they were new.",
+      "Some skins have no listing at all right now, so there is nothing to show.",
+    ],
+  },
+  {
+    q: "The Steam inventory can't be read",
+    steps: [
+      "Inventory has to be set to Public in Steam, under Edit profile, Privacy settings.",
+      "Steam often turns our server away for a few minutes. With the extension paired, your browser's own copy is used instead.",
+      "Skins under trade protection are hidden by Steam for a week, and skins in a storage unit are never shown.",
+    ],
+  },
 ];
 
 const EXTENSION = [
@@ -59,6 +89,28 @@ function Facts({ theme, items }) {
       ))}
     </dl>
   );
+}
+
+// When the newest price of a market was read, over all the user's skins.
+function newestPrice(sellPrices, market) {
+  let at = 0;
+  for (const entry of Object.values(sellPrices?.prices || {})) at = Math.max(at, entry?.[market]?.at || 0);
+  return at || null;
+}
+
+// The last Snipes scan (one small read, signed in only).
+function useSnipesScan(enabled) {
+  const [at, setAt] = useState(null);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let cancelled = false;
+    fetch("/api/snipes?meta=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => { if (!cancelled) setAt(json?.meta?.updatedAt || null); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [enabled]);
+  return at;
 }
 
 // Pick a market on the left, see what a $100 → $120 flip leaves on the right.
@@ -118,7 +170,16 @@ function ProfitExample({ theme }) {
   );
 }
 
-export default function AboutPage({ theme, onOpenSettings }) {
+export default function AboutPage({ theme, onOpenSettings, signedIn = false, demo = false, sellPrices, ratesAt, extension }) {
+  const scannedAt = useSnipesScan(signedIn);
+  // The demo's prices are made up, so it only shows the general limits.
+  const now = Date.now();
+  const read = (at) => (at ? `Read ${formatAge(now - at)}` : null);
+  const live = {
+    ...(demo ? {} : Object.fromEntries(SELL_PRICE_MARKETS.map((m) => [m.id, read(newestPrice(sellPrices, m.id))]))),
+    snipes: read(scannedAt),
+    rates: ratesAt ? `From ${ratesAt}` : null,
+  };
   const link = `underline underline-offset-[3px] decoration-1 ${theme.textSecondary} ${theme.textHover}`;
 
   return (
@@ -148,11 +209,14 @@ export default function AboutPage({ theme, onOpenSettings }) {
       >
         <Panel theme={theme} bodyClassName="px-4 py-1">
           <ul>
-            {PRICES.map(({ what, from, age }, i) => (
+            {PRICES.map(({ id, what, from, age }, i) => (
               <li key={what} className={`grid gap-x-6 gap-y-0.5 py-3 text-sm md:grid-cols-[1.1fr_1.3fr_1fr] ${i ? `border-t ${theme.panelBorder}` : ""}`}>
                 <span className={`font-medium ${theme.text}`}>{what}</span>
                 <span className={theme.subtext}>{from}</span>
-                <span className={`md:text-right ${theme.textSecondary}`}>{age}</span>
+                <span className={`md:text-right ${theme.textSecondary}`}>
+                  {live[id] || age}
+                  {live[id] && <span className={`block text-xs ${theme.subtext}`}>{age}</span>}
+                </span>
               </li>
             ))}
           </ul>
@@ -161,6 +225,28 @@ export default function AboutPage({ theme, onOpenSettings }) {
 
       <Section theme={theme} title="The Chrome extension">
         <Facts theme={theme} items={EXTENSION} />
+        {signedIn && extension && (
+          <p className={`mt-4 text-sm ${theme.textSecondary}`}>
+            {!extension.connected ? "Yours is not paired yet. Pair it from the account menu."
+              : extension.lastSeen ? `Yours was last seen ${formatAge(now - extension.lastSeen)}.` : "Yours is paired but has not checked in yet."}
+          </p>
+        )}
+      </Section>
+
+      <Section theme={theme} title="If something is missing">
+        <Panel theme={theme} bodyClassName="px-4 py-1" className="mt-4">
+          {HELP.map(({ q, steps }, i) => (
+            <details key={q} className={`group ${i ? `border-t ${theme.panelBorder}` : ""}`}>
+              <summary className={`flex items-center justify-between gap-4 py-3 text-sm font-medium cursor-pointer list-none [&::-webkit-details-marker]:hidden ${theme.text}`}>
+                {q}
+                <ChevronDown size={15} className={`shrink-0 transition-transform group-open:rotate-180 ${theme.subtext}`} />
+              </summary>
+              <ul className={`pb-4 pl-4 max-w-[70ch] list-disc space-y-1.5 text-sm leading-relaxed ${theme.subtext}`}>
+                {steps.map((s) => <li key={s}>{s}</li>)}
+              </ul>
+            </details>
+          ))}
+        </Panel>
       </Section>
 
       <Section theme={theme} title="Where your portfolio is saved">

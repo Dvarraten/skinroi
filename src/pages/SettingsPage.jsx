@@ -1,9 +1,10 @@
 // Account settings (account menu → Settings). Each group is a panel with one
 // row per setting; every change applies at once, so there is no Save button.
-// Stored in this browser (hooks/useSettings.js); theme and currency keep their
-// own keys (cs2-theme, skinroi-currency) as before.
-import React, { useRef } from "react";
-import { Download, Upload, Moon, Sun, Monitor } from "lucide-react";
+// Stored in this browser (hooks/useSettings.js) and, signed in, with the account
+// (hooks/useSettingsSync.js), so every device has the same. Only Theme and Hide
+// amounts are per device.
+import React, { useMemo, useRef, useState } from "react";
+import { ChevronDown, Download, Upload, Moon, Sun, Monitor } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import Panel from "../components/Panel";
 import PlatformPicker from "../components/PlatformPicker";
@@ -13,6 +14,7 @@ import { useSettings } from "../hooks/useSettings";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { PLATFORMS, SELL_PLATFORMS } from "../utils/platforms";
 import { PLATFORM_CONFIG } from "../components/PlatformBadge";
+import { usedMarkets } from "../utils/usedMarkets";
 import { defaultPlatformFee } from "../utils/platformFees";
 
 // Markets with a seller fee worth overriding (the 0% ones have nothing to change).
@@ -97,13 +99,20 @@ const outlineBtn = (theme) =>
 
 export default function SettingsPage({
   theme, themePref, onThemePref, displayCurrency, onDisplayCurrency,
-  onExportCSV, onImportCSV, itemCount = 0,
+  onExportCSV, onImportCSV, items = [], signedIn = false,
 }) {
   const { settings, setSetting, rates } = useSettings();
   const { toast } = useFeedback();
   const fileRef = useRef(null);
   const cny = rates?.CNY;
   const fees = settings.fees || {};
+  const itemCount = items.length;
+  // The markets the user trades on or has an own fee for come first.
+  const [allFees, setAllFees] = useState(false);
+  const mine = useMemo(() => usedMarkets(items, FEE_MARKETS), [items]);
+  const own = [...mine, ...FEE_MARKETS.filter((m) => m in fees && !mine.includes(m))];
+  const first = own.length ? own : FEE_MARKETS.slice(0, 2);
+  const rest = FEE_MARKETS.filter((m) => !first.includes(m));
 
   const setFee = (market, value) => {
     const next = { ...fees };
@@ -119,7 +128,9 @@ export default function SettingsPage({
 
   return (
     <Page width="max-w-[720px]">
-      <PageHeader theme={theme} title="Settings" hint="Changes apply right away and are saved in this browser." />
+      <PageHeader theme={theme} title="Settings" hint={signedIn
+        ? "Changes apply right away and follow your account to every device. Theme and Hide amounts are set per device."
+        : "Changes apply right away and are saved in this browser."} />
 
       {/* Fee and rate numbers here stay readable with Hide amounts on. */}
       <div className="space-y-4" data-amounts-visible>
@@ -178,9 +189,22 @@ export default function SettingsPage({
           title="Seller fees"
           intro="Set your own fee if you pay less than the standard, for example with a VIP level. It counts for new sales, Portfolio sell prices and Snipes; sales you already logged keep their profit."
         >
-          {FEE_MARKETS.map((m) => (
+          {[...first, ...(allFees ? rest : [])].map((m) => (
             <FeeRow key={m} theme={theme} market={m} value={fees[m]} onChange={(v) => setFee(m, v)} />
           ))}
+          {rest.length > 0 && (
+            <li className={`border-t ${theme.cardBorder}`}>
+              <button
+                type="button"
+                aria-expanded={allFees}
+                onClick={() => setAllFees((v) => !v)}
+                className={`w-full px-4 py-2.5 flex items-center gap-1.5 text-[13px] ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+              >
+                {allFees ? "Show fewer" : `Show all ${FEE_MARKETS.length} markets`}
+                <ChevronDown size={14} className={`transition-transform ${allFees ? "rotate-180" : ""}`} />
+              </button>
+            </li>
+          )}
         </Group>
 
         <Group theme={theme} title="Trades and selling">

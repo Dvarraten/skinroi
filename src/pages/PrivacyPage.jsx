@@ -74,6 +74,7 @@ export default function PrivacyPage({ theme }) {
           <ul className="mt-3 space-y-2 list-disc pl-5">
             <Li theme={theme}><b className={theme.text}>Your Steam ID</b>, plus the public display name and avatar Steam shows (refreshed every 24 hours). We never see your Steam password.</Li>
             <Li theme={theme}><b className={theme.text}>Your portfolio</b>: the items, prices, dates, notes, deposits and withdrawals you add, and daily snapshots of its value.</Li>
+            <Li theme={theme}><b className={theme.text}>Your settings</b>: currency, your own seller fees and the choices about trades and selling, so every device has the same.</Li>
             <Li theme={theme}><b className={theme.text}>Trades from the extension</b>, if you pair it: accepted Steam trades (trade id, items, float, paint seed, stickers) waiting for you on the Trades page, and lowest-price lookups for items you own.</Li>
             <Li theme={theme}><b className={theme.text}>Marketplace API keys</b>, if you connect one. They are encrypted (AES-256-GCM), tied to your Steam ID and never sent back to the browser.</Li>
           </ul>
@@ -93,7 +94,9 @@ export default function PrivacyPage({ theme }) {
             kind of site sent you (for example X, Reddit or Google, or the utm_source and
             utm_campaign tags in the link you clicked). When you create an account, the same kind
             of label is added to a daily count of new accounts per source; it is not stored with
-            your account. Only daily totals are kept:
+            your account. For new accounts we keep the time the account was made and the last
+            day it was used, for 60 days, to see how many come back and how many add items. For
+            visitors only daily totals are kept:
             the totals for up to 400 days, the anonymous daily counters for 100 days. We count
             this under our legitimate interest in knowing whether the site is used
             (article 6(1)(f)).
@@ -154,7 +157,7 @@ export default function PrivacyPage({ theme }) {
           <ul className="mt-3 space-y-2 list-disc pl-5">
             <Li theme={theme}>Account data: as long as you have an account. A daily backup is kept for 30 days.</Li>
             <Li theme={theme}>Cached profile, inventory and prices: from 10 minutes to 30 days.</Li>
-            <Li theme={theme}>Visitor statistics: daily totals only, as described above.</Li>
+            <Li theme={theme}>Visitor statistics: daily totals only, as described above. The dates of a new account: 60 days.</Li>
           </ul>
 
           <H2 theme={theme}>Your rights</H2>

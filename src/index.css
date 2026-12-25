@@ -85,6 +85,8 @@
     --accent: #f4f4f4;
     color: var(--t-text);
   }
+  /* Steam's own forum colours, for the Forum post preview */
+  .forum-preview { background: #1b2838; color: #acb2b8; }
   .tone-light {
     --t-text: #202020; --t-text-2: #202020; --t-subtext: #505050; --t-placeholder: #5c5c5c;
     --t-line: rgb(32 32 32 / 0.15); --t-field: #f4f4f4;
