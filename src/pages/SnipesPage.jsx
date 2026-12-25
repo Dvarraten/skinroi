@@ -4,11 +4,11 @@ import React, { useEffect, useMemo, useState } from "react";
 import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff, Eye, Check } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
-  BUY_MARKETS, DEFAULT_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
+  BUY_MARKETS, DEFAULT_SNIPE_FILTERS, DEMO_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
 } from "../utils/snipes";
 import { dealKey, loadMarks, NO_MARKS, saveMarks, withMark } from "../utils/snipeMarks";
 import { useFeedback } from "../components/feedback";
-import { PlatformBadge, PLATFORM_CONFIG } from "../components/PlatformBadge";
+import { PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { panelFrame, panelInset } from "../components/Panel";
 import { parseItemName } from "../components/itemCardParts";
 import PatternChip from "../components/PatternChip";
@@ -27,7 +27,7 @@ const FILTERS_KEY = "skinroi-snipes-filters-open";
 // Column widths, shared by the labels and the rows so they line up.
 const COL = {
   image: "w-12 min-[1400px]:w-16 shrink-0",
-  price: "lg:w-[76px] min-[1400px]:w-24 shrink-0 lg:text-center",
+  price: "lg:w-[84px] min-[1400px]:w-[92px] shrink-0",
   liquidity: "lg:w-16 shrink-0 lg:text-center",
   profit: "lg:w-20 shrink-0 lg:text-center",
   roi: "w-12 shrink-0 text-center",
@@ -39,16 +39,12 @@ const MARKET_LABELS = {
   skinport: "Skinport", marketcsgo: "Market.CSGO", waxpeer: "Waxpeer", whitemarket: "White.market",
 };
 
-// The demo preview only has deals 15+ minutes old and no saved filters, so
-// it starts from looser defaults to have something to show.
-// Steam pays more on paper, but takes 15 % and its money stays on Steam.
 const MARKET_TITLES = { steam: "Steam Market: 15% fee, Steam funds can't be cashed out" };
-const DEMO_FILTERS = { ...DEFAULT_SNIPE_FILTERS, sellMarkets: SELL_MARKETS.filter((m) => m !== "steam") };
 
 const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
 function loadFilters(demo) {
-  if (demo) return DEMO_FILTERS;
+  if (demo) return DEMO_SNIPE_FILTERS;
   try {
     const saved = migrateFilters(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
     return saved ? { ...DEFAULT_SNIPE_FILTERS, ...saved } : DEFAULT_SNIPE_FILTERS;
@@ -137,7 +133,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
   const set = (key) => (value) => setFilters((f) => ({ ...f, [key]: value }));
   const setMany = (values) => setFilters((f) => ({ ...f, ...values }));
 
-  const defaults = demo ? DEMO_FILTERS : DEFAULT_SNIPE_FILTERS;
+  const defaults = demo ? DEMO_SNIPE_FILTERS : DEFAULT_SNIPE_FILTERS;
   const message = `px-3 py-6 text-sm ${theme.subtext}`;
 
   return (
@@ -165,7 +161,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
               plain
               align="right"
               ariaLabel="Currency"
-              className="w-[68px]"
+              className="w-[76px]"
               value={currency}
               onChange={setCurrency}
               options={CURRENCY_OPTIONS}
@@ -232,7 +228,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
           <section aria-label="Deals" className={`min-w-0 xl:flex-1 xl:min-h-0 xl:self-stretch flex flex-col ${panelFrame(theme)}`}>
             {/* Column labels on the frame, lined up with the rows below */}
             {visible.length > 0 && (
-              <div className={`hidden lg:flex items-center shrink-0 gap-x-3 h-8 px-3 pb-1 text-xs xl:[scrollbar-gutter:stable] overflow-y-hidden ${theme.subtext}`}>
+              <div className={`hidden lg:flex items-center shrink-0 gap-x-3 h-8 px-4 pb-1 text-xs xl:[scrollbar-gutter:stable] overflow-y-hidden ${theme.subtext}`}>
                 <span className={COL.image} />
                 <span className="flex-1">Listing</span>
                 <span className={COL.price}>Buy at</span>
@@ -257,13 +253,14 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
                     : "No deals match your filters right now. New listings are checked about every 45 seconds."}
                 </p>
               )}
-              {visible.map((d) => (
+              {/* Each deal is its own faint tile: the gap between them parts the rows */}
+              {visible.length > 0 && <div className="flex flex-col gap-1 p-1">{visible.map((d) => (
                 <SnipeRow
                   key={d.id} deal={d} theme={theme} money={money} now={now} onLogin={demo ? onLogin : null}
                   opened={!!marks.opened[dealKey(d)]} onOpen={() => mark("opened", d)}
                   hidden={isHidden(d)} onHide={() => hideDeal(d)} onUnhide={() => mark("hidden", d, false)}
                 />
-              ))}
+              ))}</div>}
               {hiddenCount > 0 && (
                 <button
                   type="button"
@@ -380,7 +377,7 @@ function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden,
   const buyClass = "shrink-0 w-14 h-7 order-1 lg:order-none flex items-center justify-center rounded-md text-[11px] font-medium";
 
   return (
-    <div className={`snipe-row group flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-2 px-3 py-3.5 rounded-lg ${theme.itemHoverBg} ${hidden ? "opacity-50" : ""}`}>
+    <div className={`snipe-row group flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-2 px-3 py-3.5 rounded-md ${theme.row} ${hidden ? "opacity-50" : ""}`}>
       <SnipeImage image={d.image} name={d.name} />
 
       <div className="flex-1 min-w-0 basis-[calc(100%-11rem)] lg:basis-0">
@@ -411,13 +408,11 @@ function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden,
         <PriceCell theme={theme} price={money(d.priceUsd)} market={d.market} />
         <PriceCell theme={theme} price={money(d.ref.priceUsd)} market={d.refMarket} />
 
-        <div className={COL.liquidity} title={liquidityDetail || undefined}>
-          <p className={`text-[13px] font-mono leading-5 ${theme.textSecondary}`}>{liq.score ?? "?"}</p>
-          <div className="h-5 flex items-center lg:justify-center">
-            <span className="w-9 h-[3px] rounded-full bg-zinc-500/25 overflow-hidden" aria-hidden="true">
-              <span className="block h-full rounded-full" style={{ width: `${liq.score ?? 0}%`, backgroundColor: liquidityColor(liq.score) }} />
-            </span>
-          </div>
+        <div className={`${COL.liquidity} flex items-center lg:justify-center gap-1.5`} title={liquidityDetail || undefined}>
+          <span className={`text-[13px] font-mono leading-5 ${theme.textSecondary}`}>{liq.score ?? "?"}</span>
+          <span className="w-6 h-[3px] rounded-full bg-zinc-500/25 overflow-hidden" aria-hidden="true">
+            <span className="block h-full rounded-full" style={{ width: `${liq.score ?? 0}%`, backgroundColor: liquidityColor(liq.score) }} />
+          </span>
         </div>
 
         <div className={`${COL.profit} text-right lg:self-center`}>
@@ -463,14 +458,14 @@ function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden,
   );
 }
 
-// A price with the market it's on under it.
+// A price after the logo of the market it's on (name on hover). Logos start at
+// the column's left edge, so they line up from row to row.
 function PriceCell({ theme, price, market }) {
+  const label = MARKET_LABELS[market] || market;
   return (
-    <div className={COL.price}>
-      <p className={`text-[13px] font-mono leading-5 ${theme.text}`}>{price}</p>
-      <div className={`h-5 -ml-1.5 lg:ml-0 flex items-center lg:justify-center ${theme.subtext}`}>
-        <PlatformBadge platform={market} size="xs" />
-      </div>
+    <div className={`${COL.price} flex items-center gap-1 min-[1400px]:gap-1.5 whitespace-nowrap`} title={label}>
+      <img src={PLATFORM_CONFIG[market]?.icon} alt={label} className="w-4 h-4 rounded-sm object-contain shrink-0" />
+      <span className={`text-[13px] font-mono leading-5 ${theme.text}`}>{price}</span>
     </div>
   );
 }

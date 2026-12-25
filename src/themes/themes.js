@@ -115,6 +115,8 @@ export const themes = {
     textSecondary: "text-zinc-300",
     textHover: "hover:text-white",
     itemHoverBg: "hover:bg-white/[0.05]",
+    // A list row's own faint surface on an inset; rows sit a small gap apart.
+    row: "bg-white/[0.03] hover:bg-white/[0.06]",
     soldCard: "bg-[#1a1a1e] border-[#27272c]",
     sidebarItem: "bg-[#1c1c20] hover:bg-[#232328] border-[#27272c]",
     header: "bg-[#111114] border-b border-[#27272c]",
@@ -164,6 +166,7 @@ export const themes = {
     subtext: "text-[color:var(--t-subtext)]",
     text: "text-[color:var(--t-text)]",
     textSecondary: "text-[color:var(--t-text-2)]",
+    row: "bg-white/30 hover:bg-white/60",
     textHover: "hover:text-[color:var(--t-text)]",
     itemHoverBg: "hover:bg-[color:var(--t-hover)]",
     soldCard: "tone-light tone-frame bg-[#d9c8b0] border-[color:var(--t-line)]",
