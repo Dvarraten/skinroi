@@ -321,7 +321,8 @@ while nobody has the page open. The page polls with
 when nothing changed (the deal list is several hundred KB; see Redis budget).
 Only extensions paired to `SNIPES_FEEDER_STEAM_IDS` (default `ADMIN_STEAM_IDS`)
 may push Snipes data; other pushes are answered `{ skipped: true }` and write
-nothing. `?demo=1` with any other query param gets 400 (CDN cache busting).
+nothing. The trades push answers `snipesFeeder` (`snipes/feeder.js`), and only an
+extension that got `true` fetches listings and lookups for Snipes at all. `?demo=1` with any other query param gets 400 (CDN cache busting).
 CSFloat listings come from the extension instead: every poll (5 min) it fetches
 `csfloat.com/api/v1/listings?sort_by=most_recent` with the browser session (no
 API key) and POSTs the raw rows to `POST /api/snipes`. CSFloat answers 429
@@ -829,6 +830,13 @@ replaces a non-empty one). Needs `CRON_SECRET`, `BACKUP_REDIS_REST_URL`,
 npm run backup -- list [steamId]
 npm run backup -- restore <steamId> <day|latest> --yes
 ```
+
+**Chrome Web Store version**: `npm run extension:zip` writes
+`build-extension/skinroi-sync-{version}.zip` (`scripts/build-extension.js`): the
+manifest without the localhost / Vercel addresses, which also hides the popup's
+address setting. `npm run extension:images` draws the store pictures from the
+landing screenshots and the real popup. Raise `version` in the manifest before
+every upload; a new permission or host needs a reason in the store's Privacy tab.
 
 **Revoke the extension** (frontend does this via the Disconnect button):
 

@@ -46,7 +46,19 @@ export async function clearPairing() {
     STORAGE_KEYS.INV_PUSH,
     STORAGE_KEYS.TRADE_STATUS,
     STORAGE_KEYS.RECENT_TRADES,
+    STORAGE_KEYS.SNIPES_FEEDER,
   ]);
+}
+
+// Does SkinROI want CSFloat's newest listings from this extension (Snipes)?
+// Each trades push says so; false until one has.
+export async function getSnipesFeeder() {
+  const data = await get([STORAGE_KEYS.SNIPES_FEEDER]);
+  return data[STORAGE_KEYS.SNIPES_FEEDER] === true;
+}
+
+export async function saveSnipesFeeder(value) {
+  if ((await getSnipesFeeder()) !== value) await set({ [STORAGE_KEYS.SNIPES_FEEDER]: value });
 }
 
 export async function setBaseUrl(url) {

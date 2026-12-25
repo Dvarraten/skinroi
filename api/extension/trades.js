@@ -70,6 +70,7 @@ import {
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
 import { saveExtensionInventory } from '../_lib/steam-inventory.js';
+import { isSnipesFeeder } from '../_lib/snipes/feeder.js';
 import { getRedis } from '../_lib/redis.js';
 import { tradeStatuses } from '../_lib/trade-status.js';
 
@@ -379,6 +380,8 @@ async function handler(req, res) {
 
     return res.status(200).json({
       ok: true,
+      // Only then does the extension fetch CSFloat's newest listings for Snipes.
+      snipesFeeder: isSnipesFeeder(steamId),
       accepted: append.length,
       historical: newOfferIds.length - append.length,
       // The popup lists these and later asks what became of them (status).
