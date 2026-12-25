@@ -22,6 +22,8 @@ import {
   getVerboseLogging,
   getInventoryPush,
   saveInventoryPush,
+  getSnipesFeeder,
+  saveSnipesFeeder,
 } from './lib/storage.js';
 import {
   getSteamIdFromCookie,
@@ -124,7 +126,8 @@ async function safeLogError(msg) {
 
 // ── Snipes: forward the newest CSFloat listings to the backend ──────────────
 // and look up the cheapest CSFloat listing of the items it asks about.
-// Independent of the Steam poll: it only needs a pairing, not a Steam login.
+// Only for the accounts SkinROI takes listings from (the site's owner): other
+// users' browsers never make these calls. Needs no Steam login.
 // No API key is sent; CSFloat serves listings to the browser session as-is.
 let snipesInFlight = false;
 
@@ -133,7 +136,7 @@ async function runSnipes() {
   snipesInFlight = true;
   try {
     const { secret } = await getPairing();
-    if (!secret) return;
+    if (!secret || !(await getSnipesFeeder())) return;
     // Rate limited earlier: stay quiet until the pause is over.
     if (await csfloatPausedUntil()) return;
     let rows;
@@ -411,6 +414,8 @@ async function runPoll({ manual = false } = {}) {
       await safeLogError(`Push: ${err.message || err}`);
       return { skipped: 'push_failed' };
     }
+
+    if (typeof result.snipesFeeder === 'boolean') await saveSnipesFeeder(result.snipesFeeder);
 
     const accepted = result.accepted || 0;
     const historical = result.historical || 0;

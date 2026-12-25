@@ -33,27 +33,15 @@ import { normalizeCsfloatListings } from '../_lib/snipes/csfloat.js';
 import {
   ensureFresh, ingestCsfloatLowest, ingestListings, loadSnipes, loadSnipesMeta, minPriceCents,
 } from '../_lib/snipes/scan.js';
+import { isSnipesFeeder } from '../_lib/snipes/feeder.js';
 import { DEMO_DELAY_MS, demoDeals } from '../_lib/snipes/demo.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
-import { adminIds, isAdmin } from '../_lib/stats.js';
+import { isAdmin } from '../_lib/stats.js';
 import { loadWatch, loadWatchLimits, loadWatchResults, saveWatchSettings, watchCheckIn } from '../_lib/snipes/watch.js';
 
 const MAX_LISTINGS = 200;
 const MAX_LOOKUPS = 10;
 const MAX_LOOKUP_ROWS = 10;
-
-// Snipes data is shared by every user (and the public demo), so only
-// trusted extensions may feed it: the Steam IDs in SNIPES_FEEDER_STEAM_IDS,
-// else ADMIN_STEAM_IDS. Anyone else's push is answered as skipped and writes
-// nothing, so their extension shows no error.
-export function snipesFeederIds() {
-  const own = (process.env.SNIPES_FEEDER_STEAM_IDS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  return own.length ? own : adminIds();
-}
-
-export function isSnipesFeeder(steamId) {
-  return !!steamId && snipesFeederIds().includes(String(steamId));
-}
 
 async function handler(req, res) {
   if (req.query?.watch && ['GET', 'POST'].includes(req.method)) return handleWatch(req, res);
@@ -146,6 +134,8 @@ async function handleDemo(req, res) {
 async function handleIngest(req, res) {
   const steamId = await resolveSecret(extractBearer(req));
   if (!steamId) return res.status(401).json({ error: 'not paired' });
+  // Anyone else's push writes nothing and is answered as skipped, so their
+  // extension shows no error (see _lib/snipes/feeder.js).
   if (!isSnipesFeeder(steamId)) return res.json({ ok: true, skipped: true, checked: 0, matched: 0, csfloatLookups: [] });
 
   const { market, listings, lowest } = req.body || {};

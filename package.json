@@ -28,6 +28,8 @@
     "stickers:update": "node scripts/fetch-stickers.js",
     "patterns:update": "node scripts/build-blue-table.js",
     "landing:shots": "node scripts/landing-screenshots.js",
+    "extension:zip": "node scripts/build-extension.js",
+    "extension:images": "node scripts/store-images.js",
     "prepare": "husky",
     "backup": "node scripts/restore-backup.js"
   },

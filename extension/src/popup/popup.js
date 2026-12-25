@@ -3,7 +3,7 @@
 // now, the last 7 days and what became of each recent trade) and Settings
 // (account, disconnect, developer options).
 
-import { ALLOWED_BASE_URLS, DEFAULT_BASE_URL, EXT_VERSION, POLL_INTERVAL_MIN, isAllowedBaseUrl } from '../lib/config.js';
+import { ALLOWED_BASE_URLS, DEFAULT_BASE_URL, EXT_VERSION, HAS_DEV_ADDRESSES, POLL_INTERVAL_MIN, isAllowedBaseUrl } from '../lib/config.js';
 import {
   getPairing,
   savePairing,
@@ -104,6 +104,7 @@ async function renderSettings({ steamId, pairedAt }) {
     : '—';
   show($('#unpair'), true);
   show($('#unpair-confirm'), false);
+  show($('#base-url-field'), HAS_DEV_ADDRESSES);
   $('#base-url').value = baseUrl;
   $('#verbose-logging').checked = await getVerboseLogging();
   $('#version').textContent = `SkinROI Sync ${EXT_VERSION}`;

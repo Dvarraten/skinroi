@@ -5,7 +5,7 @@ SkinROI portfolio's Handle Items queue.
 
 ## How it works
 
-- **Background poll**: every 2 minutes the service worker calls Steam's
+- **Background poll**: every 5 minutes the service worker calls Steam's
   `IEconService/GetTradeOffers/v1/` using a session-derived WebAPI token,
   extracts every accepted offer, and pushes new ones to SkinROI.
 - **Dedup by tradeofferid**: Steam's canonical trade identifier is the
@@ -55,7 +55,7 @@ node -e "const s=require('sharp'),f=require('fs');const svg=f.readFileSync('publ
 extension/
 ├── manifest.json         Manifest V3
 ├── src/
-│   ├── background.js     Service worker — polls Steam every 2 min
+│   ├── background.js     Service worker — polls Steam every 5 min
 │   ├── popup/            Extension popup UI (pairing + activity log)
 │   └── lib/
 │       ├── config.js     Endpoints, storage keys

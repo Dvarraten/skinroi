@@ -60,6 +60,16 @@ test('snipes: the owner\'s extension passes the gate; SNIPES_FEEDER_STEAM_IDS ov
   assert.equal(r2.body.skipped, true);
 });
 
+test('trades push tells only a feeder to fetch listings for Snipes', async () => {
+  for (const [id, expected] of [[OWNER, true], [OTHER, false]]) {
+    freshEnv();
+    const secret = await pairedSecret(id);
+    const r = res();
+    await trades(req({ method: 'POST', headers: { authorization: `Bearer ${secret}` }, body: { offers: [] } }), r);
+    assert.equal(r.body.snipesFeeder, expected);
+  }
+});
+
 test('snipes: no or a made-up Bearer secret gets 401', async () => {
   const r = res();
   await snipes(req({ method: 'POST', url: '/api/snipes', headers: { authorization: 'Bearer nope' }, body: { market: 'csfloat', listings: [] } }), r);
