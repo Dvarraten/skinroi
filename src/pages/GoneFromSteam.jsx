@@ -92,7 +92,7 @@ function GoneCard({ theme, item, trade, picked, price, onToggle, onPrice }) {
   );
 }
 
-export default function GoneFromSteam({ theme, missing, stored = [], trades = [], skipped, complete, onResolve, onStorage, btn }) {
+export default function GoneFromSteam({ theme, missing, stored = [], trades = [], skipped, complete, tooBig, onResolve, onStorage, btn }) {
   const [picked, setPicked] = useState({});
   const [typed, setTyped] = useState({});
   const [platform, setPlatform] = useState("csfloat");
@@ -160,8 +160,10 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
       <EmptyState
         theme={theme}
         icon={AlertTriangle}
-        title="Your inventory is too big to check"
-        text="Only the first 6000 items of your Steam inventory are read, so items past that would look gone. Nothing is listed here to be safe."
+        title={tooBig ? "Your inventory is too big to check" : "Only part of your inventory was read"}
+        text={tooBig
+          ? "Only the first 6000 items of your Steam inventory are read, so items past that would look gone. Nothing is listed here to be safe."
+          : "Steam stopped answering halfway, so items in the rest would look gone. Nothing is listed here to be safe. Try Reload in a few minutes."}
       />
     );
   }
