@@ -414,7 +414,11 @@ range that rule is skipped: only the feed may use `/listings`. Rules and default
 in `src/shared/listingWatch.js` (`minLiquidity`, 0 = any: items under the
 score, or without one, get no alert and no CSFloat lookup), profit after fees in `utils/watchProfit.js`.
 Alerts go out as Discord DMs from the owner's own bot (`worker/src/discord.js`;
-later lookups edit the message). `/api/snipes?watch=1`
+later lookups edit the message). The message shows a SkinROI item card (Dark), drawn by
+`worker/src/card.js` in a headless browser of its own (HTML → PNG, about 0.2 s, colours from
+`CARD_COLORS`). It imitates `itemCardParts.jsx`, so a new chip or line there goes in the card
+too. A message waits at most 1.5 s for its card, then goes out as text and gets the card
+edited in; a card that fails leaves the text message. `/api/snipes?watch=1`
 (`api/_lib/snipes/watch.js`, admin only, 404 for others) gives the program
 Buff163 / YouPin prices from the Snipes caches (at most every 75 s) and stores
 settings, the last 100 alerts and status. Every rate limit (429 or quota used
@@ -703,7 +707,7 @@ colours (`components/PhaseChip.jsx`, `DOPPLER_PHASE_COLORS` in `themes.js`). Man
 picture, which is one arbitrary phase, so the phase is never read from a
 stored item's `iconUrl` on the site.
 
-**Rarity and float range** (`utils/skinFacts.js`): `public/skins.json` (18 KB
+**Rarity and float range** (`utils/skinFacts.js`, rules in `src/shared/skinFacts.js`): `public/skins.json` (18 KB
 zipped, written by `npm run items:update` through `scripts/build-skin-facts.js`)
 has one row per skin: rarity tier and lowest / highest float. `RarityLine` is a
 2px line under the picture in the tier's colour (`RARITY_COLORS`, knives and gloves gold) and

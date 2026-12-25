@@ -6,7 +6,7 @@
 
 import { normalizePhase, toMillis } from './normalize.js';
 
-const STEAM_IMG = 'https://community.cloudflare.steamstatic.com/economy/image/';
+export const STEAM_IMG = 'https://community.cloudflare.steamstatic.com/economy/image/';
 
 // rows: raw listing objects from GET csfloat.com/api/v1/listings.
 export function normalizeCsfloatListings(rows, { minPriceCents = 0 } = {}) {

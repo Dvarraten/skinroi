@@ -10,6 +10,10 @@ import { alertScore, watchProfits } from '../../src/utils/watchProfit.js';
 const API = 'https://discord.com/api/v10';
 const GREEN = 0x22c55e;
 const AMBER = 0xf59e0b;
+// How long a message may wait for its card. After that it goes out as text and
+// the card is edited in.
+const CARD_WAIT_MS = 1500;
+const CARD_FILE = 'card.png';
 const usd = (n) => (n == null ? '–' : `$${n.toFixed(2)}`);
 const signed = (n) => `${n < 0 ? '-' : '+'}$${Math.abs(n).toFixed(2)}`;
 
@@ -19,7 +23,9 @@ const orderAge = (at, now) => {
   return min < 60 ? `${Math.max(1, min)} min old` : `${Math.round(min / 60)} h old`;
 };
 
-export function alertMessage(a, now = Date.now()) {
+// `card`: the message has the drawn card (src/card.js), so the facts on it
+// aren't repeated as text.
+export function alertMessage(a, now = Date.now(), { card = false } = {}) {
   const name = a.phase ? `${a.name} ${a.phase}` : a.name;
   const url = `https://csfloat.com/item/${a.id}`;
   const profits = watchProfits(a);
@@ -33,7 +39,13 @@ export function alertMessage(a, now = Date.now()) {
     allowed_mentions: { parse: [] },
     // The first line is what the phone notification shows.
     content: `**${usd(a.priceUsd)}** ${name}${pattern ? `, ${pattern.text.toLowerCase()}` : ''}${bestText}${score ? `, score ${score.score}` : ''}`,
-    embeds: [{
+    embeds: [card ? {
+      title: name,
+      url,
+      description: a.reasons.map((r) => `• ${reasonText(r)}`).join('\n'),
+      color: best?.profitUsd > 0 ? GREEN : AMBER,
+      image: { url: `attachment://${CARD_FILE}` },
+    } : {
       title: name,
       url,
       description: a.reasons.map((r) => `• ${reasonText(r)}`).join('\n'),
@@ -67,18 +79,32 @@ const HELP = {
 };
 
 // → { enabled, send(alert) → message id, update(message id, alert) }
-export function createDiscord({ token, userId, fetchImpl = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
+// renderCard(alert) → PNG (optional). A card that fails is left out, never the alert.
+export function createDiscord({ token, userId, renderCard = null, cardWaitMs = CARD_WAIT_MS, log = () => {}, fetchImpl = fetch, sleep = (ms) => new Promise((r) => setTimeout(r, ms)) }) {
   let channel = null;
+  let cardError = null;
+  // Message id → how many times it was changed, so a late card never puts back
+  // older facts.
+  const versions = new Map();
 
-  async function call(method, path, body) {
+  function encode(body, png) {
+    if (!png) return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+    const form = new FormData();
+    form.set('payload_json', JSON.stringify({ ...body, attachments: [{ id: 0, filename: CARD_FILE }] }));
+    form.set('files[0]', new Blob([png], { type: 'image/png' }), CARD_FILE);
+    return { headers: {}, body: form };
+  }
+
+  async function call(method, path, payload, png = null) {
+    const { headers, body } = encode(payload, png);
     const once = () => fetchImpl(`${API}${path}`, {
       method,
       headers: {
         Authorization: `Bot ${token}`,
-        'Content-Type': 'application/json',
+        ...headers,
         'User-Agent': 'DiscordBot (https://www.skinroi.com, 1.0)',
       },
-      body: JSON.stringify(body),
+      body,
       signal: AbortSignal.timeout(10_000),
     });
     let res = await once();
@@ -97,14 +123,53 @@ export function createDiscord({ token, userId, fetchImpl = fetch, sleep = (ms) =
     return channel;
   }
 
+  // → PNG, or null when it can't be drawn (said once in the log).
+  async function draw(alert) {
+    if (!renderCard) return null;
+    try {
+      const png = await renderCard(alert);
+      cardError = null;
+      return png;
+    } catch (err) {
+      const text = String(err.message || err).split('\n')[0];
+      if (text !== cardError) log(`could not draw the card, sending text: ${text}`);
+      cardError = text;
+      return null;
+    }
+  }
+
+  function inTime(drawing) {
+    let timer;
+    const late = new Promise((r) => { timer = setTimeout(() => r(null), cardWaitMs); });
+    return Promise.race([drawing, late]).finally(() => clearTimeout(timer));
+  }
+
+  // Edits replace the old card. Without one, the message goes back to text.
+  async function edit(id, alert, png) {
+    const message = alertMessage(alert, Date.now(), { card: !!png });
+    await call('PATCH', `/channels/${await dmChannel()}/messages/${id}`, png ? message : { ...message, attachments: [] }, png);
+  }
+
   return {
     enabled: !!(token && userId),
     async send(alert) {
-      return (await call('POST', `/channels/${await dmChannel()}/messages`, alertMessage(alert))).id;
+      const drawing = draw(alert);
+      const png = await inTime(drawing);
+      const { id } = await call('POST', `/channels/${await dmChannel()}/messages`, alertMessage(alert, Date.now(), { card: !!png }), png);
+      if (versions.size > 500) versions.clear();
+      versions.set(id, 0);
+      if (!png) {
+        drawing.then((late) => (late && versions.get(id) === 0 ? edit(id, alert, late) : null))
+          .catch((err) => log(`could not add the card: ${err.message}`));
+      }
+      return id;
     },
     // Edits don't notify, so the details a lookup adds never ring twice.
     async update(messageId, alert) {
-      await call('PATCH', `/channels/${await dmChannel()}/messages/${messageId}`, alertMessage(alert));
+      const version = (versions.get(messageId) || 0) + 1;
+      versions.set(messageId, version);
+      const png = await draw(alert);
+      if (versions.get(messageId) === version) await edit(messageId, alert, png);
     },
   };
 }
