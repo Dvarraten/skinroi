@@ -2,10 +2,11 @@
 // with its chips, the name with float and pattern, and the cost row. Change
 // them here and both pages stay the same.
 import React, { useState } from "react";
-import { Lock, Unlock, ArrowDownUp } from "lucide-react";
+import { Archive, Lock, Unlock, ArrowDownUp } from "lucide-react";
 import { PlatformBadge } from "./PlatformBadge";
 import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
+import ListingChip from "./ListingChip";
 import StickerRow from "./StickerRow";
 import RarityGlow from "./RarityGlow";
 import FloatBar from "./FloatBar";
@@ -70,6 +71,19 @@ export function HoldChip({ countdown }) {
   );
 }
 
+// Kept in a storage unit, where Steam's inventory doesn't show it.
+export function StorageChip({ item }) {
+  if (!item.inStorage || item.sold) return null;
+  return (
+    <span
+      title="In a storage unit, so not in your Steam inventory"
+      className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/50 text-slate-200 whitespace-nowrap"
+    >
+      <Archive size={10} strokeWidth={2.5} className="opacity-70" /> Storage
+    </span>
+  );
+}
+
 // Where the hold chip moves so it never sits under the card's corner button:
 // 'hover' (Portfolio's ⋯ menu), 'touch' (Trades' dismiss, always there on
 // phones) or 'always' (cancel sell / delete).
@@ -88,7 +102,7 @@ const HOLD_SHIFT = {
 // the notes chip fades out on hover when there is a menu
 // (keepNotesOnHover=false) and hides with hideNotes. onOpen: a click opens the
 // detail view (the name in CardTitle is the button for keyboards).
-export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, corner, perCopy = true, onOpen, theme }) {
+export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, corner, perCopy = true, onOpen, prices = null, theme }) {
   const wearShort = wear ? WEAR_SHORT[wear] : null;
   // A full sticker row would run into the chip on the right, so it moves up a line.
   const applied = (item.stickers?.length || 0) + (item.keychains?.length || 0);
@@ -110,6 +124,12 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
       <div className={`absolute top-2 right-2 max-w-[60%] flex flex-col items-end gap-1 ${keepNotesOnHover || hideNotes ? '' : 'beside-card-menu'}`}>
         {countdown && (
           <span className={`flex transition-transform ${holdShift}`}><HoldChip countdown={countdown} /></span>
+        )}
+        {!hideNotes && ((perCopy && item.listed) || item.inStorage) && (
+          <span className={`flex flex-col items-end gap-1 transition-transform ${countdown ? '' : holdShift}`}>
+            {perCopy && <ListingChip item={item} prices={prices} />}
+            <StorageChip item={item} />
+          </span>
         )}
         {item.notes && !hideNotes && (
           <span

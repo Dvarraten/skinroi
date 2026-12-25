@@ -13,7 +13,15 @@ export const STATUS_OPTIONS = [
   { value: '', label: 'Any status' },
   { value: 'tradeable', label: 'Tradeable' },
   { value: 'hold', label: 'On trade hold' },
+  { value: 'listed', label: 'Listed for sale' },
+  { value: 'storage', label: 'In storage unit' },
 ];
+const STATUS = {
+  tradeable: (i) => !i.pending,
+  hold: (i) => !!i.pending,
+  listed: (i) => !!i.listed,
+  storage: (i) => !!i.inStorage,
+};
 export const PERIOD_OPTIONS = [
   { value: '', label: 'Any time' },
   { value: '7', label: 'Last 7 days' },
@@ -39,7 +47,7 @@ export function filterItems(items, { search = '', filters = NO_FILTERS, now = Da
   return items.filter((item) => (
     (!filters.type || itemType(item) === filters.type)
     && (!filters.market || marketOf(item) === filters.market)
-    && (!filters.status || (filters.status === 'hold') === !!item.pending)
+    && (!filters.status || STATUS[filters.status](item))
     && (!from || String(item.dateSold || '').slice(0, 10) >= from)
     && matchesItem(search, item.itemName, { phase: displayPhase(item), extra: [item.notes, item.paintSeed] })
   ));

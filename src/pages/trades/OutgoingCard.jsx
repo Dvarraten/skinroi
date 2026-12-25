@@ -142,6 +142,17 @@ export default function OutgoingCard({ entry, items, allActiveItems, priceRef, o
   };
   const question = priceCheck.questionFor(saleAmt);
 
+  if (match.sold) {
+    return (
+      <TradeCard theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')}>
+        <p className={`text-[12px] leading-snug ${theme.textSecondary}`}>
+          Already sold in your portfolio for <span className={`font-mono ${theme.text}`}>{fmtUsd(match.sold.salePrice || 0)}</span> on {fmtDate(match.sold.dateSold)}.
+        </p>
+        <ActionButton theme={theme} onClick={() => onDismiss(entry.assetid, 'outgoing')}>Clear trade</ActionButton>
+      </TradeCard>
+    );
+  }
+
   return (
     <TradeCard theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')}>
         <MatchPicker match={match} allActiveItems={allActiveItems} selectedId={selectedId} setSelectedId={setSelectedId} theme={theme} />

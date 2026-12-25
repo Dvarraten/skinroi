@@ -2,6 +2,8 @@
 // card. No profit is made in a swap: what the given skins cost carries over
 // to the received ones, plus cash paid on top, minus cash received.
 
+import { withoutHeldNotes } from './listing';
+
 const cents = (v) => Math.round(v * 100) / 100;
 
 // Splits the waiting entries: { swaps: [{ tradeid, received, given }], incoming,
@@ -47,10 +49,9 @@ export function splitEven(total, n) {
 // A held item given away in a swap: closed at its cost, plus its part of the
 // cash that exceeded the cost of everything given.
 export function swapOutItem(item, gain = 0, now = Date.now()) {
-  const { listed, ...rest } = item;
   const cost = Number(item.purchasePrice) || 0;
   return {
-    ...rest,
+    ...withoutHeldNotes(item),
     sold: true,
     swap: true,
     pending: false,

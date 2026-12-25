@@ -80,7 +80,7 @@ const shortDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { mo
 
 export default function AddItemPage({
   formData, setFormData, handleAddItem, theme,
-  exchangeRate, currencySymbol, displayCurrency,
+  exchangeRate, currencySymbol, displayCurrency, priceRef,
   items,
   canImport = false, onImportSteam, onLogin, demo = false, steamId = null, itemsReady = true,
 }) {
@@ -111,6 +111,7 @@ export default function AddItemPage({
             formData={formData} setFormData={setFormData}
             handleAddItem={handleAddItem} theme={theme}
             exchangeRate={exchangeRate} currencySymbol={currencySymbol} displayCurrency={displayCurrency}
+            priceRef={priceRef}
           />
         </Panel>
 

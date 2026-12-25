@@ -42,7 +42,7 @@ export function FilterMenus({ theme, sold, filters, onChange, choices }) {
       ))}
       {sold
         ? menu("period", "Sold when", PERIOD_OPTIONS)
-        : menu("status", "Trade hold", STATUS_OPTIONS)}
+        : menu("status", "Status", STATUS_OPTIONS)}
       {activeFilterCount(filters) > 0 && (
         <button
           type="button"

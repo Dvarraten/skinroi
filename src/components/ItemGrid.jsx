@@ -2,14 +2,14 @@
 // Sell form collapses to a single button by default; click to expand.
 // Trash icon revealed on card hover. Wear chip top-left, notes chip top-right on the image.
 import React, { useCallback, useState, useRef, useEffect, useMemo } from "react";
-import { Trash2, CheckCircle, PackageCheck, ChevronRight, X, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale, Pencil, Undo2 } from "lucide-react";
+import { Trash2, CheckCircle, PackageCheck, Tag, Archive, ChevronRight, X, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale, Pencil, Undo2 } from "lucide-react";
 import { EmptyState, Spinner } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
 import { PlatformBadge, PLATFORM_CONFIG } from "./PlatformBadge";
 import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
-import { CARD_COLUMNS, CardMedia, CardTitle, CostRow, HoldChip, WEAR_SHORT, parseItemName, formatShortDate, formatDeliveryCountdown } from "./itemCardParts";
+import { CARD_COLUMNS, CardMedia, CardTitle, CostRow, HoldChip, StorageChip, WEAR_SHORT, parseItemName, formatShortDate, formatDeliveryCountdown } from "./itemCardParts";
 import StickerRow from "./StickerRow";
 import HoverCard from "./HoverCard";
 import PatternChip from "./PatternChip";
@@ -20,6 +20,8 @@ import { PriceRow } from "./PriceRow";
 import { CNY_MARKETS, useDefaultSellPlatform, usePriceCurrency } from "../hooks/useSettings";
 import { Input } from "./ui";
 import { sellPricesFor, formatAge } from "../utils/sellPrices";
+import ListingModal from "./ListingModal";
+import ListingChip from "./ListingChip";
 import EditItemModal from "./EditItemModal";
 import ItemDetailModal from "./ItemDetailModal";
 import FloatBar from "./FloatBar";
@@ -302,9 +304,18 @@ const compareAction = (onCompare, item) => (onCompare
   ? [{ label: 'Compare markets', icon: <Scale size={12} />, onClick: () => onCompare(item) }]
   : []);
 
+// Opens an item's sell form, filled in with its listing if it has one.
+const openSellForm = (item, { sellData, setSellData, setSellPlatform, setSellOpen }) => () => {
+  if (item.listed && !sellData[item.id]) {
+    setSellData((prev) => ({ ...prev, [item.id]: String(item.listed.price) }));
+    setSellPlatform((prev) => ({ ...prev, [item.id]: item.listed.platform }));
+  }
+  setSellOpen(true);
+};
+
 // Portfolio's ⋯ menu for one item (cards and list rows). A sold item can be
 // corrected, taken back or removed; a deposit / withdrawal only removed.
-function itemActions(item, { onSell, onReceived, onCompare, onEdit, onUnsell, onDelete }) {
+function itemActions(item, { onSell, onReceived, onCompare, onEdit, onList, onStorage, onUnsell, onDelete }) {
   const remove = (label) => ({ label, icon: <Trash2 size={12} />, danger: true, onClick: onDelete });
   if (item.isTransaction) return [remove('Delete')];
   const edit = { label: 'Edit', icon: <Pencil size={12} />, onClick: () => onEdit([item]) };
@@ -319,7 +330,11 @@ function itemActions(item, { onSell, onReceived, onCompare, onEdit, onUnsell, on
     item.pending
       ? { label: 'Mark received', icon: <PackageCheck size={12} />, onClick: () => onReceived?.(item.id) }
       : { label: 'Sell', icon: <ChevronRight size={12} />, onClick: onSell },
+    { label: item.listed ? 'Change listing' : 'Listed for sale', icon: <Tag size={12} />, onClick: () => onList(item) },
     edit,
+    ...(item.pending ? [] : [{
+      label: item.inStorage ? 'Not in storage unit' : 'In storage unit', icon: <Archive size={12} />, onClick: () => onStorage([item.id], !item.inStorage),
+    }]),
     ...compareAction(onCompare, item),
     remove(item.pending ? 'Cancel purchase' : 'Delete'),
   ];
@@ -464,7 +479,7 @@ function ItemCard({
   menuActions = false,
   sellPrices = null,
   onCompare = null,
-  onEdit, onOpen, handleUnsellItem,
+  onEdit, onList, onStorage, onOpen, handleUnsellItem,
 }) {
   const [barColor, setBarColor] = useState(accentHex);
   const [localSellAmount, setLocalSellAmount] = useState('');
@@ -533,12 +548,15 @@ function ItemCard({
     : barColor;
 
   const { baseName, wear } = parseItemName(item.itemName);
+  const openSell = openSellForm(item, { sellData, setSellData, setSellPlatform, setSellOpen });
 
   const menuItems = itemActions(item, {
-    onSell: () => setSellOpen(true),
+    onSell: openSell,
     onReceived: promotePendingItem,
     onCompare,
     onEdit,
+    onList,
+    onStorage,
     onUnsell: handleUnsellItem,
     // No confirm: App removes it at once and the toast offers Undo.
     onDelete,
@@ -606,6 +624,7 @@ function ItemCard({
         hideNotes={sellOpen || selectMode}
         keepNotesOnHover={!hasMenu}
         onOpen={open}
+        prices={sellPrices?.prices}
       />
 
       {/* Accent bar — profit/loss colour once sold (also shows the sell animation) */}
@@ -656,7 +675,7 @@ function ItemCard({
               {!sellOpen && (
                 <button
                   type="button"
-                  onClick={() => setSellOpen(true)}
+                  onClick={openSell}
                   className={`w-full flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-medium border transition-colors ${theme.card} ${theme.cardBorder} ${theme.textSecondary} ${theme.textHover} hover:border-white/20`}
                 >
                   Sell
@@ -816,7 +835,7 @@ function ListRow({
   onExpandGroup,
   sellPrices = null,
   onCompare = null,
-  onEdit, onOpen, handleUnsellItem,
+  onEdit, onList, onStorage, onOpen, handleUnsellItem,
 }) {
   const [sellOpen, setSellOpen] = useState(false);
   const [localSellAmount, setLocalSellAmount] = useState('');
@@ -862,11 +881,14 @@ function ListRow({
     }, 300);
   };
 
+  const openSell = openSellForm(item, { sellData, setSellData, setSellPlatform, setSellOpen });
   const rowActions = itemActions(item, {
-    onSell: () => setSellOpen(true),
+    onSell: openSell,
     onReceived: promotePendingItem,
     onCompare,
     onEdit,
+    onList,
+    onStorage,
     onUnsell: handleUnsellItem,
     onDelete: () => handleDeleteItem(item.id),
   });
@@ -905,6 +927,8 @@ function ListRow({
                   {!item.isTransaction && <PhaseChip small name={item.itemName} paintIndex={item.paintIndex} />}
                   {!item.isTransaction && !isStack && <PatternChip small name={item.itemName} seed={item.paintSeed} />}
                   {countdown && <HoldChip countdown={countdown} />}
+                  {!isStack && <ListingChip item={item} prices={sellPrices?.prices} />}
+                  {!isStack && <StorageChip item={item} />}
                   {item.notes && (
                     <span title={item.notes} className="max-w-full sm:max-w-[220px] truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/70 text-warn">{item.notes}</span>
                   )}
@@ -1036,7 +1060,7 @@ export default function ItemGrid({
   menuActions = false,
   sellPrices = null,
   onImport = null,
-  handleEditItems, handleUnsellItem,
+  handleEditItems, handleUnsellItem, handleListItem, handleStorageItems,
 }) {
   const accentHex = theme.dotColor;
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
@@ -1047,6 +1071,9 @@ export default function ItemGrid({
   const onCompare = sellPrices?.compareMarkets ? setCompareItem : null;
   // The copies being edited (one item, or a whole stack), if any.
   const [editing, setEditing] = useState(null);
+  // The item whose "Listed for sale" is open, if any.
+  const [listing, setListing] = useState(null);
+  const closeListing = useCallback(() => setListing(null), []);
   const closeEdit = useCallback(() => setEditing(null), []);
   // The item open in the detail view, by id so it follows edits.
   const [detailId, setDetailId] = useState(null);
@@ -1063,6 +1090,13 @@ export default function ItemGrid({
     )}
     {compareItem && (
       <MarketCompareModal theme={theme} item={compareItem} demo={!!sellPrices?.demo} onClose={() => setCompareItem(null)} />
+    )}
+    {listing && (
+      <ListingModal
+        theme={theme} item={listing}
+        exchangeRate={exchangeRate} currencySymbol={currencySymbol} displayCurrency={displayCurrency}
+        onSave={handleListItem} onClose={closeListing}
+      />
     )}
     {editing && (
       <EditItemModal
@@ -1083,7 +1117,7 @@ export default function ItemGrid({
     const map = new Map();
     const order = [];
     for (const item of sortedItems) {
-      const k = `${item.pending ? 'p:' : ''}${item.itemName}||${displayPhase(item) || ''}||${item.purchasePrice.toFixed(2)}`;
+      const k = `${item.pending ? 'p:' : ''}${item.itemName}||${displayPhase(item) || ''}||${item.purchasePrice.toFixed(2)}${item.listed ? `||l${item.listed.platform}${item.listed.price}${item.id}` : ''}${item.inStorage ? '||s' : ''}`;
       if (!map.has(k)) { map.set(k, []); order.push({ type: 'group', key: k, items: map.get(k) }); }
       map.get(k).push(item);
     }
@@ -1144,6 +1178,8 @@ export default function ItemGrid({
     sellPrices,
     onCompare,
     onEdit: setEditing,
+    onList: setListing,
+    onStorage: handleStorageItems,
     onOpen: setDetailId,
     handleUnsellItem,
   };
