@@ -11,6 +11,7 @@ import StickerRow from "./StickerRow";
 import RarityLine from "./RarityLine";
 import FloatBar from "./FloatBar";
 import { sellPriceTarget } from "../shared/dopplerPhase";
+import { splitSkinName } from "../shared/skinName";
 import { patternKind } from "../shared/patternPercent";
 import { useItemImage } from "../utils/itemImages";
 
@@ -165,8 +166,9 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
   );
 }
 
-// Name (up to two lines), then float on the left and the pattern (paint
-// seed) on the right. Wear, phase and notes are badges on the image,
+// Name on two lines that never wrap (weapon small, skin below; the full name is
+// on hover), so the float row sits at the same height on every card. Then float
+// on the left and the pattern (paint seed) as "#123" on the right. Wear, phase and notes are badges on the image,
 // so the wear is only repeated here when that badge is hidden (select mode).
 // A stack shows one copy's name, so it leaves out the per-copy facts.
 export function CardTitle({ item, baseName, wear, showWear, perCopy = true, onOpen, theme }) {
@@ -174,15 +176,19 @@ export function CardTitle({ item, baseName, wear, showWear, perCopy = true, onOp
     showWear ? wear : null,
     perCopy && typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null,
   ].filter(Boolean).join(' · ');
-  const pattern = perCopy && typeof item.paintSeed === 'number' ? `Pattern #${item.paintSeed}` : null;
+  const pattern = perCopy && typeof item.paintSeed === 'number' ? `#${item.paintSeed}` : null;
+  const { weapon, skin } = splitSkinName(baseName);
   return (
     <div className="min-w-0">
-      <h3 title={item.itemName} className={`text-[14px] font-semibold tracking-[-0.01em] ${theme.text} leading-tight line-clamp-2`}>
-        {onOpen ? <button type="button" onClick={onOpen} className="text-left active:!scale-100">{baseName}</button> : baseName}
+      <h3 title={item.itemName}>
+        <span className={`block truncate text-[11px] font-medium leading-tight ${theme.subtext}`}>{weapon}</span>
+        <span className={`block truncate mt-0.5 text-[14px] font-semibold tracking-[-0.01em] leading-tight ${theme.text}`}>
+          {onOpen ? <button type="button" onClick={onOpen} aria-label={item.itemName} className="block max-w-full truncate text-left active:!scale-100">{skin}</button> : skin}
+        </span>
       </h3>
       <p className={`flex items-baseline justify-between gap-2 text-[11px] ${theme.subtext} leading-tight mt-1`}>
         <span className="min-w-0 truncate">{sub || '\u00a0'}</span>
-        {pattern && <span title="Paint seed" className="shrink-0">{pattern}</span>}
+        {pattern && <span title="Pattern (paint seed)" className="shrink-0">{pattern}</span>}
       </p>
       {perCopy && <FloatBar name={item.itemName} value={item.floatValue} theme={theme} className="mt-2" />}
     </div>

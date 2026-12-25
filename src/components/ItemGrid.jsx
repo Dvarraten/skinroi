@@ -641,8 +641,8 @@ const ItemCard = memo(function ItemCard({
         <CardTitle item={item} baseName={baseName} wear={wear} showWear={selectMode} onOpen={open} theme={theme} />
 
         {/* Cost row — active/pending only, hidden when sell is open. Directly under
-            the name; on Home (no action zone) it sits at the bottom instead, so cost
-            rows line up when a neighbour's name wraps to two lines. */}
+            the name; on Portfolio (no action zone) it sits at the bottom instead, so
+            cost rows line up when a neighbour has no float line. */}
         {!item.sold && !sellOpen && (
           <div className={`flex flex-col gap-3 ${menuActions ? 'mt-auto' : ''}`}>
             <CostRow item={item} theme={theme} />
@@ -903,7 +903,7 @@ const ListRow = memo(function ListRow({
   const facts = item.isTransaction ? [] : [
     wear && { key: 'wear', text: WEAR_SHORT[wear], title: wear },
     !isStack && typeof item.floatValue === 'number' && { key: 'float', text: `Float ${item.floatValue.toFixed(4)}` },
-    !isStack && typeof item.paintSeed === 'number' && { key: 'seed', text: `Pattern #${item.paintSeed}`, title: 'Paint seed' },
+    !isStack && typeof item.paintSeed === 'number' && { key: 'seed', text: `#${item.paintSeed}`, title: 'Pattern (paint seed)' },
   ].filter(Boolean);
   const showSell = sellPrices && !item.sold && !item.isTransaction;
   const cell = 'px-1.5 sm:px-3 py-2';
