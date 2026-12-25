@@ -1,7 +1,8 @@
 // The stickers and charms on an item, as a row of small images (like
 // CSFloat's cards). Scraped stickers are drawn fainter. Hovering (or tapping)
 // one opens a preview card with a big picture, the name, the tournament and
-// how scraped it is. Renders nothing for items without any.
+// how scraped it is. When a card is too narrow for `size`, all of them shrink
+// to stay on one line. Renders nothing for items without any.
 import React, { useState } from 'react';
 import HoverCard from './HoverCard';
 import { useStickerRows } from '../utils/stickers';
@@ -25,7 +26,7 @@ function Letter({ row, size, className = '' }) {
 
 function StickerImage({ row, size }) {
   const [failed, setFailed] = useState(false);
-  const style = { width: size, height: size, opacity: row.wear > 0 ? Math.max(0.35, 1 - row.wear * 0.7) : 1 };
+  const style = { width: size, maxWidth: '100%', height: size, opacity: row.wear > 0 ? Math.max(0.35, 1 - row.wear * 0.7) : 1 };
   if (!row.src || failed) return <span style={style} className="inline-flex"><Letter row={row} size={size} className="text-[9px]" /></span>;
   return (
     <img
@@ -74,17 +75,17 @@ function StickerPreview({ row, theme }) {
   );
 }
 
-export default function StickerRow({ stickers, keychains, size = 20, theme, className = '' }) {
+export default function StickerRow({ stickers, keychains, size = 30, theme, className = '' }) {
   const rows = useStickerRows(stickers, keychains);
   if (rows.length === 0) return null;
   return (
-    <div className={`inline-flex items-center gap-0.5 px-1 py-0.5 rounded-md bg-black/45 backdrop-blur-sm ${className}`}>
+    <div className={`inline-flex max-w-full items-center gap-0.5 ${className}`}>
       {rows.map((row) => (
         <HoverCard
           key={row.key}
           theme={theme}
           label={row.wear > 0 ? `${row.name}, ${Math.round(row.wear * 100)}% scraped` : row.name}
-          className="relative z-10 inline-flex rounded transition-transform duration-150 hover:scale-125 focus-visible:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60"
+          className="relative z-10 inline-flex min-w-0 rounded transition-transform duration-150 hover:scale-125 focus-visible:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/60"
           content={<StickerPreview row={row} theme={theme} />}
         >
           <StickerImage row={row} size={size} />
