@@ -20,36 +20,36 @@ const CHAPTERS = [
   {
     id: "import",
     title: "Import",
-    line: "Your inventory in one go",
-    text: "Pick the skins in your Steam inventory, filter by knives, gloves or rifles, type what you paid, and add them all at once.",
+    line: "Start with the skins you own",
+    text: "Choose which skins from your Steam inventory you want to track and enter what you paid. Link CSFloat to fill in the price of skins you bought there.",
     alt: "Import inventory page: Steam inventory items as cards with a price field, some selected",
   },
   {
     id: "snipes",
     title: "Snipes",
-    line: "Deals under market price",
-    text: "New CSFloat and DMarket listings are checked against YouPin, Buff163 and CSFloat every few minutes. Only liquid items, with the profit after fees.",
+    line: "Find skins to resell for profit",
+    text: "See skins listed for less than they sell for on other markets. Each deal shows where to buy, where to sell and your profit after fees.",
     alt: "Snipes page: a list of deals with buy price, best sell market, profit after fees and liquidity",
   },
   {
     id: "portfolio",
     title: "Portfolio",
-    line: "What your skins are worth now",
-    text: "Everything you hold, what you paid, and the lowest YouPin and CSFloat price next to it, with each market's fee taken off.",
+    line: "See what your skins are worth",
+    text: "Compare what you paid with the lowest prices on YouPin and CSFloat, and see what you would earn after fees if you sold now.",
     alt: "Portfolio page: holding value, profit curve and item cards with sell prices",
   },
   {
     id: "trades",
     title: "Trades",
-    line: "Trades that add themselves",
-    text: "The SkinROI Sync extension picks up accepted Steam trades with float, pattern and stickers. Add a purchase or mark a sale in one click.",
+    line: "Your Steam trades, ready to add",
+    text: "The browser extension finds your accepted Steam trades. Check the price, then add the skin to your portfolio or mark it as sold.",
     alt: "Trades page: incoming Steam trades as cards with float, seed and a price field",
   },
   {
     id: "analytics",
     title: "Analytics",
-    line: "Profit you can check",
-    text: "Your profit curve, inventory value over time and every sale with its return, all after fees.",
+    line: "Follow your profit over time",
+    text: "See how much you have made, which days went well and what you earned on each sale. Fees are already deducted.",
     alt: "Analytics page: profit curve, figures, daily heatmap and latest sales",
   },
 ];
@@ -70,7 +70,7 @@ const MARKETS = [
 // No price is decided yet: everything is free while in beta.
 const PLAN_POINTS = [
   "Portfolio tracking with fees and ROI",
-  "Real-time Snipes across four markets",
+  "Snipes: skins listed under market price",
   "Trade sync with the browser extension",
   "One-click Steam inventory import",
 ];
