@@ -939,7 +939,7 @@ const ListRow = memo(function ListRow({
                   )}
                 </div>
               </div>
-              <StickerRow stickers={item.stickers} keychains={item.keychains} size={20} theme={theme} className="self-start xl:self-auto shrink-0" />
+              <StickerRow stickers={item.stickers} keychains={item.keychains} size={30} theme={theme} className="self-start xl:self-auto shrink-0" />
               {/* Narrow screens: what the hidden columns hold */}
               {showSell && <div className="lg:hidden w-full max-w-[180px]"><SellPriceRow item={item} sellPrices={sellPrices} theme={theme} /></div>}
               {item.sold && !item.isTransaction && (
