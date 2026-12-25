@@ -134,28 +134,28 @@ export const themes = {
   // ── Light ────────────────────────────────────────────────────────────────
   light: {
     name: "Light",
-    dot: "bg-[#c6b094]",
-    dotColor: "#c6b094",
+    dot: "bg-[#d9c8b0]",
+    dotColor: "#d9c8b0",
     accentColor: "#5b3a1e",
     // Ring and tick on picked cards (Import / Update inventory): softer than accentColor.
     pickedColor: "#7a5534",
     pickedTick: "#fbf6ef",
-    // Light browns: a beige page, the near-black sidebar, and cards whose tan frame
-    // (#c6b094) is darker than what is inside them (#ebe0d1). Accents (selection,
-    // primary button, chart lines) are dark brown. Each surface carries tone
-    // classes (index.css) that set the --t-* colours for what is on it.
-    bg: "tone-light tone-page bg-[#dcd3c7]",
-    inset: "tone-light bg-[#ebe0d1]",
+    // Light browns that get lighter the closer a surface is: page #bda486, card
+    // frame #d9c8b0, inside a card #efe5d7. The near-black sidebar stands apart.
+    // Accents (selection, primary button, chart lines) are dark brown. Each surface
+    // carries tone classes (index.css) that set the --t-* colours for what is on it.
+    bg: "tone-light tone-page bg-[#bda486]",
+    inset: "tone-light bg-[#efe5d7]",
     sidebar: "tone-dark bg-[#202020]",
-    card: "tone-light tone-frame bg-[#c6b094]",
+    card: "tone-light tone-frame bg-[#d9c8b0]",
     cardHover: "hover:border-[#8a6a4a]",
     cardBorder: "border-[color:var(--t-line)]",
-    panel: "tone-light bg-[#f2eadf]",
+    panel: "tone-light bg-[#f5eee3]",
     panelBorder: "border-[color:var(--t-line)]",
     input: "bg-[color:var(--t-field)] border-transparent text-[color:var(--t-text)]",
     inputSell: "bg-[color:var(--t-field)] border-transparent text-[color:var(--t-text)]",
     tabActive: "bg-[color:var(--t-primary)] text-[color:var(--t-on-primary)]",
-    tabInactive: "tone-light tone-frame bg-[#c6b094] text-[#2a1f16] hover:bg-[#d2bfa6] border border-[color:var(--t-line)]",
+    tabInactive: "tone-light tone-frame bg-[#d9c8b0] text-[#2a1f16] hover:bg-[#e3d5c0] border border-[color:var(--t-line)]",
     accent: "text-[color:var(--t-text)]",
     accentBg: "bg-[#5b3a1e] hover:bg-[#734c2a]",
     primary: "bg-[color:var(--t-primary)] text-[color:var(--t-on-primary)] hover:bg-[color:var(--t-primary-hover)]",
@@ -166,14 +166,14 @@ export const themes = {
     textSecondary: "text-[color:var(--t-text-2)]",
     textHover: "hover:text-[color:var(--t-text)]",
     itemHoverBg: "hover:bg-[color:var(--t-hover)]",
-    soldCard: "tone-light tone-frame bg-[#c6b094] border-[color:var(--t-line)]",
-    sidebarItem: "tone-light bg-[#ebe0d1] hover:bg-[#f2eadf] border-[#c6b094]",
-    header: "tone-light tone-page bg-[#dcd3c7] border-b border-[color:var(--t-line)]",
+    soldCard: "tone-light tone-frame bg-[#d9c8b0] border-[color:var(--t-line)]",
+    sidebarItem: "tone-light bg-[#efe5d7] hover:bg-[#f5eee3] border-[#d9c8b0]",
+    header: "tone-light tone-page bg-[#bda486] border-b border-[color:var(--t-line)]",
     // Charts always sit on a light inset.
-    chartGrid: "#cfbfa9",
+    chartGrid: "#d5c5ae",
     chartAxis: "#5e4a37",
-    chartTooltipBg: "#f2eadf",
-    chartTooltipBorder: "#c6b094",
+    chartTooltipBg: "#f5eee3",
+    chartTooltipBorder: "#d9c8b0",
     chartLine: "#5b3a1e",
     chartMuted: "#a07f5d",
     chartCrosshair: "#a07f5d",

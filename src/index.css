@@ -69,9 +69,10 @@
    rounded corners cut the line's ends. */
 .rarity-line { background: linear-gradient(var(--rarity), var(--rarity)) bottom / 100% 2px no-repeat; }
 
-/* Light theme (themes.js): a beige page, a near-black sidebar and light brown cards with a darker
-   frame around a lighter inside. Every surface sets the colours of what sits on it, so
-   a component's text is right on any of them. tone-page and tone-frame adjust tone-light. */
+/* Light theme (themes.js): a brown page, card frames lighter than it and card insides
+   lightest, beside a near-black sidebar. Every surface sets the colours of what sits on
+   it, so a component's text is right on any of them. tone-page and tone-frame adjust
+   tone-light. */
 @layer components {
   .tone-dark {
     --t-text: #f4f4f4; --t-text-2: #f4f4f4; --t-subtext: #c9c9c9; --t-placeholder: #b5b5b5;
@@ -97,15 +98,16 @@
     color: var(--t-text);
   }
   .tone-page {
-    --t-subtext: #54412f; --t-field: #f4ede3; --t-active: rgb(91 58 30 / 0.32);
-    --t-soft: #c2a682; --t-soft-hover: #b59872;
-    --t-profit: #115c32; --t-loss: #9b1c1c; --t-warn: #75400a;
+    --t-subtext: #3d2c1c; --t-placeholder: #54412f; --t-field: #efe5d7;
+    --t-line: rgb(60 38 18 / 0.28); --t-active: rgb(91 58 30 / 0.3);
+    --t-soft: #e3d5c0; --t-soft-hover: #efe5d7;
+    --t-profit: #0b4524; --t-loss: #7d1212; --t-warn: #5a2f04;
   }
   .tone-frame {
-    --t-subtext: #46341f; --t-placeholder: #54412f; --t-field: #efe5d8;
+    --t-subtext: #4c3925; --t-placeholder: #54412f; --t-field: #efe5d7;
     --t-active: rgb(91 58 30 / 0.24);
-    --t-soft: #ebe0d1; --t-soft-hover: #f4ede3;
-    --t-profit: #0b4524; --t-loss: #7d1212; --t-warn: #5f3304;
+    --t-soft: #efe5d7; --t-soft-hover: #f9f4ec;
+    --t-profit: #0f5a30; --t-loss: #961919; --t-warn: #6d3a06;
   }
 }
 
