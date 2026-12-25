@@ -35,7 +35,7 @@ test('the card shows the item like the site does', () => {
   assert.match(html, /<h1>AK-47 \| Redline<\/h1>/);
   assert.match(html, /wear">FT</);
   assert.match(html, /Float 0\.1534/);
-  assert.match(html, /Pattern #661/);
+  assert.match(html, />#661</);
   assert.match(html, /\+\$8\.35/);
   assert.match(cardHtml({ ...alert, name: '★ Karambit | Doppler (Factory New)', phase: 'Phase 2' }), /Phase 2<\/span>/);
   assert.match(cardHtml({ ...alert, name: '★ Karambit | Fade (Factory New)', paintSeed: 412 }), /Fade 100%/);
