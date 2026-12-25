@@ -50,7 +50,7 @@ test('a fresh extension copy is served without asking Steam', async () => {
   assert.equal(out.items.length, 1);
 });
 
-test('Steam 429: an older extension copy answers, but not as complete', async () => {
+test('Steam 429: an older extension copy answers, whole and with its own time', async () => {
   const redis = new FakeRedis();
   setRedisForTests(redis);
   await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true });
@@ -58,7 +58,19 @@ test('Steam 429: an older extension copy answers, but not as complete', async ()
   stored.fetchedAt = Date.now() - 3 * 60 * 60 * 1000;
   const out = await withFetch(() => loadSteamInventory(STEAM_ID), async () => new Response('', { status: 429 }));
   assert.equal(out.source, 'extension');
-  assert.equal(out.complete, false);
+  assert.equal(out.complete, true);
+  assert.equal(out.fetchedAt, stored.fetchedAt);
+});
+
+test('a read cut short does not replace a whole copy, a too big inventory does', async () => {
+  const redis = new FakeRedis();
+  setRedisForTests(redis);
+  const key = `skinroi:steaminv-ext:${STEAM_ID}`;
+  await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true });
+  await saveExtensionInventory(STEAM_ID, { pages: [{ ...slimPage, total_inventory_count: 3000 }], complete: false });
+  assert.equal(redis.data.get(key).complete, true);
+  await saveExtensionInventory(STEAM_ID, { pages: [{ ...slimPage, total_inventory_count: 7000 }], complete: false });
+  assert.equal(redis.data.get(key).complete, false);
 });
 
 test('Steam 429 without an extension copy says how to get past it', async () => {

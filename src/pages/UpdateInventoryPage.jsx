@@ -11,12 +11,19 @@ import { useSteamInventory } from "../hooks/useSteamInventory";
 import { useImportDismissed } from "../hooks/useImportDismissed";
 import { planMissing } from "../utils/inventorySync";
 import { groupInventory } from "../utils/inventoryImport";
+import { timeAgo } from "./trades/cardParts";
 import GoneFromSteam from "./GoneFromSteam";
+
+// The most items the server and the extension read (3 pages of 2000).
+const MAX_READ = 6000;
+const OLD_COPY_MS = 2 * 60 * 60 * 1000;
 
 export default function UpdateInventoryPage({ theme, user, demo = false, items, outgoing = [], onResolveMissing, onStorage, onOpenImport }) {
   const inv = useSteamInventory(demo);
   const { dismissed: importDismissed } = useImportDismissed(user?.steamId, demo);
-  const gone = useMemo(() => planMissing(items, inv.rows), [items, inv.rows]);
+  const gone = useMemo(() => planMissing(items, inv.rows, { now: inv.fetchedAt || Date.now() }), [items, inv.rows, inv.fetchedAt]);
+  // The extension's last copy, when Steam refused the server.
+  const oldCopy = inv.source === "extension" && Date.now() - inv.fetchedAt > OLD_COPY_MS;
   const newCount = useMemo(
     () => groupInventory(inv.rows, items, { dismissed: importDismissed }).reduce((n, g) => n + g.copies.length, 0),
     [inv.rows, items, importDismissed],
@@ -56,17 +63,25 @@ export default function UpdateInventoryPage({ theme, user, demo = false, items, 
           action={<button onClick={inv.reload} className={`h-9 px-4 rounded-lg text-sm font-medium ${theme.primary}`}>Try again</button>}
         />
       ) : (
-        <GoneFromSteam
-          theme={theme}
-          btn={btn}
-          missing={gone.missing}
-          stored={gone.stored}
-          trades={outgoing}
-          skipped={gone.skipped}
-          complete={inv.complete}
-          onResolve={onResolveMissing}
-          onStorage={onStorage}
-        />
+        <>
+          {oldCopy && (
+            <p className={`mb-4 text-xs ${theme.subtext}`}>
+              Steam didn't answer our server, so this is your inventory as the extension last sent it, {timeAgo(inv.fetchedAt)}. Items that left Steam after that aren't listed yet.
+            </p>
+          )}
+          <GoneFromSteam
+            theme={theme}
+            btn={btn}
+            missing={gone.missing}
+            stored={gone.stored}
+            trades={outgoing}
+            skipped={gone.skipped}
+            complete={inv.complete}
+            tooBig={inv.total > MAX_READ}
+            onResolve={onResolveMissing}
+            onStorage={onStorage}
+          />
+        </>
       )}
     </Page>
   );

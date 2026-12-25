@@ -15,10 +15,15 @@ function errorText(data, status) {
   return `${text} Your inventory has to be public (Steam → Edit profile → Privacy settings → Inventory: Public).`;
 }
 
+// `complete`: every page was read. `total`: items Steam says there are.
+// `fetchedAt` / `source`: when and by whom ('extension' = the copy the
+// extension last sent, which can be days old when Steam refuses the server).
+const EMPTY = { rows: [], complete: false, total: null, fetchedAt: null, source: null };
+
 export function useSteamInventory(demo) {
   const [state, setState] = useState(() => (demo
-    ? { loading: false, error: null, rows: buildDemoInventory(), complete: true }
-    : { loading: true, error: null, rows: [], complete: false }));
+    ? { ...EMPTY, loading: false, error: null, rows: buildDemoInventory(), complete: true }
+    : { ...EMPTY, loading: true, error: null }));
 
   const load = useCallback(async (fresh = false) => {
     if (demo) return;
@@ -27,11 +32,17 @@ export function useSteamInventory(demo) {
       const res = await fetch(`${BASE}/api/inventory/state?steamInventory=1${fresh ? '&fresh=1' : ''}`);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(errorText(data, res.status));
-      // `complete` is false when the inventory was too big to read whole;
-      // older cached answers have none and were read the same way.
-      setState({ loading: false, error: null, rows: data.items || [], complete: data.complete !== false });
+      setState({
+        loading: false,
+        error: null,
+        rows: data.items || [],
+        complete: data.complete !== false,
+        total: data.total ?? null,
+        fetchedAt: data.fetchedAt ?? null,
+        source: data.source ?? null,
+      });
     } catch (e) {
-      setState({ loading: false, error: e.message, rows: [], complete: false });
+      setState({ ...EMPTY, loading: false, error: e.message });
     }
   }, [demo]);
 
