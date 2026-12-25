@@ -1,6 +1,6 @@
-// The item card's parts shared by Portfolio (ItemGrid) and Trades: the picture
-// with its chips, the name with float and pattern, and the cost row. Change
-// them here and both pages stay the same.
+// The item card's parts shared by Portfolio (ItemGrid), Trades and Import: the
+// picture with its chips, the name with float and pattern, and the cost row.
+// Change them here and every page stays the same.
 import React, { useState } from "react";
 import { Archive, Lock, Unlock, ArrowDownUp } from "lucide-react";
 import { PlatformBadge } from "./PlatformBadge";

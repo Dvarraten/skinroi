@@ -36,8 +36,9 @@ const SHOTS = [
   ['import', 'Import inventory', '/import'],
   ['snipes', 'Snipes', '/snipes'],
   ['portfolio', 'Portfolio', '/'],
-  ['trades', 'Trades', '/trades'],
+  // Before Trades, where a trade is added: Analytics and Portfolio then show the same value.
   ['analytics', 'Analytics', '/analytics'],
+  ['trades', 'Trades', '/trades'],
 ];
 // Light shots get their own files so the landing page can match the theme.
 const SUFFIX = THEME === 'light' ? '-light' : '';

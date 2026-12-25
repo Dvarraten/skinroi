@@ -12,8 +12,7 @@ import PageHeader, { Page } from "../components/PageHeader";
 import { Input, Segmented } from "../components/ui";
 import PlatformPicker from "../components/PlatformPicker";
 import { panelFrame, panelInset } from "../components/Panel";
-import PatternChip from "../components/PatternChip";
-import PhaseChip from "../components/PhaseChip";
+import { CardMedia, CardTitle, CARD_COLUMNS, parseItemName } from "../components/itemCardParts";
 import { useFeedback, Spinner, EmptyState } from "../components/feedback";
 import { PLATFORMS } from "../utils/platforms";
 import { matchesItem } from "../utils/itemSearch";
@@ -25,23 +24,22 @@ import { flyTo } from "../hooks/useFlyTo";
 import { groupInventory, itemCategory, CATEGORY_OPTIONS, markImportDone } from "../utils/inventoryImport";
 
 const BUY_PLATFORMS = PLATFORMS.filter((p) => p.value !== "other");
-const WEAR_SHORT = { "Factory New": "FN", "Minimal Wear": "MW", "Field-Tested": "FT", "Well-Worn": "WW", "Battle-Scarred": "BS" };
-
-// "★ Butterfly Knife | Doppler (Factory New)" → weapon, skin, "FN".
-const splitName = (name) => {
-  const m = name.match(/^(.*) \(([^)]+)\)$/);
-  const wear = m && WEAR_SHORT[m[2]] ? WEAR_SHORT[m[2]] : null;
-  const base = wear ? m[1] : name;
-  const [weapon, skin] = base.includes(" | ") ? base.split(" | ") : [null, base];
-  return { weapon, skin, wear };
-};
 
 function ItemCard({ theme, group, picked, price, fromCsfloat, onToggle, onPrice }) {
-  const { weapon, skin, wear } = splitName(group.name);
+  const { baseName, wear } = parseItemName(group.name);
   const copies = group.copies.length;
   const first = group.copies[0];
   // Copies of one name can be different Doppler phases: only shown when they agree.
   const samePhase = group.copies.every((c) => c.paintIndex === first?.paintIndex);
+  // In the shape Portfolio's card parts read.
+  const item = {
+    ...first,
+    itemName: group.name,
+    iconUrl: group.iconUrl,
+    paintIndex: samePhase ? first?.paintIndex : null,
+    stickers: copies === 1 ? first?.stickers : null,
+    keychains: copies === 1 ? first?.keychains : null,
+  };
   const toggleKey = (e) => {
     if (e.target !== e.currentTarget) return;
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); onToggle(); }
@@ -57,16 +55,8 @@ function ItemCard({ theme, group, picked, price, fromCsfloat, onToggle, onPrice 
       className={`${panelFrame(theme)} flex flex-col cursor-pointer transition-shadow select-none focus-visible:outline-none`}
       style={picked ? { boxShadow: `0 0 0 1.5px ${theme.pickedColor}` } : undefined}
     >
-      <div className={`${panelInset(theme)} relative aspect-[4/3] flex items-center justify-center`}>
-        {group.iconUrl
-          ? <img data-import-img={group.key} src={`${group.iconUrl}/256fx256f`} alt="" loading="lazy" draggable={false} className="w-[78%] h-[78%] object-contain" />
-          : <PackageOpen size={22} className={theme.subtext} />}
-        <div className="absolute top-2 left-2 flex gap-1">
-          {wear && <span className={`px-1.5 h-5 inline-flex items-center rounded-md text-[10px] font-semibold ${theme.card} ${theme.textSecondary}`}>{wear}</span>}
-          {copies > 1 && <span className={`px-1.5 h-5 inline-flex items-center rounded-md text-[10px] font-semibold font-mono ${theme.card} ${theme.textSecondary}`}>×{copies}</span>}
-        </div>
-        {samePhase && <PhaseChip name={group.name} paintIndex={first?.paintIndex} className="absolute bottom-2 right-2" />}
-        {copies === 1 && <PatternChip name={group.name} seed={first?.paintSeed} className="absolute bottom-2 right-2" />}
+      <div className="relative" data-import-img={group.key}>
+        <CardMedia item={item} wear={wear} count={copies} perCopy={copies === 1} theme={theme} />
         <span
           aria-hidden
           className={`absolute top-2 right-2 h-5 w-5 rounded-full inline-flex items-center justify-center transition-colors ${picked ? "" : "border border-zinc-500/50"}`}
@@ -75,17 +65,9 @@ function ItemCard({ theme, group, picked, price, fromCsfloat, onToggle, onPrice 
           {picked && <Check size={12} strokeWidth={3} style={{ color: theme.pickedTick }} />}
         </span>
       </div>
-      <div className="px-1.5 pt-2.5 pb-1 flex-1 flex flex-col gap-0.5 min-w-0">
-        <p className={`text-[11px] truncate ${theme.subtext}`}>{weapon || "\u00a0"}</p>
-        <p className={`text-[13px] font-semibold tracking-[-0.01em] truncate ${theme.text}`} title={group.name}>{skin}</p>
-        {group.maybeTracked ? (
-          <p className="text-[11px] text-warn truncate">You track one with this name</p>
-        ) : (
-          <p className={`text-[11px] font-mono truncate ${theme.subtext}`}>
-            {group.floatValue != null ? `Float ${group.floatValue.toFixed(4)}` : "\u00a0"}
-            {first?.paintSeed != null && group.floatValue != null ? ` · Pattern #${first.paintSeed}` : ""}
-          </p>
-        )}
+      <div className="px-2 pt-3 pb-3 flex-1 min-w-0">
+        <CardTitle item={item} baseName={baseName} wear={wear} perCopy={copies === 1} theme={theme} />
+        {group.maybeTracked && <p className="mt-1.5 text-[11px] text-warn truncate">You track one with this name</p>}
       </div>
       <div className="px-0.5 pb-0.5" onClick={(e) => e.stopPropagation()}>
         <Input
@@ -189,7 +171,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
       .find((el) => el.getBoundingClientRect().width > 0);
     if (!target) return;
     const flights = groupsToFly.slice(0, 8).map((g, i) => {
-      const img = document.querySelector(`[data-import-img="${CSS.escape(g.key)}"]`);
+      const img = document.querySelector(`[data-import-img="${CSS.escape(g.key)}"] [data-fly-source]`);
       return flyTo(img, target, { duration: 560, delay: i * 70 });
     });
     Promise.all(flights).then((r) => {
@@ -318,7 +300,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           {visible.length === 0 ? (
             <p className={`py-16 text-center text-sm ${theme.subtext}`}>No items match. Try another search or type.</p>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-3 gap-y-4">
+            <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
               {visible.map((g) => (
                 <ItemCard
                   key={g.key}
