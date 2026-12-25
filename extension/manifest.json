@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "SkinROI Sync",
+  "name": "SkinROI Sync: CS2 trade tracker",
   "short_name": "SkinROI",
-  "version": "0.8.2",
-  "description": "CS2 trade sync for SkinROI. Auto-populates float, paint seed, and stickers so trades land under Trades with full context.",
+  "version": "0.9.0",
+  "description": "Imports your accepted CS2 trades into SkinROI with float, pattern and stickers, so you always see your real profit after fees.",
   "author": "SkinROI",
 
   "icons": {
@@ -15,8 +15,9 @@
 
   "permissions": ["storage", "alarms", "cookies"],
   "host_permissions": [
-    "*://steamcommunity.com/*",
-    "*://*.steampowered.com/*",
+    "https://steamcommunity.com/*",
+    "https://api.steampowered.com/*",
+    "https://store.steampowered.com/*",
     "https://api.csfloat.com/*",
     "https://csfloat.com/*",
     "https://www.skinroi.com/*",

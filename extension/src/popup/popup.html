@@ -144,12 +144,14 @@
       <section class="panel">
         <div class="panel-head"><h2>For developers</h2></div>
         <div class="inset pad">
-          <label class="field" for="base-url">SkinROI address</label>
-          <form id="base-url-form" class="code-row">
-            <input id="base-url" type="url" spellcheck="false" />
-            <button class="btn" type="submit">Save</button>
-          </form>
-          <p id="base-url-saved" class="result" role="status"></p>
+          <div id="base-url-field">
+            <label class="field" for="base-url">SkinROI address</label>
+            <form id="base-url-form" class="code-row">
+              <input id="base-url" type="url" spellcheck="false" />
+              <button class="btn" type="submit">Save</button>
+            </form>
+            <p id="base-url-saved" class="result" role="status"></p>
+          </div>
           <label class="switch-row">
             <span>Detailed logs in the service worker console</span>
             <input id="verbose-logging" type="checkbox" role="switch" />
