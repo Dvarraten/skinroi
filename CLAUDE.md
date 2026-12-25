@@ -46,6 +46,7 @@ skinroi/
 │       │                  connect steps, status, last 7 days, recent trades
 │       │                  with what became of each (waiting / added / sold
 │       │                  + profit), settings
+│       ├── content/present.js  Tells SkinROI's pages the extension is here
 │       └── lib/
 │           ├── config.js  Endpoints, storage keys
 │           ├── storage.js chrome.storage.local wrapper (pairing, desc cache)
@@ -696,9 +697,14 @@ shared IPs with 429 most of the time, so the extension also POSTs the ctx 2
 inventory it reads each poll (`{ inventory: { pages, complete } }` to
 `/api/extension/trades`, slimmed by `slimInventoryPage`, only when the asset
 ids changed or hourly) into `skinroi:steaminv-ext:{steamId}` (7 d): used first
-while under 15 min old, else as the fallback when Steam refuses (`complete`
-only while under 2 h old, so Update inventory never lists items from a stale
-copy).
+while under 15 min old, else as the fallback when Steam refuses (Update
+inventory then says how old the copy is and counts "bought in the last 8 days"
+from its `fetchedAt`, so nothing bought since looks gone; a read cut short
+never replaces a whole copy). The extension's content script
+(`extension/src/content/present.js`, only on SkinROI's own pages, from 0.8.2)
+puts its version on `<html data-skinroi-extension>`; `utils/extension.js` reads
+it, so Update inventory can say that the extension is missing in this browser
+and link to it (never on phones). Without it an old copy isn't used there.
 "Update inventory" (`pages/UpdateInventoryPage.jsx` + `GoneFromSteam.jsx`,
 opened by the small button of that name in Portfolio's toolbar, not in the
 menu) reads the same inventory (`hooks/useSteamInventory.js`, shared with

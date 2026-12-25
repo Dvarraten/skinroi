@@ -503,6 +503,7 @@ export default function CS2TradingTracker() {
           items={items}
           onResolveMissing={resolveMissing}
           outgoing={steamSync.outgoing}
+          extension={steamSync.extension}
           onStorage={setInStorage}
           onOpenImport={() => openPage('import')}
         />

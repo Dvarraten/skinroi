@@ -25,11 +25,11 @@ const STEAM_IMG = 'https://community.akamai.steamstatic.com/economy/image/';
 
 // The extension's copy: used straight away while younger than this...
 const EXT_FRESH_MS = 15 * 60 * 1000;
-// ...as a fallback when Steam refuses up to this age...
+// ...and as a fallback when Steam refuses up to this age. An older copy is
+// still good for Update inventory: an item sold since is just not listed yet,
+// and one bought since is skipped as too new (the site compares purchase dates
+// with the copy's fetchedAt).
 const EXT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-// ...and only counts as complete (Update inventory lists missing items) while
-// younger than this, so an old copy never makes sold items look gone.
-const EXT_COMPLETE_MS = 2 * 60 * 60 * 1000;
 const EXT_TTL_S = 7 * 24 * 60 * 60;
 
 const cacheKey = (steamId) => `skinroi:steaminv:${steamId}`;
@@ -156,7 +156,7 @@ function fromExtension(stored, maxAgeMs) {
   if (!stored || !Array.isArray(stored.items) || !stored.fetchedAt) return null;
   const age = Date.now() - stored.fetchedAt;
   if (age > maxAgeMs) return null;
-  return { ...stored, complete: !!stored.complete && age < EXT_COMPLETE_MS, source: 'extension' };
+  return { ...stored, complete: !!stored.complete, source: 'extension' };
 }
 
 export async function loadSteamInventory(steamId, { fresh = false } = {}) {
@@ -219,6 +219,13 @@ export async function saveExtensionInventory(steamId, payload) {
     fetchedAt: Date.now(),
     complete: payload.complete === true && pages.length <= MAX_PAGES,
   };
-  await getRedis().set(extKey(steamId), result, { ex: EXT_TTL_S });
+  const redis = getRedis();
+  // A read Steam cut short (fewer pages than the total needs) must not replace
+  // a whole copy. A truly bigger inventory is always partial, so it is saved.
+  if (!result.complete && result.total != null && result.total <= PAGE_SIZE * MAX_PAGES) {
+    const stored = fromExtension(await redis.get(extKey(steamId)), EXT_MAX_AGE_MS);
+    if (stored?.complete) return stored.items.length;
+  }
+  await redis.set(extKey(steamId), result, { ex: EXT_TTL_S });
   return result.items.length;
 }

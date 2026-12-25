@@ -77,3 +77,15 @@ test('items in a storage unit are kept apart from missing ones', () => {
   expect(r.missing.map((it) => it.id)).toEqual([2]);
   expect(r.stored.map((it) => it.id)).toEqual([1]);
 });
+
+test('with an older inventory copy, items it could not have shown are skipped', () => {
+  // Read 3 days ago: an item bought 9 days ago was still protected then.
+  const items = [
+    item(1, 'A', { acquiredAt: NOW - 9 * 86400000 }),
+    item(2, 'B', { acquiredAt: NOW - 1 * 86400000 }),
+    item(3, 'C', { acquiredAt: NOW - 20 * 86400000 }),
+  ];
+  const r = planMissing(items, [], { now: NOW - 3 * 86400000 });
+  expect(ids(r)).toEqual([3]);
+  expect(r.skipped).toBe(2);
+});

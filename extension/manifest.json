@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SkinROI Sync",
   "short_name": "SkinROI",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "CS2 trade sync for SkinROI. Auto-populates float, paint seed, and stickers so trades land under Trades with full context.",
   "author": "SkinROI",
 
@@ -30,6 +30,20 @@
     "service_worker": "src/background.js",
     "type": "module"
   },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.skinroi.com/*",
+        "https://skinroi.com/*",
+        "https://dvich-cs2-tracker.vercel.app/*",
+        "http://localhost:3000/*",
+        "http://localhost:3001/*"
+      ],
+      "js": ["src/content/present.js"],
+      "run_at": "document_start"
+    }
+  ],
 
   "action": {
     "default_popup": "src/popup/popup.html",

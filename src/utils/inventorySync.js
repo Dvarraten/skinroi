@@ -16,6 +16,8 @@
 // Items bought in the last 8 days are never listed: Steam leaves items under
 // trade protection out of the marketable inventory, so they'd look gone.
 // Pending items (still on trade hold) are skipped for the same reason.
+// `now` is when the inventory was read, so with an older copy the items bought
+// or released from protection since then are skipped too.
 //
 // Items marked as in a storage unit (`inStorage`, or `syncDismissed` from
 // before 2026-12-25) are returned apart in `stored`, not in `missing`.

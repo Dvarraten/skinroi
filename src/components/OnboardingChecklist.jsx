@@ -8,10 +8,9 @@ import React, { useEffect, useState } from "react";
 import { Check, X, Puzzle, Link2, PackagePlus, Download } from "lucide-react";
 import ExtensionPairPanel from "./ExtensionPairPanel";
 import { PROFIT_COLOR } from "../themes/themes";
-
-// Chrome Web Store link once the extension is published. Until then the
-// install step explains how to load it unpacked.
-const EXTENSION_URL = process.env.REACT_APP_EXTENSION_URL || "";
+// Empty until the extension is published; the install step then explains how
+// to load it unpacked.
+import { EXTENSION_STORE_URL as EXTENSION_URL } from "../utils/extension";
 
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key) => { try { localStorage.setItem(key, "1"); } catch { /* ignore */ } };
