@@ -1,6 +1,6 @@
 // Owner-only site statistics, kept as daily aggregate counters in Redis.
 //
-// Privacy: no cookies, no localStorage, no per-visitor log. A visitor is
+// Privacy: no cookies, no localStorage, no log of visitors who aren't signed in. A visitor is
 // counted once a day by a HyperLogLog of sha256(daily salt + IP + user agent).
 // The salt is derived from SESSION_SECRET and the date and never stored, so
 // yesterday's hashes can't be linked to today's, and the HyperLogLog itself
@@ -24,6 +24,7 @@
 //   skinroi:stats:seen      the same accounts by when they last opened the site
 //   skinroi:stats:notes     the owner's notes on days [{ id, day, text }]
 //   skinroi:stats:cache     the admin summary (10 min)
+// What single accounts have done is in accounts.js.
 import { createHash, createHmac, randomUUID } from 'crypto';
 import { getRedis } from './redis.js';
 
@@ -33,8 +34,9 @@ const CACHE_TTL_S = 600;
 const SUMMARY_DAYS = 30;
 const RETENTION_DAYS = 60;
 const DAY_MS = 86400000;
-const JOINED = 'skinroi:stats:joined';
-const SEEN = 'skinroi:stats:seen';
+export const USERS = 'skinroi:stats:users';
+export const JOINED = 'skinroi:stats:joined';
+export const SEEN = 'skinroi:stats:seen';
 const NOTES = 'skinroi:stats:notes';
 const MAX_NOTES = 100;
 

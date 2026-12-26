@@ -99,7 +99,7 @@ const outlineBtn = (theme) =>
 
 export default function SettingsPage({
   theme, themePref, onThemePref, displayCurrency, onDisplayCurrency,
-  onExportCSV, onImportCSV, items = [], signedIn = false,
+  onExportCSV, onExportSheet, onImportCSV, items = [], signedIn = false,
 }) {
   const { settings, setSetting, rates } = useSettings();
   const { toast } = useFeedback();
@@ -121,9 +121,18 @@ export default function SettingsPage({
     setSetting("fees", next);
   };
 
+  const exported = () => toast(`Exported ${itemCount} item${itemCount === 1 ? "" : "s"}`);
   const exportCsv = () => {
     onExportCSV();
-    toast(`Exported ${itemCount} item${itemCount === 1 ? "" : "s"}`);
+    exported();
+  };
+  const exportSheet = async () => {
+    try {
+      await onExportSheet();
+      exported();
+    } catch {
+      toast({ tone: "error", message: "Couldn't make the spreadsheet. Reload the page and try again." });
+    }
   };
 
   return (
@@ -237,7 +246,12 @@ export default function SettingsPage({
         </Group>
 
         <Group theme={theme} title="Data">
-          <Row theme={theme} label="Export CSV" hint="Every item, held and sold, as a spreadsheet file.">
+          <Row theme={theme} label="Export spreadsheet" hint="A formatted file (.xlsx) for Google Sheets or Excel: summary, holding, sold and transactions.">
+            <button type="button" onClick={exportSheet} className={outlineBtn(theme)}>
+              <Download size={13} /> Export
+            </button>
+          </Row>
+          <Row theme={theme} label="Export CSV" hint="A plain backup of every item, which Import CSV can read back.">
             <button type="button" onClick={exportCsv} className={outlineBtn(theme)}>
               <Download size={13} /> Export
             </button>
