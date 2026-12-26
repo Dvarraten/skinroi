@@ -677,7 +677,12 @@ Trades, Analytics beside a screenshot that changes every 7 s). Its screenshots
 (`public/landing/{import,snipes,portfolio,trades,analytics}.webp`, `-light` for
 Light) are taken from the demo with
 `npm run landing:shots` (and `SHOTS_THEME=light`; `-phone` files are the same pages at phone size, used under 640 px) (`scripts/landing-screenshots.js`, Playwright, needs
-`npm start` running and access to Steam's image CDN). "Continue without an account" is guest mode
+`npm start` running and access to Steam's image CDN). Under the tour,
+`components/flow/FlowAnimation.jsx` shows the way from Steam sign-in to a sold skin
+as a 27 s loop: the app's own card parts moved by `flow/timeline.jsx` (one Web
+Animation per part, all as long as the film), so it follows the theme; a wide and a
+phone layout, paused off screen, no autoplay with reduced motion. A change to the
+cards shows there by itself. `npm run landing:video` films it to an MP4. "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
 
 **Onboarding + Steam import**: `OnboardingChecklist` on Portfolio (install, pair,
