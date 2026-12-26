@@ -1,7 +1,9 @@
 // The portfolio as a CSV file (`;` between columns and decimal commas, so
 // Excel opens it right in Swedish and most of Europe). The first columns are
 // for reading; the last one, "SkinROI data", holds the whole item as JSON so
-// importing the file again loses nothing (utils/importCSV.js).
+// importing the file again loses nothing (utils/importCSV.js). This is the
+// backup; the formatted spreadsheet for reading is exportSheet.js.
+import { downloadFile } from './downloadFile';
 import { localDay } from './portfolioValue';
 
 export const CSV_HEADERS = [
@@ -46,14 +48,5 @@ export const itemsToCSV = (items) => [CSV_HEADERS.join(';'), ...items.map(row)].
 
 export const exportToCSV = (items) => {
   // The byte order mark tells Excel it is UTF-8 (★ and ™ in the names).
-  const blob = new Blob(['\ufeff', itemsToCSV(items)], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `cs2-trading-export-${localDay()}.csv`;
-  link.style.visibility = 'hidden';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadFile(['\ufeff', itemsToCSV(items)], `cs2-trading-export-${localDay()}.csv`, 'text/csv;charset=utf-8;');
 };

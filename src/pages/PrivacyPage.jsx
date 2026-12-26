@@ -176,7 +176,7 @@ export default function PrivacyPage({ theme }) {
           <H2 theme={theme}>Your rights</H2>
           <P theme={theme}>
             You can ask for a copy of your data, have it corrected or deleted, object to the
-            statistics, or ask us to stop using it. You can export your portfolio as CSV yourself
+            statistics, or ask us to stop using it. You can export your portfolio as a file yourself
             from Settings at any time. To delete your account and everything tied to your
             Steam ID, write to {contact}; we answer within 30 days. If you think we handle your data
             wrongly you can complain to the Swedish Authority for Privacy Protection (IMY,{" "}
