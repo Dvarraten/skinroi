@@ -1,11 +1,12 @@
 // Site statistics for the owner (ADMIN_STEAM_IDS): visitors, Steam sign-ins,
 // new accounts, demo use and where visitors and new accounts come from
 // (utm_source / utm_campaign or the referring site), over the last 30 days.
-// Numbers come from GET /api/auth/me?stats=1 (daily counters, api/_lib/stats.js).
+// Numbers come from GET /api/auth/me?stats=1 (daily counters, api/_lib/stats.js),
+// the list of who has signed in from ?stats=1&accounts=1.
 import Panel from "../components/Panel";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart, Bar, ReferenceLine, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { RefreshCw, X } from "lucide-react";
+import { ExternalLink, RefreshCw, X } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import { Input } from "../components/ui";
 import { Spinner, EmptyState, useFeedback } from "../components/feedback";
@@ -129,6 +130,58 @@ function Retention({ theme, data }) {
   );
 }
 
+// Everyone who has signed in, each linking to their Steam profile.
+function Accounts({ theme, accounts, error }) {
+  if (error) return <p className={`text-[13px] p-4 ${theme.subtext}`}>Could not load the list: {error}</p>;
+  if (!accounts) return <div className={`p-6 flex justify-center ${theme.subtext}`}><Spinner size={16} /></div>;
+  if (!accounts.length) return <p className={`text-[13px] p-4 ${theme.subtext}`}>Nobody has signed in yet.</p>;
+  const date = (ts) => (ts ? shortDay(new Date(ts).toISOString().slice(0, 10)) : "–");
+  return (
+    <>
+      <div className="max-h-[420px] overflow-y-auto">
+        <table className="w-full text-[13px] tabular-nums">
+          <thead>
+            <tr className={`text-left text-xs ${theme.subtext}`}>
+              <th className="px-3 py-2 font-medium">Steam profile</th>
+              <th className="hidden sm:table-cell px-3 py-2 font-medium">Steam ID</th>
+              <th className="px-3 py-2 font-medium text-right">Joined</th>
+              <th className="px-3 py-2 font-medium text-right whitespace-nowrap">Last visit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {accounts.map((a) => (
+              <tr key={a.steamId} className={`border-t ${theme.cardBorder}`}>
+                <td className="px-3 py-2 w-full max-w-0">
+                  <a
+                    href={`https://steamcommunity.com/profiles/${a.steamId}`}
+                    target="_blank" rel="noreferrer"
+                    className={`flex items-center gap-2.5 min-w-0 hover:underline underline-offset-2 ${theme.text}`}
+                  >
+                    {a.avatarUrl
+                      ? <img src={a.avatarUrl} alt="" loading="lazy" className="h-6 w-6 shrink-0 rounded-md" />
+                      : <span className={`h-6 w-6 shrink-0 rounded-md ${theme.card}`} />}
+                    <span className="min-w-0">
+                      <span className="block truncate">{a.name || "Unknown name"}</span>
+                      <span className={`sm:hidden block truncate font-mono text-[11px] ${theme.subtext}`}>{a.steamId}</span>
+                    </span>
+                    <ExternalLink size={12} className={`shrink-0 ${theme.subtext}`} />
+                  </a>
+                </td>
+                <td className={`hidden sm:table-cell px-3 py-2 font-mono ${theme.textSecondary}`}>{a.steamId}</td>
+                <td className={`px-3 py-2 text-right whitespace-nowrap ${theme.textSecondary}`}>{date(a.joinedAt)}</td>
+                <td className={`px-3 py-2 text-right whitespace-nowrap ${theme.textSecondary}`}>{date(a.seenAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className={`px-3 py-2.5 border-t text-[11px] leading-relaxed ${theme.cardBorder} ${theme.subtext}`}>
+        Dates are kept for 60 days, for accounts made since Dec 25, 2026. Names go away after 30 days without a visit.
+      </p>
+    </>
+  );
+}
+
 function Section({ theme, title, aside, children, className = "", bodyClassName }) {
   return (
     <Panel
@@ -190,7 +243,21 @@ function Funnel({ theme, rows }) {
 export default function AdminPage({ theme }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [accounts, setAccounts] = useState(null);
+  const [accountsError, setAccountsError] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  const loadAccounts = useCallback(async () => {
+    try {
+      const r = await fetch("/api/auth/me?stats=1&accounts=1", { cache: "no-store" });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
+      setAccounts(body.accounts || []);
+      setAccountsError(null);
+    } catch (err) {
+      setAccountsError(err.message || String(err));
+    }
+  }, []);
 
   const load = useCallback(async (refresh = false) => {
     setLoading(true);
@@ -207,7 +274,7 @@ export default function AdminPage({ theme }) {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); loadAccounts(); }, [load, loadAccounts]);
 
   const view = useMemo(() => {
     if (!data) return null;
@@ -264,7 +331,7 @@ export default function AdminPage({ theme }) {
       >
         {updated && <span className={`text-xs ${theme.subtext}`}>Updated {updated}</span>}
         <button
-          onClick={() => load(true)}
+          onClick={() => { load(true); loadAccounts(); }}
           disabled={loading}
           className={`h-9 px-3 inline-flex items-center gap-2 rounded-lg border text-[13px] transition-colors ${theme.cardBorder} ${theme.textSecondary} ${theme.itemHoverBg} disabled:opacity-50`}
         >
@@ -384,6 +451,15 @@ export default function AdminPage({ theme }) {
               )}
             </Section>
           </div>
+
+          <Section
+            theme={theme}
+            title="Who has signed in"
+            aside={accounts ? `${fmt(accounts.length)} ${accounts.length === 1 ? "account" : "accounts"}` : null}
+            bodyClassName="p-0"
+          >
+            <Accounts theme={theme} accounts={accounts} error={accountsError} />
+          </Section>
 
           <Section theme={theme} title="Day by day" bodyClassName="p-0">
             <div className="overflow-x-auto">

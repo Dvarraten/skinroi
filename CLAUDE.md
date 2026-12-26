@@ -612,7 +612,9 @@ the "no cookie banner" promise depends on it.
 Site statistics also has the week before, the owner's notes on days
 (`POST /api/auth/me?stats=1`) and how far accounts of the last 60 days get
 (`readRetention`: paired, first item, back after a week; two sorted sets of
-new accounts only).
+new accounts only), and lists everyone who has signed in with a link to their
+Steam profile (`readAccounts`, `GET /api/auth/me?stats=1&accounts=1`, same admin
+check; reads only what is already stored).
 
 **Forum post** (owner-only, sidebar → "Forum post", same `isAdmin`
 gate as Site statistics): `src/pages/ForumPostPage.jsx` turns held items into

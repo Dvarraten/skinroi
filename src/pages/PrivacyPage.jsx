@@ -97,8 +97,9 @@ export default function PrivacyPage({ theme }) {
             utm_campaign tags in the link you clicked). When you create an account, the same kind
             of label is added to a daily count of new accounts per source; it is not stored with
             your account. For new accounts we keep the time the account was made and the last
-            day it was used, for 60 days, to see how many come back and how many add items. For
-            visitors only daily totals are kept:
+            day it was used, for 60 days, to see how many come back and how many add items. We can also
+            see a list of the accounts that have signed in: Steam ID, public name and avatar, and
+            those two dates for new accounts. For visitors only daily totals are kept:
             the totals for up to 400 days, the anonymous daily counters for 100 days. We count
             this under our legitimate interest in knowing whether the site is used
             (article 6(1)(f)).
