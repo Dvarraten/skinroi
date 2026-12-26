@@ -43,7 +43,7 @@ const CHAPTERS = [
     id: "sold",
     title: "Sold",
     line: "What every sale made you",
-    text: "Each sale keeps what you paid, what you sold for and your profit after fees. Export all of it as a CSV file whenever you like.",
+    text: "Each sale keeps what you paid, what you sold for and your profit after fees. Export all of it as a spreadsheet whenever you like.",
     alt: "Sold tab: sold skins as cards with buy price, sale price, profit and return",
   },
   {
@@ -75,7 +75,7 @@ const PLAN_POINTS = [
   "Snipes: skins listed under market price",
   "Trade sync with the browser extension",
   "One-click Steam inventory import",
-  "CSV export of every trade",
+  "Export to Google Sheets, Excel or CSV",
 ];
 
 const prefersReducedMotion = () =>

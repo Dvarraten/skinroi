@@ -1,7 +1,7 @@
 // The landing page's animation of how SkinROI works: sign in with Steam,
 // connect the extension, import the inventory, add trades (one with its price
 // filled in from CSFloat, one typed), sell with the profit worked out,
-// Recent activity, and Analytics with the CSV export. It is the app's own cards and colours moved by a timeline
+// Recent activity, and Analytics with the spreadsheet export. It is the app's own cards and colours moved by a timeline
 // (timeline.jsx), not a video file, so it follows the theme and stays sharp.
 // Amounts are examples; profit is worked out from them below.
 //
@@ -44,7 +44,7 @@ const CAPTIONS = [
   { in: 18600, out: 22400, title: 'Sell and see your profit', text: 'Fees are deducted, so this is what you actually made.' },
   { in: 22800, out: 25900, title: 'Every trade in one list', text: 'What you added, what you sold and what you earned on it.' },
   { in: 26300, out: 28900, title: 'Follow your profit', text: 'See how much you have made, day by day and sale by sale.' },
-  { in: 29000, out: 31600, title: 'Take it all with you', text: 'Export every trade from Settings and open it as a spreadsheet.' },
+  { in: 29000, out: 31600, title: 'Take it all with you', text: 'Export every trade as a finished spreadsheet for Google Sheets or Excel.' },
 ];
 
 const item = (itemName, floatValue, paintSeed, phase, paintIndex) => ({ itemName, floatValue, paintSeed, paintIndex, iconUrl: demoImage(itemName, phase) });
@@ -591,8 +591,8 @@ function Analytics({ theme, wide }) {
             </M>
             <M at={rise(29000, 10)} className="absolute inset-0 px-4 flex items-center justify-between gap-4">
               <div>
-                <p className={`text-[14px] font-medium ${theme.text}`}>Export CSV</p>
-                <p className={`mt-1 text-[12px] leading-snug ${theme.subtext}`}>Every item, held and sold, as a spreadsheet file.</p>
+                <p className={`text-[14px] font-medium ${theme.text}`}>Export spreadsheet</p>
+                <p className={`mt-1 text-[12px] leading-snug ${theme.subtext}`}>Summary, holding, sold and transactions.</p>
               </div>
               <M k="export" at={pressAt(EXPORT_AT)} className={`shrink-0 h-9 px-3.5 rounded-lg flex items-center text-[13px] font-medium ${theme.soft}`}>
                 <Swap t={EXPORT_AT + 90} before={<><Download size={14} /> Export</>} after={<><Check size={14} /> Exported</>} />
@@ -607,7 +607,7 @@ function Analytics({ theme, wide }) {
         >
           <FileSpreadsheet size={22} strokeWidth={1.75} />
           <span className="text-[13px] font-medium leading-tight">
-            cs2-trading-export.csv
+            skinroi-portfolio.xlsx
             <span className={`block mt-0.5 text-[11px] font-normal ${theme.subtext}`}>{SALES.length} sales, profit included</span>
           </span>
         </M>
