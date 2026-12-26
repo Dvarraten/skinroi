@@ -254,11 +254,10 @@ export function SectionTitle({ theme, children, aside }) {
 
 // Several on / off choices in one bordered row, in the segmented look
 // (Portfolio's sort control). value: array of the selected values.
-// `small` uses the platform-badge size (10px text, 14px icon); `onIcon` is an
-// icon shown on the selected choices (e.g. EyeOff for "hidden"); `columns`
+// `onIcon` is an icon shown on the selected choices (e.g. EyeOff for "hidden"); `columns`
 // lays the choices out in a grid of that many columns; `plain` drops the
 // outline (inside a panel, where the surface already groups them).
-export function ToggleGroup({ theme, value, onChange, options, ariaLabel, small = false, plain = false, columns, onIcon: OnIcon }) {
+export function ToggleGroup({ theme, value, onChange, options, ariaLabel, plain = false, columns, onIcon: OnIcon }) {
   return (
     <div
       role="group"
@@ -275,11 +274,10 @@ export function ToggleGroup({ theme, value, onChange, options, ariaLabel, small 
             aria-pressed={on}
             title={o.title}
             onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
-            className={`flex-auto min-w-0 flex items-center justify-center gap-1 px-1 h-[26px] rounded-md ${small ? "text-[10px]" : "text-xs"} font-medium whitespace-nowrap transition-colors ${
+            className={`flex-auto min-w-0 flex items-center justify-center gap-1 px-1 h-[26px] rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
               on ? theme.navActive : `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`
             }`}
           >
-            {o.icon && <img src={o.icon} alt="" className={`w-3.5 h-3.5 rounded-sm object-contain shrink-0 ${on ? "" : "opacity-40 grayscale"}`} />}
             {OnIcon && on && <OnIcon size={12} className="shrink-0" aria-hidden="true" />}
             <span className="truncate">{o.label}</span>
           </button>

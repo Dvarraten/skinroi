@@ -65,7 +65,7 @@ const EXTENSION = [
 const DATA = [
   { title: "With Steam sign-in", text: "Your portfolio is saved to your account, so it is the same on every device." },
   { title: "Without an account", text: "Your portfolio is saved only in this browser. Clearing the browser's site data deletes it." },
-  { title: "Take it with you", text: "Export every item as a CSV file from Settings, whenever you like." },
+  { title: "Take it with you", text: "Export every item as a spreadsheet or CSV file from Settings, whenever you like." },
 ];
 
 function Section({ theme, title, intro, children }) {

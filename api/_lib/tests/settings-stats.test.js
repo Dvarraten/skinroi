@@ -74,3 +74,54 @@ test('retention counts paired, first item and back after a week', async () => {
   assert.equal((await readSummary({ refresh: true })).retention.accounts, 1);
   assert.equal(redis.data.get('skinroi:stats:seen').has(OTHER), false);
 });
+
+const page = (id, name, origin = 'https://www.skinroi.com') =>
+  call(me, { method: 'POST', query: { opened: '1' }, headers: { ...(id ? headers(id) : {}), origin }, body: { page: name } });
+const list = (id, q = {}) => call(me, { query: { stats: '1', accounts: '1', ...q }, headers: id ? headers(id) : {} });
+
+test('the list of accounts: owner only', async () => {
+  assert.equal((await list(null)).statusCode, 404);
+  assert.equal((await list(OTHER)).statusCode, 404);
+  assert.deepEqual((await list(OWNER)).body.accounts, []);
+});
+
+test('the list of accounts: visits, pages, extension and counts, no secrets', async () => {
+  const OLD = '76561198000000009';
+  redis.data.set('skinroi:stats:users', new Set(['0', OLD]));
+  await trackLogin(OTHER);
+  redis.data.set(`skinroi:profile:${OTHER}`, { personaName: 'Ann', avatarUrl: 'https://a/b.jpg', at: Date.now() });
+  redis.data.set(`skinroi:ext-info:${OTHER}`, { secret: 'hush', extVersion: '0.9.0', lastSeen: 5 });
+  redis.data.set(`skinroi:items:${OTHER}`, [
+    { itemName: 'AK', addedVia: 'steam-import' }, { itemName: 'AWP', sold: true, addedVia: 'trades' }, { isTransaction: true },
+  ]);
+  await call(me, { headers: headers(OTHER) });
+  await call(me, { headers: headers(OTHER) }); // a reload: the same visit
+  await call(me, { headers: headers(OWNER) }); // never counted
+  await page(OTHER, 'snipes');
+  await page(OTHER, 'snipes');
+  await page(OTHER, 'evil');
+  await page(OTHER, 'analytics', 'https://evil.com');
+  await page(OWNER, 'snipes');
+  await page(null, 'snipes');
+
+  const { accounts } = (await list(OWNER)).body;
+  assert.deepEqual(accounts.map((a) => a.steamId), [OTHER, OLD]);
+  const [a, old] = accounts;
+  assert.equal(a.visits, 1);
+  assert.deepEqual(a.pages, { snipes: 2 });
+  assert.deepEqual(a.extension, { version: '0.9.0', lastSeen: 5 });
+  assert.deepEqual([a.held, a.sold, a.imported, a.cash], [1, 1, 1, 1]);
+  assert.ok(a.name === 'Ann' && a.joinedAt && a.seenAt);
+  assert.ok(old.visits === 0 && !old.extension && !old.seenAt);
+  assert.doesNotMatch(JSON.stringify(accounts), /hush|AK|AWP/);
+  assert.equal(redis.data.has(`skinroi:stats:acct:${OWNER}`), false);
+
+  // Cached; a refresh reads only portfolios that were saved since.
+  await list(OWNER);
+  redis.calls = [];
+  await list(OWNER, { refresh: '1' });
+  assert.equal(redis.calls.some(([c, k]) => c === 'mget' && k.startsWith('skinroi:items:')), false);
+  redis.data.set(`skinroi:items-ver:${OTHER}`, 1);
+  redis.data.set(`skinroi:items:${OTHER}`, []);
+  assert.equal((await list(OWNER, { refresh: '1' })).body.accounts[0].held, 0);
+});
