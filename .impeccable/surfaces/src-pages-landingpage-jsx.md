@@ -23,4 +23,4 @@ FORM: guided product tour, position 7 on the ordered list (dealt lead), seed:5e7
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
-MOTION (2026-12-26): one authored film under the tour, "Your trades, logged in a click" (`src/components/flow/`), replaces the three-step list. The same skins carry through sign-in, extension, import, trades, sale, Recent activity, Analytics and the spreadsheet export. Pausable, steps selectable, still pictures with reduced motion.
+MOTION (2026-12-26): one authored film (`src/components/flow/`) in the first viewport, right under the headline; Ludvig asked for it on top, so the tour now sits below it under "Your trades, logged in a click". It replaces the three-step list. The same skins carry through sign-in, extension, import, trades, sale, Recent activity, Analytics and the spreadsheet export. Pausable, steps selectable, still pictures with reduced motion.
