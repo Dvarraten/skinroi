@@ -22,3 +22,5 @@ FIRST VIEWPORT: Slim nav. Left-aligned headline (2 lines) with the two actions o
 FORM: guided product tour, position 7 on the ordered list (dealt lead), seed:5e70e6687fc5d819. Signature interaction: chapters auto-advance every 7 s with a filling hairline, pause on hover/focus, click or arrow keys to pick; screenshots crossfade 300 ms with a 6px blur settling (scale 1.01 to 1); reduced motion = no auto-advance.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+MOTION (2026-12-26): one authored film (`src/components/flow/`) in the first viewport, right under the headline; Ludvig asked for it on top, so the tour now sits below it under "Your trades, logged in a click". It replaces the three-step list. The same skins carry through sign-in, extension, import, trades, sale, Recent activity, Analytics and the spreadsheet export. Pausable, steps selectable, still pictures with reduced motion.

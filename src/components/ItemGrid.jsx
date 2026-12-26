@@ -7,7 +7,7 @@ import { EmptyState, Spinner } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
 import { PlatformBadge, PLATFORM_CONFIG } from "./PlatformBadge";
-import { PROFIT_COLOR, LOSS_COLOR, WARN_COLOR } from "../themes/themes";
+import { PROFIT_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
 import { CARD_COLUMNS, CardMedia, CardTitle, CostRow, HoldChip, StorageChip, WEAR_SHORT, parseItemName, formatShortDate, formatDeliveryCountdown } from "./itemCardParts";
 import StickerRow from "./StickerRow";
@@ -216,17 +216,6 @@ function ListThumb({ item, onOpen, theme }) {
       ) : null}
     </div>
   );
-}
-
-function lerpColor(a, b, t) {
-  const ah = a.replace('#','');
-  const bh = b.replace('#','');
-  const ar = parseInt(ah.slice(0,2),16), ag = parseInt(ah.slice(2,4),16), ab = parseInt(ah.slice(4,6),16);
-  const br = parseInt(bh.slice(0,2),16), bg = parseInt(bh.slice(2,4),16), bb = parseInt(bh.slice(4,6),16);
-  const r = Math.round(ar + (br-ar)*t);
-  const g = Math.round(ag + (bg-ag)*t);
-  const b2 = Math.round(ab + (bb-ab)*t);
-  return `rgb(${r},${g},${b2})`;
 }
 
 // --- sub-components ---
@@ -474,7 +463,7 @@ function SellForm({
 // in while it loads, and for each letter typed in the search.
 
 const ItemCard = memo(function ItemCard({
-  item, theme, accentHex,
+  item, theme,
   sellData, setSellData, sellPlatform, setSellPlatform,
   handleSellItem, handleDeleteItem, promotePendingItem,
   selectMode, isSelected, onToggleSelect,
@@ -485,7 +474,6 @@ const ItemCard = memo(function ItemCard({
   onCompare = null,
   onEdit, onList, onStorage, onOpen, handleUnsellItem,
 }) {
-  const [barColor, setBarColor] = useState(accentHex);
   const [localSellAmount, setLocalSellAmount] = useState('');
   // The sell form starts on the market picked in Settings.
   const defaultSell = useDefaultSellPlatform();
@@ -499,29 +487,16 @@ const ItemCard = memo(function ItemCard({
   const [exiting, setExiting] = useState(false);
   const [soldFeedback, setSoldFeedback] = useState(false);
   const [sellOpen, setSellOpen] = useState(initialSellOpen);
-  const sellAnimRef = useRef(null);
-
-  const soldBarColor = item.profit >= 0 ? PROFIT_COLOR : LOSS_COLOR;
-
-  const animateBarTo = (targetColor, duration, onDone) => {
-    const start = performance.now();
-    const fromColor = barColor;
-    cancelAnimationFrame(sellAnimRef.current);
-    const tick = (now) => {
-      const t = Math.min((now - start) / duration, 1);
-      setBarColor(lerpColor(fromColor, targetColor, t));
-      if (t < 1) sellAnimRef.current = requestAnimationFrame(tick);
-      else { setBarColor(targetColor); onDone?.(); }
-    };
-    sellAnimRef.current = requestAnimationFrame(tick);
-  };
+  const sellTimerRef = useRef(null);
 
   const onSell = () => {
     if (!sellData[item.id] || parseFloat(sellData[item.id]) <= 0) return;
     setSoldFeedback(true);
-    animateBarTo(PROFIT_COLOR, 500, () => {
+    // "Sold" shows on the button for a moment before the card leaves.
+    clearTimeout(sellTimerRef.current);
+    sellTimerRef.current = setTimeout(() => {
       handleSellItem(item.id, sellPlatform[item.id] || defaultSell, customFee || undefined);
-    });
+    }, 500);
   };
 
   const onDelete = () => {
@@ -544,13 +519,6 @@ const ItemCard = memo(function ItemCard({
   };
 
   const countdown = item.pending ? formatDeliveryCountdown(item.expectedDelivery) : null;
-  const isOnHold = item.pending && countdown && !countdown.overdue;
-  const currentBarColor = item.sold
-    ? soldBarColor
-    : isOnHold
-    ? WARN_COLOR
-    : barColor;
-
   const { baseName, wear } = parseItemName(item.itemName);
   const openSell = openSellForm(item, { sellData, setSellData, setSellPlatform, setSellOpen });
 
@@ -629,12 +597,6 @@ const ItemCard = memo(function ItemCard({
         keepNotesOnHover={!hasMenu}
         onOpen={open}
         prices={sellPrices?.prices}
-      />
-
-      {/* Accent bar — profit/loss colour once sold (also shows the sell animation) */}
-      <div
-        className={`h-[3px] mx-2 mt-1 rounded-full ${item.sold || soldFeedback ? '' : 'opacity-0'}`}
-        style={{ backgroundColor: currentBarColor, transition: 'background-color 0.1s' }}
       />
 
       <div className="flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
@@ -782,8 +744,6 @@ const StackedCard = memo(function StackedCard({ items, theme, rowKey, onExpandGr
         />
       )}
       <CardMedia item={rep} wear={wear} countdown={countdown} count={items.length} keepNotesOnHover={!menuActions} perCopy={false} onOpen={() => onOpen(rep.id)} theme={theme} />
-      {/* Spacer matching ItemCard's accent bar so rows line up */}
-      <div className="h-[3px] mt-1" />
       <div className="flex-1 px-2 pt-2.5 pb-2 flex flex-col gap-3">
         <CardTitle item={rep} baseName={baseName} perCopy={false} onOpen={() => onOpen(rep.id)} theme={theme} />
         <div className={`flex flex-col gap-3 ${menuActions ? 'mt-auto' : ''}`}>
@@ -1068,7 +1028,6 @@ export default function ItemGrid({
   onImport = null,
   handleEditItems, handleUnsellItem, handleListItem, handleStorageItems,
 }) {
-  const accentHex = theme.dotColor;
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   const [expandedGroups, setExpandedGroups] = useState(new Set());
   const expandGroup = useCallback((key) => setExpandedGroups((prev) => new Set([...prev, key])), []);
@@ -1279,7 +1238,6 @@ export default function ItemGrid({
             isSelected={selectedIds && selectedIds.has(row.item.id)}
             initialSellOpen={row.expandedSell}
             {...commonProps}
-            accentHex={accentHex}
           />
         ))}
 

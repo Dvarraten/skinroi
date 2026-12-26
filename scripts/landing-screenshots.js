@@ -9,7 +9,7 @@
 //
 // Options (environment variables): SKINROI_URL (default http://localhost:3000),
 // SHOTS_THEME=light for Light mode (files end in -light), SHOTS_SCALE (default 2: sharp on
-// high-DPI screens). Writes import, snipes, portfolio, trades and analytics .webp: a 1440x820 layout saved at 2880x1640,
+// high-DPI screens). Writes import, snipes, portfolio, sold, trades and analytics .webp: a 1440x820 layout saved at 2880x1640,
 // and the same pages as a phone shows them (-phone, 390x600 at 780x1200).
 const path = require('path');
 const fs = require('fs');
@@ -36,6 +36,7 @@ const SHOTS = [
   ['import', 'Import inventory', '/import'],
   ['snipes', 'Snipes', '/snipes'],
   ['portfolio', 'Portfolio', '/'],
+  ['sold', null, '/sold'], // a tab on Portfolio, so opened by its address
   // Before Trades, where a trade is added: Analytics and Portfolio then show the same value.
   ['analytics', 'Analytics', '/analytics'],
   ['trades', 'Trades', '/trades'],
@@ -83,7 +84,7 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
 
   const shots = [];
   for (const [file, label, address] of SHOTS) {
-    if (phone) {
+    if (phone || !label) {
       await page.evaluate((to) => {
         window.history.pushState({}, '', to);
         window.dispatchEvent(new PopStateEvent('popstate'));
@@ -143,6 +144,14 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
       // The page scrolls inside the app, not the window.
       document.querySelectorAll('*').forEach((el) => { if (el.scrollTop) el.scrollTo({ top, behavior: 'instant' }); });
     }, phone && label === 'Import inventory' ? 318 : 0);
+    // Sold: down to the tabs, so the cards fill the picture and not the charts above.
+    if (file === 'sold') {
+      await page.getByRole('button', { name: /^Sold \d+/ }).evaluate((tab, gap) => {
+        const scroller = [...document.querySelectorAll('*')].find((el) => el.contains(tab)
+          && el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) || document.scrollingElement;
+        scroller.scrollTo({ top: scroller.scrollTop + tab.getBoundingClientRect().top - gap, behavior: 'instant' });
+      }, phone ? 64 : 20);
+    }
     await page.waitForTimeout(400);
     const png = await page.screenshot();
     // Written at the end: a new file in public/ makes the dev server reload
