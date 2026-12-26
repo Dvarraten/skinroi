@@ -778,7 +778,7 @@ export default function FlowAnimation({ theme }) {
   // Runs only while it can be seen.
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') { setVisible(true); return undefined; }
-    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.3 });
+    const io = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.15 });
     io.observe(rootRef.current);
     return () => io.disconnect();
   }, []);

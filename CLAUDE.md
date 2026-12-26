@@ -685,12 +685,12 @@ deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
 The examples stay until some of those pass `DEMO_SNIPE_FILTERS` (every buy
 market, every sell market but Steam).
-The landing page is a guided tour (chapters Import, Trades, Portfolio, Sold,
+Under the animation (below), the landing page has a guided tour (chapters Import, Trades, Portfolio, Sold,
 Analytics, Snipes beside a screenshot that changes every 7 s). Its screenshots
 (`public/landing/{import,snipes,portfolio,sold,trades,analytics}.webp`, `-light` for
 Light) are taken from the demo with
 `npm run landing:shots` (and `SHOTS_THEME=light`; `-phone` files are the same pages at phone size, used under 640 px) (`scripts/landing-screenshots.js`, Playwright, needs
-`npm start` running and access to Steam's image CDN). Under the tour,
+`npm start` running and access to Steam's image CDN). At the top, right under the headline,
 `components/flow/FlowAnimation.jsx` shows the way from Steam sign-in to a sold skin, Analytics and the spreadsheet export
 as a 32 s loop: the app's own card parts moved by `flow/timeline.jsx` (one Web
 Animation per part, all as long as the film), so it follows the theme; a wide and a
