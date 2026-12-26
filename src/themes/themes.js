@@ -45,6 +45,13 @@ export const CARD_COLORS = {
   card: '#1a1a1e', inset: '#0e0e11', chip: 'rgba(0,0,0,0.6)', text: '#f4f4f4', subtext: '#a1a1aa',
 };
 
+// The exported spreadsheet (utils/exportSheet.js): darker green and red than on
+// the site, since the cells are white.
+export const SHEET_COLORS = {
+  header: '#1a1a1e', headerText: '#ffffff', total: '#f1f1f3', line: '#e4e4e7',
+  text: '#18181b', subtext: '#71717a', profit: '#15803d', loss: '#b91c1c',
+};
+
 // Colours of each Doppler phase, picked from the Steam pictures: the two that
 // dominate the blade (from, to) and a lighter one for text on a dark chip.
 // Phase 1-4 look different on Doppler and Gamma Doppler. See PhaseChip.jsx.

@@ -16,7 +16,7 @@ Sign in with Steam, pair the SkinROI browser extension, and your Steam trades sh
 - **Tag-based skin autocomplete** — type "but dop fn" → *Butterfly Knife · Doppler · Factory New*. Backed by the [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) dataset.
 - **Currency converter** — live USD ⇄ CNY (and other currencies) in the header and in the price inputs.
 - **Analytics** — profit over time, weekly and monthly summaries, and a daily P&L heatmap.
-- **CSV import/export** and **Dark and Light themes** (Dark is the default).
+- **Spreadsheet export** (Google Sheets / Excel), **CSV import/export** and **Dark and Light themes** (Dark is the default).
 - **Persistence** — logged-in users are stored in Upstash Redis; guests use `localStorage`.
 
 ---
