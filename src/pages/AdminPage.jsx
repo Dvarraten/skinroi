@@ -130,53 +130,94 @@ function Retention({ theme, data }) {
   );
 }
 
-// Everyone who has signed in, each linking to their Steam profile.
+const PAGE_NAMES = {
+  sold: "Sold", handleItems: "Trades", snipes: "Snipes", analytics: "Analytics", add: "Add",
+  import: "Import", "update-inventory": "Update inventory", about: "About", settings: "Settings",
+  connections: "Connections", collection: "Public collection",
+};
+const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
+
+// What an account has used SkinROI for, in words; [] when nothing.
+function doneBy(a) {
+  return [
+    a.imported > 0 && `Imported ${plural(a.imported, "item")} from Steam`,
+    a.held + a.sold > a.imported && `added ${plural(a.held + a.sold - a.imported, "item")}`,
+    a.sold > 0 && `sold ${fmt(a.sold)}`,
+    a.cash > 0 && plural(a.cash, "deposit or withdrawal", "deposits / withdrawals"),
+    a.linkedMarket && "linked a marketplace",
+    a.collection && "published a collection",
+  ].filter(Boolean);
+}
+
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Everyone who has signed in: Steam profile, visits, extension, what they did.
 function Accounts({ theme, accounts, error }) {
-  if (error) return <p className={`text-[13px] p-4 ${theme.subtext}`}>Could not load the list: {error}</p>;
+  if (error && !accounts) return <p className={`text-[13px] p-4 ${theme.subtext}`}>Could not load the list: {error}</p>;
   if (!accounts) return <div className={`p-6 flex justify-center ${theme.subtext}`}><Spinner size={16} /></div>;
   if (!accounts.length) return <p className={`text-[13px] p-4 ${theme.subtext}`}>Nobody has signed in yet.</p>;
   const date = (ts) => (ts ? shortDay(new Date(ts).toISOString().slice(0, 10)) : "–");
+  const cols = "xl:grid xl:grid-cols-[minmax(0,220px)_56px_130px_minmax(0,1fr)_72px_64px] xl:gap-x-4";
+  // On small screens each value carries its own label.
+  const label = (text) => <span className={`xl:hidden mr-1.5 ${theme.subtext}`}>{text}</span>;
   return (
     <>
-      <div className="max-h-[420px] overflow-y-auto">
-        <table className="w-full text-[13px] tabular-nums">
-          <thead>
-            <tr className={`text-left text-xs ${theme.subtext}`}>
-              <th className="px-3 py-2 font-medium">Steam profile</th>
-              <th className="hidden sm:table-cell px-3 py-2 font-medium">Steam ID</th>
-              <th className="px-3 py-2 font-medium text-right">Joined</th>
-              <th className="px-3 py-2 font-medium text-right whitespace-nowrap">Last visit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {accounts.map((a) => (
-              <tr key={a.steamId} className={`border-t ${theme.cardBorder}`}>
-                <td className="px-3 py-2 w-full max-w-0">
-                  <a
-                    href={`https://steamcommunity.com/profiles/${a.steamId}`}
-                    target="_blank" rel="noreferrer"
-                    className={`flex items-center gap-2.5 min-w-0 hover:underline underline-offset-2 ${theme.text}`}
-                  >
-                    {a.avatarUrl
-                      ? <img src={a.avatarUrl} alt="" loading="lazy" className="h-6 w-6 shrink-0 rounded-md" />
-                      : <span className={`h-6 w-6 shrink-0 rounded-md ${theme.card}`} />}
-                    <span className="min-w-0">
-                      <span className="block truncate">{a.name || "Unknown name"}</span>
-                      <span className={`sm:hidden block truncate font-mono text-[11px] ${theme.subtext}`}>{a.steamId}</span>
+      <div className="max-h-[560px] overflow-y-auto">
+        <div className={`hidden ${cols} px-3 py-2 text-xs font-medium ${theme.subtext}`}>
+          <span>Steam profile</span><span className="text-right">Visits</span><span>Extension</span>
+          <span>What they have done</span><span className="text-right">Last visit</span><span className="text-right">Joined</span>
+        </div>
+        <ul>
+          {accounts.map((a) => {
+            const done = doneBy(a);
+            const pages = Object.entries(a.pages || {}).sort((x, y) => y[1] - x[1]);
+            return (
+              <li key={a.steamId} className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 ${cols} px-3 py-2.5 border-t text-[13px] tabular-nums ${theme.cardBorder} ${theme.textSecondary}`}>
+                <a
+                  href={`https://steamcommunity.com/profiles/${a.steamId}`}
+                  target="_blank" rel="noreferrer"
+                  className={`w-full flex items-center gap-2.5 min-w-0 hover:underline underline-offset-2 ${theme.text}`}
+                >
+                  {a.avatarUrl
+                    ? <img src={a.avatarUrl} alt="" loading="lazy" className="h-7 w-7 shrink-0 rounded-md" />
+                    : <span className={`h-7 w-7 shrink-0 rounded-md ${theme.card}`} />}
+                  <span className="min-w-0">
+                    <span className="block truncate">{a.name || "Unknown name"}</span>
+                    <span className={`block truncate font-mono text-[11px] ${theme.subtext}`}>{a.steamId}</span>
+                  </span>
+                  <ExternalLink size={12} className={`shrink-0 ${theme.subtext}`} />
+                </a>
+                <span className={`xl:text-right ${a.visits ? theme.text : theme.subtext}`}>{label("Visits")}{fmt(a.visits)}</span>
+                <span className="min-w-0">
+                  {label("Extension")}
+                  {a.extension ? (
+                    <>
+                      <span className={theme.text}>Connected</span>
+                      <span className={`xl:block text-[11px] ${theme.subtext}`}>
+                        {" "}{a.extension.lastSeen ? `last active ${date(a.extension.lastSeen)}` : "never active"}
+                      </span>
+                    </>
+                  ) : <span className={theme.subtext}>Not connected</span>}
+                </span>
+                <span className="order-last xl:order-none w-full min-w-0 break-words">
+                  {done.length > 0 && <span className={`block ${theme.text}`}>{capital(done.join(", "))}</span>}
+                  {pages.length > 0 && (
+                    <span className={`block text-[11px] leading-relaxed ${theme.subtext}`}>
+                      Opened {pages.map(([page, n]) => `${PAGE_NAMES[page] || page} ${fmt(n)}×`).join(", ")}
                     </span>
-                    <ExternalLink size={12} className={`shrink-0 ${theme.subtext}`} />
-                  </a>
-                </td>
-                <td className={`hidden sm:table-cell px-3 py-2 font-mono ${theme.textSecondary}`}>{a.steamId}</td>
-                <td className={`px-3 py-2 text-right whitespace-nowrap ${theme.textSecondary}`}>{date(a.joinedAt)}</td>
-                <td className={`px-3 py-2 text-right whitespace-nowrap ${theme.textSecondary}`}>{date(a.seenAt)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  )}
+                  {!done.length && !pages.length && <span className={theme.subtext}>Nothing yet</span>}
+                </span>
+                <span className="xl:text-right whitespace-nowrap">{label("Last visit")}{date(a.seenAt)}</span>
+                <span className="xl:text-right whitespace-nowrap">{label("Joined")}{date(a.joinedAt)}</span>
+              </li>
+            );
+          })}
+        </ul>
       </div>
       <p className={`px-3 py-2.5 border-t text-[11px] leading-relaxed ${theme.cardBorder} ${theme.subtext}`}>
-        Dates are kept for 60 days, for accounts made since Dec 25, 2026. Names go away after 30 days without a visit.
+        Visits and opened pages are counted from Dec 26, 2026; coming back within 30 minutes is the same visit. Join dates are known for
+        accounts made since Dec 25, 2026 and kept for 60 days. Names go away after 30 days without a visit.
       </p>
     </>
   );
@@ -247,9 +288,9 @@ export default function AdminPage({ theme }) {
   const [accountsError, setAccountsError] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const loadAccounts = useCallback(async () => {
+  const loadAccounts = useCallback(async (refresh = false) => {
     try {
-      const r = await fetch("/api/auth/me?stats=1&accounts=1", { cache: "no-store" });
+      const r = await fetch(`/api/auth/me?stats=1&accounts=1${refresh ? "&refresh=1" : ""}`, { cache: "no-store" });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
       setAccounts(body.accounts || []);
@@ -331,7 +372,7 @@ export default function AdminPage({ theme }) {
       >
         {updated && <span className={`text-xs ${theme.subtext}`}>Updated {updated}</span>}
         <button
-          onClick={() => { load(true); loadAccounts(); }}
+          onClick={() => { load(true); loadAccounts(true); }}
           disabled={loading}
           className={`h-9 px-3 inline-flex items-center gap-2 rounded-lg border text-[13px] transition-colors ${theme.cardBorder} ${theme.textSecondary} ${theme.itemHoverBg} disabled:opacity-50`}
         >
