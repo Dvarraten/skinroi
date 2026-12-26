@@ -685,12 +685,17 @@ deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
 The examples stay until some of those pass `DEMO_SNIPE_FILTERS` (every buy
 market, every sell market but Steam).
-The landing page is a guided tour (chapters Import, Snipes, Portfolio,
-Trades, Analytics beside a screenshot that changes every 7 s). Its screenshots
-(`public/landing/{import,snipes,portfolio,trades,analytics}.webp`, `-light` for
+Under the animation (below), the landing page has a guided tour (chapters Import, Trades, Portfolio, Sold,
+Analytics, Snipes beside a screenshot that changes every 7 s). Its screenshots
+(`public/landing/{import,snipes,portfolio,sold,trades,analytics}.webp`, `-light` for
 Light) are taken from the demo with
 `npm run landing:shots` (and `SHOTS_THEME=light`; `-phone` files are the same pages at phone size, used under 640 px) (`scripts/landing-screenshots.js`, Playwright, needs
-`npm start` running and access to Steam's image CDN). "Continue without an account" is guest mode
+`npm start` running and access to Steam's image CDN). At the top, right under the headline,
+`components/flow/FlowAnimation.jsx` shows the way from Steam sign-in to a sold skin, Analytics and the spreadsheet export
+as a 32 s loop: the app's own card parts moved by `flow/timeline.jsx` (one Web
+Animation per part, all as long as the film), so it follows the theme; a wide and a
+phone layout, paused off screen, no autoplay with reduced motion. A change to the
+cards shows there by itself. `npm run landing:video` films it to an MP4. "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
 
 **Onboarding + Steam import**: `OnboardingChecklist` on Portfolio (install, pair,
@@ -755,7 +760,7 @@ stored item's `iconUrl` on the site.
 **Rarity and float range** (`utils/skinFacts.js`, rules in `src/shared/skinFacts.js`): `public/skins.json` (18 KB
 zipped, written by `npm run items:update` through `scripts/build-skin-facts.js`)
 has one row per skin: rarity tier and lowest / highest float. `RarityLine` is a
-2px line under the picture in the tier's colour (`RARITY_COLORS`, knives and gloves gold) and
+2px line under the picture in the tier's colour, the only coloured line on a card (a sold one shows its profit as the figure) (`RARITY_COLORS`, knives and gloves gold) and
 `FloatBar` shows where the float sits from FN to BS; both are in the shared card
 parts, so Portfolio, Trades and Import have them, and in Portfolio's list view.
 

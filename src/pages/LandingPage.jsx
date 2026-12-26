@@ -1,5 +1,5 @@
-// Landing page for logged-out visitors: a guided tour of the working app
-// (Snipes, Portfolio, Trades, Analytics), how trades get in, the markets
+// Landing page for logged-out visitors: an animation of how it works, a guided
+// tour of the working app (Import, Trades, Portfolio, Sold, Analytics, Snipes), the markets
 // priced, and the ways in (Steam sign-in, demo, guest). Screenshots in
 // public/landing/ come from the demo: `npm run landing:shots` (Dark and
 // Light sets).
@@ -12,6 +12,7 @@ import buffLogo from "../assets/platforms/buff163.webp";
 import dmarketLogo from "../assets/platforms/dmarket.webp";
 import Logo from "../components/Logo";
 import { panelFrame, panelInset } from "../components/Panel";
+import FlowAnimation from "../components/flow/FlowAnimation";
 
 const SHOTS = `${process.env.PUBLIC_URL || ""}/landing`;
 const TOUR_MS = 7000;
@@ -25,11 +26,11 @@ const CHAPTERS = [
     alt: "Import inventory page: Steam inventory items as cards with a price field, some selected",
   },
   {
-    id: "snipes",
-    title: "Snipes",
-    line: "Find skins to resell for profit",
-    text: "See skins listed for less than they sell for on other markets. Each deal shows where to buy, where to sell and your profit after fees.",
-    alt: "Snipes page: a list of deals with buy price, best sell market, profit after fees and liquidity",
+    id: "trades",
+    title: "Trades",
+    line: "Your Steam trades, ready to add",
+    text: "The browser extension finds your accepted Steam trades. Check the price, then add the skin to your portfolio or mark it as sold.",
+    alt: "Trades page: incoming Steam trades as cards with float, seed and a price field",
   },
   {
     id: "portfolio",
@@ -39,11 +40,11 @@ const CHAPTERS = [
     alt: "Portfolio page: holding value, profit curve and item cards with sell prices",
   },
   {
-    id: "trades",
-    title: "Trades",
-    line: "Your Steam trades, ready to add",
-    text: "The browser extension finds your accepted Steam trades. Check the price, then add the skin to your portfolio or mark it as sold.",
-    alt: "Trades page: incoming Steam trades as cards with float, seed and a price field",
+    id: "sold",
+    title: "Sold",
+    line: "What every sale made you",
+    text: "Each sale keeps what you paid, what you sold for and your profit after fees. Export all of it as a spreadsheet whenever you like.",
+    alt: "Sold tab: sold skins as cards with buy price, sale price, profit and return",
   },
   {
     id: "analytics",
@@ -52,12 +53,13 @@ const CHAPTERS = [
     text: "See how much you have made, which days went well and what you earned on each sale. Fees are already deducted.",
     alt: "Analytics page: profit curve, figures, daily heatmap and latest sales",
   },
-];
-
-const STEPS = [
-  { title: "Add the extension", text: "SkinROI Sync runs in Chrome next to your Steam session. No API key, no password." },
-  { title: "Pair it once", text: "Generate a code in your account menu and paste it into the extension." },
-  { title: "Trades arrive", text: "Every accepted trade shows up under Trades, ready to add or mark as sold." },
+  {
+    id: "snipes",
+    title: "Snipes",
+    line: "Find skins to resell for profit",
+    text: "See skins listed for less than they sell for on other markets. Each deal shows where to buy, where to sell and your profit after fees.",
+    alt: "Snipes page: a list of deals with buy price, best sell market, profit after fees and liquidity",
+  },
 ];
 
 const MARKETS = [
@@ -73,6 +75,7 @@ const PLAN_POINTS = [
   "Snipes: skins listed under market price",
   "Trade sync with the browser extension",
   "One-click Steam inventory import",
+  "Export to Google Sheets, Excel or CSV",
 ];
 
 const prefersReducedMotion = () =>
@@ -129,7 +132,7 @@ function Tour({ theme, isDark }) {
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); }}
     >
       <div role="tablist" aria-label="Pages in SkinROI" aria-orientation="vertical" onKeyDown={onKeyDown}
-        className="grid grid-cols-5 lg:grid-cols-1 lg:content-start gap-1 p-0.5 lg:p-1.5">
+        className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-1 lg:content-start gap-1 p-0.5 lg:p-1.5">
         {CHAPTERS.map((c, i) => {
           const on = i === active;
           return (
@@ -180,7 +183,7 @@ function Tour({ theme, isDark }) {
                 aria-hidden={!on}
                 width={1440}
                 height={820}
-                loading={i === 0 ? "eager" : "lazy"}
+                loading="lazy"
                 decoding="async"
                 className="tour-shot absolute top-0 left-0 w-full sm:left-[-18.42%] sm:w-[118.42%] max-w-none h-auto"
                 style={{ opacity: on ? 1 : 0, filter: on ? "none" : "blur(6px)", scale: on ? "1" : "1.01" }}
@@ -219,7 +222,8 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
       </header>
 
       <main className="px-4 md:px-8">
-        {/* Hero: the claim and the two ways in on one row, the tour below it */}
+        {/* Hero: the claim and the two ways in on one row, then how it works,
+            from sign-in to profit, as an animation */}
         <section className="max-w-7xl mx-auto pt-8 md:pt-12" aria-labelledby="landing-title">
           <div className="grid lg:grid-cols-[minmax(0,1fr)_auto] gap-6 lg:gap-12 lg:items-end">
             <div>
@@ -249,34 +253,22 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
           </div>
 
           <div className="mt-8 md:mt-10">
-            <Tour theme={theme} isDark={isDark} />
+            <FlowAnimation theme={theme} />
           </div>
         </section>
 
-        {/* How trades get in */}
-        <section className="max-w-7xl mx-auto pt-24 md:pt-32" aria-labelledby="landing-sync">
-          <div className="grid lg:grid-cols-[17rem_minmax(0,1fr)] gap-6 lg:gap-12">
-            <div>
-              <h2 id="landing-sync" className={`text-2xl md:text-3xl font-semibold tracking-[-0.025em] leading-tight ${theme.text}`} style={{ textWrap: "balance" }}>
-                No typing in trades
-              </h2>
-              <p className={`mt-3 text-sm leading-relaxed ${theme.subtext}`}>
-                Steam sign-in only shares your public profile. The extension reads your trades from your own browser.
-              </p>
-            </div>
-            <ol className="grid sm:grid-cols-3 gap-x-10 gap-y-8">
-              {STEPS.map(({ title, text }, i) => (
-                <li key={title} className="min-w-0 flex gap-4 sm:block">
-                  <span aria-hidden className={`shrink-0 inline-flex h-8 w-8 items-center justify-center rounded-full font-mono text-[13px] tabular-nums ${theme.card} ${theme.text}`}>
-                    {i + 1}
-                  </span>
-                  <div className="min-w-0">
-                  <h3 className={`sm:mt-4 text-[15px] font-semibold tracking-[-0.01em] ${theme.text}`}>{title}</h3>
-                  <p className={`mt-1.5 text-sm leading-relaxed ${theme.subtext}`}>{text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+        {/* The pages themselves */}
+        <section className="max-w-7xl mx-auto pt-24 md:pt-32" aria-labelledby="landing-tour">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 lg:gap-12">
+            <h2 id="landing-tour" className={`text-2xl md:text-3xl font-semibold tracking-[-0.025em] leading-tight ${theme.text}`} style={{ textWrap: "balance" }}>
+              Your trades, logged in a click
+            </h2>
+            <p className={`max-w-[52ch] text-sm leading-relaxed ${theme.subtext}`}>
+              The extension finds your accepted Steam trades. Link CSFloat, and what you buy and sell there can log itself.
+            </p>
+          </div>
+          <div className="mt-6 md:mt-8">
+            <Tour theme={theme} isDark={isDark} />
           </div>
         </section>
 
