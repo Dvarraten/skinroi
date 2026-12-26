@@ -691,7 +691,7 @@ Analytics, Snipes beside a screenshot that changes every 7 s). Its screenshots
 Light) are taken from the demo with
 `npm run landing:shots` (and `SHOTS_THEME=light`; `-phone` files are the same pages at phone size, used under 640 px) (`scripts/landing-screenshots.js`, Playwright, needs
 `npm start` running and access to Steam's image CDN). Under the tour,
-`components/flow/FlowAnimation.jsx` shows the way from Steam sign-in to a sold skin, Analytics and the CSV export
+`components/flow/FlowAnimation.jsx` shows the way from Steam sign-in to a sold skin, Analytics and the spreadsheet export
 as a 32 s loop: the app's own card parts moved by `flow/timeline.jsx` (one Web
 Animation per part, all as long as the film), so it follows the theme; a wide and a
 phone layout, paused off screen, no autoplay with reduced motion. A change to the
@@ -760,7 +760,7 @@ stored item's `iconUrl` on the site.
 **Rarity and float range** (`utils/skinFacts.js`, rules in `src/shared/skinFacts.js`): `public/skins.json` (18 KB
 zipped, written by `npm run items:update` through `scripts/build-skin-facts.js`)
 has one row per skin: rarity tier and lowest / highest float. `RarityLine` is a
-2px line under the picture in the tier's colour (`RARITY_COLORS`, knives and gloves gold) and
+2px line under the picture in the tier's colour, the only coloured line on a card (a sold one shows its profit as the figure) (`RARITY_COLORS`, knives and gloves gold) and
 `FloatBar` shows where the float sits from FN to BS; both are in the shared card
 parts, so Portfolio, Trades and Import have them, and in Portfolio's list view.
 
