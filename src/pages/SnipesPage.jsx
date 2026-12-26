@@ -11,6 +11,7 @@ import { useFeedback } from "../components/feedback";
 import { PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { panelFrame, panelInset } from "../components/Panel";
 import { parseItemName } from "../components/itemCardParts";
+import MarketMenu from "../components/MarketMenu";
 import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { Field, Input, RangeSlider, Segmented, Select, Slider, ToggleGroup } from "../components/ui";
@@ -246,7 +247,9 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
               {!error && loading && <p className={message}>Scanning markets…</p>}
               {!error && !loading && visible.length === 0 && (
                 <p className={message}>
-                  {hiddenCount > 0
+                  {!filters.buyMarkets.length || !filters.sellMarkets.length
+                    ? "Pick at least one market to buy on and one to sell on."
+                    : hiddenCount > 0
                     ? "You have hidden every deal that matches your filters."
                     : demo
                     ? "No delayed deals match these filters right now. Try a lower min ROI or liquidity."
@@ -513,14 +516,11 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
 
   const markets = (key, list, label) => (
     <Field theme={theme} label={label}>
-      <ToggleGroup
+      <MarketMenu
         theme={theme}
-        ariaLabel={label}
+        label={label}
         value={f[key]}
         onChange={set(key)}
-        small
-        plain
-        columns={2}
         options={list.map((m) => ({ value: m, label: MARKET_LABELS[m], icon: PLATFORM_CONFIG[m]?.icon, title: MARKET_TITLES[m] }))}
       />
     </Field>
@@ -561,8 +561,10 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
         onChange={(e) => set("search")(e.target.value)}
       />
 
-      {markets("buyMarkets", BUY_MARKETS, "Buy on")}
-      {markets("sellMarkets", SELL_MARKETS, "Sell on")}
+      <div className="grid grid-cols-2 gap-2">
+        {markets("buyMarkets", BUY_MARKETS, "Buy on")}
+        {markets("sellMarkets", SELL_MARKETS, "Sell on")}
+      </div>
 
       <div className="pt-1 space-y-4">
         <Slider
