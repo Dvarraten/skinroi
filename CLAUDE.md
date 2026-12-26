@@ -375,7 +375,8 @@ frame, rows on the inset, each a faint tile (`theme.row`); wear on the second
 line; prices with only the market's logo before them) and the filters. "Hide
 filters" slides the filter panel away (`.snipe-filters` in `index.css`): beside
 the list from `xl` (remembered in `skinroi-snipes-filters-open`), above it and
-closed at first on smaller screens.
+closed at first on smaller screens. Buy on / Sell on are two dropdowns side by
+side (`components/MarketMenu.jsx`), never a button per market.
 
 Deals can be hidden and opened ones say "Seen" (`utils/snipeMarks.js`,
 localStorage, per deal and price, 48 h), so a hidden deal comes back when its
