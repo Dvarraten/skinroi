@@ -1,14 +1,14 @@
 // The landing page's animation of how SkinROI works: sign in with Steam,
 // connect the extension, import the inventory, add trades (one with its price
-// filled in from CSFloat, one typed), sell with the profit worked out, and
-// Recent activity. It is the app's own cards and colours moved by a timeline
+// filled in from CSFloat, one typed), sell with the profit worked out,
+// Recent activity, and Analytics with the CSV export. It is the app's own cards and colours moved by a timeline
 // (timeline.jsx), not a video file, so it follows the theme and stays sharp.
 // Amounts are examples; profit is worked out from them below.
 //
 // Two layouts at a fixed size, scaled to fit: `wide` (text beside the scene)
 // and `tall` for phones (text above it).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDownLeft, Check, MoreHorizontal, Pause, Play, Wallet, Zap } from 'lucide-react';
+import { ArrowDownLeft, Check, Download, FileSpreadsheet, MoreHorizontal, Pause, Play, Wallet, Zap } from 'lucide-react';
 import { CardMedia, CardTitle, parseItemName } from '../itemCardParts';
 import { LogoMark } from '../Logo';
 import { panelFrame, panelInset } from '../Panel';
@@ -20,7 +20,7 @@ import { demoImage } from '../../utils/demoImages';
 import { getPlatformFee } from '../../utils/platformFees';
 import { EASE, M, TimelineProvider, useTimeline } from './timeline';
 
-const TOTAL = 27000;
+const TOTAL = 32000;
 const SIZE = { wide: { w: 1080, h: 540 }, tall: { w: 390, h: 640 } };
 const WIDE_FROM = 820; // px of room where the wide layout is still readable
 
@@ -31,7 +31,8 @@ const STEPS = [
   { id: 'import', label: 'Import', start: 7900, end: 12000, still: 9800 },
   { id: 'trades', label: 'Trades', start: 12000, end: 18500, still: 17250 },
   { id: 'sold', label: 'Sold', start: 18500, end: 22700, still: 22200 },
-  { id: 'activity', label: 'Activity', start: 22700, end: TOTAL, still: 25500 },
+  { id: 'activity', label: 'Activity', start: 22700, end: 26200, still: 25500 },
+  { id: 'analytics', label: 'Analytics', start: 26200, end: TOTAL, still: 28500 },
 ];
 
 const CAPTIONS = [
@@ -41,7 +42,9 @@ const CAPTIONS = [
   { in: 12100, out: 14600, title: 'Bought on CSFloat?', text: 'Link your account and the price is already filled in.' },
   { in: 14700, out: 18200, title: 'Bought somewhere else?', text: 'Type what you paid and pick the market.' },
   { in: 18600, out: 22400, title: 'Sell and see your profit', text: 'Fees are deducted, so this is what you actually made.' },
-  { in: 22800, out: 26600, title: 'Every trade in one list', text: 'What you added, what you sold and what you earned on it.' },
+  { in: 22800, out: 25900, title: 'Every trade in one list', text: 'What you added, what you sold and what you earned on it.' },
+  { in: 26300, out: 28900, title: 'Follow your profit', text: 'See how much you have made, day by day and sale by sale.' },
+  { in: 29000, out: 31600, title: 'Take it all with you', text: 'Export every trade from Settings and open it as a spreadsheet.' },
 ];
 
 const item = (itemName, floatValue, paintSeed, phase, paintIndex) => ({ itemName, floatValue, paintSeed, paintIndex, iconUrl: demoImage(itemName, phase) });
@@ -482,7 +485,7 @@ const LAND_AT = 23150;
 function Activity({ theme, wide }) {
   const rows = wide ? ACTIVITY : ACTIVITY.slice(0, 4);
   return (
-    <Scene from={22600} to={26600} wide={wide}>
+    <Scene from={22600} to={25900} wide={wide}>
       <div className={`${panelFrame(theme)} ${wide ? 'w-[460px]' : 'w-[358px]'}`}>
         <p className={`px-2.5 pt-1 pb-2 text-[14px] font-semibold ${theme.text}`}>Recent activity</p>
         <div className={`${panelInset(theme)} px-3`}>
@@ -526,6 +529,93 @@ function Activity({ theme, wide }) {
   );
 }
 
+// Running profit after each sale of the month (examples); the last one is the
+// Karambit above, so the curve ends on the sale the visitor just saw.
+const SALES = [38.2, 14.56, -22.4, 61.3, 27.9, -3.58, 48.75, 92.1, -31.2, 74.4, 36.85, RUBY_SALE.profit];
+const RUNNING = SALES.reduce((list, v) => [...list, list[list.length - 1] + v], [0]);
+const EXPORT_AT = 29700;
+
+// The curve and the area under it, in a box of w x h.
+function curve(w, h) {
+  const top = Math.max(...RUNNING);
+  const points = RUNNING.map((v, i) => [(i / (RUNNING.length - 1)) * w, h - 6 - (v / top) * (h - 14)]);
+  const line = points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('');
+  return { line, area: `${line}L${w} ${h}L0 ${h}Z`, end: points[points.length - 1] };
+}
+
+function Analytics({ theme, wide }) {
+  const w = wide ? 516 : 318;
+  const h = wide ? 170 : 150;
+  const { line, area, end } = curve(w, h);
+  const biggest = Math.max(...SALES.map(Math.abs));
+  return (
+    <Scene from={26200} to={31600} wide={wide}>
+      <div className="relative flex flex-col gap-3">
+        <div className={panelFrame(theme)}>
+          <p className={`px-2.5 pt-1 pb-2 text-[14px] font-semibold ${theme.text}`}>Profit</p>
+          <div className={`${panelInset(theme)} p-4`}>
+            <p className={`flex items-baseline gap-2.5 font-mono font-semibold tracking-[-0.03em] text-profit ${wide ? 'text-[34px]' : 'text-[28px]'}`}>
+              <Rolling text={signed(RUNNING[RUNNING.length - 1])} at={26900} />
+              <span className={`font-sans text-[13px] font-normal tracking-normal ${theme.subtext}`}>30 days</span>
+            </p>
+            <div className="relative mt-4" style={{ width: w, height: h }}>
+              {/* The curve is uncovered from left to right by two parts moving against each other. */}
+              <M at={[{ x: -w }, [26900, 1500, { x: 0 }, EASE.move]]} className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: w }}>
+                <M at={[{ x: w }, [26900, 1500, { x: 0 }, EASE.move]]}>
+                  <svg width={w} height={h} className="block overflow-visible text-profit">
+                    <path d={area} fill="currentColor" opacity="0.1" />
+                    <path d={line} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+                  </svg>
+                </M>
+              </M>
+              <M at={[{ o: 0, s: 0.3 }, [28250, 450, { o: 1, s: 1 }]]} className="absolute h-3 w-3 -ml-1.5 -mt-1.5 rounded-full bg-current text-profit" style={{ left: end[0] - 3, top: end[1] }} />
+            </div>
+          </div>
+        </div>
+        {/* What each sale made, green up and red down; then Settings' export row */}
+        <div className={panelFrame(theme)}>
+          <div className={`relative ${panelInset(theme)}`} style={{ height: 92 }}>
+            <M at={vanish(28850, 250)} className="absolute inset-0 px-4 py-3 flex items-center gap-2">
+            {SALES.map((v, i) => {
+              const size = Math.max(4, Math.sqrt(Math.abs(v) / biggest) * (v > 0 ? 44 : 22) * (v > 0 ? 1 : 1.6));
+              return (
+                <span key={i} className="relative flex-1 h-full">
+                  <M
+                    at={[{ o: 0, y: v > 0 ? 10 : -10 }, [27200 + i * 70, 500, { o: 1, y: 0 }]]}
+                    className={`absolute inset-x-0 rounded-[3px] bg-current ${v > 0 ? 'text-profit' : 'text-loss'}`}
+                    style={v > 0 ? { bottom: 22, height: size } : { top: 48, height: size }}
+                  />
+                </span>
+              );
+            })}
+            </M>
+            <M at={rise(29000, 10)} className="absolute inset-0 px-4 flex items-center justify-between gap-4">
+              <div>
+                <p className={`text-[14px] font-medium ${theme.text}`}>Export CSV</p>
+                <p className={`mt-1 text-[12px] leading-snug ${theme.subtext}`}>Every item, held and sold, as a spreadsheet file.</p>
+              </div>
+              <M k="export" at={pressAt(EXPORT_AT)} className={`shrink-0 h-9 px-3.5 rounded-lg flex items-center text-[13px] font-medium ${theme.soft}`}>
+                <Swap t={EXPORT_AT + 90} before={<><Download size={14} /> Export</>} after={<><Check size={14} /> Exported</>} />
+              </M>
+            </M>
+          </div>
+        </div>
+        {/* The exported file */}
+        <M
+          at={[{ o: 0, y: 34, s: 0.92 }, [EXPORT_AT + 250, 600, { o: 1, y: 0, s: 1 }]]}
+          className={`absolute z-10 right-4 bottom-[92px] h-14 pl-3.5 pr-5 rounded-xl flex items-center gap-3 border shadow-[0_16px_36px_rgba(0,0,0,0.35)] ${theme.card} ${theme.cardBorder} ${theme.text}`}
+        >
+          <FileSpreadsheet size={22} strokeWidth={1.75} />
+          <span className="text-[13px] font-medium leading-tight">
+            cs2-trading-export.csv
+            <span className={`block mt-0.5 text-[11px] font-normal ${theme.subtext}`}>{SALES.length} sales, profit included</span>
+          </span>
+        </M>
+      </div>
+    </Scene>
+  );
+}
+
 // The sold skin carries over from its card to the top row of the list.
 function FlyingSold() {
   const t = SOLD_FLIES_AT;
@@ -554,8 +644,9 @@ const CLICKS = [
   [500, 'steam', 1450], [5000, 'connect', 5750], [9600, 'import-btn', 10400],
   [13150, 'lore-btn', 13950], [14750, 'glock-field', 15300], [16400, 'youpin', 16800], [16950, 'glock-btn', 17450],
   [18950, 'ruby-btn', SOLD_AT],
+  [28950, 'export', EXPORT_AT],
 ];
-const LEAVES = [2400, 6300, 11000, 18000, 20300]; // fades out after these clicks' scenes
+const LEAVES = [2400, 6300, 11000, 18000, 20300, 30900]; // fades out after these clicks' scenes
 
 function Pointer({ wide, theme }) {
   const shown = [];
@@ -658,6 +749,7 @@ function Film({ theme, wide, scale, timeline, playing, still }) {
         <Trades theme={theme} wide={wide} />
         <Sold theme={theme} wide={wide} />
         <Activity theme={theme} wide={wide} />
+        <Analytics theme={theme} wide={wide} />
         <FlyingSold />
         <Pointer theme={theme} wide={wide} />
       </div>
@@ -720,24 +812,26 @@ export default function FlowAnimation({ theme }) {
           >
             {paused ? <Play size={15} /> : <Pause size={15} />}
           </button>
-          <div className="flex-1 min-w-0 grid grid-cols-6 gap-1">
+          <div className="flex-1 min-w-0 grid grid-cols-7 gap-0.5 sm:gap-1">
+            {/* Seven names don't fit on a phone: there only the bars show. */}
             {STEPS.map((s) => (
               <button
                 key={s.id}
                 type="button"
+                aria-label={s.label}
                 onClick={() => timeline.seek(reduced && paused ? s.still : s.start + 1)}
-                className={`relative h-10 min-w-0 px-1 sm:px-3 rounded-lg text-left ${theme.text} ${theme.itemHoverBg}`}
+                className={`relative h-10 min-w-0 px-0.5 sm:px-3 rounded-lg text-left ${theme.text} ${theme.itemHoverBg}`}
               >
                 <M
                   as="span"
                   at={s.start === 0
                     ? [{ o: 1 }, [s.end, 200, { o: 0.62 }]]
                     : [{ o: 0.62 }, [s.start, 200, { o: 1 }], ...(s.end < TOTAL ? [[s.end, 200, { o: 0.62 }]] : [])]}
-                  className="block truncate text-[11px] sm:text-[13px] font-medium"
+                  className="hidden sm:block truncate text-[13px] font-medium"
                 >
                   {s.label}
                 </M>
-                <span aria-hidden="true" className="absolute left-1 right-1 sm:left-3 sm:right-3 bottom-1.5 h-0.5 rounded-full overflow-hidden">
+                <span aria-hidden="true" className="absolute left-0.5 right-0.5 sm:left-3 sm:right-3 bottom-[19px] sm:bottom-1.5 h-0.5 rounded-full overflow-hidden">
                   <span className="absolute inset-0 bg-current opacity-15" />
                   <M as="span" at={[{ sx: 0 }, [s.start, s.end - s.start, { sx: 1 }, EASE.linear]]} className="absolute inset-0 origin-left bg-current opacity-80" />
                 </span>
