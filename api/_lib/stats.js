@@ -1,6 +1,6 @@
 // Owner-only site statistics, kept as daily aggregate counters in Redis.
 //
-// Privacy: no cookies, no localStorage, no per-visitor log. A visitor is
+// Privacy: no cookies, no localStorage, no log of visitors who aren't signed in. A visitor is
 // counted once a day by a HyperLogLog of sha256(daily salt + IP + user agent).
 // The salt is derived from SESSION_SECRET and the date and never stored, so
 // yesterday's hashes can't be linked to today's, and the HyperLogLog itself
@@ -24,6 +24,7 @@
 //   skinroi:stats:seen      the same accounts by when they last opened the site
 //   skinroi:stats:notes     the owner's notes on days [{ id, day, text }]
 //   skinroi:stats:cache     the admin summary (10 min)
+// What single accounts have done is in accounts.js.
 import { createHash, createHmac, randomUUID } from 'crypto';
 import { getRedis } from './redis.js';
 
@@ -33,8 +34,9 @@ const CACHE_TTL_S = 600;
 const SUMMARY_DAYS = 30;
 const RETENTION_DAYS = 60;
 const DAY_MS = 86400000;
-const JOINED = 'skinroi:stats:joined';
-const SEEN = 'skinroi:stats:seen';
+export const USERS = 'skinroi:stats:users';
+export const JOINED = 'skinroi:stats:joined';
+export const SEEN = 'skinroi:stats:seen';
 const NOTES = 'skinroi:stats:notes';
 const MAX_NOTES = 100;
 
@@ -269,40 +271,6 @@ async function readRetention(redis, now = Date.now()) {
     if (Number(seen[i]) - a.joined >= 7 * DAY_MS) out.back += 1;
   });
   return out;
-}
-
-// Everyone who has signed in, for the owner's list: Steam ID, the saved name and
-// avatar (gone after 30 days away) and, for accounts of the last 60 days, when
-// they joined and last opened the site. Newest first, undated ones last. Only
-// reads what is already kept: 4 commands, plus 1 per extra 500 accounts.
-export async function readAccounts() {
-  const redis = getRedis();
-  const p = redis.pipeline();
-  p.smembers('skinroi:stats:users');
-  p.zrange(JOINED, 0, -1, { withScores: true });
-  p.zrange(SEEN, 0, -1, { withScores: true });
-  const [members, joinedRows, seenRows] = await p.exec();
-  const toMap = (flat) => {
-    const map = new Map();
-    for (let i = 0; i < (flat || []).length; i += 2) map.set(String(flat[i]), Number(flat[i + 1]));
-    return map;
-  };
-  const joined = toMap(joinedRows);
-  const seen = toMap(seenRows);
-  const ids = (members || []).map(String).filter((id) => /^\d{17}$/.test(id)); // not the '0' marker
-  const profiles = [];
-  for (let i = 0; i < ids.length; i += 500) {
-    profiles.push(...await redis.mget(...ids.slice(i, i + 500).map((id) => `skinroi:profile:${id}`)));
-  }
-  return ids
-    .map((steamId, i) => ({
-      steamId,
-      name: profiles[i]?.personaName || null,
-      avatarUrl: profiles[i]?.avatarUrl || null,
-      joinedAt: joined.get(steamId) || null,
-      seenAt: seen.get(steamId) || null,
-    }))
-    .sort((a, b) => (b.joinedAt || 0) - (a.joinedAt || 0) || a.steamId.localeCompare(b.steamId));
 }
 
 // The owner's notes: what was posted on which day, shown in the visitor chart.
