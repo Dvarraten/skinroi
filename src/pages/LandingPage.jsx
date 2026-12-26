@@ -1,5 +1,5 @@
 // Landing page for logged-out visitors: a guided tour of the working app
-// (Snipes, Portfolio, Trades, Analytics), an animation of how it works, the markets
+// (Import, Trades, Portfolio, Sold, Analytics, Snipes), an animation of how it works, the markets
 // priced, and the ways in (Steam sign-in, demo, guest). Screenshots in
 // public/landing/ come from the demo: `npm run landing:shots` (Dark and
 // Light sets).
@@ -26,11 +26,11 @@ const CHAPTERS = [
     alt: "Import inventory page: Steam inventory items as cards with a price field, some selected",
   },
   {
-    id: "snipes",
-    title: "Snipes",
-    line: "Find skins to resell for profit",
-    text: "See skins listed for less than they sell for on other markets. Each deal shows where to buy, where to sell and your profit after fees.",
-    alt: "Snipes page: a list of deals with buy price, best sell market, profit after fees and liquidity",
+    id: "trades",
+    title: "Trades",
+    line: "Your Steam trades, ready to add",
+    text: "The browser extension finds your accepted Steam trades. Check the price, then add the skin to your portfolio or mark it as sold.",
+    alt: "Trades page: incoming Steam trades as cards with float, seed and a price field",
   },
   {
     id: "portfolio",
@@ -40,11 +40,11 @@ const CHAPTERS = [
     alt: "Portfolio page: holding value, profit curve and item cards with sell prices",
   },
   {
-    id: "trades",
-    title: "Trades",
-    line: "Your Steam trades, ready to add",
-    text: "The browser extension finds your accepted Steam trades. Check the price, then add the skin to your portfolio or mark it as sold.",
-    alt: "Trades page: incoming Steam trades as cards with float, seed and a price field",
+    id: "sold",
+    title: "Sold",
+    line: "What every sale made you",
+    text: "Each sale keeps what you paid, what you sold for and your profit after fees. Export all of it as a CSV file whenever you like.",
+    alt: "Sold tab: sold skins as cards with buy price, sale price, profit and return",
   },
   {
     id: "analytics",
@@ -52,6 +52,13 @@ const CHAPTERS = [
     line: "Follow your profit over time",
     text: "See how much you have made, which days went well and what you earned on each sale. Fees are already deducted.",
     alt: "Analytics page: profit curve, figures, daily heatmap and latest sales",
+  },
+  {
+    id: "snipes",
+    title: "Snipes",
+    line: "Find skins to resell for profit",
+    text: "See skins listed for less than they sell for on other markets. Each deal shows where to buy, where to sell and your profit after fees.",
+    alt: "Snipes page: a list of deals with buy price, best sell market, profit after fees and liquidity",
   },
 ];
 
@@ -68,6 +75,7 @@ const PLAN_POINTS = [
   "Snipes: skins listed under market price",
   "Trade sync with the browser extension",
   "One-click Steam inventory import",
+  "CSV export of every trade",
 ];
 
 const prefersReducedMotion = () =>
@@ -124,7 +132,7 @@ function Tour({ theme, isDark }) {
       onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHold(false); }}
     >
       <div role="tablist" aria-label="Pages in SkinROI" aria-orientation="vertical" onKeyDown={onKeyDown}
-        className="grid grid-cols-5 lg:grid-cols-1 lg:content-start gap-1 p-0.5 lg:p-1.5">
+        className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-1 lg:content-start gap-1 p-0.5 lg:p-1.5">
         {CHAPTERS.map((c, i) => {
           const on = i === active;
           return (
@@ -252,10 +260,10 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
         <section className="max-w-7xl mx-auto pt-24 md:pt-32" aria-labelledby="landing-flow">
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 lg:gap-12">
             <h2 id="landing-flow" className={`text-2xl md:text-3xl font-semibold tracking-[-0.025em] leading-tight ${theme.text}`} style={{ textWrap: "balance" }}>
-              From Steam trade to profit
+              Your trades, logged in a click
             </h2>
             <p className={`max-w-[52ch] text-sm leading-relaxed ${theme.subtext}`}>
-              The extension runs in your own Chrome and finds your accepted Steam trades. You check the price and add them.
+              The extension finds your accepted Steam trades. Link CSFloat, and what you buy and sell there can log itself.
             </p>
           </div>
           <div className="mt-6 md:mt-8">
