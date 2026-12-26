@@ -97,11 +97,22 @@ export default function PrivacyPage({ theme }) {
             utm_campaign tags in the link you clicked). When you create an account, the same kind
             of label is added to a daily count of new accounts per source; it is not stored with
             your account. For new accounts we keep the time the account was made and the last
-            day it was used, for 60 days, to see how many come back and how many add items. For
-            visitors only daily totals are kept:
+            day it was used, for 60 days, to see how many come back and how many add items. For visitors who
+            aren't signed in only daily totals are kept:
             the totals for up to 400 days, the anonymous daily counters for 100 days. We count
             this under our legitimate interest in knowing whether the site is used
             (article 6(1)(f)).
+          </P>
+          <P theme={theme}>
+            When you are signed in we also count, for your account, how many visits you make, when
+            the last one was and which pages of SkinROI you open. We can see this in a list of the
+            accounts that have signed in, with your Steam ID, public name and avatar, whether the
+            extension is connected and when it was last active, how many items you have added,
+            imported and sold, how many deposits and withdrawals you have recorded, and whether you
+            have linked a marketplace or published a collection. The list has no item names, prices
+            or amounts. We use it to understand what people need help with and what to improve
+            (legitimate interest, article 6(1)(f)). The visit and page counts are deleted 180 days
+            after your last visit, and you can object to them by writing to {contact}.
           </P>
           <P theme={theme}>
             We also use Vercel Web Analytics, run by our host. It works without cookies and
@@ -159,7 +170,7 @@ export default function PrivacyPage({ theme }) {
           <ul className="mt-3 space-y-2 list-disc pl-5">
             <Li theme={theme}>Account data: as long as you have an account. A daily backup is kept for 30 days.</Li>
             <Li theme={theme}>Cached profile, inventory and prices: from 10 minutes to 30 days.</Li>
-            <Li theme={theme}>Visitor statistics: daily totals only, as described above. The dates of a new account: 60 days.</Li>
+            <Li theme={theme}>Visitor statistics: daily totals only, as described above, for visitors who aren't signed in. The dates of a new account: 60 days. Visits and opened pages of an account: 180 days after the last visit.</Li>
           </ul>
 
           <H2 theme={theme}>Your rights</H2>

@@ -612,7 +612,12 @@ the "no cookie banner" promise depends on it.
 Site statistics also has the week before, the owner's notes on days
 (`POST /api/auth/me?stats=1`) and how far accounts of the last 60 days get
 (`readRetention`: paired, first item, back after a week; two sorted sets of
-new accounts only).
+new accounts only). "Who has signed in" (`api/_lib/accounts.js`,
+`GET /api/auth/me?stats=1&accounts=1`, same admin check) lists every account with
+a Steam profile link, visits (30 min apart), extension, opened pages
+(`trackPageOpened` → `POST /api/auth/me?opened=1`) and counts from what it has
+saved. Counts only, never item names, prices or the extension secret; the privacy
+policy lists exactly what is shown, so update it with any new field.
 
 **Forum post** (owner-only, sidebar → "Forum post", same `isAdmin`
 gate as Site statistics): `src/pages/ForumPostPage.jsx` turns held items into
@@ -883,6 +888,10 @@ npm run items:update
 | `skinroi:stats:uv:{day}` / `au:{day}` | Unique visitors / active users, HyperLogLog (100 d TTL) |
 | `skinroi:stats:users`            | Every Steam ID that has signed in (sign-up count) |
 | `skinroi:stats:joined` / `seen` | Accounts of the last 60 days by sign-up / last visit (sorted sets) |
+| `skinroi:stats:acct:{steamId}`   | Visits, last visit and opened pages per account (hash, 180 d TTL) |
+| `skinroi:stats:visit:{steamId}`  | A visit is under way (30 min TTL)                 |
+| `skinroi:stats:portfolios`       | Item counts per account, by portfolio version (hash) |
+| `skinroi:stats:accounts-cache`   | The owner's account list (10 min TTL)             |
 | `skinroi:stats:notes`            | The owner's notes on days                         |
 | `skinroi:stats:cache`            | Admin stats summary (10 min TTL)                 |
 | `skinroi:snipes:deals`           | Current snipe candidates (24 h window, max 250)   |
