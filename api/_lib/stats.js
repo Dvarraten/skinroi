@@ -271,6 +271,40 @@ async function readRetention(redis, now = Date.now()) {
   return out;
 }
 
+// Everyone who has signed in, for the owner's list: Steam ID, the saved name and
+// avatar (gone after 30 days away) and, for accounts of the last 60 days, when
+// they joined and last opened the site. Newest first, undated ones last. Only
+// reads what is already kept: 4 commands, plus 1 per extra 500 accounts.
+export async function readAccounts() {
+  const redis = getRedis();
+  const p = redis.pipeline();
+  p.smembers('skinroi:stats:users');
+  p.zrange(JOINED, 0, -1, { withScores: true });
+  p.zrange(SEEN, 0, -1, { withScores: true });
+  const [members, joinedRows, seenRows] = await p.exec();
+  const toMap = (flat) => {
+    const map = new Map();
+    for (let i = 0; i < (flat || []).length; i += 2) map.set(String(flat[i]), Number(flat[i + 1]));
+    return map;
+  };
+  const joined = toMap(joinedRows);
+  const seen = toMap(seenRows);
+  const ids = (members || []).map(String).filter((id) => /^\d{17}$/.test(id)); // not the '0' marker
+  const profiles = [];
+  for (let i = 0; i < ids.length; i += 500) {
+    profiles.push(...await redis.mget(...ids.slice(i, i + 500).map((id) => `skinroi:profile:${id}`)));
+  }
+  return ids
+    .map((steamId, i) => ({
+      steamId,
+      name: profiles[i]?.personaName || null,
+      avatarUrl: profiles[i]?.avatarUrl || null,
+      joinedAt: joined.get(steamId) || null,
+      seenAt: seen.get(steamId) || null,
+    }))
+    .sort((a, b) => (b.joinedAt || 0) - (a.joinedAt || 0) || a.steamId.localeCompare(b.steamId));
+}
+
 // The owner's notes: what was posted on which day, shown in the visitor chart.
 export async function readNotes() {
   const list = await getRedis().get(NOTES);

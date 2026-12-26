@@ -32,6 +32,7 @@ export class FakeRedis {
   async hgetall(k) { this.log('hgetall', k); return this.data.get(k) || null; }
   async pfadd(k, v) { this.log('pfadd', k, v); const s = this.data.get(k) || new Set(); const had = s.has(v); s.add(v); this.data.set(k, s); return had ? 0 : 1; }
   async sadd(k, ...v) { this.log('sadd', k, ...v); const s = this.data.get(k) || new Set(); let n = 0; for (const x of v) if (!s.has(x)) { s.add(x); n += 1; } this.data.set(k, s); return n; }
+  async smembers(k) { this.log('smembers', k); return [...(this.data.get(k) || [])]; }
   async zadd(k, ...args) {
     this.log('zadd', k, ...args);
     const opts = 'score' in args[0] ? {} : args.shift();

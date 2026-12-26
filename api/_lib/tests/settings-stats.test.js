@@ -74,3 +74,18 @@ test('retention counts paired, first item and back after a week', async () => {
   assert.equal((await readSummary({ refresh: true })).retention.accounts, 1);
   assert.equal(redis.data.get('skinroi:stats:seen').has(OTHER), false);
 });
+
+test('the list of accounts: owner only, newest first, without the marker', async () => {
+  const OLD = '76561198000000009';
+  redis.data.set('skinroi:stats:users', new Set(['0', OLD]));
+  await trackLogin(OTHER);
+  redis.data.set(`skinroi:profile:${OTHER}`, { personaName: 'Ann', avatarUrl: 'https://a/b.jpg', at: 1 });
+  const list = (id) => call(me, { query: { stats: '1', accounts: '1' }, headers: id ? headers(id) : {} });
+  assert.equal((await list(null)).statusCode, 404);
+  assert.equal((await list(OTHER)).statusCode, 404);
+  const { accounts } = (await list(OWNER)).body;
+  assert.deepEqual(accounts.map((a) => a.steamId), [OTHER, OLD]);
+  assert.equal(accounts[0].name, 'Ann');
+  assert.ok(accounts[0].joinedAt && accounts[0].seenAt);
+  assert.deepEqual(accounts[1], { steamId: OLD, name: null, avatarUrl: null, joinedAt: null, seenAt: null });
+});
