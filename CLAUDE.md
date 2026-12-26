@@ -557,6 +557,13 @@ click on Add / Mark sold, a price far from the known one asks "Is this right?".
 The reference is the sell price or an own earlier copy, else
 `GET /api/items?sellPrices=1&ref={name}` (cached SteamDT row only, never a fetch).
 
+**Spreadsheet export** (Settings, `utils/exportSheet.js`): an .xlsx with Summary,
+Holding, Sold and Transactions sheets for Google Sheets / Excel. Real numbers and dates,
+so it reads right in every locale; totals are formulas that follow the filters.
+`utils/xlsx.js` is our own small file writer (no package), loaded on the click. It can't be
+imported back; that is what the CSV is for. Text is always written as text cells, never
+as formulas.
+
 **CSV** (`exportCSV.js`, `importCSV.js`): the last column holds the whole item as
 JSON, so an export imports back without loss; items already there are skipped.
 

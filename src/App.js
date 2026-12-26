@@ -548,6 +548,10 @@ export default function CS2TradingTracker() {
           displayCurrency={displayCurrency}
           onDisplayCurrency={setDisplayCurrency}
           onExportCSV={() => exportToCSV(items)}
+          onExportSheet={async () => {
+            const { exportToSheet } = await import('./utils/exportSheet');
+            exportToSheet(items, { prices: (sellPrices || lastSellPrices)?.prices });
+          }}
           onImportCSV={handleImportCSV}
           items={items}
           signedIn={!!user}
