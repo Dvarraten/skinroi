@@ -1,12 +1,15 @@
 // GET  /api/auth/me            → { user } for the current session (isAdmin for the owner)
 // GET  /api/auth/me?stats=1    → owner-only site statistics (ADMIN_STEAM_IDS)
+// GET  /api/auth/me?stats=1&accounts=1 → owner-only list of who has signed in
 // POST /api/auth/me?stats=1    → add { day, text } or { remove: id } a note on a day
 // POST /api/auth/me?track=1    → cookieless visit beacon from the site
+// POST /api/auth/me?opened=1   → a signed-in account opened a page { page }
 // The stats routes live here because the Hobby plan allows 12 functions.
 import { getProfile } from '../_lib/profile.js';
 import { appBaseUrl, getSessionSteamId } from '../_lib/auth.js';
 import { clientIp, hit } from '../_lib/rate-limit.js';
 import { withSentry } from '../_lib/sentry.js';
+import { readAccounts, trackPage, trackVisit } from '../_lib/accounts.js';
 import { changeNotes, isAdmin, readNotes, readSummary, trackActive, trackEvent } from '../_lib/stats.js';
 
 // The beacon is only counted when it comes from the site itself: browsers
@@ -43,6 +46,13 @@ async function handler(req, res) {
 
   const steamId = await getSessionSteamId(req);
 
+  if (req.method === 'POST' && q.opened) {
+    if (steamId && isOwnOrigin(req.headers?.origin) && hit(`opened:${steamId}`, 30, 60_000)) {
+      try { await trackPage(steamId, readBody(req).page); } catch (err) { console.warn('[stats] page failed', err?.message); }
+    }
+    return res.status(204).end();
+  }
+
   if (q.stats) {
     if (!isAdmin(steamId)) return res.status(404).json({ error: 'Not found' });
     try {
@@ -50,6 +60,7 @@ async function handler(req, res) {
         const notes = await changeNotes(readBody(req));
         return notes ? res.json({ notes }) : res.status(400).json({ error: 'A note needs a day and a text' });
       }
+      if (q.accounts) return res.json({ accounts: await readAccounts({ refresh: !!q.refresh }) });
       const [summary, notes] = await Promise.all([readSummary({ refresh: !!q.refresh }), readNotes()]);
       return res.json({ ...summary, notes });
     } catch (err) {
@@ -61,6 +72,7 @@ async function handler(req, res) {
   const [{ avatarUrl, personaName }] = await Promise.all([
     getProfile(steamId),
     trackActive(steamId).catch(() => {}),
+    trackVisit(steamId).catch(() => {}),
   ]);
   const user = { steamId, avatarUrl, personaName };
   if (isAdmin(steamId)) user.isAdmin = true;

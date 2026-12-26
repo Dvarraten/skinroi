@@ -43,6 +43,22 @@ export function trackStat(event, extra = {}) {
   } catch { /* counting never breaks the page */ }
 }
 
+// A signed-in account opened a page, told once per page load for each page
+// (the owner's list of accounts, api/_lib/accounts.js).
+const opened = new Set();
+export function trackPageOpened(page) {
+  try {
+    if (!page || isLocal() || opened.has(page)) return;
+    opened.add(page);
+    fetch('/api/auth/me?opened=1', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ page }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch { /* counting never breaks the page */ }
+}
+
 // The Steam sign-in address, carrying where this visit came from so a new
 // account can be counted per source (utm_source, utm_campaign and the
 // referring site's origin only; the server keeps just a label like "reddit").

@@ -24,7 +24,7 @@ import { importFromCSV } from './utils/importCSV';
 import { portfolioStats } from './utils/portfolioStats';
 import { buildDemoSellPrices, buildDemoValueHistory } from './utils/demoPortfolio';
 import { pageTitle } from './utils/routes';
-import { trackStat } from './utils/siteStats';
+import { trackPageOpened, trackStat } from './utils/siteStats';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
 import SaveStatusChip from './components/SaveStatusChip';
@@ -271,6 +271,9 @@ export default function CS2TradingTracker() {
   // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'watch' | 'import' | 'update-inventory'
   const [route, openPage] = usePageRoute();
   const activePage = route === 'sold' ? null : route;
+  useEffect(() => {
+    if (user && !user.isAdmin && !demo) trackPageOpened(route);
+  }, [user, demo, route]);
   const portfolioTab = route === 'sold' ? 'sold' : 'active';
   const setPortfolioTab = (tab) => openPage(tab === 'sold' ? 'sold' : null);
   // An address this visitor can't open (the owner's pages, import without an
