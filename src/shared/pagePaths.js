@@ -18,6 +18,7 @@ export const PAGE_PATHS = {
   watch: '/csfloat-watch',
   forum: '/forum-post',
   admin: '/statistics',
+  recap: '/daily-recap',
   collection: '/collection',
 };
 
