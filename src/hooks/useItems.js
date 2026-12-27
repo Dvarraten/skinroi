@@ -442,6 +442,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
       iconUrl: null,
     };
     setItems(prev => [newItem, ...prev]);
+    return newItem.id;
   };
 
   // Bulk delete by IDs (used by the select-mode toolbar).

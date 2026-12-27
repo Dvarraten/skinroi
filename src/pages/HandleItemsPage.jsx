@@ -327,7 +327,7 @@ export default function HandleItemsPage({
               />
               <Segmented theme={theme} small ariaLabel="Sort" value={sortBy} onChange={setSortBy} options={SORT_OPTIONS} />
               </>)}
-              {onAdd && <AddButton theme={theme} onClick={onAdd} className="ml-auto sm:ml-0" />}
+              {onAdd && <AddButton theme={theme} onPick={onAdd} className="ml-auto sm:ml-0" />}
             </div>
           )}
         </div>

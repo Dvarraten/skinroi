@@ -26,6 +26,8 @@ export const PAGES = {
   snipes: SnipesPage,
   analytics: AnalyticsPage,
   add: AddPage,
+  deposit: AddPage,
+  withdrawal: AddPage,
   import: ImportPage,
   'update-inventory': UpdateInventoryPage,
   about: AboutPage,

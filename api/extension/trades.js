@@ -191,9 +191,6 @@ async function handler(req, res) {
   const secret = extractBearer(req);
   if (!secret) return res.status(401).json({ error: 'missing Bearer token' });
 
-  const steamId = await resolveSecret(secret);
-  if (!steamId) return res.status(401).json({ error: 'invalid secret' });
-
   const body =
     req.body && typeof req.body === 'object'
       ? req.body
@@ -204,6 +201,10 @@ async function handler(req, res) {
             return {};
           }
         })();
+
+  // The inventory push saves without reading ext-info below, so it asks afresh.
+  const steamId = await resolveSecret(secret, { fresh: !!body.inventory });
+  if (!steamId) return res.status(401).json({ error: 'invalid secret' });
 
   // { inventory: { pages, complete } }: the user's Steam inventory as the
   // extension read it, for Import / Update inventory when Steam refuses our
@@ -240,9 +241,10 @@ async function handler(req, res) {
   try {
     // Load pairedAt from ext-info. Used as the cutoff: trades accepted before
     // this timestamp are recorded in processedTradeIds but not surfaced in
-    // pending. A missing pairedAt (should never happen in production) means we
-    // treat everything as new — safe default, the user just sees all trades.
+    // pending. No ext-info: disconnected (or the account deleted) while this
+    // server still remembered the secret.
     const extInfo = await loadExtensionInfo(steamId);
+    if (!extInfo) return res.status(401).json({ error: 'invalid secret' });
     const pairedAt = extInfo?.pairedAt ?? 0;
     const pairThresholdMs = pairedAt > 0 ? pairedAt - PAIR_GRACE_MS : 0;
 
