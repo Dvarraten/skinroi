@@ -37,6 +37,8 @@ export const RARITY_COLORS = [
 // the user has, so shared pictures look the same.
 export const RECAP_COLORS = {
   bg: '#111114', inset: '#0a0a0c', text: '#ffffff', subtext: '#a1a1aa', line: '#2e2e34', shadow: 'rgba(0,0,0,0.6)',
+  // Daily Recap (utils/dayRecapImage.js): its tiles and the large logo behind the skin.
+  tile: '#1c1c20', mark: '#18181c',
 };
 
 // The item card in the CSFloat Watch's Discord messages (worker/src/card.js):

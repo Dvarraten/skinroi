@@ -97,6 +97,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/daily-recap",
+      "destination": "/index.html"
+    },
+    {
       "source": "/collection",
       "destination": "/index.html"
     },
