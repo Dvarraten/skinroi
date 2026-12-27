@@ -565,9 +565,9 @@ fee label for sell pickers; `PLATFORMS` lists every market the site handles (log
 and names from `PLATFORM_CONFIG`). CS.MONEY is 3% above $1000 and SkinBaron 2% on
 expensive items (pass the sale price).
 
-**Inventory value** (`components/PortfolioHero.jsx`): the headline and solid
-line are market value after fees (value history + today's snapshot), the dashed
-line is what the held items cost.
+**Inventory value** (`components/PortfolioHero.jsx`): the headline and the
+one line are market value after fees (value history + today's snapshot; days without one are
+left out). Until two days have a value the line is what the held items cost, labelled "Cost".
 
 **Listed for sale and storage units** (`utils/listing.js`): an item's ⋯ menu sets
 `listed: { platform, price, at }` (chip with the price, amber when that market's
