@@ -319,17 +319,16 @@ beside the cards in the same frame + inset as they have: picture with a
 wear chip, then three lines that never wrap (name, cut with … if too long;
 price, market logo and a ⚡ for automatic ones; float and time). The right edge
 has a sold row's profit and ROI, or a blue arrow (`ADDED_COLOR`) + "Added";
-nothing else is coloured. Cards (`TradeCard` in `pages/trades/cardParts.jsx`) are
-low, about 170px, at most four to a row and one on phones (`.trade-grid` / `.trade-card` in
-`index.css`; the page is wider than the others for that, 1760px): a small picture
-with the wear and hold chips, beside it name, float and stickers from
-`components/itemCardParts.jsx`. Under them one soft price field with its label
-inside ("Cost" / "Sold for"; on its right "⚡ CSFloat" when filled in from the CSFloat trade, else the
-converted amount), then the market as small logo buttons (`components/MarketPills.jsx`:
-CSFloat, Youpin, Buff163 and a ⋯ menu with every other market), a note icon and the action
-(`PriceRow joined`). `.trade-wide` text (time, "to portfolio") shows from 270px card width.
-An outgoing card also has a line with cost and profit after fee. The action (Add to portfolio /
-Mark sold, `ActionButton small`) is faint until the card is ready, then
+nothing else is coloured. Cards (`TradeCard` in `pages/trades/cardParts.jsx`) lie
+on their side as Portfolio's do in Dark, in every theme and on phones: only the picture with its chips
+and stickers on the left, everything else on the right. At most three to a row, one on phones
+(`.trade-grid` / `.trade-card` in `index.css`; the page is wider than the others for that, 1760px).
+Under name and float come a line with the label ("Cost" / "Sold for") and "⚡ CSFloat" when filled in
+from the CSFloat trade, else the converted amount, the soft price field, the market as small logo
+buttons (`components/MarketPills.jsx`: CSFloat, Youpin, Buff163 and a ⋯ menu with every other market)
+with a note icon (`PriceRow joined`), and the action on its own row. `.trade-wide` text (the time)
+shows from 330px card width. An outgoing card also has a line with cost and profit after fee.
+The action (Add to portfolio / Mark sold, `ActionButton`) is faint until the card is ready, then
 the lighter grey `theme.soft` (white is too much contrast in a grid). The
 toolbar is a compact search and a small segmented sort, as on Portfolio and
 Snipes. Added cards fly their picture to Portfolio in the navigation

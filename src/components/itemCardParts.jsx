@@ -186,7 +186,7 @@ export function CardTitle({ item, baseName, wear, showWear, perCopy = true, onOp
       <p className={`flex items-baseline justify-between gap-2 text-[11px] ${theme.subtext} leading-tight mt-1`}>
         <span className="min-w-0 truncate">
           {showWear && wear}{showWear && wear && hasFloat && ' · '}
-          {hasFloat && <><span className="float-word">Float </span>{item.floatValue.toFixed(4)}</>}
+          {hasFloat && <>Float {item.floatValue.toFixed(4)}</>}
           {'\u00a0'}
         </span>
         {pattern && <span title="Pattern (paint seed)" className="shrink-0">{pattern}</span>}

@@ -111,22 +111,21 @@
   font-family: var(--font-ui), system-ui, sans-serif;
 }
 
-/* Trades: low cards, at most four to a row, one on phones. */
+/* Trades: cards on their side in every theme (picture left, facts right), at most
+   three to a row, one on phones. */
 .trade-grid {
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(192px, (100% - 37px) / 4)), 1fr));
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(272px, (100% - 29px) / 3)), 1fr));
 }
-.trade-card { container-type: inline-size; padding: 8px; }
-.trade-card .trade-media { width: 44%; max-width: 132px; }
-.trade-card .item-media { height: 80px; padding-inline: 6px; }
-.trade-card .item-media [data-fly-source] { height: 70px; }
+.trade-grid > * { container-type: inline-size; }
+.trade-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 10px; padding: 8px; }
+.trade-card .item-media { height: 100%; padding-inline: 8px; }
+/* The dismiss button is over the facts, so the picture's chips stay put. */
+.trade-card .beside-corner { transform: none !important; }
 .trade-card .trade-wide { display: none; }
-@container (max-width: 269px) {
-  .trade-card .float-word { display: none; }
-  .trade-card h3 > :last-child { font-size: 13px; }
-}
-@container (min-width: 270px) {
+@container (min-width: 330px) {
+  .trade-card { grid-template-columns: 148px minmax(0, 1fr); column-gap: 14px; }
   .trade-card .trade-wide { display: inline; }
 }
 

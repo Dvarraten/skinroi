@@ -3,7 +3,6 @@
 // fill them.
 import React, { useEffect, useRef } from 'react';
 import { X, Check, Zap } from 'lucide-react';
-import StickerRow from '../../components/StickerRow';
 import { CardMedia, CardTitle, parseItemName, formatDeliveryCountdown } from '../../components/itemCardParts';
 import { panelFrame } from '../../components/Panel';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
@@ -45,11 +44,10 @@ export const fmtDate = (v) => (v ? new Date(v).toLocaleDateString('en-US', { mon
 // A pending trade in the shape Portfolio's card parts read.
 const asItem = (entry) => ({ ...entry, itemName: entry.marketHashName || '' });
 
-// The card itself: low, so many trades fit on the screen. Portfolio's card parts
-// (components/itemCardParts.jsx) with a small picture left and the name, float and
-// stickers beside it, then the trade's fields (`children`) over the whole width.
-// `.trade-card` in index.css sizes the picture; `.trade-wide` shows only when the
-// card has room for it.
+// The card itself, laid out like Portfolio's: only the picture (with its chips and
+// stickers) on the left, everything else on the right: name, float and the trade's
+// fields (`children`). `.trade-card` in index.css sets the columns; `.trade-wide`
+// shows only when the card has room for it.
 export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }) {
   const item = asItem(entry);
   const { baseName, wear } = parseItemName(item.itemName);
@@ -60,7 +58,7 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
     : null;
   return (
     <article
-      className={`trade-card relative group h-full flex flex-col ${panelFrame(theme)}`}
+      className={`trade-card relative group h-full ${panelFrame(theme)}`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       <button
@@ -72,34 +70,28 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
       >
         <X size={13} />
       </button>
-      <div className="flex gap-2.5">
-        <div className="trade-media shrink-0">
-          <CardMedia item={{ ...item, stickers: null, keychains: null }} wear={wear} countdown={countdown} count={count} theme={theme} />
-        </div>
-        <div className="relative flex-1 min-w-0 pr-1 pt-0.5">
+      <CardMedia item={item} wear={wear} countdown={countdown} count={count} theme={theme} />
+      <div className="min-w-0 pt-1.5 pr-1 pb-1 flex flex-col">
+        <div className="relative">
           {ms > 0 && (
-            <span title={new Date(ms).toLocaleString()} className={`trade-wide absolute top-0.5 right-7 md:right-1 text-[11px] leading-tight transition-opacity md:group-hover:opacity-0 ${theme.subtext}`}>
+            <span title={new Date(ms).toLocaleString()} className={`trade-wide absolute top-0 right-7 md:right-0 text-[11px] leading-tight transition-opacity md:group-hover:opacity-0 ${theme.subtext}`}>
               {timeAgo(ms)}
             </span>
           )}
           <CardTitle item={item} baseName={baseName} wear={wear} theme={theme} />
-          {(item.stickers || item.keychains) && (
-            <div className="mt-1"><StickerRow stickers={item.stickers} keychains={item.keychains} size={20} theme={theme} /></div>
-          )}
         </div>
+        <div className="mt-auto pt-3.5 flex flex-col gap-2.5">{children}</div>
       </div>
-      <div className="mt-auto pt-2 flex flex-col gap-2">{children}</div>
     </article>
   );
 }
 
-// Inside the price field when the price was filled in from the CSFloat trade
+// Above the price field when the price was filled in from the CSFloat trade
 // (⚡ marks automatic things on this page, as in Recent activity).
-// A long price needs the room, so then it is only the ⚡.
-export function FromCsfloat({ price = '', title = 'Filled in automatically from your CSFloat trade' }) {
+export function FromCsfloat({ title = 'Filled in automatically from your CSFloat trade' }) {
   return (
     <span title={title} className="inline-flex items-center gap-0.5 text-[11px] whitespace-nowrap">
-      <Zap size={10} />{String(price).length < 7 && <span className="trade-wide">CSFloat</span>}
+      <Zap size={10} />CSFloat
     </span>
   );
 }
@@ -125,9 +117,8 @@ export function useCsfloatPrefill(csfloatPrice, exchangeRate, usdValue, setUsd, 
 
 // The card's one action. Faint until the card has what it needs, then a
 // lighter grey (theme.soft, not the white primary: a grid of white buttons is
-// too much contrast), so a glance shows which trades are ready. `small`: beside
-// the market buttons instead of a row of its own.
-export function ActionButton({ theme, done, doneLabel, disabled, onClick, title, small = false, className = '', children }) {
+// too much contrast), so a glance shows which trades are ready.
+export function ActionButton({ theme, done, doneLabel, disabled, onClick, title, className = '', children }) {
   const ready = !disabled && !done;
   return (
     <button
@@ -135,7 +126,7 @@ export function ActionButton({ theme, done, doneLabel, disabled, onClick, title,
       disabled={disabled}
       onClick={onClick}
       title={title}
-      className={`${small ? 'h-7 px-2' : 'w-full h-8'} rounded-lg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition
+      className={`w-full h-8 rounded-lg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition
         ${done ? 'bg-profit/15 text-profit' : ready ? theme.soft : `bg-zinc-500/[0.08] ${theme.subtext}`}
         disabled:cursor-not-allowed ${className}`}
     >
