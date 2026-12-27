@@ -63,7 +63,7 @@ the cloud. Say in the pull request what was not tested.
   new per-account key also goes in `accountKeys` in `api/_lib/delete-account.js`.
 - Every CSFloat call goes through the shared queue (`csfloatFetch` in the extension, `gate.fetch`
   in `worker/`). A call outside it can get the user rate limited.
-- Never use a user's own YouPin session. There is money in that account.
+- Never use a user's own YouPin session.
 - Public pages only show prices from sources that allow it (`prices.md`).
 - Redis is on a free plan where bandwidth runs out first: poll only while the tab is visible,
   don't rewrite a key that hasn't changed, and give every cache key a TTL.
