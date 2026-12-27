@@ -10,6 +10,7 @@
 // revokeSession, plus the login-state helpers used by the Steam OpenID flow.
 import { createHmac, randomBytes, timingSafeEqual } from 'crypto';
 import { getRedis } from './redis.js';
+import { knownPath } from '../../src/shared/pagePaths.js';
 
 const COOKIE_NAME = 'cs2-session';
 const STATE_COOKIE = 'cs2-login-state';
@@ -142,14 +143,17 @@ export function newLoginState() {
 }
 
 // `source` and `campaign` (where the visitor came from, for the owner's
-// sign-ups-per-source count) ride along in the same cookie: "{state}.{src}.{cmp}".
-// Both are short [a-z0-9_-] labels, never anything about the person.
+// sign-ups-per-source count) and `next` (the page to come back to) ride along in
+// the same cookie: "{state}.{src}.{cmp}.{next}". The first two are short
+// [a-z0-9_-] labels, never anything about the person; next is one of the app's
+// own addresses without its slash, so a sign-in can't be sent to another site.
 const LABEL_RE = /^[a-z0-9_-]{0,32}$/;
 
-export function setLoginStateCookie(res, state, { source = '', campaign = '' } = {}) {
+export function setLoginStateCookie(res, state, { source = '', campaign = '', next = '/' } = {}) {
   const src = LABEL_RE.test(source) ? source : '';
   const cmp = LABEL_RE.test(campaign) ? campaign : '';
-  const value = src || cmp ? `${state}.${src}.${cmp}` : state;
+  const page = knownPath(next).slice(1);
+  const value = [state, src, cmp, page].join('.').replace(/\.+$/, '');
   appendCookie(res, cookie(STATE_COOKIE, value, STATE_MAX_AGE_S));
 }
 
@@ -173,6 +177,11 @@ export function getLoginSource(req) {
     source: LABEL_RE.test(src) ? src : '',
     campaign: LABEL_RE.test(cmp) ? cmp : '',
   };
+}
+
+// The page the sign-in was started on, "/" when unknown.
+export function getLoginNext(req) {
+  return knownPath(`/${loginCookieParts(req)[3] || ''}`);
 }
 
 export function resetAuthCachesForTests() {

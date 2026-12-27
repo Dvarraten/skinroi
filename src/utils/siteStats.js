@@ -1,6 +1,7 @@
 // Cookieless visit counting for the owner's statistics page (api/_lib/stats.js).
 // Sends no cookies and stores nothing in the browser: the server counts a
 // visitor once a day from a salted hash it never keeps. Off on localhost.
+import { knownPath } from '../shared/pagePaths';
 
 const isLocal = () => /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
 
@@ -61,12 +62,15 @@ export function trackPageOpened(page) {
 
 // The Steam sign-in address, carrying where this visit came from so a new
 // account can be counted per source (utm_source, utm_campaign and the
-// referring site's origin only; the server keeps just a label like "reddit").
+// referring site's origin only; the server keeps just a label like "reddit")
+// and the open page, which the sign-in leads back to.
 export function steamLoginUrl() {
   const params = new URLSearchParams();
   if (arrival.utm) params.set('src', arrival.utm.slice(0, 64));
   if (arrival.campaign) params.set('cmp', arrival.campaign.slice(0, 64));
   if (arrival.from && arrival.from !== window.location.origin) params.set('from', arrival.from);
+  const page = knownPath(window.location.pathname);
+  if (page !== '/') params.set('next', page);
   const q = params.toString();
   return q ? `/api/auth/steam?${q}` : '/api/auth/steam';
 }

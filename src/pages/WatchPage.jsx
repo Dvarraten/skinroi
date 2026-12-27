@@ -1,4 +1,4 @@
-// CSFloat watch (owner only, in the navigation): new CSFloat listings that are
+// CSFloat Watch (owner only, in the navigation): new CSFloat listings that are
 // cheap against Buff163, the next lowest CSFloat listing or the buy orders.
 // The program on the owner's computer (worker/, `npm run watch`) finds them
 // and sends the Discord messages; this page lists them and holds its filters.
@@ -84,7 +84,7 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
 
   return (
     <Page>
-      <PageHeader theme={theme} title="CSFloat watch" hint="New listings that are cheap right now. Only you can see this page.">
+      <PageHeader theme={theme} title="CSFloat Watch" hint="New listings that are cheap right now. Only you can see this page.">
         {data && <Status theme={theme} status={data.status} now={now} />}
       </PageHeader>
 
@@ -101,7 +101,7 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
       {data && <RateLimits theme={theme} limits={data.limits || []} now={now} />}
       {data && (
         <div className="mb-3">
-          <Segmented theme={theme} value={tab} onChange={setTab} options={TABS} ariaLabel="CSFloat watch view" />
+          <Segmented theme={theme} value={tab} onChange={setTab} options={TABS} ariaLabel="CSFloat Watch view" />
         </div>
       )}
       {data && tab !== "alerts" && !results && (resultsError ? (

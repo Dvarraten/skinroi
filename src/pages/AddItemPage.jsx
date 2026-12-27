@@ -38,7 +38,7 @@ function ImportNotice({ theme, onImport, onClose }) {
             style={{ backgroundColor: LOSS_COLOR }}
           >
             <Download size={14} />
-            Import inventory
+            Import Inventory
           </button>
         </div>
       </div>

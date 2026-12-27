@@ -1,33 +1,24 @@
-// The list on the Update inventory page: held portfolio items with no copy
+// The list on the Update Inventory page: held portfolio items with no copy
 // left in the Steam inventory (utils/inventorySync.js). For the picked ones the
 // user says what happened: sold (needs a price), in a storage unit (stays in
 // the portfolio, marked so) or removed. App applies it with Undo in the toast.
 // An item that left in a trade still waiting on Trades says so, with that
 // trade's CSFloat price filled in, and the trade is cleared with it.
 import React, { useMemo, useState } from "react";
-import { Archive, ArrowUpRight, Check, PackageOpen, PackageCheck, AlertTriangle, Trash2 } from "lucide-react";
+import { Archive, ArrowUpRight, Check, PackageCheck, AlertTriangle, Trash2 } from "lucide-react";
 import { Input } from "../components/ui";
-import PatternChip from "../components/PatternChip";
-import PhaseChip from "../components/PhaseChip";
+import { CARD_COLUMNS, CardMedia, CardTitle, CostRow, parseItemName } from "../components/itemCardParts";
 import PlatformPicker from "../components/PlatformPicker";
 import { panelFrame, panelInset } from "../components/Panel";
 import { EmptyState } from "../components/feedback";
 import { SELL_PLATFORMS } from "../utils/platforms";
-import { useItemImage } from "../utils/itemImages";
 import { RECENT_DAYS } from "../utils/inventorySync";
+import { FromCsfloat } from "./trades/cardParts";
 
-const WEAR_SHORT = { "Factory New": "FN", "Minimal Wear": "MW", "Field-Tested": "FT", "Well-Worn": "WW", "Battle-Scarred": "BS" };
-const splitName = (name) => {
-  const m = name.match(/^(.*) \(([^)]+)\)$/);
-  const wear = m && WEAR_SHORT[m[2]] ? WEAR_SHORT[m[2]] : null;
-  const base = wear ? m[1] : name;
-  const [weapon, skin] = base.includes(" | ") ? base.split(" | ") : [null, base];
-  return { weapon, skin, wear };
-};
-
-function GoneCard({ theme, item, trade, picked, price, onToggle, onPrice }) {
-  const { weapon, skin, wear } = splitName(item.itemName);
-  const img = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
+// The same card as on Portfolio, Trades and Import (components/itemCardParts.jsx),
+// with a tick to pick it and a field for what it sold for.
+function GoneCard({ theme, item, trade, picked, price, fromCsfloat, onToggle, onPrice }) {
+  const { baseName, wear } = parseItemName(item.itemName);
   const toggleKey = (e) => {
     if (e.target !== e.currentTarget) return;
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); onToggle(); }
@@ -43,20 +34,17 @@ function GoneCard({ theme, item, trade, picked, price, onToggle, onPrice }) {
       className={`${panelFrame(theme)} flex flex-col cursor-pointer transition-shadow select-none focus-visible:outline-none`}
       style={picked ? { boxShadow: `0 0 0 1.5px ${theme.pickedColor}` } : undefined}
     >
-      <div className={`${panelInset(theme)} relative aspect-[4/3] flex items-center justify-center`}>
-        {img
-          ? <img src={img} alt="" loading="lazy" draggable={false} className={`w-[78%] h-[78%] object-contain transition-opacity ${picked ? "" : "opacity-60"}`} />
-          : <PackageOpen size={22} className={theme.subtext} />}
-        <div className="absolute top-2 left-2 flex gap-1">
-          {trade && (
-            <span title="This item left in a trade that is waiting on Trades" className={`order-last px-1.5 h-5 inline-flex items-center gap-0.5 rounded-md text-[10px] font-semibold ${theme.card} ${theme.textSecondary}`}>
-              <ArrowUpRight size={10} /> Traded
-            </span>
-          )}
-          {wear && <span className={`px-1.5 h-5 inline-flex items-center rounded-md text-[10px] font-semibold ${theme.card} ${theme.textSecondary}`}>{wear}</span>}
-        </div>
-        <PhaseChip name={item.itemName} paintIndex={item.paintIndex} className="absolute bottom-2 right-2" />
-        <PatternChip name={item.itemName} seed={item.paintSeed} className="absolute bottom-2 right-2" />
+      <div className="relative">
+        {/* hideNotes: the tick has that corner. */}
+        <CardMedia item={item} wear={wear} hideNotes theme={theme} />
+        {trade && (
+          <span
+            title="This item left in a trade that is waiting on Trades"
+            className={`absolute top-2 ${wear ? "left-10" : "left-2"} inline-flex items-center gap-0.5 text-[10px] font-semibold tracking-wide px-1.5 py-0.5 rounded-md bg-black/60 text-slate-200`}
+          >
+            <ArrowUpRight size={10} strokeWidth={2.5} className="opacity-70" /> Traded
+          </span>
+        )}
         <span
           aria-hidden
           className={`absolute top-2 right-2 h-5 w-5 rounded-full inline-flex items-center justify-center transition-colors ${picked ? "" : "border border-zinc-500/50"}`}
@@ -65,13 +53,9 @@ function GoneCard({ theme, item, trade, picked, price, onToggle, onPrice }) {
           {picked && <Check size={12} strokeWidth={3} style={{ color: theme.pickedTick }} />}
         </span>
       </div>
-      <div className="px-1.5 pt-2.5 pb-1 flex-1 flex flex-col gap-0.5 min-w-0">
-        <p className={`text-[11px] truncate ${theme.subtext}`}>{weapon || "\u00a0"}</p>
-        <p className={`text-[13px] font-semibold tracking-[-0.01em] truncate ${theme.text}`} title={item.itemName}>{skin}</p>
-        <p className={`text-[11px] font-mono truncate ${theme.subtext}`}>
-          Paid ${Number(item.purchasePrice || 0).toFixed(2)}
-          {typeof item.floatValue === "number" ? ` · ${item.floatValue.toFixed(4)}` : ""}
-        </p>
+      <div className="px-2 pt-3 pb-3 flex-1 min-w-0 flex flex-col gap-3.5">
+        <CardTitle item={item} baseName={baseName} wear={wear} theme={theme} />
+        <div className="mt-auto"><CostRow item={{ ...item, purchasePrice: Number(item.purchasePrice) || 0 }} theme={theme} /></div>
       </div>
       <div className="px-0.5 pb-0.5" onClick={(e) => e.stopPropagation()}>
         <Input
@@ -84,6 +68,7 @@ function GoneCard({ theme, item, trade, picked, price, onToggle, onPrice }) {
           prefix="$"
           placeholder="Sold for"
           aria-label={`What you sold ${item.itemName} for, in USD`}
+          suffix={fromCsfloat ? <FromCsfloat price={price} /> : null}
           value={price ?? ""}
           onChange={(e) => onPrice(e.target.value)}
         />
@@ -139,19 +124,19 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
 
   const storedNote = stored.length > 0 && (
     <p className={`text-xs ${theme.subtext}`}>
-      {stored.length} item{stored.length === 1 ? " is" : "s are"} marked as in a storage unit.{" "}
+      {stored.length} in a storage unit.{" "}
       <button
         onClick={() => onStorage(stored.map((it) => it.id), false)}
         className={`underline underline-offset-2 ${theme.textHover}`}
       >
-        List {stored.length === 1 ? "it" : "them"} again
+        Show again
       </button>
     </p>
   );
 
   const skippedNote = skipped > 0 && (
     <p className={`text-xs ${theme.subtext}`}>
-      {skipped} item{skipped === 1 ? "" : "s"} bought in the last {RECENT_DAYS} days or still on trade hold {skipped === 1 ? "isn't" : "aren't"} listed: Steam hides items under trade protection.
+      {skipped} hidden: on trade hold or bought in the last {RECENT_DAYS} days.
     </p>
   );
 
@@ -162,8 +147,8 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
         icon={AlertTriangle}
         title={tooBig ? "Your inventory is too big to check" : "Only part of your inventory was read"}
         text={tooBig
-          ? "Only the first 6000 items of your Steam inventory are read, so items past that would look gone. Nothing is listed here to be safe."
-          : "Steam stopped answering halfway, so items in the rest would look gone. Nothing is listed here to be safe. Try Reload in a few minutes."}
+          ? "Only inventories up to 6000 items can be compared."
+          : "Steam stopped answering. Try Reload in a few minutes."}
       />
     );
   }
@@ -175,7 +160,7 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
           theme={theme}
           icon={PackageCheck}
           title="Portfolio matches Steam"
-          text={stored.length ? "Every item you hold is still in your Steam inventory, apart from the ones in a storage unit." : "Every item you hold in your portfolio is still in your Steam inventory."}
+          text="Nothing to update."
         />
         {(skippedNote || storedNote) && <div className="text-center space-y-1">{skippedNote}{storedNote}</div>}
       </>
@@ -196,7 +181,7 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
         </button>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(176px,1fr))] gap-x-3 gap-y-4">
+      <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
         {missing.map((it) => (
           <GoneCard
             key={it.id}
@@ -205,6 +190,7 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
             picked={!!picked[it.id]}
             trade={tradeOf(it)}
             price={shownPrice(it)}
+            fromCsfloat={typed[it.id] == null && tradeOf(it)?.csfloatPrice != null}
             onToggle={() => setPicked((p) => ({ ...p, [it.id]: !p[it.id] }))}
             onPrice={(v) => {
               setTyped((p) => ({ ...p, [it.id]: v }));

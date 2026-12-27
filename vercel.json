@@ -82,6 +82,17 @@
     },
     {
       "source": "/u/:name",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(?:Discordbot|Twitterbot|facebookexternalhit|Slackbot|TelegramBot|WhatsApp|LinkedInBot|redditbot|SkypeUriPreview|Iframely).*"
+        }
+      ],
+      "destination": "/api/items?collectionPreview=:name"
+    },
+    {
+      "source": "/u/:name",
       "destination": "/index.html"
     }
   ],

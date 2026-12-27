@@ -13,8 +13,8 @@ const STORAGE = [
   { name: "skinroi-signed-in", kind: "Local storage", why: "Says that someone is signed in (not who), so your portfolio can start loading at once.", lasts: "Until you sign out" },
   { name: "cs2-trading-items", kind: "Local storage", why: "Your portfolio when you use SkinROI as a guest, without an account.", lasts: "Until you clear site data" },
   { name: "cs2-auth-dismissed, onboarding and save stamps", kind: "Local storage", why: "Remembers that you chose guest mode, closed the checklist, or when the app last saved.", lasts: "Until you clear site data" },
-  { name: "skinroi-trades-recent, skinroi-import-dismissed", kind: "Local storage", why: "The Recent activity list on Trades, and the Steam items you chose to hide on Import inventory (by item id).", lasts: "Until you clear site data" },
-  { name: "cs2-login-state", kind: "Cookie", why: "Set only while you sign in with Steam. Stops forged sign-ins and holds a label for the kind of site that sent you (for example \"reddit\"), so a new account can be counted per source.", lasts: "10 minutes" },
+  { name: "skinroi-trades-recent, skinroi-import-dismissed", kind: "Local storage", why: "The Recent activity list on Trades, and the Steam items you chose to hide on Import Inventory (by item id).", lasts: "Until you clear site data" },
+  { name: "cs2-login-state", kind: "Cookie", why: "Set only while you sign in with Steam. Stops forged sign-ins and holds a label for the kind of site that sent you (for example \"reddit\"), so a new account can be counted per source, and the page you were on, so you come back to it.", lasts: "10 minutes" },
   { name: "skinroi-demo", kind: "Session storage", why: "Keeps the demo, and its Recent activity list, during this tab.", lasts: "Until you close the tab" },
 ];
 
@@ -58,7 +58,7 @@ export default function PrivacyPage({ theme }) {
       <main className="px-4 md:px-6 py-10">
         <article className="max-w-2xl mx-auto">
           <p className={`text-sm ${theme.subtext}`}>Last updated {POLICY_UPDATED}</p>
-          <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">Privacy and cookies</h1>
+          <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">Privacy and Cookies</h1>
           <P theme={theme}>
             SkinROI collects as little as it can. There are no ads, no tracking cookies and no
             advertising or cross-site trackers, which is why you don't see a cookie banner. This
@@ -78,7 +78,7 @@ export default function PrivacyPage({ theme }) {
             <Li theme={theme}><b className={theme.text}>Your settings</b>: currency, your own seller fees and the choices about trades and selling, so every device has the same.</Li>
             <Li theme={theme}><b className={theme.text}>Trades from the extension</b>, if you pair it: accepted Steam trades (trade id, items, float, paint seed, stickers) waiting for you on the Trades page, and lowest-price lookups for items you own.</Li>
             <Li theme={theme}><b className={theme.text}>Marketplace API keys</b>, if you connect one. They are encrypted (AES-256-GCM), tied to your Steam ID and never sent back to the browser.</Li>
-            <Li theme={theme}><b className={theme.text}>Your public collection</b>, only if you publish one: its address and the items you picked. Anyone with the link sees those items' name, picture, float, pattern and stickers, and your Steam name and picture if you turn that on. Never prices, dates, notes or your Steam ID. Take it down at any time under Public collection.</Li>
+            <Li theme={theme}><b className={theme.text}>Your public collection</b>, only if you publish one: its address and the items you picked. Anyone with the link sees those items' name, picture, float, pattern and stickers, and your Steam name and picture if you turn that on. Never prices, dates, notes or your Steam ID. Take it down at any time under Public Collection.</Li>
           </ul>
           <P theme={theme}>
             We use this to run the service you signed up for (GDPR article 6(1)(b)). As a guest,

@@ -1,4 +1,4 @@
-// Public collection (account menu): pick held items to show at /u/{name}, a page
+// Public Collection (account menu): pick held items to show at /u/{name}, a page
 // anyone with the link can open. Nothing is public until Publish, and only
 // picked items are shown, so new purchases never appear on their own.
 import React, { useMemo, useState } from "react";
@@ -170,7 +170,7 @@ export default function CollectionPage({ theme, items, itemsLoading, prices, use
 
   return (
     <Page>
-      <PageHeader theme={theme} title="Public collection" hint="A page of your own with the skins you want to show, to link on Steam, Discord or a forum." />
+      <PageHeader theme={theme} title="Public Collection" hint="A page of your own with the skins you want to show, to link on Steam, Discord or a forum." />
       {body}
     </Page>
   );

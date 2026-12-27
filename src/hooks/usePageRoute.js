@@ -2,6 +2,7 @@
 // (utils/routes.js), the browser's Back and Forward move between pages, a
 // reload stays on the page, and Back returns to where the page was scrolled.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { openEntry, watchPages } from '../utils/overlayHistory';
 import { pageFromLocation, pathFor } from '../utils/routes';
 
 // Scroll position per history entry, for this page load. The pages' scroll
@@ -43,7 +44,7 @@ export function usePageRoute() {
     params.delete('page');
     const rest = params.toString();
     window.history.replaceState(
-      { entry: entryId() || newEntry() }, '',
+      { ...window.history.state, entry: entryId() || newEntry() }, '',
       `${pathFor(pageRef.current)}${rest ? `?${rest}` : ''}${window.location.hash}`,
     );
 
@@ -56,10 +57,10 @@ export function usePageRoute() {
     const onScroll = (e) => {
       if (e.target?.hasAttribute?.('data-page-scroll')) positions.set(entryId(), e.target.scrollTop);
     };
-    window.addEventListener('popstate', onPop);
+    const stopWatching = watchPages(entryId(), onPop);
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => {
-      window.removeEventListener('popstate', onPop);
+      stopWatching();
       document.removeEventListener('scroll', onScroll, { capture: true });
     };
   }, []);
@@ -71,7 +72,7 @@ export function usePageRoute() {
     pageRef.current = target;
     const el = document.querySelector('[data-page-scroll]');
     if (el) positions.set(entryId(), el.scrollTop);
-    window.history[replace ? 'replaceState' : 'pushState']({ entry: newEntry() }, '', pathFor(target));
+    openEntry(newEntry(), pathFor(target), replace);
     setPage(target);
   }, []);
 

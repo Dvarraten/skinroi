@@ -62,7 +62,7 @@ skinroi/
 │   │                     bottom tab bar (MobileTabBar) on phones; account menu
 │   │                     with pairing, currency converter, Dark/Light toggle
 │   ├── components/       UI components
-│   │   └── ExtensionPairPanel.jsx  Pairing / connection status UI
+│   │   └── ExtensionPairPanel.jsx  Connection status in the account menu
 │   ├── hooks/            Custom React hooks
 │   │   ├── useAuth.js         Steam session state + login/logout
 │   │   ├── useItems.js        Portfolio CRUD + form state + persistence
@@ -90,12 +90,12 @@ called "Handle Items" in the data-flow notes below), **Snipes**, **Analytics**
 deposit / withdrawal) is not in the navigation: it opens from the lighter grey
 "+ Add" button (`theme.soft`, `AddButton` in `components/ui.jsx`) at the right of the
 Portfolio and Trades toolbars. Every button that adds to the portfolio (+ Add,
-Add to portfolio on Trades and Import, Add item, Record, Import inventory /
-Import from Steam), and Update inventory's "Update N items", uses that same `theme.soft`; `theme.primary` (white) is
+Add to portfolio on Trades and Import, Add item, Record, Import Inventory /
+Import from Steam), and Update Inventory's "Update N items", uses that same `theme.soft`; `theme.primary` (white) is
 left for other actions. About opens from the ⓘ button, Connections from the
-account menu ("Marketplace connections"). The owner's private pages (CSFloat
-watch, Forum post, Site statistics; `PRIVATE_ITEMS` in `Sidebar.jsx`) are an
-"Only you" group above the sidebar's tool buttons; on phones CSFloat watch is a
+account menu ("Marketplace Connections"). The owner's private pages (CSFloat
+watch, Forum Post, Site Statistics; `PRIVATE_ITEMS` in `Sidebar.jsx`) are an
+"Only you" group above the sidebar's tool buttons; on phones CSFloat Watch is a
 tab and the other two are in the account menu.
 Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
 localStorage `skinroi-settings` (`hooks/useSettings.js`, shared through
@@ -122,7 +122,15 @@ Addresses: every page has its own path (`utils/routes.js`, state in
 `hooks/usePageRoute.js`: Back / Forward, reload, scroll position on Back, tab title
 with the number of waiting trades). Portfolio's Sold tab is `/sold`. A new page
 needs a path there and a rewrite in `vercel.json` (`routes.test.js` checks it).
-`openPage(name)` in App.js is still how code changes page.
+`openPage(name)` in App.js is still how code changes page. The addresses themselves
+are in `src/shared/pagePaths.js`, since the server reads them for the sign-in.
+Back closes an open popup before it leaves the page: every dialog, menu and
+popover calls `useBackCloses(open, close)` (`useDialog` does it for you), which
+puts one history entry per popup on top of the page's (`utils/overlayHistory.js`).
+A new popup needs that line, and nothing else may call `history.pushState`.
+A crash shows `components/ErrorBoundary.jsx` in place of the page (the menu keeps
+working) and reports to Sentry when it is on. iPhones zoom in on fields under
+16px, so `index.css` gives fields 16px there only.
 
 Portfolio's list: search, filters, sorting and totals are plain functions in
 `utils/portfolioFilter.js` + `hooks/usePortfolioView.js`; the menus and the totals
@@ -188,7 +196,9 @@ checks mode, `op_endpoint`, `return_to` (exact, with this browser's state),
 claimed_id, the signed field list and nonce age before asking Steam
 (`check_authentication`), then claims the nonce with SET NX
 (`skinroi:openid-nonce:*`, 10 min) so a response works once → sets the
-`cs2-session` HMAC cookie `{steamId}.{issuedAt}.{sid}.{hmac}`. Logout puts the
+`cs2-session` HMAC cookie `{steamId}.{issuedAt}.{sid}.{hmac}` and goes back to the page
+the sign-in started on (`next`, kept in the state cookie; only addresses in
+`pagePaths.js`, else `/`). Logout puts the
 sid on a deny list (`skinroi:sess-deny:{sid}`) so a copied cookie stops working;
 `getSessionSteamId` is async and caches that check 10 min per instance.
 
@@ -205,12 +215,19 @@ host needs adding there. API tests: `npm run test:api` (node:test, in-memory
 Redis from `api/_lib/tests/helpers.js`, never a real database).
 
 **Extension pairing**:
-1. Logged-in user opens the account menu (avatar, bottom of the sidebar) →
-   clicks "Generate pairing code"
-2. Frontend `POST /api/extension/pair` → returns 8-char code (10 min TTL)
-3. User pastes code into the extension popup
-4. Extension `POST /api/extension/claim` → returns long-lived Bearer secret
-5. Extension stores secret in `chrome.storage.local`; frontend detects claim via poll
+1. "Install / Connect the extension" (Update Inventory, Trades, Get started, account menu)
+   opens one popup, `components/ConnectExtension.jsx` (provider in App.js,
+   `useConnectExtension().open`), whose steps tick themselves off
+2. Install: Chrome runs a new extension only in tabs loaded after it, so coming back from
+   the store reloads the page (`skinroi-installing-extension` in sessionStorage reopens the
+   popup) and `utils/extension.js` sees it
+3. Copy: `POST /api/extension/pair` → 8-char code (10 min TTL)
+4. Paste: the extension's `POST /api/extension/claim` → long-lived Bearer secret, kept in
+   `chrome.storage.local`; the popup polls the code until `pending.claimed` (an account can
+   already be connected on another computer, so `connected` says nothing). It ends with a
+   button to Import Inventory; `useSteamInventory` then waits for the extension's first read
+
+Page names are written with a capital on every word (Import Inventory).
 
 **Trade detection (extension → server)**:
 - Extension pulls a session-derived WebAPI token from
@@ -241,7 +258,7 @@ Redis from `api/_lib/tests/helpers.js`, never a real database).
   skipped or not in SkinROI, plus waiting count, 7-day profit and holding
   count. Its rows link to `/?page=trades` (App reads `?page=` once)
 
-**Marketplace connections**: users link marketplace API keys on the
+**Marketplace Connections**: users link marketplace API keys on the
 Connections page (`src/pages/ConnectionsPage.jsx`, providers and step texts in
 `src/utils/connections.js`, step screenshots in `public/connections/{id}-{n}.png`,
 a drawing from `components/StepDrawing.jsx` until the file exists). `GET/POST/DELETE /api/items?connections=1`
@@ -420,7 +437,7 @@ CSFloat call that bypasses `csfloatFetch` (in `worker/`: `gate.fetch`, same
 rules, state in `worker/.state/`; it skips its round while the user's Chrome
 is open so the two don't double up).
 
-**CSFloat watch** (owner only, in the sidebar's private group / phone tab bar,
+**CSFloat Watch** (owner only, in the sidebar's private group / phone tab bar,
 `src/pages/WatchPage.jsx`): `npm run watch` in `worker/` (`src/watch.js`,
 wired up in `watch-main.js`) runs on the owner's PC with a second CSFloat
 account (own profile `.profile-watch`, own gate state, 15 s gap, spread out
@@ -588,7 +605,7 @@ then at most every 6 h if it moved. Analytics draws the market value alone
 (7 / 30 / 90 days or all time; the demo makes snapshots up with
 `buildDemoValueHistory`).
 
-**Site statistics and privacy**: an owner-only page (sidebar → "Site
+**Site Statistics and privacy**: an owner-only page (sidebar → "Site
 statistics", `src/pages/AdminPage.jsx`, shown when `/api/auth/me` returns
 `isAdmin`, i.e. the Steam ID is in `ADMIN_STEAM_IDS`, comma list) reads
 `GET /api/auth/me?stats=1` (404 for everyone else). Counting is cookieless and
@@ -602,7 +619,7 @@ and a HyperLogLog of signed-in Steam IDs (from `GET /api/auth/me`). Sign-ups
 per source: `siteStats.js` remembers the page load's utm_source / utm_campaign /
 referrer origin in memory and `steamLoginUrl()` passes them to
 `/api/auth/steam?src=&cmp=&from=`, which keeps a label in the login-state
-cookie (`{state}.{src}.{cmp}`); the callback adds `su:{source}` /
+cookie (`{state}.{src}.{cmp}.{next}`); the callback adds `su:{source}` /
 `suc:{campaign}` on a first sign-in. Vercel Web Analytics is loaded from
 `/_vercel/insights/script.js` (same origin, no npm package: adding one hits
 an old typescript peer conflict) once enabled in the Vercel dashboard. Logins and sign-ups are counted
@@ -617,7 +634,7 @@ Fonts are bundled with `@fontsource` (no Google Fonts request). If you add a
 cookie, a tracker or a service that sees user data, update the policy too:
 the "no cookie banner" promise depends on it.
 
-Site statistics also has the week before, the owner's notes on days
+Site Statistics also has the week before, the owner's notes on days
 (`POST /api/auth/me?stats=1`) and how far accounts of the last 60 days get
 (`readRetention`: paired, first item, back after a week; two sorted sets of
 new accounts only). "Who has signed in" (`api/_lib/accounts.js`,
@@ -627,8 +644,8 @@ a Steam profile link, visits (30 min apart), extension, opened pages
 saved. Counts only, never item names, prices or the extension secret; the privacy
 policy lists exactly what is shown, so update it with any new field.
 
-**Forum post** (owner-only, sidebar → "Forum post", same `isAdmin`
-gate as Site statistics): `src/pages/ForumPostPage.jsx` turns held items into
+**Forum Post** (owner-only, sidebar → "Forum Post", same `isAdmin`
+gate as Site Statistics): `src/pages/ForumPostPage.jsx` turns held items into
 a Steam CS2 trading forum post (`src/utils/forumPost.js`: short titles like
 "🔥 Butterfly EMERALD + Karambit RUBY 💎 $20K INV", six styles behind the
 shuffle button, each with its own emotes from the `titles` icon list; BBCode body with a directory
@@ -670,7 +687,7 @@ saved anywhere (see below).
 **Landing, demo and guest**: logged-out visitors get `LandingPage` (screenshots
 in `public/landing/`). "Try the demo" sets `sessionStorage['skinroi-demo']`;
 `useItems(steamId, { demo })` then loads `utils/demoPortfolio.js` (sold history only:
-the Holding tab starts empty and links to Import inventory, whose demo rows
+the Holding tab starts empty and links to Import Inventory, whose demo rows
 are the held demo skins plus Rubys / Emeralds, the first seven picked and priced, then "Go to
 Portfolio"; four carry the outgoing demo trades' asset ids) and never
 writes to localStorage or `/api/items` (production Redis is shared with local
@@ -698,10 +715,10 @@ phone layout, paused off screen, no autoplay with reduced motion. A change to th
 cards shows there by itself. `npm run landing:video` films it to an MP4. "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
 
-**Onboarding + Steam import**: `OnboardingChecklist` on Portfolio (install, pair,
-first item) for signed-in users until done or closed
-(`skinroi-onboarding-done-{steamId}`). Set `REACT_APP_EXTENSION_URL` to the
-Chrome Web Store link once published. "Import inventory" (`pages/ImportPage.jsx`, opened from the Add page and
+**Onboarding + Steam import**: `OnboardingChecklist` on Portfolio (connect the
+extension, first item) for signed-in users until done or closed
+(`skinroi-onboarding-done-{steamId}`). Every link to the extension uses
+`EXTENSION_PAGE_URL` (`utils/extension.js`, its Chrome Web Store page). "Import Inventory" (`pages/ImportPage.jsx`, opened from the Add page and
 the checklist, and listed under the four pages in the sidebar for new users until their first
 import or "Hide from menu", `skinroi-import-done-{steamId}`; its red dot only
 shows while Steam has copies not in the portfolio and not dismissed
@@ -710,7 +727,7 @@ shows while Steam has copies not in the portfolio and not dismissed
 red "Import your Steam inventory" notice until then, `utils/steamImport.js`,
 and imports set `addedVia: 'steam-import'`; Dismiss hides picked Steam items
 from the list by assetid, per account in this browser, `hooks/useImportDismissed.js`,
-also left out of Update inventory's "Import N new") reads
+also left out of Update Inventory's "Import N new") reads
 `GET /api/inventory/state?steamInventory=1`: Steam's public
 inventory endpoint (inventory must be public), marketable items only, cached
 10 min per user (`api/_lib/steam-inventory.js`). Steam answers Vercel's
@@ -724,9 +741,9 @@ from its `fetchedAt`, so nothing bought since looks gone; a read cut short
 never replaces a whole copy). The extension's content script
 (`extension/src/content/present.js`, only on SkinROI's own pages, from 0.8.2)
 puts its version on `<html data-skinroi-extension>`; `utils/extension.js` reads
-it, so Update inventory can say that the extension is missing in this browser
+it, so Update Inventory can say that the extension is missing in this browser
 and link to it (never on phones). Without it an old copy isn't used there.
-"Update inventory" (`pages/UpdateInventoryPage.jsx` + `GoneFromSteam.jsx`,
+"Update Inventory" (`pages/UpdateInventoryPage.jsx` + `GoneFromSteam.jsx`,
 opened by the small button of that name in Portfolio's toolbar, not in the
 menu) reads the same inventory (`hooks/useSteamInventory.js`, shared with
 Import) and lists held items with no copy left in it
@@ -778,7 +795,7 @@ image CDN sends no CORS header, so the canvas loads pictures through our own
 `/steam-image/…` rewrite in `vercel.json`; `npm start` has no rewrite, so the
 picture is missing there.
 
-**Public collection** (account menu, `pages/CollectionPage.jsx`): the user picks
+**Public Collection** (account menu, `pages/CollectionPage.jsx`): the user picks
 held items to show at `/u/{name}` (`pages/PublicCollectionPage.jsx`, rendered
 outside the app in `index.js` like /privacy; `X-Robots-Tag: noindex`). Off until
 Publish; new purchases never appear by themselves and sold ones drop out.
@@ -787,7 +804,9 @@ Publish; new purchases never appear by themselves and sold ones drop out.
 other query params). `publicItem` lists every field that may leave the server:
 never add prices, dates, markets, notes, asset ids or the Steam ID there. Name
 rules are in `src/shared/collectionName.js`; a name stays its owner's while the
-page is off. `ShowcaseCard` draws the items in both places.
+page is off. `ShowcaseCard` draws the items in both places. Discord and other apps that
+preview links get a small page with title, text and the first picked skin's picture
+instead (`handleCollectionPreview`; `vercel.json` picks them out by user agent).
 
 **Fade % and blue %** (`src/shared/patternPercent.js`): Fade, Amber Fade and
 Acid Fade get a fade % computed from the paint seed (80-100 %, the open-source
@@ -830,8 +849,7 @@ development.
 **Pair the extension with your account:**
 
 1. Sign in on the site via Steam
-2. Open the account menu (your avatar) → **Generate pairing code**
-3. Click the extension icon → paste the code (it connects by itself)
+2. Open the account menu (your avatar) → **Install the extension** and follow the steps
 
 **Reset the pending list** (wipes tombstones + processed-trade dedup):
 
@@ -889,8 +907,8 @@ npm run items:update
 | `skinroi:csfloat:trades:{steamId}` | Slim CSFloat trades for price prefill (5 min TTL) |
 | `skinroi:csfloat:trades-fail:{steamId}` | /me/trades failed: don't retry (5 min, 15 after 429) |
 | `skinroi:csfloat:trades-info:{steamId}` | When /me/trades last worked and how many trades (30 d TTL) |
-| `skinroi:pub:{steamId}`          | Public collection: name, picked item ids, on / off |
-| `skinroi:pub-name:{name}`        | Public collection name → steamId                  |
+| `skinroi:pub:{steamId}`          | Public Collection: name, picked item ids, on / off |
+| `skinroi:pub-name:{name}`        | Public Collection name → steamId                  |
 | `skinroi:pub-page:{name}`        | What visitors get, ready made (5 min TTL)         |
 | `skinroi:settings:{steamId}`     | Settings page values that follow the account      |
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
@@ -919,9 +937,9 @@ npm run items:update
 | `skinroi:snipes:csfwant`         | Items waiting for an extension CSFloat lookup     |
 | `skinroi:snipes:dmp:{name}`      | DMarket lowest ask + best buy order (fresh 30 min, kept 24 h) |
 | `skinroi:snipes:dmp:gate`        | DMarket price call gate (30 s, 5–15 min after an error) |
-| `skinroi:watch:cfg:{steamId}`    | CSFloat watch filters (written by the page)       |
-| `skinroi:watch:log:{steamId}`    | CSFloat watch alerts + status (written by worker, 7 d TTL) |
-| `skinroi:watch:day:{steamId}:{day}` | That UTC day's CSFloat watch alerts with their outcome (hash per listing, 45 d TTL) |
+| `skinroi:watch:cfg:{steamId}`    | CSFloat Watch filters (written by the page)       |
+| `skinroi:watch:log:{steamId}`    | CSFloat Watch alerts + status (written by worker, 7 d TTL) |
+| `skinroi:watch:day:{steamId}:{day}` | That UTC day's CSFloat Watch alerts with their outcome (hash per listing, 45 d TTL) |
 | `skinroi:watch:limits:{steamId}` | Last 20 times CSFloat rate limited the watch (30 d TTL) |
 | `skinroi:csm:{name}`             | CSMarketAPI prices per item (Dopplers add the phase) for Compare markets (30 min TTL) |
 | `skinroi:csm:credits:{day}`      | CSMarketAPI credits used today (2 d TTL)          |
@@ -961,7 +979,7 @@ from `src/themes/themes.js` instead:
 - `LOSS_COLOR`   — red (`#ef4444`), matches Tailwind `text-loss`
 - `WARN_COLOR`   — amber (`#f59e0b`), matches Tailwind `text-warn`
 - `theme.accentColor` — the active theme's selection colour as hex (use for inline `style={{ backgroundColor }}`)
-- `theme.pickedColor` / `theme.pickedTick` — ring and tick on picked cards on Import / Update inventory (a mid grey, full white was too much contrast in a grid)
+- `theme.pickedColor` / `theme.pickedTick` — ring and tick on picked cards on Import / Update Inventory (a mid grey, full white was too much contrast in a grid)
 - `theme.primary` — classes for the filled primary button; `theme.navActive` for a selected nav / segment
 - `SAP_CHART_COLORS` — named chart palette (use for chart series, not UI chrome)
 
