@@ -2,7 +2,7 @@
 // border, focus marked on the border, selection in theme.navActive. Use these
 // instead of native <select> / checkbox so every page reads the same.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronDown, Plus } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Package, Plus } from "lucide-react";
 import { useBackCloses } from "../hooks/useBackCloses";
 
 // Label above a control, with an optional hint under it or value on the right.
@@ -21,18 +21,90 @@ export function Field({ theme, label, hint, aside, className = "", children }) {
   );
 }
 
+// What "+ Add" offers, and the Add page's tabs. The values are page names
+// (shared/pagePaths.js).
+export const ADD_CHOICES = [
+  { value: "add", label: "Item", icon: Package },
+  { value: "deposit", label: "Deposit", icon: ArrowDownLeft },
+  { value: "withdrawal", label: "Withdrawal", icon: ArrowUpRight },
+];
+const ADD_MENU_H = 106; // three 32px rows with their padding and border
+// Pages that are a tab of Add.
+export const isAddRoute = (route) => ADD_CHOICES.some((c) => c.value === route);
+
 // "+ Add" in the Portfolio and Trades toolbars, 32px like the compact search
 // beside it. A soft grey fill (theme.soft): it stands out from the outlined
-// controls without competing with the page's filled buttons. Opens Add.
-export function AddButton({ theme, onClick, className = "" }) {
+// controls without competing with the page's filled buttons. Opens a menu of
+// what to add; `onPick` gets the page to open.
+export function AddButton({ theme, onPick, className = "" }) {
+  const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false); // opens upwards when the page ends too close below
+  const ref = useRef(null);
+  const btnRef = useRef(null);
+  useBackCloses(open, () => setOpen(false));
+
+  useEffect(() => {
+    if (!open) return undefined;
+    ref.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+    const onDown = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  const toggle = () => {
+    const button = btnRef.current.getBoundingClientRect();
+    const page = btnRef.current.closest("[data-page-scroll]")?.getBoundingClientRect();
+    setUp((page?.bottom ?? window.innerHeight) - button.bottom < ADD_MENU_H + 12);
+    setOpen(!open);
+  };
+
+  const onMenuKey = (e) => {
+    if (e.key === "Escape" || e.key === "Tab") {
+      e.preventDefault();
+      setOpen(false);
+      btnRef.current?.focus();
+      return;
+    }
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const rows = [...e.currentTarget.querySelectorAll('[role="menuitem"]')];
+    const i = rows.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1);
+    rows[(i + rows.length) % rows.length].focus();
+  };
+
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`shrink-0 flex items-center gap-1.5 h-8 pl-2.5 pr-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.soft} ${className}`}
-    >
-      <Plus size={14} strokeWidth={2.25} /> Add
-    </button>
+    <div ref={ref} className={`relative shrink-0 ${className}`}>
+      <button
+        ref={btnRef}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={toggle}
+        className={`flex items-center gap-1.5 h-8 pl-2.5 pr-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.soft}`}
+      >
+        <Plus size={14} strokeWidth={2.25} /> Add
+      </button>
+      {open && (
+        <div
+          role="menu"
+          aria-label="What to add"
+          onKeyDown={onMenuKey}
+          className={`pop-in absolute right-0 z-50 w-40 ${up ? "bottom-full mb-1" : "top-full mt-1"} p-1 rounded-lg border shadow-xl ${theme.panel} ${theme.panelBorder}`}
+        >
+          {ADD_CHOICES.map(({ value, label, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              role="menuitem"
+              onClick={() => { setOpen(false); onPick(value); }}
+              className={`w-full h-8 px-2 flex items-center gap-2 rounded-md text-[13px] text-left ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}
+            >
+              <Icon size={14} className={theme.subtext} /> {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

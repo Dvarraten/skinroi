@@ -86,10 +86,11 @@ skinroi/
 Four pages in the navigation: **Portfolio** (start page: holding
 value, Overview, Holding / Sold tabs), **Trades** (`HandleItemsPage`,
 called "Handle Items" in the data-flow notes below), **Snipes**, **Analytics**
-(profit curve, figures, heatmap, activity, latest sales). **Add** (item or
-deposit / withdrawal) is not in the navigation: it opens from the lighter grey
+(profit curve, figures, heatmap, activity, latest sales). **Add** is not in the navigation: the lighter grey
 "+ Add" button (`theme.soft`, `AddButton` in `components/ui.jsx`) at the right of the
-Portfolio and Trades toolbars. Every button that adds to the portfolio (+ Add,
+Portfolio and Trades toolbars opens a menu with Item, Deposit and Withdrawal
+(`ADD_CHOICES`), the page's three tabs with an address each (`/add`, `/deposit`,
+`/withdrawal`). Every button that adds to the portfolio (+ Add,
 Add to portfolio on Trades and Import, Add item, Record, Import Inventory /
 Import from Steam), and Update Inventory's "Update N items", uses that same `theme.soft`; `theme.primary` (white) is
 left for other actions. About opens from the ⓘ button, Connections from the
@@ -592,10 +593,18 @@ line in `SYNCED` and in `cleanSettings`.
 
 **Portfolio Overview** (`components/OverviewFigures.jsx`, numbers from
 `periodOverview` in `utils/portfolioStats.js`): only Profit, ROI, Bought and
-Sold, no descriptive lines. Profit is one bar per step of the period (max 30
+Sold (plus Balance, below), no descriptive lines. Profit is one bar per step of the period (max 30
 steps, a day each up to 30d), ROI the running return ending at the headline
 number, Bought / Sold two bars on one scale. Hovering a chart shows that step's
 number and date in the headline.
+
+**Balance** (`utils/balance.js`): deposits after fee plus sales, minus purchases
+and withdrawals, over all markets. It is a fifth row in Overview (a line through
+the period) only for users with a deposit or withdrawal or who have set it
+(`hasBalance`). "Set balance" on the Deposit and Withdrawal pages
+(`components/BalancePanel.jsx`) stores the difference as the synced setting
+`balanceAdjust`, so later trades keep moving it. A swap counts only its cash. The
+demo can't set one.
 
 **Portfolio value history**: Portfolio works out today's market value (best
 fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
