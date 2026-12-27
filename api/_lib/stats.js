@@ -85,7 +85,7 @@ const SOURCES = [
   ['facebook', /(^|\.)(facebook\.com|fb\.com|messenger\.com)$/],
   ['search', /(^|\.)(bing\.com|duckduckgo\.com|yahoo\.com|ecosia\.org|yandex\.[a-z]+)$/],
 ];
-const UTM_SOURCES = new Set(SOURCES.map(([k]) => k).concat(['twitter']));
+const UTM_SOURCES = new Set(SOURCES.map(([k]) => k).concat(['twitter', 'skin-page']));
 
 export function sourceOf(referrer, utm, ownHost) {
   const u = String(utm || '').toLowerCase().trim();

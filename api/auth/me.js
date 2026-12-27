@@ -4,7 +4,10 @@
 // POST /api/auth/me?stats=1    → add { day, text } or { remove: id } a note on a day
 // POST /api/auth/me?track=1    → cookieless visit beacon from the site
 // POST /api/auth/me?opened=1   → a signed-in account opened a page { page }
+// DELETE /api/auth/me          → delete the account and everything saved for it
+//                                (see _lib/delete-account.js)
 // The stats routes live here because the Hobby plan allows 12 functions.
+import { handleDeleteAccount } from '../_lib/delete-account.js';
 import { getProfile } from '../_lib/profile.js';
 import { appBaseUrl, getSessionSteamId } from '../_lib/auth.js';
 import { clientIp, hit } from '../_lib/rate-limit.js';
@@ -44,7 +47,13 @@ async function handler(req, res) {
     return res.status(204).end();
   }
 
-  const steamId = await getSessionSteamId(req);
+  if (req.method === 'DELETE') {
+    if (!isOwnOrigin(req.headers?.origin)) return res.status(403).json({ error: 'forbidden' });
+    return handleDeleteAccount(req, res);
+  }
+
+  // Fresh: a page load on a deleted account must not count it as a user again.
+  const steamId = await getSessionSteamId(req, { fresh: true });
 
   if (req.method === 'POST' && q.opened) {
     if (steamId && isOwnOrigin(req.headers?.origin) && hit(`opened:${steamId}`, 30, 60_000)) {

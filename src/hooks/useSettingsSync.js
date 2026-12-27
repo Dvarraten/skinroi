@@ -4,7 +4,7 @@
 // and stay in this browser. Guests and the demo keep everything local.
 import { useEffect, useRef } from 'react';
 
-const SYNCED = ['cnyForChinaMarkets', 'youpinDefaultOnTrades', 'csfloatAutoSync', 'defaultSellPlatform', 'fees'];
+const SYNCED = ['cnyForChinaMarkets', 'youpinDefaultOnTrades', 'csfloatAutoSync', 'defaultSellPlatform', 'fees', 'balanceAdjust'];
 const SAVE_AFTER_MS = 1500;
 
 // `remote`: undefined until the account has answered, null when it has none yet.
@@ -23,6 +23,8 @@ export function useSettingsSync({ steamId, remote, settingsState, currency, setC
     if (!remote) return; // first time: the effect below saves this browser's
     const { currency: remoteCurrency, ...rest } = remote;
     const known = Object.fromEntries(SYNCED.filter((k) => k in rest).map((k) => [k, rest[k]]));
+    // Money, not a preference: an account without one doesn't take over this browser's.
+    known.balanceAdjust = rest.balanceAdjust ?? null;
     mergeSettings(known);
     if (remoteCurrency) setCurrency(remoteCurrency);
     const mine = JSON.parse(local);

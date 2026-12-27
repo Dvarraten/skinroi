@@ -29,6 +29,7 @@ import { isInstalledApp, isIosApp } from './utils/installedApp';
 import { watchForNewVersion } from './utils/newVersion';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
+import { isAddRoute } from './components/ui';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ConnectExtensionProvider } from './components/ConnectExtension';
 import InstallApp from './components/InstallApp';
@@ -36,11 +37,12 @@ import SignInCode from './components/SignInCode';
 import SaveStatusChip from './components/SaveStatusChip';
 import PortfolioPage from './pages/PortfolioPage';
 import {
-  AboutPage, AddPage, AdminPage, AnalyticsPage, CollectionPage, ConnectionsPage, ForumPostPage, HandleItemsPage,
+  AboutPage, AddPage, AdminPage, AnalyticsPage, CollectionPage, ConnectionsPage, DailyRecapPage, ForumPostPage, HandleItemsPage,
   ImportPage, LandingPage, SettingsPage, SnipesPage, UpdateInventoryPage, WatchPage, preloadPages,
 } from './pages/lazyPages';
 import { whenIdle } from './utils/lazyPage';
 import { useSettingsSync } from './hooks/useSettingsSync';
+import { leaveDeletedAccount, takeDeletedNotice } from './utils/deleteAccount';
 import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
 import DemoBanner from './components/DemoBanner';
 import { importDone, markImportDone } from './utils/inventoryImport';
@@ -104,6 +106,9 @@ export default function CS2TradingTracker() {
   const [importHidden, setImportHidden] = useState(false);
   const feedback = useFeedbackRoot();
   const { toast } = feedback.api;
+  useEffect(() => {
+    if (takeDeletedNotice()) toast('Your account and its data are deleted');
+  }, [toast]);
 
   // The installed app has no reload button and can stay open for days.
   useEffect(() => (isInstalledApp() ? watchForNewVersion(() => toast({
@@ -245,12 +250,21 @@ export default function CS2TradingTracker() {
     });
   };
   const addTransaction = (tx) => {
-    handleAddTransaction(tx);
-    toast(tx.type === 'deposit' ? 'Deposit added' : 'Withdrawal added');
+    const id = handleAddTransaction(tx);
+    toast({
+      message: tx.type === 'deposit' ? 'Deposit added' : 'Withdrawal added',
+      action: { label: 'Undo', onClick: () => handleBulkDelete([id]) },
+    });
   };
 
   // Account settings (Settings page). Held here so hooks below can read them.
   const settingsState = useSettingsState();
+  // The demo is thrown away, so a balance can't be set (or shown) from settings there.
+  const balanceAdjust = demo ? null : settingsState.settings.balanceAdjust;
+  const setBalanceAdjust = (value) => {
+    settingsState.setSetting('balanceAdjust', value);
+    toast({ message: 'Balance set', action: { label: 'Undo', onClick: () => settingsState.setSetting('balanceAdjust', balanceAdjust) } });
+  };
   const steamSync = useSteamSync({ demo });
   useCsfloatAutoSync({
     enabled: portfolioReady && settingsState.settings.csfloatAutoSync,
@@ -283,17 +297,17 @@ export default function CS2TradingTracker() {
   // sit in the ⋯ menu on each card.
   // The open page is in the address (hooks/usePageRoute.js), so Back, reload
   // and links work. Portfolio's Sold tab has its own address.
-  // null = Portfolio | 'add' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'watch' | 'import' | 'update-inventory'
+  // null = Portfolio | 'add' | 'deposit' | 'withdrawal' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'watch' | 'recap' | 'import' | 'update-inventory'
   const [route, openPage] = usePageRoute();
   const activePage = route === 'sold' ? null : route;
   useEffect(() => {
-    if (user && !user.isAdmin && !demo) trackPageOpened(route);
+    if (user && !user.isAdmin && !demo) trackPageOpened(isAddRoute(route) ? 'add' : route);
   }, [user, demo, route]);
   const portfolioTab = route === 'sold' ? 'sold' : 'active';
   const setPortfolioTab = (tab) => openPage(tab === 'sold' ? 'sold' : null);
   // An address this visitor can't open (the owner's pages, import without an
   // account) falls back to Portfolio once we know who it is.
-  const canOpen = ['admin', 'forum', 'watch'].includes(route) ? !!user?.isAdmin
+  const canOpen = ['admin', 'forum', 'watch', 'recap'].includes(route) ? !!user?.isAdmin
     : ['import', 'update-inventory'].includes(route) ? !!user || demo
     : true;
   useEffect(() => {
@@ -345,7 +359,7 @@ export default function CS2TradingTracker() {
   // The other pages are files of their own: fetch them once this one is in place.
   useEffect(() => (showLanding || homeLoading ? undefined : whenIdle(preloadPages)), [showLanding, homeLoading]);
   const isAnalyticsPage    = activePage === 'analytics';
-  const isAddPage          = activePage === 'add';
+  const isAddPage          = isAddRoute(activePage);
   const isHandleItemsPage  = activePage === 'handleItems';
   const isAboutPage        = activePage === 'about';
   const isConnectionsPage  = activePage === 'connections';
@@ -486,6 +500,8 @@ export default function CS2TradingTracker() {
           canImport={!!user || demo}
           onUpdateInventory={() => openPage('update-inventory')}
           onAddManually={() => openPage('add')}
+          onAdd={(page) => openPage(page)}
+          balanceAdjust={balanceAdjust}
           portfolioTab={portfolioTab}
           setPortfolioTab={setPortfolioTab}
           itemActions={{
@@ -503,6 +519,10 @@ export default function CS2TradingTracker() {
       {/* ── Add (item or deposit / withdrawal) ────────────────────────────── */}
       {isAddPage && (
         <AddPage
+          tab={activePage}
+          onTab={(page) => openPage(page)}
+          balanceAdjust={balanceAdjust}
+          onBalanceAdjust={demo ? undefined : setBalanceAdjust}
           formData={formData} setFormData={setFormData}
           handleAddItem={addItem} theme={themeStyles}
           exchangeRate={exchangeRate} currencySymbol={currencySymbol} displayCurrency={displayCurrency}
@@ -549,6 +569,8 @@ export default function CS2TradingTracker() {
       )}
       {isForumPage && <ForumPostPage theme={themeStyles} items={items} prices={lastSellPrices?.prices} pricesLoading={!sellPrices && !lastSellPrices} />}
 
+      {activePage === 'recap' && !!user?.isAdmin && <DailyRecapPage theme={themeStyles} items={items} loading={itemsLoading} />}
+
       {isWatchPage && <WatchPage theme={themeStyles} items={items} valueHistory={valueHistory} onLimitsSeen={watchLimits.markSeen} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
@@ -571,14 +593,15 @@ export default function CS2TradingTracker() {
           onThemePref={setThemePref}
           displayCurrency={displayCurrency}
           onDisplayCurrency={setDisplayCurrency}
-          onExportCSV={() => exportToCSV(items)}
-          onExportSheet={async () => {
+          onExportCSV={(list = items, range = null) => exportToCSV(list, range)}
+          onExportSheet={async (list, range) => {
             const { exportToSheet } = await import('./utils/exportSheet');
-            exportToSheet(items, { prices: (sellPrices || lastSellPrices)?.prices });
+            exportToSheet(list, { range, prices: (sellPrices || lastSellPrices)?.prices });
           }}
           onImportCSV={handleImportCSV}
           items={items}
           signedIn={!!user}
+          onAccountDeleted={leaveDeletedAccount}
         />
       )}
 
@@ -619,7 +642,7 @@ export default function CS2TradingTracker() {
           {...steamSync}
           removeItems={handleBulkDelete}
           restoreItem={restoreItem}
-          onAdd={() => openPage('add')}
+          onAdd={(page) => openPage(page)}
         />
       )}
       </Suspense>

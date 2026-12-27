@@ -1,0 +1,132 @@
+// The public price pages: what they show, how often the markets are asked and
+// that crawlers never reach Redis or the markets.
+import { test, beforeEach, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { freshEnv, req, res } from './helpers.js';
+import items from '../../items/index.js';
+import { readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
+import { SKINS, WEAPONS } from '../skin-pages/skins.js';
+
+const REDLINE = 'AK-47 | Redline (Field-Tested)';
+const KARAMBIT = '★ Karambit | Doppler (Factory New)';
+const SKINPORT = [
+  { market_hash_name: REDLINE, version: null, min_price: 25.24, quantity: 405 },
+  { market_hash_name: 'StatTrak™ AK-47 | Redline (Field-Tested)', version: null, min_price: 54.11, quantity: 79 },
+  { market_hash_name: KARAMBIT, version: 'Ruby', min_price: 6820.62, quantity: 6 },
+  { market_hash_name: KARAMBIT, version: 'Phase 1', min_price: 1083.21, quantity: 8 },
+  { market_hash_name: KARAMBIT, version: 'Black Pearl', min_price: null, quantity: 0 },
+  { market_hash_name: 'Kilowatt Case', version: null, min_price: 1, quantity: 9 },
+];
+const WHITE = [
+  { market_hash_name: REDLINE, price: '24.10', market_product_count: 12, market_product_link: 'https://white.market/item/1' },
+].map((r) => JSON.stringify(r)).join('\n');
+
+const realFetch = global.fetch;
+const realError = console.error;
+let redis;
+let asked;
+let answers;
+
+const call = async (query, method = 'GET') => {
+  const r = res();
+  await items(req({ query, method }), r);
+  return r;
+};
+
+beforeEach(() => {
+  redis = freshEnv();
+  resetSkinPricesForTests();
+  asked = [];
+  answers = { 'api.skinport.com': JSON.stringify(SKINPORT), 'api.white.market': WHITE };
+  console.error = () => {};
+  global.fetch = async (url) => {
+    const { host } = new URL(url);
+    asked.push(host);
+    if (host === 'www.skinroi.com') {
+      const r = await call({ skinPrices: '1' });
+      return new Response(JSON.stringify(r.body), { status: r.statusCode });
+    }
+    return answers[host] ? new Response(answers[host]) : new Response('no', { status: 500 });
+  };
+});
+afterEach(() => { global.fetch = realFetch; console.error = realError; });
+
+test('a skin page has both markets, the lowest price and a canonical address', async () => {
+  const r = await call({ skinPage: 'ak-47-redline' });
+  assert.equal(r.statusCode, 200);
+  assert.match(r.getHeader('Cache-Control'), /s-maxage=43200/);
+  for (const part of [
+    '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline">',
+    'The cheapest AK-47 Redline costs <strong>$24.10</strong> on White.market (Field-Tested)',
+    '$25.24', '$23.22 to the seller', 'https://skinport.com/item/ak-47-redline-field-tested',
+    'https://skinport.com/item/stattrak-ak-47-redline-field-tested',
+    'there is no Factory New version', '"lowPrice":"24.10"', '"highPrice":"54.11"',
+  ]) assert.ok(r.body.includes(part), part);
+});
+
+test('Doppler phases get their own prices and links', async () => {
+  const { body } = await call({ skinPage: 'karambit-doppler' });
+  assert.ok(body.includes('Ruby (Factory New)'));
+  assert.ok(body.includes('https://skinport.com/item/karambit-doppler-factory-new+ruby'));
+  assert.ok(!body.includes('Black Pearl'));
+  assert.ok(body.includes('The cheapest Karambit Doppler costs <strong>$1,083.21</strong>'));
+});
+
+test('many pages ask each market once and Redis once', async () => {
+  for (const slug of ['all', 'ak-47', 'ak-47-redline', 'karambit-doppler', 'awp-asiimov']) await call({ skinPage: slug });
+  assert.equal(asked.filter((h) => h === 'api.skinport.com').length, 1);
+  assert.equal(asked.filter((h) => h === 'www.skinroi.com').length, 1);
+  assert.equal(redis.calls.length, 3);
+  // Another region without the CDN's copy reads the saved one.
+  await call({ skinPrices: '1' });
+  assert.equal(asked.filter((h) => h === 'api.skinport.com').length, 1);
+});
+
+test('a market that fails keeps its last prices and is asked again sooner', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  await call({ skinPrices: '1' });
+  t.mock.timers.tick(7 * 3600_000);
+  redis.data.delete('skinroi:skinprices:lock');
+  delete answers['api.white.market'];
+  let r = await call({ skinPrices: '1' });
+  assert.deepEqual(r.body.prices[REDLINE].whitemarket.slice(0, 2), [2410, 12]);
+  assert.match(r.getHeader('Cache-Control'), /s-maxage=1800,/);
+  t.mock.timers.tick(48 * 3600_000);
+  redis.data.delete('skinroi:skinprices:lock');
+  r = await call({ skinPrices: '1' });
+  assert.equal(r.body.prices[REDLINE].whitemarket, undefined);
+  assert.ok(r.body.prices[REDLINE].skinport);
+});
+
+test('no prices at all: the page still works and is not kept long', async () => {
+  answers = {};
+  const r = await call({ skinPage: 'ak-47-redline' });
+  assert.equal(r.statusCode, 200);
+  assert.match(r.getHeader('Cache-Control'), /s-maxage=300,/);
+  assert.ok(r.body.includes('could not be loaded'));
+  assert.ok(!r.body.includes('AggregateOffer'));
+});
+
+test('unknown addresses are 404 without a price lookup, and text is escaped', async () => {
+  const r = await call({ skinPage: '<script>alert(1)</script>' });
+  assert.equal(r.statusCode, 404);
+  assert.ok(!r.body.includes('alert(1)'));
+  assert.ok(r.body.includes('noindex'));
+  assert.equal(asked.length, 0);
+  assert.equal((await call({ skinPrices: '1', x: '2' })).statusCode, 400);
+});
+
+test('the sitemap has every page once, all with plain addresses', async () => {
+  const { body } = await call({ skinSitemap: '1' });
+  const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
+  assert.equal(urls.length, 2 + WEAPONS.length + SKINS.length);
+  assert.equal(new Set(urls).size, urls.length);
+  assert.ok(urls.slice(2).every((u) => /^https:\/\/www\.skinroi\.com\/skins\/[a-z0-9-]+$/.test(u)));
+});
+
+test('odd answers from the markets are left out', () => {
+  assert.deepEqual(readSkinport([null, { market_hash_name: REDLINE, min_price: 'x' }]), {});
+  const link = (l) => readWhiteMarket(JSON.stringify([{ market_hash_name: REDLINE, price: 1, market_product_link: l }]))[REDLINE];
+  assert.deepEqual(link('http://white.market/x'), [100, 0]);
+  assert.deepEqual(link('https://evil.example/white.market/'), [100, 0]);
+});

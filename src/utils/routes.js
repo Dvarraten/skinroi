@@ -22,6 +22,8 @@ const TITLES = {
   snipes: 'Snipes',
   analytics: 'Analytics',
   add: 'Add',
+  deposit: 'Deposit',
+  withdrawal: 'Withdrawal',
   import: 'Import Inventory',
   'update-inventory': 'Update Inventory',
   about: 'About',
@@ -30,6 +32,7 @@ const TITLES = {
   watch: 'CSFloat Watch',
   forum: 'Forum Post',
   admin: 'Site Statistics',
+  recap: 'Daily Recap',
   collection: 'Public Collection',
 };
 

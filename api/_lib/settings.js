@@ -17,6 +17,9 @@ export function cleanSettings(raw) {
   for (const k of FLAGS) if (typeof raw?.[k] === 'boolean') out[k] = raw[k];
   if (MARKET_RE.test(raw?.defaultSellPlatform || '')) out.defaultSellPlatform = raw.defaultSellPlatform;
   if (/^[A-Z]{3}$/.test(raw?.currency || '')) out.currency = raw.currency;
+  if (raw?.balanceAdjust === null || (Number.isFinite(raw?.balanceAdjust) && Math.abs(raw.balanceAdjust) < 1e9)) {
+    out.balanceAdjust = raw.balanceAdjust;
+  }
   if (raw?.fees && typeof raw.fees === 'object') {
     out.fees = Object.fromEntries(Object.entries(raw.fees)
       .filter(([m, v]) => MARKET_RE.test(m) && v !== '' && v != null && Number(v) >= 0 && Number(v) <= 100)

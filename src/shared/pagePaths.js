@@ -8,6 +8,8 @@ export const PAGE_PATHS = {
   snipes: '/snipes',
   analytics: '/analytics',
   add: '/add',
+  deposit: '/deposit',
+  withdrawal: '/withdrawal',
   import: '/import',
   'update-inventory': '/update-inventory',
   about: '/about',
@@ -16,6 +18,7 @@ export const PAGE_PATHS = {
   watch: '/csfloat-watch',
   forum: '/forum-post',
   admin: '/statistics',
+  recap: '/daily-recap',
   collection: '/collection',
 };
 
