@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cardHtml } from '../src/card.js';
+import { cardHtml, createCardRenderer } from '../src/card.js';
 import { createDiscord } from '../src/discord.js';
 
 const alert = {
@@ -90,4 +90,25 @@ test('without a card the alert goes out as text, and the log says so once', asyn
   assert.equal(calls[1].file, null);
   assert.deepEqual(calls[2].body.attachments, []);
   assert.equal(lines.length, 1);
+});
+
+const fakePage = (shot) => ({
+  isClosed: () => false, context: () => ({ browser: () => ({ close: async () => {} }) }), close: async () => {},
+  setViewportSize: async () => {}, setContent: async () => {}, evaluate: async () => {},
+  screenshot: async () => { if (!shot) throw new Error('crashed'); return shot; },
+});
+
+test('a card browser that cannot open or crashes is replaced by the watch\'s own', async () => {
+  const sparePage = async () => fakePage('spare');
+  const { start, render } = createCardRenderer({ launch: async () => { throw new Error('no such file'); }, sparePage });
+  await assert.rejects(start(), /no such file/);
+  assert.equal(await render(alert), 'spare');
+  let launches = 0;
+  const { render: renderFlaky } = createCardRenderer({
+    launch: async () => { launches += 1; return { newPage: async () => fakePage(launches === 1 ? null : 'own') }; }, sparePage,
+  });
+  assert.equal(await renderFlaky(alert), 'spare');
+  assert.equal(await renderFlaky(alert), 'own');
+  const { render: renderAlone } = createCardRenderer({ launch: async () => { throw new Error('no such file'); } });
+  await assert.rejects(renderAlone(alert), /no such file/);
 });

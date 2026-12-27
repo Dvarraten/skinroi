@@ -151,6 +151,8 @@ export function createDiscord({ token, userId, renderCard = null, cardWaitMs = C
 
   return {
     enabled: !!(token && userId),
+    // Why the last card was left out, or null.
+    cardError: () => cardError,
     async send(alert) {
       const drawing = draw(alert);
       const png = await inTime(drawing);
