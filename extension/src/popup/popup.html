@@ -29,6 +29,17 @@
       </button>
     </header>
 
+    <!-- The browser has switched off access to Steam or SkinROI. -->
+    <main id="access-view" class="hidden">
+      <section class="panel">
+        <div class="panel-head"><h2>Allow access to Steam and SkinROI</h2></div>
+        <div class="inset pad">
+          <p class="lead">Your browser has switched off access to the sites this extension reads. Allow it to see your accepted trades and send them to SkinROI.</p>
+          <button id="allow-access" class="btn primary block">Allow access</button>
+        </div>
+      </section>
+    </main>
+
     <!-- Not connected yet: three steps, the last one done right here. -->
     <main id="connect-view" class="hidden">
       <section class="panel">
@@ -153,7 +164,7 @@
             <p id="base-url-saved" class="result" role="status"></p>
           </div>
           <label class="switch-row">
-            <span>Detailed logs in the service worker console</span>
+            <span>Detailed logs in the background console</span>
             <input id="verbose-logging" type="checkbox" role="switch" />
             <span class="switch" aria-hidden="true"></span>
           </label>

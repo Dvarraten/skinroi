@@ -184,7 +184,7 @@ input::placeholder { color: var(--subtext); opacity: 0.6; }
 .actions { display: flex; gap: 8px; }
 .actions .btn { flex: 1; }
 
-#status-action { margin-top: 12px; }
+#status-action, #allow-access { margin-top: 12px; }
 .error { margin-top: 8px; color: var(--loss); font-size: 12px; }
 .result { margin-top: 8px; color: var(--text-2); font-size: 12px; }
 .result:empty { display: none; }

@@ -2,7 +2,7 @@
 
 A personal profit/loss tracker for buying and selling **Counter-Strike 2** skins across third-party markets (CSFloat, Buff163, YouPin, CSMoney, DMarket and others).
 
-Sign in with Steam, pair the SkinROI browser extension, and your Steam trades show up under **Trades** so you can add or sell them with one click. Analytics show realised profit by day, week and month.
+Sign in with Steam, pair the [SkinROI browser extension](https://chromewebstore.google.com/detail/skinroi-sync-cs2-trade-tr/kddpghplmdeckgpkjiholiclliedoede), and your Steam trades show up under **Trades** so you can add or sell them with one click. Analytics show realised profit by day, week and month.
 
 ---
 
@@ -66,7 +66,11 @@ Local dev uses the same Redis as production, so be careful when editing items wh
 
 ### Extension
 
-1. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked** and select `extension/`.
+To use it on skinroi.com, install [SkinROI Sync from the Chrome Web Store](https://chromewebstore.google.com/detail/skinroi-sync-cs2-trade-tr/kddpghplmdeckgpkjiholiclliedoede).
+
+To work on it (local dev):
+
+1. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked** and select `extension/`. Turn the store version off meanwhile, so the two don't both sync.
 2. In the popup's settings (gear icon, **For developers**), set the SkinROI address to `http://localhost:3000` for local dev.
 3. Sign in on the site, open the account menu (your avatar) **→ Connect the extension**, paste the code into the popup (it connects by itself).
 

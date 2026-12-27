@@ -23,16 +23,31 @@ Auth to SkinROI is a per-user secret from a one-time pairing flow (see below).
 No Steam credentials leave your browser — the extension uses your existing
 Steam session cookies.
 
+## Install
+
+[SkinROI Sync in the Chrome Web Store](https://chromewebstore.google.com/detail/skinroi-sync-cs2-trade-tr/kddpghplmdeckgpkjiholiclliedoede) (Chrome or Edge). It updates by itself.
+
 ## Load unpacked (development)
+
+The store version can't talk to localhost, so load this folder instead. Turn
+the store version off meanwhile, so the two don't both sync.
 
 1. Open `chrome://extensions`
 2. Enable **Developer mode** (top-right)
 3. Click **Load unpacked** and select this `extension/` directory
 4. The SkinROI icon appears in your toolbar
 
+### Firefox
+
+`npm run extension:zip` also writes `build-extension/skinroi-sync-firefox-{version}.zip`,
+the same code with Firefox's manifest (140 or later, desktop). To try it, open
+`about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and
+pick the zip; it is gone again when Firefox closes. It talks to skinroi.com
+only. Check it with `npx web-ext lint -s <unzipped folder>`.
+
 ## Pair with your SkinROI account
 
-1. Open your SkinROI site (default `https://skinroi.vercel.app`, or your
+1. Open your SkinROI site (`https://www.skinroi.com`, or your
    dev URL via the popup's settings, the gear icon, under For developers)
 2. Sign in via Steam
 3. Open the account menu (your avatar), click **Connect the extension** and copy the 8-character code
@@ -58,6 +73,8 @@ extension/
 │   ├── background.js     Service worker — polls Steam every 5 min
 │   ├── popup/            Extension popup UI (pairing + activity log)
 │   └── lib/
+│       ├── access.js     Are Steam and SkinROI allowed in this browser
+│       ├── keepalive.js  Keeps the background awake while it works
 │       ├── config.js     Endpoints, storage keys
 │       ├── skinroi.js    SkinROI API client (Bearer secret auth)
 │       ├── steam.js      Session token + GetTradeOffers + normalizer
