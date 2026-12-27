@@ -17,6 +17,18 @@
       "destination": "https://community.akamai.steamstatic.com/economy/image/:path*"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/items?skinSitemap=1"
+    },
+    {
+      "source": "/skins",
+      "destination": "/api/items?skinPage=all"
+    },
+    {
+      "source": "/skins/:slug",
+      "destination": "/api/items?skinPage=:slug"
+    },
+    {
       "source": "/privacy",
       "destination": "/index.html"
     },
@@ -85,6 +97,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/daily-recap",
+      "destination": "/index.html"
+    },
+    {
       "source": "/collection",
       "destination": "/index.html"
     },
@@ -115,7 +131,7 @@
       ]
     },
     {
-      "source": "/stickers/(.*)",
+      "source": "/(stickers|skin-pages)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

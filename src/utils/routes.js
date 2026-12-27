@@ -32,6 +32,7 @@ const TITLES = {
   watch: 'CSFloat Watch',
   forum: 'Forum Post',
   admin: 'Site Statistics',
+  recap: 'Daily Recap',
   collection: 'Public Collection',
 };
 

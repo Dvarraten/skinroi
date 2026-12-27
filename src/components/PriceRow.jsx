@@ -76,7 +76,7 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
         // small buttons, the same vocabulary as the Analytics panels.
         <div className="flex flex-col gap-1.5">
           <div>
-            <div className={`mb-1 flex items-baseline justify-between gap-2 text-[11px] leading-tight font-medium whitespace-nowrap ${theme.subtext}`}>
+            <div className={`mb-1 h-3.5 flex items-center justify-between gap-2 text-[11px] leading-none font-medium whitespace-nowrap ${theme.subtext}`}>
               {label}{meta}
             </div>
             <div className="flex items-center h-[30px] rounded-md bg-zinc-500/[0.08] focus-within:bg-zinc-500/[0.14] transition-colors">

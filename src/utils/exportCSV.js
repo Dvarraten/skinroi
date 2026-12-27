@@ -4,7 +4,7 @@
 // importing the file again loses nothing (utils/importCSV.js). This is the
 // backup; the formatted spreadsheet for reading is exportSheet.js.
 import { downloadFile } from './downloadFile';
-import { localDay } from './portfolioValue';
+import { periodFileName } from './exportPeriod';
 
 export const CSV_HEADERS = [
   'Skin Name', 'Purchase Date', 'Website Bought On', 'Purchase Price', 'Sold Date', 'Website Sold On',
@@ -46,7 +46,8 @@ const row = (item) => [
 
 export const itemsToCSV = (items) => [CSV_HEADERS.join(';'), ...items.map(row)].join('\n');
 
-export const exportToCSV = (items) => {
+// `range` is the period the items are from (utils/exportPeriod.js), for the file name.
+export const exportToCSV = (items, range = null) => {
   // The byte order mark tells Excel it is UTF-8 (★ and ™ in the names).
-  downloadFile(['\ufeff', itemsToCSV(items)], `cs2-trading-export-${localDay()}.csv`, 'text/csv;charset=utf-8;');
+  downloadFile(['\ufeff', itemsToCSV(items)], `cs2-trading-export-${periodFileName(range)}.csv`, 'text/csv;charset=utf-8;');
 };

@@ -72,3 +72,8 @@ test('text is never a formula and cannot break the file', () => {
   expect(text).toContain('<t xml:space="preserve">=1+1</t>');
   expect(text).not.toContain('<f>=');
 });
+
+test('the summary names the period', () => {
+  const [summary] = portfolioSheets(items, { now, range: { from: '2026-12-01', to: '2026-12-31' } });
+  expect(summary.rows[2].cells[0].v).toMatch(/^Period: 2026-12-01 to 2026-12-31\./);
+});

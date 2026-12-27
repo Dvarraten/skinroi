@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Download, Share2, X } from "lucide-react";
 import { Select, Switch } from "./ui";
 import { panelFrame, panelInset } from "./Panel";
-import { useFeedback } from "./feedback";
+import { useCanvasActions } from "../hooks/useCanvasActions";
 import { useDialog } from "../hooks/useDialog";
 import { useSettings } from "../hooks/useSettings";
 import { useItemImage } from "../utils/itemImages";
@@ -12,20 +12,9 @@ import { useSkinFacts } from "../utils/skinFacts";
 import { monthLabel, monthRecap, recapMonths } from "../utils/monthRecap";
 import { drawRecap, loadCanvasImage, loadRecapFonts, RECAP_HEIGHT, RECAP_WIDTH } from "../utils/recapImage";
 
-const toBlob = (canvas) => new Promise((resolve, reject) => {
-  canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("no image"))), "image/png");
-});
-
-// Phones have a share sheet that takes files; computers mostly copy.
-const canShareFiles = () => {
-  try { return !!navigator.canShare?.({ files: [new File([""], "a.png", { type: "image/png" })] }); } catch { return false; }
-};
-const canCopy = () => typeof window.ClipboardItem === "function" && !!navigator.clipboard?.write;
-
 export default function MonthRecapModal({ theme, items, onClose }) {
   const dialogRef = useDialog(onClose);
   const canvasRef = useRef(null);
-  const { toast } = useFeedback();
   const { settings } = useSettings();
   const months = useMemo(() => recapMonths(items), [items]);
   const [month, setMonth] = useState(months[0]);
@@ -44,34 +33,10 @@ export default function MonthRecapModal({ theme, items, onClose }) {
     return () => { alive = false; };
   }, [recap, imageUrl, tier, showAmounts]);
 
-  const fileName = `skinroi-${month}.png`;
-  const download = async () => {
-    const url = URL.createObjectURL(await toBlob(canvasRef.current));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast("Image saved");
-  };
-  const copy = async () => {
-    // The promise goes into ClipboardItem unawaited: Safari only allows
-    // copying straight from the click.
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": toBlob(canvasRef.current) })]);
-    toast("Image copied");
-  };
-  const share = async () => {
-    const file = new File([await toBlob(canvasRef.current)], fileName, { type: "image/png" });
-    await navigator.share({ files: [file] });
-  };
-  const run = (action) => () => action().catch((e) => {
-    if (e.name !== "AbortError") toast({ message: "Couldn't make the image. Try Download instead.", tone: "error" });
-  });
+  const { download, copy, share } = useCanvasActions(canvasRef, `skinroi-${month}.png`);
 
   const quiet = `h-9 px-3.5 rounded-lg text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`;
   const main = `h-9 px-4 rounded-lg text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${theme.primary}`;
-  const sharing = canShareFiles();
-  const copying = canCopy();
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 backdrop-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -105,9 +70,9 @@ export default function MonthRecapModal({ theme, items, onClose }) {
         </div>
 
         <div className="flex justify-end gap-1 px-1 pt-2 pb-0.5">
-          <button type="button" onClick={run(download)} className={sharing || copying ? quiet : main}><Download size={14} /> Download</button>
-          {copying && <button type="button" onClick={run(copy)} className={sharing ? quiet : main}><Copy size={14} /> Copy image</button>}
-          {sharing && <button type="button" onClick={run(share)} className={main}><Share2 size={14} /> Share</button>}
+          <button type="button" onClick={download} className={share || copy ? quiet : main}><Download size={14} /> Download</button>
+          {copy && <button type="button" onClick={copy} className={share ? quiet : main}><Copy size={14} /> Copy image</button>}
+          {share && <button type="button" onClick={share} className={main}><Share2 size={14} /> Share</button>}
         </div>
       </div>
     </div>

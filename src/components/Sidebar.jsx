@@ -6,7 +6,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import {
   Activity, BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
-  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock, Share2,
+  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, CalendarCheck, Lock, Share2,
 } from "lucide-react";
 import SteamIcon from "./SteamIcon";
 import Logo from "./Logo";
@@ -28,6 +28,7 @@ export const NAV_ITEMS = [
 const WATCH_ITEM = { key: "watch", label: "CSFloat Watch", icon: BellRing };
 const PRIVATE_ITEMS = [
   WATCH_ITEM,
+  { key: "recap", label: "Daily Recap",     icon: CalendarCheck },
   { key: "forum", label: "Forum Post",      icon: MessageSquareText },
   { key: "admin", label: "Site Statistics", icon: BarChart3 },
 ];
@@ -308,6 +309,11 @@ export default function Sidebar({
                 {user.isAdmin && (
                   <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>
                     <BarChart3 size={14} /> Site Statistics
+                  </button>
+                )}
+                {user.isAdmin && (
+                  <button onClick={() => { onNavigate("recap"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>
+                    <CalendarCheck size={14} /> Daily Recap
                   </button>
                 )}
                 {user.isAdmin && (
