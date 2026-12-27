@@ -308,8 +308,9 @@ trade's `detectedAt` (`utils/tradeHold.js`), shown as a chip, and is added as
 `pending` with `expectedDelivery` = hold end (App promotes it when that
 passes). Outgoing entries match a portfolio item by `assetid` first
 (`utils/tradeMatch.js`, Steam import and Trades both store it); only without
-an id match does the user pick from same-name items (no-assetid ones first),
-then near names, or search. The page has no title row; a "Recent activity"
+an id match is there a small button on the card's label line (`pages/trades/MatchMenu.jsx`, a popover,
+so the card never grows): the first same-name item (no-assetid ones first) is picked, near names and
+search are the user's pick. The page has no title row; a "Recent activity"
 column (`pages/trades/RecentPanel.jsx`, newest 12 of what was added or sold on
 this page or by `useCsfloatAutoSync`, both tabs in one list; the log is
 `utils/recentActivity.js`, localStorage, sessionStorage in the demo, merged with
