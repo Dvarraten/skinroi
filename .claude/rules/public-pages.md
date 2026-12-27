@@ -1,0 +1,94 @@
+---
+paths:
+  - "src/pages/{LandingPage,PrivacyPage,CollectionPage,PublicCollectionPage,AboutPage}.jsx"
+  - "src/components/{DemoGuide,ShowcaseCard}.jsx"
+  - "src/components/flow/**"
+  - "src/utils/demo*.js"
+  - "src/utils/legal.js"
+  - "src/hooks/useCollection.js"
+  - "src/shared/collectionName.js"
+  - "api/_lib/collection.js"
+  - "api/_lib/skin-pages/**"
+  - "public/skin-pages/**"
+  - "public/landing/**"
+  - "scripts/{landing-screenshots,flow-video,build-skin-pages}.js"
+---
+
+# Landing, demo and public pages
+
+## Landing, demo and guest
+
+Logged-out visitors get `LandingPage` (screenshots
+in `public/landing/`). "Try the demo" sets `sessionStorage['skinroi-demo']`;
+`useItems(steamId, { demo })` then loads `utils/demoPortfolio.js` (sold history only:
+the Holding tab starts empty and links to Import Inventory, whose demo rows
+are the held demo skins plus Rubys / Emeralds, the first seven picked and priced, then "Go to
+Portfolio"; four carry the outgoing demo trades' asset ids) and never
+writes to localStorage or `/api/items` (production Redis is shared with local
+dev). The demo is all local data and shows instantly (no skeletons):
+`useSteamSync({ demo })` serves example incoming/outgoing trades
+(`utils/demoTrades.js`, outgoing ones match held demo items) and never calls
+the API, Portfolio gets made-up sell prices (`buildDemoSellPrices`), and every
+demo item's image is built in (`utils/demoImages.js`, copied from items.json;
+add a line there when adding a demo item). Logged-out Snipes starts with example
+deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
+`GET /api/snipes?demo=1` once that has any: deals first seen 15+ min ago,
+without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
+The examples stay until some of those pass `DEMO_SNIPE_FILTERS` (every buy
+market, every sell market but Steam).
+The demo opens with its own tour (`components/DemoGuide.jsx`, steps and texts in `utils/demoGuide.js`):
+a small box that points at Import Inventory, the Add button, Portfolio, Trades (both tabs), Snipes and
+Analytics, found by `data-guide` / `data-nav-target`. It follows what the visitor does (importing and
+opening a page move it on), never blocks the page, and is off for the tab once closed (`skinroi-demo-guide-done`;
+"Show tour" in the demo strip brings it back). Scripts that film or photograph the demo set that key.
+Under the animation (below), the landing page has a guided tour (chapters Import, Trades, Portfolio, Sold,
+Analytics, Snipes beside a screenshot that changes every 7 s). Its screenshots
+(`public/landing/{import,snipes,portfolio,sold,trades,analytics}.webp`, `-light` for
+Light) are taken from the demo with
+`npm run landing:shots` (and `SHOTS_THEME=light`; `-phone` files are the same pages at phone size, used under 640 px) (`scripts/landing-screenshots.js`, Playwright, needs
+`npm start` running and access to Steam's image CDN). At the top, right under the headline,
+`components/flow/FlowAnimation.jsx` shows the way from Steam sign-in to a sold skin, Analytics and the spreadsheet export
+as a 32 s loop: the app's own card parts moved by `flow/timeline.jsx` (one Web
+Animation per part, all as long as the film), so it follows the theme; a wide and a
+phone layout, paused off screen, no autoplay with reduced motion. A change to the
+cards shows there by itself. `npm run landing:video` films it to an MP4. "Continue without an account" is guest mode
+(`localStorage['cs2-auth-dismissed']`).
+
+## Public skin pages
+
+Public skin pages (`api/_lib/skin-pages/`, made for Google): `/skins`, `/skins/{weapon}`
+and `/skins/{skin}` are finished HTML from `/api/items?skinPage=` (rewrites in `vercel.json`),
+not React; look and the only script are in `public/skin-pages/` (copies of the site's
+surface colours, so change them with the themes). `/sitemap.xml` lists them all.
+The skins are in `catalog.js`, written by `npm run items:update`
+(`scripts/build-skin-pages.js`, stops if two pages would share an address).
+Prices are public there, so only sources that hand them out for other sites may be
+used: Skinport's public API and White.market's partner export. Never CSFloat, YouPin,
+Buff163, SteamDT or CSMarketAPI. Each is one file for all items, fetched at most every 6 h (30 min
+when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which the
+CDN keeps and the pages read; Redis (`skinroi:skinprices`) is only read when the CDN
+has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
+prices gets no column. `npm start` has no rewrites: use `vercel dev`.
+
+## Public Collection
+
+Public Collection (account menu, `pages/CollectionPage.jsx`): the user picks
+held items to show at `/u/{name}` (`pages/PublicCollectionPage.jsx`, rendered
+outside the app in `index.js` like /privacy; `X-Robots-Tag: noindex`). Off until
+Publish; new purchases never appear by themselves and sold ones drop out.
+`api/_lib/collection.js`: `GET/POST /api/items?collection=1` for the owner,
+`GET /api/items?publicCollection={name}` for visitors (CDN 60 s, Redis 5 min, no
+other query params). `publicItem` lists every field that may leave the server:
+never add prices, dates, markets, notes, asset ids or the Steam ID there. Name
+rules are in `src/shared/collectionName.js`; a name stays its owner's while the
+page is off. `ShowcaseCard` draws the items in both places. Discord and other apps that
+preview links get a small page with title, text and the first picked skin's picture
+instead (`handleCollectionPreview`; `vercel.json` picks them out by user agent).
+
+## Privacy policy
+
+`/privacy` and `/cookies` render `PrivacyPage.jsx` outside the app; name and contact come from
+`REACT_APP_LEGAL_NAME` / `REACT_APP_CONTACT_EMAIL`. The site has no cookie banner because it only
+sets its two sign-in cookies, counts visits without cookies and bundles its fonts. A new cookie,
+tracker, or service that sees user data, or a new field in the owner's account list, means the
+policy has to change with it.

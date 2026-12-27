@@ -1,8 +1,8 @@
 // First run: opens a visible browser with the worker's own profile so you can
 // sign in to csfloat.com (via Steam) once. Cookies stay in worker/.profile and
 // the worker reuses them headless. Close the window when you're done.
-//   npm run login         the account for Snipes and sell prices
-//   npm run watch:login   the account for the listing watch (worker/.profile-watch)
+//   npm run login         the profile for Snipes and sell prices
+//   npm run watch:login   the profile for the listing watch (worker/.profile-watch)
 
 import { chromium } from 'playwright';
 import { config, PROFILE_DIR, WATCH_PROFILE_DIR } from './config.js';

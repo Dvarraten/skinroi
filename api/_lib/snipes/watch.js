@@ -54,8 +54,8 @@ export async function loadWatchLimits(steamId) {
 }
 
 // The alerts of the last `days` days with how they turned out, newest first.
-// What the program can't see is added here: listings the owner's CSFloat
-// account bought (a trade's contract id is the listing's id).
+// What the program can't see is added here: listings in the owner's CSFloat
+// trades on the server (a trade's contract id is the listing's id).
 export async function loadWatchResults(steamId, days, now = Date.now()) {
   const n = Math.min(MAX_RESULT_DAYS, Math.max(1, Math.floor(days) || 1));
   const pipe = getRedis().pipeline();
