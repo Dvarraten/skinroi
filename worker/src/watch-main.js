@@ -1,4 +1,4 @@
-// Starts the CSFloat listing watch with its own CSFloat account.
+// Starts the CSFloat listing watch with its own browser profile.
 //
 //   npm run watch:login   sign in with the account to use (once)
 //   npm run watch         run until Ctrl+C

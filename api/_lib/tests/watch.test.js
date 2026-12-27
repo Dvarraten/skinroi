@@ -79,7 +79,7 @@ test('rate limits are cleaned, counted once and served on their own', async () =
   assert.equal((await call({ headers: session(OTHER), query: { limits: '1' } })).statusCode, 404);
 });
 
-test('results are kept per day and changed one by one; a buy with the main account is found by listing id', async () => {
+test('results are kept per day and changed one by one; a buy in the CSFloat trades on the server is found by listing id', async () => {
   const redis = freshEnv();
   redis.data.set(`skinroi:ext-secret:${'a'.repeat(64)}`, OWNER);
   const push = (body) => call({ method: 'POST', body, headers: { authorization: `Bearer ${'a'.repeat(64)}` } });

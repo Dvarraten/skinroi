@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 export const WORKER_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const PROFILE_DIR = join(WORKER_DIR, '.profile');
-// The listing watch (watch.js) signs in with another CSFloat account.
+// The listing watch (watch.js) has a browser profile of its own.
 export const WATCH_PROFILE_DIR = join(WORKER_DIR, '.profile-watch');
 export const STATE_DIR = join(WORKER_DIR, '.state');
 export const WORKER_VERSION = 'worker-0.1.0';
@@ -81,7 +81,7 @@ export const csfloatListingsFeedPath =
   '/api/v1/listings?sort_by=most_recent&type=buy_now&limit=50';
 export const csfloatListingsPath = '/api/v1/listings';
 
-// ── Listing watch (watch.js), its own account, gate and state ───────────────
+// ── Listing watch (watch.js), its own profile, gate and state ───────────────
 // At most 4 calls a minute. On top of that the gate follows CSFloat's
 // X-RateLimit headers: when few calls are left in the window it spreads them
 // out until the reset, so the watch slows down instead of running into a 429.
