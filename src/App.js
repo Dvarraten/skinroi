@@ -8,6 +8,7 @@ import { usePageRoute } from './hooks/usePageRoute';
 import { useExchangeRate } from './hooks/useExchangeRate';
 import { useChartData } from './hooks/useChartData';
 import { useSteamSync } from './hooks/useSteamSync';
+import { useClearHandledTrades } from './hooks/useClearHandledTrades';
 import { useCsfloatAutoSync } from './hooks/useCsfloatAutoSync';
 import { useInventoryDetails } from './hooks/useInventoryDetails';
 import { useCsfloatDetails } from './hooks/useCsfloatDetails';
@@ -282,6 +283,9 @@ export default function CS2TradingTracker() {
     addItemDirect,
     sellItemDirect,
     dismiss: steamSync.dismiss,
+  });
+  useClearHandledTrades({
+    enabled: portfolioReady && !demo, pending: steamSync.pending, items, dismiss: steamSync.dismiss,
   });
   // Float, seed, Doppler phase and stickers for items added without them.
   useInventoryDetails({ steamId: user?.steamId, enabled: portfolioReady && !demo, items, setItems });

@@ -226,7 +226,7 @@ const iconSrc = (url) => {
   return `${STEAM_IMG}${url}/96fx96f`;
 };
 
-function arrow(incoming) {
+function arrow(incoming, swap) {
   const svg = document.createElementNS(SVG_NS, 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('fill', 'none');
@@ -236,7 +236,7 @@ function arrow(incoming) {
   svg.setAttribute('stroke-linejoin', 'round');
   svg.setAttribute('aria-hidden', 'true');
   const path = document.createElementNS(SVG_NS, 'path');
-  path.setAttribute('d', incoming ? 'M17 7 7 17M17 17H7V7' : 'M7 17 17 7M7 7h10v10');
+  path.setAttribute('d', swap ? 'M8 3 4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4' : incoming ? 'M17 7 7 17M17 17H7V7' : 'M7 17 17 7M7 7h10v10');
   svg.appendChild(path);
   return svg;
 }
@@ -285,14 +285,16 @@ function sideFor(st, loading) {
         sub.title = `Worth ${usd(st.value)} now: the lowest CSFloat listing after its fee`;
         side.append(sub);
       } else {
-        side.append(el('span', 'side-sub', 'bought for'));
+        side.append(el('span', 'side-sub', st.swap ? 'cost' : 'bought for'));
       }
       break;
     }
     case 'sold':
-      if (st.profit != null) {
+      if (st.swap && !st.profit) {
+        side.append(el('span', 'pill quiet', 'Swapped'));
+      } else if (st.profit != null) {
         const main = el('span', `side-main ${toneOf(st.profit)}`, signedUsd(st.profit));
-        main.title = 'Profit after the marketplace\'s sell fee';
+        main.title = st.swap ? 'Profit on the swap' : 'Profit after the marketplace\'s sell fee';
         side.append(main, el('span', 'side-sub mono', st.profitPercent != null ? pct(st.profitPercent) : 'sold'));
       } else {
         side.append(el('span', 'side-main', st.salePrice != null ? usd(st.salePrice) : 'Sold'), el('span', 'side-sub', 'no cost'));
@@ -332,8 +334,8 @@ function tradeRow(row, st, loading) {
   }
   const badge = el('span', 'badge');
   badge.style.backgroundColor = badgeColor(st);
-  badge.appendChild(arrow(incoming));
-  badge.title = incoming ? 'Received' : 'Sent';
+  badge.appendChild(arrow(incoming, st?.swap));
+  badge.title = `${incoming ? 'Received' : 'Sent'}${st?.swap ? ' in a swap' : ''}`;
   thumb.append(img, badge);
 
   const main = el('span', 'main');
@@ -349,7 +351,8 @@ function tradeRow(row, st, loading) {
     bits.push(pattern);
   } else {
     if (wear) bits.push(el('span', '', wear));
-    if (float) bits.push(el('span', 'mono', float));
+    // A swap's own words take the float's room.
+    if (float && !st?.swap) bits.push(el('span', 'mono', float));
   }
   const at = row.detectedAt ? new Date(row.detectedAt).getTime() : row.at;
   const when = el('span', '', shortAgo(Number.isNaN(at) ? row.at : at));
@@ -374,6 +377,11 @@ function tradeRow(row, st, loading) {
       icon.title = st.status === 'sold' ? `Sold on ${MARKETS[market]}` : `Bought on ${MARKETS[market]}`;
       meta.prepend(icon);
     }
+  }
+  if (st?.swap) {
+    // Before the rest, so it is never the part that gets cut off.
+    const swap = el('span', 'swap', incoming ? 'Swapped in' : 'Swapped out');
+    meta.prepend(swap, el('span', 'sep', '·'));
   }
   if (st?.auto) {
     const bolt = el('span', 'bolt', '⚡');

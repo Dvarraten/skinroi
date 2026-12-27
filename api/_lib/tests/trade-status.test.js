@@ -90,3 +90,17 @@ test('trade status: fade % and blue % for the popup', () => {
   });
   assert.deepEqual(results.map((r) => r.pattern), ['Fade 100%', 'Blue 97.6%', undefined]);
 });
+
+test('trade status: both sides of a swap, and a plain one is not counted as sold', () => {
+  const { results, summary } = tradeStatuses({
+    keys: [{ type: 'incoming', assetid: '1' }, { type: 'outgoing', assetid: '2' }],
+    state: {},
+    items: [
+      { itemName: 'In', purchasePrice: 10, assetid: '1', swapCash: 0, sold: false },
+      { itemName: 'Out', purchasePrice: 10, salePrice: 10, profit: 0, swap: true, assetid: '2', sold: true, soldAt: NOW - DAY },
+    ],
+    now: NOW,
+  });
+  assert.deepEqual(results.map((r) => [r.status, r.swap]), [['added', true], ['sold', true]]);
+  assert.equal(summary.sold, 0);
+});

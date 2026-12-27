@@ -4,8 +4,10 @@
 // portfolio data. 8 of each kind are kept for 7 days.
 //
 // Row: { key, kind: 'added' | 'sold', name, iconUrl, price, count, at,
-//        platform?, floatValue?, paintIndex?, paintSeed?, auto?, itemId?, cost?, profit?, profitPercent? }
+//        platform?, floatValue?, paintIndex?, paintSeed?, auto?, itemId?, cost?, profit?, profitPercent?, swap? }
 // `auto` = SkinROI did it from the user's CSFloat trade history.
+
+import { cameInSwap } from './swaps';
 
 const KEY = 'skinroi-trades-recent';
 const EVENT = 'skinroi-recent-activity';
@@ -84,6 +86,7 @@ export function portfolioRecentRows(items, now = Date.now()) {
         floatValue: typeof it.floatValue === 'number' ? it.floatValue : undefined,
         paintIndex: it.paintIndex, paintSeed: it.paintSeed,
         auto: it.addedVia === 'csfloat-auto' || undefined, assetid: it.assetid,
+        swap: cameInSwap(it) || undefined,
       });
     }
     if (it.sold && it.soldVia && typeof it.soldAt === 'number' && it.soldAt > cutoff) {

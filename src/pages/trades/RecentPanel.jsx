@@ -3,7 +3,7 @@
 // both kinds in one list. Sold cards fly their image into the top row, added
 // ones to Portfolio in the navigation (hooks/useFlyTo.js). The log itself lives in utils/recentActivity.js.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDownLeft, Zap } from 'lucide-react';
+import { ArrowDownLeft, ArrowLeftRight, Zap } from 'lucide-react';
 import { fmtUsd, splitName, timeAgo } from './cardParts';
 import { PLATFORM_CONFIG } from '../../components/PlatformBadge';
 import { ADDED_COLOR } from '../../themes/themes';
@@ -105,7 +105,7 @@ const fmtPct = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v) < 10 ? Math.abs(v).t
 
 // Right edge of a sold row: profit after the sell fee beside the sale price,
 // ROI under it. The name keeps the whole first line. The profit is the row's only colour.
-function profitParts(p, theme) {
+function profitParts(p, theme, swap) {
   if (!p) return [null, null];
   if (p.unknown) {
     return [
@@ -116,7 +116,7 @@ function profitParts(p, theme) {
   const even = Math.abs(p.profit) < 0.005;
   const tone = even ? theme.subtext : p.profit > 0 ? 'text-profit' : 'text-loss';
   return [
-    <span className={`text-[12px] font-medium font-mono tabular-nums ${tone}`} title="Profit after the marketplace's sell fee">
+    <span className={`text-[12px] font-medium font-mono tabular-nums ${tone}`} title={swap ? 'Profit on the swap' : "Profit after the marketplace's sell fee"}>
       {even ? '' : p.profit > 0 ? '+' : '−'}{fmtUsd(p.profit)}
     </span>,
     even ? null : <span className={`text-[11px] font-mono tabular-nums ${theme.subtext}`}>{fmtPct(p.pct)}</span>,
@@ -150,7 +150,7 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
             const sold = r.kind === 'sold';
             const { base, wear } = splitName(r.name);
             const hasFloat = typeof r.floatValue === 'number';
-            const [profit, roi] = sold && !(r.swap && !p?.profit) ? profitParts(p, theme) : [null, null];
+            const [profit, roi] = sold && !(r.swap && !p?.profit) ? profitParts(p, theme, r.swap) : [null, null];
             // Every line stays on one line; a long name is cut with … and
             // the full name is in its tooltip.
             return (
@@ -165,9 +165,16 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
                     {base}
                   </p>
                   <div className={`flex items-center gap-1.5 whitespace-nowrap text-[11px] leading-tight ${theme.subtext}`}>
-                    {sold && <span className={theme.textSecondary}>{r.swap ? 'Swapped' : 'Sold'}</span>}
-                    {r.price != null && <span className={`font-mono tabular-nums ${theme.textSecondary}`}>{fmtUsd(r.price)}</span>}
-                    <Market platform={r.platform} />
+                    {/* A swap's words are long: its amount goes on the line below. */}
+                    {r.swap && (
+                      <span className={`inline-flex items-center gap-1 ${theme.textSecondary}`}>
+                        <ArrowLeftRight size={13} strokeWidth={2.5} aria-hidden="true" style={sold ? undefined : { color: ADDED_COLOR }} />
+                        {sold ? 'Swapped out' : 'Swapped in'}
+                      </span>
+                    )}
+                    {sold && !r.swap && <span className={theme.textSecondary}>Sold</span>}
+                    {!r.swap && r.price != null && <span className={`font-mono tabular-nums ${theme.textSecondary}`}>{fmtUsd(r.price)}</span>}
+                    {!r.swap && <Market platform={r.platform} />}
                     {r.auto && (
                       <span
                         className="inline-flex"
@@ -177,9 +184,9 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
                         <span className="sr-only">Automatic</span>
                       </span>
                     )}
-                    {profit && <span className="ml-auto">{profit}</span>}
+                    {profit && !r.swap && <span className="ml-auto">{profit}</span>}
                     {/* An added item has no profit yet: "Added" takes its place. */}
-                    {!sold && (
+                    {!sold && !r.swap && (
                       <span className={`ml-auto inline-flex items-center gap-1 ${theme.textSecondary}`}>
                         <ArrowDownLeft size={13} strokeWidth={2.5} aria-hidden="true" style={{ color: ADDED_COLOR }} />
                         Added
@@ -189,7 +196,9 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
                   <div className={`flex items-baseline gap-2 whitespace-nowrap text-[11px] leading-tight ${theme.subtext}`}>
                     <span className="min-w-0 truncate">{hasFloat && <><span className="font-mono tabular-nums">{r.floatValue.toFixed(4)}</span> · </>}
                     <span title={new Date(r.at).toLocaleString()}>{timeAgo(r.at, now)}</span></span>
-                    {roi && <span className="ml-auto">{roi}</span>}
+                    {r.swap
+                      ? <span className="ml-auto">{profit || <span className={`font-mono tabular-nums ${theme.textSecondary}`}>{fmtUsd(r.price)}</span>}</span>
+                      : roi && <span className="ml-auto">{roi}</span>}
                   </div>
                 </div>
               </li>

@@ -248,7 +248,7 @@ export default function HandleItemsPage({
     const added = received
       // An item needs a cost to be saved, so one that ended up free costs a cent.
       .map(({ entry, cost }) => addItemDirect(incomingPayload(entry, {
-        purchasePrice: Math.max(0.01, cost), platform: 'other', swapCash: given.length ? share : null,
+        purchasePrice: Math.max(0.01, cost), platform: 'other', addedVia: 'swap', swapCash: given.length ? share : null,
       })))
       .filter((id) => id != null);
     settleSwap(swap, gain ? `Swap recorded, ${gain > 0 ? '+' : '−'}${fmtUsd(gain)} ${gain > 0 ? 'profit' : 'loss'}` : 'Swap recorded, the cost moved over', () => {

@@ -37,6 +37,14 @@ test('Steam import, Add page and old items are left out', () => {
   expect(portfolioRecentRows(items, NOW)).toEqual([]);
 });
 
+test('both sides of a swap say so', () => {
+  const rows = portfolioRecentRows([
+    autoAdded({ addedVia: 'swap' }),
+    { id: 7, itemName: 'Given', purchasePrice: 10, sold: true, swap: true, salePrice: 10, profit: 0, soldAt: NOW - H, soldVia: 'trades', soldPlatform: 'other' },
+  ], NOW);
+  expect(rows.map((r) => [r.kind, r.swap])).toEqual([['added', true], ['sold', true]]);
+});
+
 test('auto mark and sales from Trades or auto-sync', () => {
   const rows = portfolioRecentRows([
     autoAdded({ addedVia: 'csfloat-auto' }),

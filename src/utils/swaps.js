@@ -78,6 +78,9 @@ export function swapOutItem(item, gain = 0, now = Date.now()) {
 // Closed without a sale: left out of sale counts, win rate and ROI.
 export const isPlainSwap = (item) => !!(item?.swap && item.sold && !item.profit);
 
+// Received in a swap. Ones from before `addedVia: 'swap'` only have swapCash.
+export const cameInSwap = (item) => item.addedVia === 'swap' || item.swapCash != null;
+
 // What was spent on an item: for a swapped-in one only the cash paid on top,
 // since its cost was already spent on the skin given for it.
 export const spentOn = (item) => (item.swapCash != null ? item.swapCash : Number(item.purchasePrice) || 0);
