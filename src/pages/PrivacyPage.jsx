@@ -75,7 +75,7 @@ export default function PrivacyPage({ theme }) {
           <ul className="mt-3 space-y-2 list-disc pl-5">
             <Li theme={theme}><b className={theme.text}>Your Steam ID</b>, plus the public display name and avatar Steam shows (refreshed when you visit, at most every 24 hours). We never see your Steam password.</Li>
             <Li theme={theme}><b className={theme.text}>Your portfolio</b>: the items, prices, dates, notes, deposits and withdrawals you add, and daily snapshots of its value.</Li>
-            <Li theme={theme}><b className={theme.text}>Your settings</b>: currency, your own seller fees and the choices about trades and selling, so every device has the same.</Li>
+            <Li theme={theme}><b className={theme.text}>Your settings</b>: currency, your own seller fees, the balance you set and the choices about trades and selling, so every device has the same.</Li>
             <Li theme={theme}><b className={theme.text}>Trades from the extension</b>, if you pair it: accepted Steam trades (trade id, items, float, paint seed, stickers) waiting for you on the Trades page, and lowest-price lookups for items you own.</Li>
             <Li theme={theme}><b className={theme.text}>Marketplace API keys</b>, if you connect one. They are encrypted (AES-256-GCM), tied to your Steam ID and never sent back to the browser.</Li>
             <Li theme={theme}><b className={theme.text}>Your public collection</b>, only if you publish one: its address and the items you picked. Anyone with the link sees those items' name, picture, float, pattern and stickers, and your Steam name and picture if you turn that on. Never prices, dates, notes or your Steam ID. Take it down at any time under Public Collection.</Li>

@@ -25,6 +25,8 @@ export const DEFAULT_SETTINGS = {
   defaultSellPlatform: 'csfloat',
   // Blur money amounts (prices, values, profit) for screenshots and streams.
   hideAmounts: false,
+  // What the user corrected the balance by in USD (utils/balance.js); null = never.
+  balanceAdjust: null,
 };
 
 // Markets that list prices in RMB.

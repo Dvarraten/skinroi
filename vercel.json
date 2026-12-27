@@ -45,6 +45,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/deposit",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/withdrawal",
+      "destination": "/index.html"
+    },
+    {
       "source": "/import",
       "destination": "/index.html"
     },
