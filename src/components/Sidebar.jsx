@@ -143,7 +143,7 @@ export default function Sidebar({
 
   return (
     <aside
-      className={`relative z-40 shrink-0 flex items-center gap-2 h-14 px-3 border-b md:h-auto md:w-[224px] md:flex-col md:items-stretch md:gap-0 md:px-3 md:py-4 md:border-b-0 md:border-r ${theme.sidebar} ${theme.sidebarBorder}`}
+      className={`relative z-40 shrink-0 flex items-center gap-2 h-14 px-3 border-b md:h-auto md:w-[224px] md:flex-col md:items-stretch md:gap-0 md:px-3 md:py-4 md:border-b-0 md:border-r app-sidebar ${theme.sidebar} ${theme.sidebarBorder}`}
     >
       <button
         type="button"
@@ -163,7 +163,7 @@ export default function Sidebar({
               onClick={() => onNavigate(key)}
               data-nav-target={key || "portfolio"}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-2.5 px-2.5 ${theme.navItem} font-medium transition-colors ${active ? theme.navCurrent : quiet}`}
+              className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${active ? theme.navCurrent : quiet}`}
             >
               <Icon size={16} strokeWidth={1.75} data-fly-target={key === null ? "nav-portfolio" : undefined} />
               <span className="flex-1 text-left">{label}</span>
@@ -175,7 +175,7 @@ export default function Sidebar({
           <button
             onClick={() => onNavigate("import")}
             aria-current={activePage === "import" ? "page" : undefined}
-            className={`flex items-center gap-2.5 px-2.5 ${theme.navItem} font-medium transition-colors ${activePage === "import" ? theme.navCurrent : quiet}`}
+            className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${activePage === "import" ? theme.navCurrent : quiet}`}
           >
             <Download size={16} strokeWidth={1.75} />
             <span className="flex-1 text-left">Import Inventory</span>
@@ -202,7 +202,7 @@ export default function Sidebar({
               onClick={() => onNavigate(key)}
               data-nav-target={key}
               aria-current={activePage === key ? "page" : undefined}
-              className={`flex items-center gap-2.5 px-2.5 ${theme.navItem} font-medium transition-colors ${activePage === key ? theme.navCurrent : quiet}`}
+              className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${activePage === key ? theme.navCurrent : quiet}`}
             >
               <Icon size={16} strokeWidth={1.75} />
               <span className="flex-1 text-left">{label}</span>
@@ -377,7 +377,7 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
   };
   const [portfolio, trades, snipes, analytics] = NAV_ITEMS;
   return (
-    <nav aria-label="Main" className={`md:hidden shrink-0 flex items-stretch border-t ${theme.sidebar} ${theme.sidebarBorder}`}>
+    <nav aria-label="Main" className={`md:hidden shrink-0 flex items-stretch border-t app-sidebar ${theme.sidebar} ${theme.sidebarBorder}`}>
       {tab(portfolio.key, portfolio.label, portfolio.icon)}
       {tab(trades.key, trades.label, trades.icon, pendingCount > 0 && (
         <span className="absolute top-1.5 left-1/2 ml-1.5"><Badge count={pendingCount} /></span>

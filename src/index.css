@@ -101,6 +101,35 @@
   [data-theme='dark'] .card-grid .beside-corner { transform: none !important; opacity: 1 !important; }
 }
 
+/* The sidebar keeps its own type and corners in every theme. */
+.app-sidebar {
+  --font-ui: 'Inter';
+  --font-numbers: 'JetBrains Mono';
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  font-family: var(--font-ui), system-ui, sans-serif;
+}
+
+/* Trades: low cards, at most four to a row, one on phones. */
+.trade-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(192px, (100% - 37px) / 4)), 1fr));
+}
+.trade-card { container-type: inline-size; padding: 8px; }
+.trade-card .trade-media { width: 44%; max-width: 132px; }
+.trade-card .item-media { height: 80px; padding-inline: 6px; }
+.trade-card .item-media [data-fly-source] { height: 70px; }
+.trade-card .trade-wide { display: none; }
+@container (max-width: 269px) {
+  .trade-card .float-word { display: none; }
+  .trade-card h3 > :last-child { font-size: 13px; }
+}
+@container (min-width: 270px) {
+  .trade-card .trade-wide { display: inline; }
+}
+
 /* A card picture that opens the detail view lifts a little under the pointer. */
 .item-open img[data-fly-source] { transition: transform 220ms var(--ease-out); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {

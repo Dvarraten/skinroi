@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { skinFacts } from '../shared/skinFacts';
 
-export { RARITIES, WEAR_BANDS, skinFacts, skinName } from '../shared/skinFacts';
+export { RARITIES, WEAR_BANDS, floatColor, floatStep, skinFacts, skinName } from '../shared/skinFacts';
 
 let table = null;
 let loading = null;

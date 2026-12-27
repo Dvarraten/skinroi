@@ -172,10 +172,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
 // so the wear is only repeated here when that badge is hidden (select mode).
 // A stack shows one copy's name, so it leaves out the per-copy facts.
 export function CardTitle({ item, baseName, wear, showWear, perCopy = true, onOpen, theme }) {
-  const sub = [
-    showWear ? wear : null,
-    perCopy && typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null,
-  ].filter(Boolean).join(' · ');
+  const hasFloat = perCopy && typeof item.floatValue === 'number';
   const pattern = perCopy && typeof item.paintSeed === 'number' ? `#${item.paintSeed}` : null;
   const { weapon, skin } = splitSkinName(baseName);
   return (
@@ -187,7 +184,11 @@ export function CardTitle({ item, baseName, wear, showWear, perCopy = true, onOp
         </span>
       </h3>
       <p className={`flex items-baseline justify-between gap-2 text-[11px] ${theme.subtext} leading-tight mt-1`}>
-        <span className="min-w-0 truncate">{sub || '\u00a0'}</span>
+        <span className="min-w-0 truncate">
+          {showWear && wear}{showWear && wear && hasFloat && ' · '}
+          {hasFloat && <><span className="float-word">Float </span>{item.floatValue.toFixed(4)}</>}
+          {'\u00a0'}
+        </span>
         {pattern && <span title="Pattern (paint seed)" className="shrink-0">{pattern}</span>}
       </p>
       {perCopy && <FloatBar name={item.itemName} value={item.floatValue} theme={theme} className="mt-2" />}

@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { X, Search } from 'lucide-react';
-import { CostRow } from '../../components/itemCardParts';
 import { Input, Select } from '../../components/ui';
 import { useBlueTable } from '../../hooks/useBlueTable';
 import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
@@ -11,7 +10,7 @@ import { getPlatformFee } from '../../utils/platformFees';
 import { matchesItem } from '../../utils/itemSearch';
 import { displayPhase } from '../../shared/dopplerPhase';
 import { matchOutgoing } from '../../utils/tradeMatch';
-import { splitName, fmtUsd, fmtDate, TradeCard, PriceLabel, FromCsfloat, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
+import { splitName, fmtUsd, fmtDate, TradeCard, FromCsfloat, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Outgoing ───────────────────────────────────────────────────────────────
 // Same-name copies leave the name out: the card is narrow, and the price,
@@ -29,7 +28,7 @@ function candidateLabel(c, blueTable) {
 // The portfolio item this trade sold. With the same Steam assetid it is
 // certain and shown as a fact; otherwise the user picks from same-name items
 // or searches everything they hold.
-function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }) {
+function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, profit, theme }) {
   const { exact, candidates } = match;
   const [searching, setSearching] = useState(!exact && candidates.length === 0);
   // A single same-name item is almost always the one: show it as a fact and
@@ -57,16 +56,16 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
   const known = exact || (single && !picking ? single : null);
   if (known) {
     return (
-      <div title={exact ? 'Same Steam item id as an item in your portfolio' : 'The only item with this name in your portfolio'}>
-        <CostRow
-          item={known}
-          theme={theme}
-          aside={!exact && (
-            <button type="button" onClick={() => setPicking(true)} className={`ml-1.5 font-normal underline underline-offset-2 decoration-zinc-500/50 ${theme.textHover}`}>
+      <div className={`px-1 flex items-baseline justify-between gap-2 text-[12px] whitespace-nowrap ${theme.subtext}`}>
+        <span title={exact ? 'Same Steam item id as an item in your portfolio' : 'The only item with this name in your portfolio'}>
+          Cost <span className={`font-mono font-medium ${theme.text}`}>{fmtUsd(known.purchasePrice)}</span>
+          {!exact && !profit && (
+            <button type="button" onClick={() => setPicking(true)} className={`ml-1.5 text-[11px] underline underline-offset-2 decoration-zinc-500/50 ${theme.textHover}`}>
               Change
             </button>
           )}
-        />
+        </span>
+        {profit}
       </div>
     );
   }
@@ -103,6 +102,7 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, theme }
           <p className={`text-[11px] ${theme.subtext}`}>None of your items match.</p>
         )}
         {fuzzyOnly && <p className="text-[11px] text-warn">Only similar names found. Check it is the right item.</p>}
+        {profit && <div className="px-1 flex justify-end text-[12px]">{profit}</div>}
       </div>
     </div>
   );
@@ -142,6 +142,16 @@ export default function OutgoingCard({ entry, items, allActiveItems, priceRef, o
   };
   const question = priceCheck.questionFor(saleAmt);
 
+  // Beside the cost: what the sale makes, with the fee and the percentage on hover.
+  const profit = estProfit !== null && (
+    <span
+      className={`font-mono font-semibold ${estProfit >= 0 ? 'text-profit' : 'text-loss'}`}
+      title={`${estProfit >= 0 ? 'Profit' : 'Loss'} after ${Math.round(fee * 1000) / 10}% fee${estPct !== null ? `, ${estPct >= 0 ? '+' : ''}${estPct.toFixed(1)}% on cost` : ''}`}
+    >
+      {estProfit >= 0 ? '+' : '−'}{fmtUsd(estProfit)}
+    </span>
+  );
+
   if (match.sold) {
     return (
       <TradeCard theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')}>
@@ -155,10 +165,9 @@ export default function OutgoingCard({ entry, items, allActiveItems, priceRef, o
 
   return (
     <TradeCard theme={theme} entry={entry} onDismiss={() => onDismiss(entry.assetid, 'outgoing')}>
-        <MatchPicker match={match} allActiveItems={allActiveItems} selectedId={selectedId} setSelectedId={setSelectedId} theme={theme} />
+        <MatchPicker match={match} allActiveItems={allActiveItems} selectedId={selectedId} setSelectedId={setSelectedId} profit={profit} theme={theme} />
 
         <div>
-          <PriceLabel theme={theme} entry={entry}>Sold for</PriceLabel>
           <PriceRow
             theme={theme}
             price={price}
@@ -170,6 +179,19 @@ export default function OutgoingCard({ entry, items, allActiveItems, priceRef, o
             displayCurrency={fx.displayCurrency}
             localFirst={fx.localFirst}
             joined
+            label="Sold for"
+            aside={(
+              <ActionButton
+                small
+                theme={theme}
+                done={confirming}
+                doneLabel="Sold"
+                disabled={confirming || !!question || !(saleAmt > 0) || !selected}
+                onClick={submit}
+              >
+                Mark sold
+              </ActionButton>
+            )}
             source={fromCsfloat ? <FromCsfloat price={price.usd} /> : null}
           />
           {platform === 'other' && (
@@ -179,31 +201,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, priceRef, o
           )}
         </div>
 
-        <div className="flex flex-col gap-2.5">
-          {/* As in Portfolio's sell form; the percentage is on hover. */}
-          {estProfit !== null && (
-            <div
-              className="flex items-baseline justify-between gap-2 text-[12px] whitespace-nowrap"
-              title={estPct !== null ? `${estPct >= 0 ? '+' : ''}${estPct.toFixed(1)}% on cost` : undefined}
-            >
-              <span className={theme.subtext}>After {Math.round(fee * 1000) / 10}% fee</span>
-              <span className={`font-mono font-semibold ${estProfit >= 0 ? 'text-profit' : 'text-loss'}`}>
-                {estProfit >= 0 ? '+' : '−'}{fmtUsd(estProfit)}
-              </span>
-            </div>
-          )}
-          {question ? <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} confirmLabel="Sell anyway" /> : (
-          <ActionButton
-            theme={theme}
-            done={confirming}
-            doneLabel="Sold"
-            disabled={confirming || !(saleAmt > 0) || !selected}
-            onClick={submit}
-          >
-            Mark sold
-          </ActionButton>
-          )}
-        </div>
+        {question && <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} confirmLabel="Sell anyway" />}
     </TradeCard>
   );
 }

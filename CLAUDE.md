@@ -172,7 +172,8 @@ Inter + JetBrains Mono in Light), corner sizes (`--radius-*`, read by `tailwind.
 from 768px in Dark, item cards on their side (picture left, facts right). An item grid therefore
 needs `card-grid`, its cards `item-card`, and what is beside the picture `item-facts`
 (`CardMedia` has `item-media`). The sidebar's open page is `theme.navCurrent`; `theme.navActive`
-is for every other selection.
+is for every other selection. The sidebar keeps Inter and its own corners in both themes
+(`.app-sidebar`).
 The look is calm: neutral greys in Dark, blue-greys in Light, white (Dark) or navy blue (Light) for
 selection and the one primary button (`theme.primary`), and colour only for
 data (profit, loss, warnings) and the skins. `tailwind.config.js` maps every
@@ -318,17 +319,17 @@ beside the cards in the same frame + inset as they have: picture with a
 wear chip, then three lines that never wrap (name, cut with … if too long;
 price, market logo and a ⚡ for automatic ones; float and time). The right edge
 has a sold row's profit and ROI, or a blue arrow (`ADDED_COLOR`) + "Added";
-nothing else is coloured. Cards are
-Portfolio's item cards in the same grid: picture box with chips, name, float
-and pattern, and cost row all come from `components/itemCardParts.jsx`, which
-ItemGrid uses too (`TradeCard` in `pages/trades/cardParts.jsx` wraps them, with
-dismiss where Portfolio has its ⋯ menu). Under them a soft price field without an
-outline (on its right "⚡ CSFloat" when filled in from the CSFloat trade, else the
-converted amount) and the market as small logo buttons (`components/MarketPills.jsx`:
-CSFloat, Youpin, Buff163 and a ⋯ menu with every other market) with "+ Note" beside
-them (`PriceRow joined`). Trade hold is a quiet chip top-right on the picture
-(`HoldChip`, lock + time left, also in the list view). The action (Add to portfolio /
-Mark sold, `ActionButton`) is full width, faint until the card is ready, then
+nothing else is coloured. Cards (`TradeCard` in `pages/trades/cardParts.jsx`) are
+low, about 170px, at most four to a row and one on phones (`.trade-grid` / `.trade-card` in
+`index.css`; the page is wider than the others for that, 1760px): a small picture
+with the wear and hold chips, beside it name, float and stickers from
+`components/itemCardParts.jsx`. Under them one soft price field with its label
+inside ("Cost" / "Sold for"; on its right "⚡ CSFloat" when filled in from the CSFloat trade, else the
+converted amount), then the market as small logo buttons (`components/MarketPills.jsx`:
+CSFloat, Youpin, Buff163 and a ⋯ menu with every other market), a note icon and the action
+(`PriceRow joined`). `.trade-wide` text (time, "to portfolio") shows from 270px card width.
+An outgoing card also has a line with cost and profit after fee. The action (Add to portfolio /
+Mark sold, `ActionButton small`) is faint until the card is ready, then
 the lighter grey `theme.soft` (white is too much contrast in a grid). The
 toolbar is a compact search and a small segmented sort, as on Portfolio and
 Snipes. Added cards fly their picture to Portfolio in the navigation
@@ -491,8 +492,9 @@ its Daily tab a day's profit, buys, inventory value and best missed (`pages/watc
 Follow-up and trend calls run beside the lookups and must never make the feed or a DM late.
 
 **Sell prices on Portfolio**: each unsold item shows the lowest YouPin and
-CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h), with a dot on the one that pays more after
-fees. On cards it is one slim button (best price + profit over cost); a click
+CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h). On cards it is one button laid out like
+the cost row: "Sell price", the price on the market of the two that pays more, its
+name and "+$50 profit" after its fee; a click
 lists every market with a price, best after fees first: YouPin / CSFloat plus,
 with `CSMARKETAPI_KEY`, the Compare markets rows fetched when the card opens
 (`hooks/useMarketRows.js`, 30 min in memory; each new item costs credits).
@@ -807,7 +809,9 @@ stored item's `iconUrl` on the site.
 zipped, written by `npm run items:update` through `scripts/build-skin-facts.js`)
 has one row per skin: rarity tier and lowest / highest float. `RarityLine` is a
 2px line under the picture in the tier's colour, the only coloured line on a card (a sold one shows its profit as the figure) (`RARITY_COLORS`, knives and gloves gold) and
-`FloatBar` shows where the float sits from FN to BS; both are in the shared card
+`FloatBar` shows where the float sits from FN to BS, the copy's own wear coloured by how good
+the float is for it (`floatStep` / `floatColor`: green for 0.15-0.18 in FT, then a step per 0.03 over
+amber to red, the same shares in the other wears; the Discord card has it too); both are in the shared card
 parts, so Portfolio, Trades and Import have them, and in Portfolio's list view.
 
 **Item detail view** (`components/ItemDetailModal.jsx`): a click on an item's

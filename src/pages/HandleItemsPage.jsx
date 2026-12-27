@@ -13,7 +13,6 @@ import OutgoingCard from './trades/OutgoingCard';
 import SwapCard from './trades/SwapCard';
 import { incomingPayload } from './trades/payload';
 import RecentPanel, { useRecentLog } from './trades/RecentPanel';
-import { CARD_COLUMNS } from '../components/itemCardParts';
 import { STEAM_IMG_BASE } from './trades/cardParts';
 import { removeRecent } from '../utils/recentActivity';
 import { groupSwaps } from '../utils/swaps';
@@ -214,8 +213,7 @@ export default function HandleItemsPage({
   const priceRef = (entry) => (entry.csfloatPrice != null
     ? { usd: entry.csfloatPrice, from: 'market' }
     : priceReference({ itemName: entry.marketHashName, paintIndex: entry.paintIndex }, { items, prices: sellPrices?.prices, online: signedIn }));
-  // The same grid as Portfolio's cards (ItemGrid).
-  const gridProps = { ref: gridRef, className: 'card-grid grid gap-x-3 gap-y-4', style: { gridTemplateColumns: CARD_COLUMNS } };
+  const gridProps = { ref: gridRef, className: 'trade-grid' };
 
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing, visibleSwaps]);
@@ -285,13 +283,14 @@ export default function HandleItemsPage({
   };
 
   return (
-    <Page>
+    // Wider than the other pages: four cards to a row and Recent activity far right.
+    <Page width="max-w-[1760px]">
       {/* No title row: the sidebar already says Trades, so the page opens
           with the cards and Recent activity beside them. */}
       <h1 className="sr-only">Trades</h1>
 
       {/* Cards left, Recent activity right (under the cards on smaller screens). */}
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_352px] xl:gap-8">
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_280px] xl:gap-5 min-[1700px]:grid-cols-[minmax(0,1fr)_330px]">
         <div className="min-w-0">
         {/* Tabs left, search + sort right, on one line above the cards. */}
         <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
