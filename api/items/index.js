@@ -31,8 +31,10 @@ import { handleSettings, settingsKey } from '../_lib/settings.js';
 import { handleBackup } from '../_lib/backup.js';
 import { handleCollection, handleCollectionPreview, handlePublicCollection } from '../_lib/collection.js';
 import { withPortfolioPhase } from '../_lib/doppler-phase.js';
+import { countData, dataLeft } from '../_lib/rate-limit.js';
 import { getRedis } from '../_lib/redis.js';
 import { withSentry } from '../_lib/sentry.js';
+import { isAdmin } from '../_lib/stats.js';
 
 const MAX_ITEMS = 50_000;
 
@@ -75,10 +77,13 @@ async function handler(req, res) {
     return res.json({ version });
   }
 
+  if (['GET', 'POST'].includes(req.method) && !isAdmin(steamId) && !dataLeft(res, steamId)) return undefined;
+
   if (req.method === 'GET') {
     const client = getRedis();
     const [raw, ver, settings] = await client.mget(itemsKey(steamId), versionKey(steamId), settingsKey(steamId));
     const version = Number(ver) || 0;
+    countData(steamId, raw);
 
     if (raw !== null) {
       const stored = Array.isArray(raw) ? raw : [];
@@ -115,6 +120,7 @@ async function handler(req, res) {
       const current = Number(await client.get(versionKey(steamId))) || 0;
       if (current !== baseVersion) return res.status(409).json({ error: 'conflict', version: current });
     }
+    countData(steamId, items);
     const [, version] = await client.pipeline()
       .set(itemsKey(steamId), items)
       .incr(versionKey(steamId))

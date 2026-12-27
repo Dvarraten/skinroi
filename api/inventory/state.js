@@ -20,7 +20,9 @@ import { getSessionSteamId } from '../_lib/auth.js';
 import { loadExtensionInfo } from '../_lib/extension-store.js';
 import { loadCsfloatTrades, attachCsfloatPrices, boughtItemDetails } from '../_lib/csfloat-trades.js';
 import { loadSteamInventory } from '../_lib/steam-inventory.js';
+import { dataLeft } from '../_lib/rate-limit.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
+import { isAdmin } from '../_lib/stats.js';
 import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
 
 // Entries stored before Doppler phases were read from the icon get one here
@@ -59,6 +61,7 @@ async function handler(req, res) {
     return res.status(200).json(publicState({ ...DEFAULT_STATE }, { extension: disconnected }));
   }
 
+  if (!isAdmin(steamId) && !dataLeft(res, steamId)) return undefined;
   try {
     const [state, extInfo, csfloatTrades] = await Promise.all([
       loadState(steamId),

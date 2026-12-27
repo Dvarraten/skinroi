@@ -14,11 +14,14 @@
 // saveExtensionInventory). That copy is used first while it is fresh, and as
 // the fallback when Steam refuses.
 
+import { hit } from './rate-limit.js';
 import { getRedis } from './redis.js';
 import { paintIndexFromIcon } from './doppler-phase.js';
 
 const CACHE_TTL_S = 10 * 60;
 const PAGE_SIZE = 2000;
+// Reads from Steam one account can set off a minute.
+const READS_PER_MIN = 6;
 const MAX_PAGES = 3;
 const CS2_APP_ID = 730;
 const STEAM_IMG = 'https://community.akamai.steamstatic.com/economy/image/';
@@ -49,7 +52,7 @@ function propertiesByAsset(list) {
   const map = new Map();
   for (const entry of Array.isArray(list) ? list : []) {
     const props = {};
-    for (const p of entry?.asset_properties || []) {
+    for (const p of listOf(entry?.asset_properties)) {
       if (p.propertyid === 2 && p.float_value != null) props.floatValue = Number(p.float_value);
       if (p.propertyid === 1 && p.int_value != null) props.paintSeed = Number(p.int_value);
     }
@@ -83,6 +86,9 @@ export function parseAppliedInfo(descriptions, id, label) {
   return null;
 }
 
+// The objects in a list; the extension's copy can hold anything.
+const listOf = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+
 // Turns one or more raw inventory pages into slim, importable rows. Only
 // marketable items are kept: medals, graffiti in use, service coins and the
 // like can't be priced or sold, so they don't belong in a portfolio.
@@ -90,12 +96,12 @@ export function normalizeInventory(pages) {
   const descs = new Map();
   const props = new Map();
   for (const page of pages) {
-    for (const d of page?.descriptions || []) descs.set(`${d.classid}_${d.instanceid}`, d);
+    for (const d of listOf(page?.descriptions)) descs.set(`${d.classid}_${d.instanceid}`, d);
     for (const [k, v] of propertiesByAsset(page?.asset_properties)) props.set(k, v);
   }
   const out = [];
   for (const page of pages) {
-    for (const a of page?.assets || []) {
+    for (const a of listOf(page?.assets)) {
       const d = descs.get(`${a.classid}_${a.instanceid}`);
       if (!d || !d.marketable || !d.market_hash_name) continue;
       const p = props.get(String(a.assetid)) || {};
@@ -174,6 +180,9 @@ export async function loadSteamInventory(steamId, { fresh = false } = {}) {
   let start = null;
   let complete = false;
   try {
+    if (!hit(`steam-inventory:${steamId}`, READS_PER_MIN, 60_000)) {
+      throw new SteamInventoryError('Too many tries. Wait a minute and try again.', 429, 'too_many');
+    }
     for (let i = 0; i < MAX_PAGES; i++) {
       const page = await fetchPage(steamId, start);
       pages.push(page);

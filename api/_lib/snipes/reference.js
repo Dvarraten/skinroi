@@ -169,8 +169,9 @@ async function fromSteamDt(redis, items) {
 // prices, from the Redis cache (fresh for 30 min, kept 24 h), plus one batch
 // call when the shared one-call-a-minute gate is free: names with no row
 // first, then the oldest stale rows. Also used by Home's sell prices
-// (_lib/sell-prices.js), which hides rows by their age. Returns { raw, warning }.
-export async function loadSteamDtRows(redis, names, now = Date.now()) {
+// (_lib/sell-prices.js), which hides rows by their age. `calls` ({ left, count })
+// limits how many batch calls one account sets off. Returns { raw, warning }.
+export async function loadSteamDtRows(redis, names, now = Date.now(), calls = null) {
   const raw = new Map();
   if (!process.env.STEAMDT_API_KEY) return { raw, warning: 'STEAMDT_API_KEY is not set' };
   const cached = names.length ? await redis.mget(...names.map(steamDtCacheKey)) : [];
@@ -190,9 +191,11 @@ export async function loadSteamDtRows(redis, names, now = Date.now()) {
   // One batch call per STEAMDT_GAP_S across all scans and extension pushes. A
   // failure is kept on the gate key so scans in between keep showing it; a
   // rate-limit answer keeps the gate shut for a growing pause.
-  const gotGate = due.length && (await redis.set(STEAMDT_GATE_KEY, { at: Date.now() }, { nx: true, ex: STEAMDT_GAP_S }));
+  const mayCall = due.length && (!calls || calls.left());
+  const gotGate = mayCall && (await redis.set(STEAMDT_GATE_KEY, { at: Date.now() }, { nx: true, ex: STEAMDT_GAP_S }));
   if (missing.length && !gotGate) warning = (await redis.get(STEAMDT_GATE_KEY))?.error || null;
   if (gotGate) {
+    calls?.count();
     try {
       const fetched = await fetchSteamDtBatch(due);
       const pipe = redis.pipeline();

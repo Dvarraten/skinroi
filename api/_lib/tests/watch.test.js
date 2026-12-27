@@ -34,17 +34,17 @@ test('only the owner sees the watch', async () => {
 
 test('a secret must be valid and belong to the owner', async () => {
   const redis = freshEnv();
-  redis.data.set('skinroi:ext-secret:other-secret', OTHER);
+  redis.data.set(`skinroi:ext-secret:${'b'.repeat(64)}`, OTHER);
   const headers = (s) => ({ authorization: `Bearer ${s}` });
   assert.equal((await call({ method: 'POST', body: {}, headers: headers('nope-secret') })).statusCode, 401);
-  assert.equal((await call({ method: 'POST', body: { alerts: [alert] }, headers: headers('other-secret') })).statusCode, 404);
+  assert.equal((await call({ method: 'POST', body: { alerts: [alert] }, headers: headers('b'.repeat(64)) })).statusCode, 404);
   assert.equal(redis.writes().length, 0);
 });
 
 test('alerts are cleaned, merged by id and shown on the page; settings reach the program', async () => {
   const redis = freshEnv();
-  redis.data.set('skinroi:ext-secret:owner-secret', OWNER);
-  const push = (body) => call({ method: 'POST', body, headers: { authorization: 'Bearer owner-secret' } });
+  redis.data.set(`skinroi:ext-secret:${'a'.repeat(64)}`, OWNER);
+  const push = (body) => call({ method: 'POST', body, headers: { authorization: `Bearer ${'a'.repeat(64)}` } });
 
   await call({ method: 'POST', body: { settings: { buffPct: 8, maxFloat: 9, junk: 1 } }, headers: session(OWNER) });
   const first = await push({ alerts: [alert, { id: '12;x', name: 'x', priceUsd: 1 }], status: { checked: 3 } });
@@ -66,8 +66,8 @@ test('alerts are cleaned, merged by id and shown on the page; settings reach the
 
 test('rate limits are cleaned, counted once and served on their own', async () => {
   const redis = freshEnv();
-  redis.data.set('skinroi:ext-secret:owner-secret', OWNER);
-  const push = (limits) => call({ method: 'POST', body: { limits }, headers: { authorization: 'Bearer owner-secret' } });
+  redis.data.set(`skinroi:ext-secret:${'a'.repeat(64)}`, OWNER);
+  const push = (limits) => call({ method: 'POST', body: { limits }, headers: { authorization: `Bearer ${'a'.repeat(64)}` } });
   await push([{ at: 10, until: 20, kind: '429', call: 'orders', calls10m: 40, x: 1 }, { at: 11, kind: 'nope' }]);
   await push([{ at: 10, until: 20, kind: '429', call: 'orders', calls10m: 40 }, { at: 30, until: 40, kind: 'quota', call: '<b>' }]);
   const r = await call({ headers: session(OWNER), query: { limits: '1' } });
@@ -81,8 +81,8 @@ test('rate limits are cleaned, counted once and served on their own', async () =
 
 test('results are kept per day and changed one by one; a buy with the main account is found by listing id', async () => {
   const redis = freshEnv();
-  redis.data.set('skinroi:ext-secret:owner-secret', OWNER);
-  const push = (body) => call({ method: 'POST', body, headers: { authorization: 'Bearer owner-secret' } });
+  redis.data.set(`skinroi:ext-secret:${'a'.repeat(64)}`, OWNER);
+  const push = (body) => call({ method: 'POST', body, headers: { authorization: `Bearer ${'a'.repeat(64)}` } });
   const now = Date.now();
   const today = { ...alert, foundAt: now - 1000, score: 71, trendPct: 1.5 };
   await push({ results: [today, { ...today, id: '124' }, { ...today, id: '125', foundAt: now - 3 * 86400000 }, { ...today, id: '126', foundAt: 5 }] });
@@ -103,8 +103,8 @@ test('results are kept per day and changed one by one; a buy with the main accou
 
 test('the program can ask for the alerts stored here', async () => {
   const redis = freshEnv();
-  redis.data.set('skinroi:ext-secret:owner-secret', OWNER);
-  const push = (body) => call({ method: 'POST', body, headers: { authorization: 'Bearer owner-secret' } });
+  redis.data.set(`skinroi:ext-secret:${'a'.repeat(64)}`, OWNER);
+  const push = (body) => call({ method: 'POST', body, headers: { authorization: `Bearer ${'a'.repeat(64)}` } });
   await push({ alerts: [alert] });
   assert.equal((await push({ history: true })).body.history[0].id, '123');
   assert.equal((await push({})).body.history, undefined);
@@ -112,11 +112,11 @@ test('the program can ask for the alerts stored here', async () => {
 
 test('a price question writes no alert log', async () => {
   const redis = freshEnv();
-  redis.data.set('skinroi:ext-secret:owner-secret', OWNER);
+  redis.data.set(`skinroi:ext-secret:${'a'.repeat(64)}`, OWNER);
   const realFetch = globalThis.fetch;
   globalThis.fetch = async () => { throw new Error('offline in tests'); };
   try {
-    const r = await call({ method: 'POST', body: { items: [{ name: alert.name }] }, headers: { authorization: 'Bearer owner-secret' } });
+    const r = await call({ method: 'POST', body: { items: [{ name: alert.name }] }, headers: { authorization: `Bearer ${'a'.repeat(64)}` } });
     assert.equal(r.statusCode, 200);
     assert.ok(![...redis.data.keys()].some((k) => k.startsWith('skinroi:watch:log')));
   } finally {

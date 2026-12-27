@@ -11,6 +11,7 @@
 // The state is written by /api/extension/trades (extension push) and read by
 // /api/inventory/state (frontend poll) and /api/inventory/dismiss.
 
+import { countData } from './rate-limit.js';
 import { getRedis } from './redis.js';
 
 // Always per user: there is no shared fallback key.
@@ -31,6 +32,7 @@ export const DEFAULT_STATE = {
 export async function loadState(steamId = null) {
   const client = getRedis();
   const raw = await client.get(STATE_KEY(steamId));
+  countData(steamId, raw);
   if (raw) {
     const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
     return { ...DEFAULT_STATE, ...parsed };

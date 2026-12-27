@@ -20,14 +20,20 @@
 //     19,000 a month; Snipes may use up to CSMARKETAPI_SNIPES_DAILY_CREDITS
 //     of it, default 480) and pause 1 h after a 429 from them.
 
+import { hit } from './rate-limit.js';
 import { getRedis } from './redis.js';
 import { getSessionSteamId } from './auth.js';
+import { isAdmin } from './stats.js';
 
 const API = 'https://api.csmarketapi.com/v2/listings/latest/aggregate';
 const CACHE_TTL_S = 30 * 60;
 const PAUSE_S = 60 * 60;
 const DEFAULT_DAILY_CREDITS = 640;
 const MAX_NAME = 200;
+// New lookups one account gets a day, so nobody can use up the budget everyone
+// shares. The owner, whose key it is, has no limit here.
+const LOOKUPS_PER_ACCOUNT = 20;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // CSMarketAPI code → our id (matches platformFees.js / PLATFORM_CONFIG where
 // we have one) and label.
@@ -174,12 +180,15 @@ export async function fetchLatest(redis, { name, phase, markets }, { env = proce
 }
 
 // One Compare markets lookup: cache, then the daily budget, then CSMarketAPI.
-export async function loadMarketPrices(redis, { name, phase }, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
+export async function loadMarketPrices(redis, { name, phase, steamId = null }, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
   const ck = cacheKey(name, phase);
   const cached = await redis.get(ck);
   if (cached && Array.isArray(cached.rows)) return { ...cached, cached: true };
 
   if (await redis.get(PAUSE_KEY)) throw fail(429, 'CSMarketAPI is paused for an hour after a limit answer');
+  if (steamId && !isAdmin(steamId) && !hit(`compare:${steamId}`, LOOKUPS_PER_ACCOUNT, DAY_MS, now)) {
+    throw fail(429, `You have compared ${LOOKUPS_PER_ACCOUNT} items today. Try again tomorrow.`);
+  }
   const markets = configuredMarkets(env);
   const budget = dailyBudget(env);
   if (!(await spendCredits(redis, markets.length, budget, now))) {
@@ -210,7 +219,7 @@ export async function handleMarketPrices(req, res) {
   if (phase && !PHASES.includes(phase)) return res.status(400).json({ error: 'unknown phase' });
 
   try {
-    return res.json(await loadMarketPrices(getRedis(), { name, phase }));
+    return res.json(await loadMarketPrices(getRedis(), { name, phase, steamId }));
   } catch (e) {
     if (e.expose) return res.status(e.status || 500).json({ error: e.message });
     throw e;

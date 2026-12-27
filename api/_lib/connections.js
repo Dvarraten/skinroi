@@ -12,6 +12,7 @@
 //   POST { provider, fields }   → checks the key, saves it, returns its status
 //   DELETE ?provider=…          → forgets the key
 
+import { accountLimit } from './rate-limit.js';
 import { getRedis } from './redis.js';
 import { getSessionSteamId } from './auth.js';
 import { seal, open } from './secret-box.js';
@@ -200,8 +201,10 @@ export async function handleConnections(req, res) {
     }
 
     if (req.method === 'POST') {
+      // Every try asks the marketplace, so this can't be used to guess keys.
+      if (!accountLimit(res, 'connect-key', steamId, { limit: 8 })) return undefined;
       const { provider, fields } = req.body || {};
-      const def = PROVIDERS[provider];
+      const def = Object.hasOwn(PROVIDERS, String(provider)) ? PROVIDERS[provider] : null;
       if (!def) return res.status(400).json({ error: 'Unknown marketplace' });
 
       const clean = {};
@@ -231,7 +234,7 @@ export async function handleConnections(req, res) {
 
     if (req.method === 'DELETE') {
       const provider = req.query?.provider;
-      if (!PROVIDERS[provider]) return res.status(400).json({ error: 'Unknown marketplace' });
+      if (!Object.hasOwn(PROVIDERS, String(provider))) return res.status(400).json({ error: 'Unknown marketplace' });
       const record = await loadRecord(steamId);
       delete record[provider];
       await saveRecord(steamId, record);

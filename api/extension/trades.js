@@ -71,7 +71,9 @@ import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
 import { saveExtensionInventory } from '../_lib/steam-inventory.js';
 import { isSnipesFeeder } from '../_lib/snipes/feeder.js';
+import { countData, dataLeft } from '../_lib/rate-limit.js';
 import { getRedis } from '../_lib/redis.js';
+import { isAdmin } from '../_lib/stats.js';
 import { tradeStatuses } from '../_lib/trade-status.js';
 
 // 60-second grace window before pairedAt so trades completed right before
@@ -91,6 +93,8 @@ const STATE_REFRESH_MS = 10 * 60 * 1000;
 // GetTradeOffers modes plus 500 from GetTradeHistory).
 const MAX_OFFERS = 3000;
 const MAX_ITEMS_PER_OFFER = 1000;
+// Items waiting on Trades; past this the oldest drop off.
+const MAX_PENDING = 5000;
 const MAX_STICKERS = 10;
 const MAX_TEXT = 300;
 
@@ -205,6 +209,8 @@ async function handler(req, res) {
   // The inventory push saves without reading ext-info below, so it asks afresh.
   const steamId = await resolveSecret(secret, { fresh: !!body.inventory });
   if (!steamId) return res.status(401).json({ error: 'invalid secret' });
+  if (!isAdmin(steamId) && !dataLeft(res, steamId)) return undefined;
+  countData(steamId, body);
 
   // { inventory: { pages, complete } }: the user's Steam inventory as the
   // extension read it, for Import / Update inventory when Steam refuses our
@@ -226,6 +232,7 @@ async function handler(req, res) {
         loadState(steamId),
         getRedis().mget(`skinroi:items:${steamId}`, `skinroi:sellprices:${steamId}`),
       ]);
+      countData(steamId, items);
       return res.status(200).json(tradeStatuses({ keys: body.status, state, items, sellPrices }));
     } catch (err) {
       console.error('[extension/trades] status failed:', err);
@@ -362,7 +369,7 @@ async function handler(req, res) {
 
     const next = {
       ...state,
-      pending: patchedPending.concat(append),
+      pending: patchedPending.concat(append).slice(-MAX_PENDING),
       processedTradeIds: nextProcessed,
       lastSync: startedAt,
       lastSyncOk: true,

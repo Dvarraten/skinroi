@@ -39,6 +39,9 @@ export const JOINED = 'skinroi:stats:joined';
 export const SEEN = 'skinroi:stats:seen';
 const NOTES = 'skinroi:stats:notes';
 const MAX_NOTES = 100;
+// Fields in a day's hash. Real days have well under a hundred; past this, made-up
+// campaign names are no longer added.
+const MAX_DAY_FIELDS = 300;
 
 const BOT_RE = /bot|crawl|spider|slurp|preview|facebookexternalhit|embedly|headless|lighthouse|python|curl|wget|httpclient|vercel-screenshot|monitor/i;
 
@@ -161,7 +164,7 @@ export async function trackEvent(req, body = {}) {
   const n = redis.pipeline();
   n.hincrby(dKey, `ref:${sourceOf(body.ref, body.utm, ownHost())}`, 1);
   const campaign = cleanCampaign(body.campaign);
-  if (campaign) n.hincrby(dKey, `cmp:${campaign}`, 1);
+  if (campaign && Number(await redis.hlen(dKey)) < MAX_DAY_FIELDS) n.hincrby(dKey, `cmp:${campaign}`, 1);
   n.hincrby(dKey, `c:${countryOf(req)}`, 1);
   n.hincrby(dKey, `dev:${deviceOf(ua)}`, 1);
   if (body.landing) n.hincrby(dKey, 'landing', 1);
