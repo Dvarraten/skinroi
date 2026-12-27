@@ -50,7 +50,7 @@ export default function PortfolioHero({ stats, items = [], history = null, snaps
     <section aria-label="Portfolio summary" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <Panel
         theme={theme}
-        title="Inventory value"
+        title="Inventory"
         aside={<PeriodPicker theme={theme} label="Inventory value period" value={period} onChange={setPeriod} />}
         bodyClassName="px-4 py-3"
       >

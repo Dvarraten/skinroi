@@ -46,8 +46,8 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
 // quiet hint line: the converted price, where it came from, and `aside`
 // (e.g. the note link) on the right.
 // `joined`: Trades cards' compact form: a soft price field without an
-// outline, with the source or the converted price inside it on the right, then
-// the market as small buttons (MarketPills) with `aside` beside them.
+// outline, `label` inside it on the left and the source or the converted price on
+// the right, then the market as small buttons (MarketPills) with `aside` beside them.
 // `localFirst` (from usePriceCurrency) switches the field to the local
 // currency, e.g. ¥ when YouPin is picked with the RMB setting on, and back to
 // $ when it turns off again.
@@ -75,11 +75,12 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
         // Trades cards: a soft price field (no outline) and the market as
         // small buttons, the same vocabulary as the Analytics panels.
         <div className="flex flex-col gap-2">
-          <div className={`flex items-center h-8 rounded-md bg-zinc-500/[0.08] focus-within:bg-zinc-500/[0.14] transition-colors`}>
+          <div className={`flex items-center h-[30px] rounded-md bg-zinc-500/[0.08] focus-within:bg-zinc-500/[0.14] transition-colors`}>
+            <span className={`shrink-0 pl-2.5 text-[11px] font-medium whitespace-nowrap ${theme.subtext}`}>{label}</span>
             <PriceField
               theme={theme}
               bare
-              label={label}
+              label="Price"
               value={isLocal ? price.local : price.usd}
               onChange={isLocal ? price.onLocal : price.onUsd}
               isLocal={isLocal}
@@ -91,7 +92,7 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
               suffix={source || (convertedShort ? <span title={converted} className="font-mono text-[11px]">{convertedShort}</span> : null)}
             />
           </div>
-          <div className="flex items-center justify-between gap-1">
+          <div className="flex items-center justify-between gap-1.5">
             <MarketPills theme={theme} value={platform} onChange={onPlatform} platforms={platforms} />
             {aside}
           </div>

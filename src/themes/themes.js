@@ -95,15 +95,15 @@ export const themes = {
     pickedTick: "#ffffff",
     // Charcoal in three steps: the app's edge and sidebar darkest (#0c0c0d), the page a
     // sheet with rounded corners on it (#151517), cards and panels lighter (#202023).
-    shell: "bg-[#0c0c0d]",
+    shell: "bg-[#0c0c0f]",
     sheet: "bg-[#151517] md:my-3 md:mr-3 md:rounded-[20px] md:overflow-hidden",
     bg: "bg-[#151517]",
     // Panels are one surface: the inset has the frame's colour.
     inset: "bg-[#202023]",
     // The picture area of an item card: darker, so the skin stands out.
     media: "bg-[#111113]",
-    sidebar: "bg-[#0c0c0d]",
-    sidebarBorder: "border-[#323237] md:border-transparent",
+    sidebar: "bg-[#0c0c0f]",
+    sidebarBorder: "border-[#27272c]",
     card: "bg-[#202023]",
     cardHover: "hover:border-[#4a4a52]",
     cardBorder: "border-[#323237]",
@@ -122,9 +122,8 @@ export const themes = {
     // contrast of primary (toolbar "+ Add", Trades card actions).
     soft: "bg-[#38383f] text-[#f7f7f8] hover:bg-[#45454d]",
     navActive: "bg-[#36363c] text-white",
-    // The open page in the sidebar: the one white shape there.
-    navCurrent: "bg-[#f4f4f5] text-[#111113]",
-    navItem: "h-10 rounded-xl text-sm",
+    // The open page in the sidebar: quieter than navActive, on a darker surface.
+    navCurrent: "bg-white/[0.07] text-white",
     subtext: "text-[#a0a0a8]",
     text: "text-[#f7f7f8]",
     textSecondary: "text-[#d6d6da]",
@@ -183,7 +182,6 @@ export const themes = {
     soft: "bg-[color:var(--t-soft)] text-[color:var(--t-text)] hover:bg-[color:var(--t-soft-hover)]",
     navActive: "bg-[color:var(--t-active)] text-[color:var(--t-text)]",
     navCurrent: "bg-[color:var(--t-active)] text-[color:var(--t-text)]",
-    navItem: "h-9 rounded-lg text-[13px]",
     subtext: "text-[color:var(--t-subtext)]",
     text: "text-[color:var(--t-text)]",
     textSecondary: "text-[color:var(--t-text-2)]",
