@@ -852,8 +852,11 @@ npm run backup -- list [steamId]
 npm run backup -- restore <steamId> <day|latest> --yes
 ```
 
-**Chrome Web Store version**: `npm run extension:zip` writes
-`build-extension/skinroi-sync-{version}.zip` (`scripts/build-extension.js`): the
+**Store versions**: `npm run extension:zip` writes
+`build-extension/skinroi-sync-{version}.zip` (Chrome Web Store) and
+`skinroi-sync-firefox-{version}.zip` (Firefox Add-ons; same code, `firefoxManifest`
+in `scripts/build-extension.js` makes the background an event page and declares the
+data sent, so update that list when the extension sends something new): the
 manifest without the localhost / Vercel addresses, which also hides the popup's
 address setting. `npm run extension:images` draws the store pictures from the
 landing screenshots and the real popup. Raise `version` in the manifest before

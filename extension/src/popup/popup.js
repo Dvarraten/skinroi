@@ -1,7 +1,8 @@
 // Popup controller: the small window behind the extension icon.
-// Three views: Connect (not paired yet), Status (paired: is it working, check
-// now, the last 7 days and what became of each recent trade) and Settings
-// (account, disconnect, developer options).
+// Four views: Access (the browser has switched off Steam or SkinROI), Connect
+// (not paired yet), Status (paired: is it working, check now, the last 7 days
+// and what became of each recent trade) and Settings (account, disconnect,
+// developer options).
 
 import { ALLOWED_BASE_URLS, DEFAULT_BASE_URL, EXT_VERSION, HAS_DEV_ADDRESSES, POLL_INTERVAL_MIN, isAllowedBaseUrl } from '../lib/config.js';
 import {
@@ -20,6 +21,7 @@ import {
 import { claimCode, getTradeStatus } from '../lib/skinroi.js';
 import { getSteamIdFromCookie } from '../lib/steam.js';
 import { csfloatPausedUntil } from '../lib/csfloat.js';
+import { hasSiteAccess, requestSiteAccess } from '../lib/access.js';
 
 const STEAM_LOGIN_URL = 'https://steamcommunity.com/login/home/';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -83,14 +85,18 @@ async function render() {
   baseUrl = pairing.baseUrl || DEFAULT_BASE_URL;
   paired = !!(pairing.secret && pairing.steamId);
 
+  const access = await hasSiteAccess(baseUrl);
+
   show($('#settings-view'), settingsOpen);
-  show($('#connect-view'), !settingsOpen && !paired);
-  show($('#status-view'), !settingsOpen && paired);
+  show($('#access-view'), !settingsOpen && !access);
+  show($('#connect-view'), !settingsOpen && access && !paired);
+  show($('#status-view'), !settingsOpen && access && paired);
   $('#settings-toggle').setAttribute('aria-expanded', String(settingsOpen));
   $('#settings-toggle').title = settingsOpen ? 'Close settings' : 'Settings';
   $('#settings-toggle').setAttribute('aria-label', settingsOpen ? 'Close settings' : 'Settings');
 
   if (settingsOpen) return renderSettings(pairing);
+  if (!access) return undefined;
   if (paired) return renderStatus(pairing);
   $('#code-input').focus();
   return undefined;
@@ -528,6 +534,7 @@ $('#code-input').addEventListener('input', (e) => {
   if (e.inputType === 'insertFromPaste' && codeComplete(input.value)) pair();
 });
 $('#pair-form').addEventListener('submit', (e) => { e.preventDefault(); pair(); });
+$('#allow-access').addEventListener('click', () => { requestSiteAccess().then(render, render); });
 $('#open-site-connect').addEventListener('click', () => openSite(null));
 
 // ── Status ──────────────────────────────────────────────────────────────────
@@ -537,6 +544,7 @@ function pollResultText(response) {
   const r = response.result || {};
   if (r.skipped === 'in_flight') return 'A check is already running.';
   if (r.skipped === 'not_logged_in_to_steam') return 'Sign in to Steam first.';
+  if (r.skipped === 'no_access') return 'Allow access to Steam and SkinROI first.';
   if (r.skipped === 'steam_id_mismatch') return 'This browser is on another Steam account.';
   if (r.skipped === 'push_failed') return "Couldn't send the trades to SkinROI.";
   if (r.skipped === 'no_token') return 'Steam wants you to sign in again. Open Steam, sign in, then try again.';

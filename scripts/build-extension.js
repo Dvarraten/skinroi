@@ -1,8 +1,11 @@
-// Packs extension/ into a zip for the Chrome Web Store:
+// Packs extension/ into a zip for each store:
 //
-//   npm run extension:zip      → build-extension/skinroi-sync-{version}.zip
+//   npm run extension:zip
+//     → build-extension/skinroi-sync-{version}.zip           Chrome Web Store
+//     → build-extension/skinroi-sync-firefox-{version}.zip   Firefox Add-ons
 //
-// The store version leaves out what only development needs: the localhost and
+// Same code in both; only the manifest differs (firefoxManifest). The store
+// versions leave out what only development needs: the localhost and
 // old Vercel addresses in the manifest (so the extension asks for no more than
 // it uses), the README and the lint config. No dependencies: the zip is
 // written here, so it works the same on Windows.
@@ -20,6 +23,26 @@ function storeManifest() {
   manifest.host_permissions = manifest.host_permissions.filter((h) => !isDevHost(h));
   for (const script of manifest.content_scripts) script.matches = script.matches.filter((h) => !isDevHost(h));
   return manifest;
+}
+
+// Firefox has no background service workers (it runs the same file as an event
+// page) and wants an id, which can never change once published, and what data
+// leaves the browser, shown when installing (Firefox 140+): trades, inventory
+// and listing prices (websiteContent) and the Steam ID inside the inspect links
+// sent to CSFloat (personallyIdentifyingInfo).
+function firefoxManifest(manifest) {
+  const { background, ...rest } = manifest;
+  return {
+    ...rest,
+    background: { scripts: [background.service_worker], type: background.type },
+    browser_specific_settings: {
+      gecko: {
+        id: 'sync@skinroi.com',
+        strict_min_version: '140.0',
+        data_collection_permissions: { required: ['websiteContent', 'personallyIdentifyingInfo'] },
+      },
+    },
+  };
 }
 
 function listFiles(dir, prefix = '') {
@@ -71,13 +94,18 @@ function zip(files) {
   return Buffer.concat([...body, dir, end]);
 }
 
+function pack(manifest, outName) {
+  const files = listFiles(SRC).map((name) => [
+    name,
+    name === 'manifest.json' ? Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`) : fs.readFileSync(path.join(SRC, name)),
+  ]);
+  const out = path.join(OUT, outName);
+  fs.writeFileSync(out, zip(files));
+  console.log(`${path.relative(process.cwd(), out)}: ${files.length} files, ${Math.round(fs.statSync(out).size / 1024)} KB`);
+}
+
 const manifest = storeManifest();
-const files = listFiles(SRC).map((name) => [
-  name,
-  name === 'manifest.json' ? Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`) : fs.readFileSync(path.join(SRC, name)),
-]);
 fs.mkdirSync(OUT, { recursive: true });
-const out = path.join(OUT, `skinroi-sync-${manifest.version}.zip`);
-fs.writeFileSync(out, zip(files));
-console.log(`${path.relative(process.cwd(), out)}: ${files.length} files, ${Math.round(fs.statSync(out).size / 1024)} KB`);
+pack(manifest, `skinroi-sync-${manifest.version}.zip`);
+pack(firefoxManifest(manifest), `skinroi-sync-firefox-${manifest.version}.zip`);
 console.log(`Asks for: ${[...manifest.permissions, ...manifest.host_permissions].join(', ')}`);
