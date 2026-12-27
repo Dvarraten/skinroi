@@ -25,6 +25,10 @@ const SID_RE = /^[a-f0-9]{32}$/;
 const REVOKE_CACHE_MS = 10 * 60 * 1000;
 const revokeCache = new Map();
 const DENY_KEY = (sid) => `skinroi:sess-deny:${sid}`;
+export const SESSION_LIFE_S = MAX_AGE_S;
+// When the account was deleted (delete-account.js): sessions and pairing codes
+// from before that no longer count.
+export const sessionsBeforeKey = (steamId) => `skinroi:sess-before:${steamId}`;
 
 function secret() {
   const s = process.env.SESSION_SECRET;
@@ -96,29 +100,32 @@ export function clearSessionCookie(res) {
   appendCookie(res, cookie(COOKIE_NAME, '', 0));
 }
 
-async function isRevoked(sid) {
-  if (!sid) return false;
-  const hit = revokeCache.get(sid);
-  if (hit && Date.now() - hit.at < REVOKE_CACHE_MS) return hit.revoked;
+// `fresh` skips a remembered "still fine".
+async function isRevoked({ steamId, issuedAt, sid }, fresh) {
+  const id = sid || `${steamId}.${issuedAt}`;
+  const hit = revokeCache.get(id);
+  if (hit && (hit.revoked || !fresh) && Date.now() - hit.at < REVOKE_CACHE_MS) return hit.revoked;
   let revoked = false;
   try {
-    revoked = !!(await getRedis().get(DENY_KEY(sid)));
+    const [denied, before] = await getRedis().mget(DENY_KEY(id), sessionsBeforeKey(steamId));
+    revoked = !!denied || issuedAt <= Number(before || 0);
   } catch (err) {
     // Redis down: keep the site usable rather than logging everyone out.
     console.warn('[auth] revocation check failed:', err?.message || err);
     return false;
   }
   if (revokeCache.size > 5000) revokeCache.clear();
-  revokeCache.set(sid, { revoked, at: Date.now() });
+  revokeCache.set(id, { revoked, at: Date.now() });
   return revoked;
 }
 
 // The signed-in Steam ID, or null. Async because a logged-out session's id
-// is checked against the deny list.
-export async function getSessionSteamId(req) {
+// is checked against the deny list. A request that saves something always asks
+// Redis, so a browser still open on a deleted account can't bring it back.
+export async function getSessionSteamId(req, { fresh = !['GET', 'HEAD', undefined].includes(req?.method) } = {}) {
   const session = verifyToken(parseCookies(req?.headers?.cookie)[COOKIE_NAME] || null);
   if (!session) return null;
-  if (await isRevoked(session.sid)) return null;
+  if (await isRevoked(session, fresh)) return null;
   return session.steamId;
 }
 

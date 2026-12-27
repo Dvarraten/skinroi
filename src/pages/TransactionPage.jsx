@@ -1,19 +1,16 @@
-// Deposits and withdrawals: the form and its history. Rendered as a tab of
-// the Add page.
+// Deposits and withdrawals: the form, the balance and the history. Rendered as
+// the Add page's Deposit and Withdrawal tabs (`type`).
 import Panel from "../components/Panel";
 import React, { useState, useMemo } from "react";
 import { Check, ArrowDownLeft, ArrowUpRight, Bitcoin, Landmark } from "lucide-react";
 import PlatformPicker from "../components/PlatformPicker";
+import BalancePanel from "../components/BalancePanel";
 import { PlatformBadge } from "../components/PlatformBadge";
 import { Field, Input, Segmented } from "../components/ui";
 import { PLATFORMS } from "../utils/platforms";
 
 const TX_PLATFORMS = PLATFORMS.filter(p => p.value !== 'other');
 
-const TYPES = [
-  { value: 'withdrawal', label: 'Withdrawal', icon: ArrowUpRight },
-  { value: 'deposit',    label: 'Deposit',    icon: ArrowDownLeft },
-];
 const METHODS = [
   { value: 'crypto', label: 'Crypto',        icon: Bitcoin  },
   { value: 'bank',   label: 'Bank transfer', icon: Landmark },
@@ -21,8 +18,7 @@ const METHODS = [
 
 const usd = (n) => `$${(n || 0).toFixed(2)}`;
 
-export default function TransactionPage({ onAdd, theme, items = [] }) {
-  const [type, setType] = useState('withdrawal');
+export default function TransactionPage({ type, onAdd, theme, items = [], balanceAdjust = null, onBalanceAdjust }) {
   const [platform, setPlatform] = useState('csfloat');
   const [method, setMethod] = useState('crypto');
   const [amount, setAmount] = useState('');
@@ -64,10 +60,8 @@ export default function TransactionPage({ onAdd, theme, items = [] }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-5 gap-4 items-start">
 
-      <Panel theme={theme} title="Deposit or withdrawal" className="md:col-span-2" bodyClassName="p-0">
+      <Panel theme={theme} title={type === 'deposit' ? 'Deposit' : 'Withdrawal'} className="md:col-span-2" bodyClassName="p-0">
       <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
-        <Segmented theme={theme} full value={type} onChange={setType} options={TYPES} ariaLabel="Type" />
-
         <Field theme={theme} label="Platform">
           <PlatformPicker value={platform} onChange={setPlatform} theme={theme} platforms={TX_PLATFORMS} />
         </Field>
@@ -113,10 +107,11 @@ export default function TransactionPage({ onAdd, theme, items = [] }) {
       </form>
       </Panel>
 
-      {/* History */}
+      <div className="md:col-span-3 min-w-0 flex flex-col gap-4">
+      <BalancePanel theme={theme} items={items} adjust={balanceAdjust} onAdjust={onBalanceAdjust} />
+
       <Panel
         theme={theme}
-        className="md:col-span-3"
         bodyClassName="p-0 overflow-hidden"
         title="History"
         aside={transactions.length > 0 && (
@@ -163,6 +158,7 @@ export default function TransactionPage({ onAdd, theme, items = [] }) {
           </ul>
         )}
       </Panel>
+      </div>
     </div>
   );
 }

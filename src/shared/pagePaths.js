@@ -8,6 +8,8 @@ export const PAGE_PATHS = {
   snipes: '/snipes',
   analytics: '/analytics',
   add: '/add',
+  deposit: '/deposit',
+  withdrawal: '/withdrawal',
   import: '/import',
   'update-inventory': '/update-inventory',
   about: '/about',

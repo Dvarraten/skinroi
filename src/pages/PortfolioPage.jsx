@@ -16,7 +16,7 @@ import { NO_FILTERS, activeFilterCount, listTotals } from '../utils/portfolioFil
 
 export default function PortfolioPage({
   theme, user, loading, items, stats, sellPrices, valueHistory, valueSnapshot,
-  extension, onImportSteam, canImport = false, onUpdateInventory, onAddManually,
+  extension, onImportSteam, canImport = false, onUpdateInventory, onAddManually, onAdd, balanceAdjust = null,
   portfolioTab, setPortfolioTab, itemActions,
   exchangeRate, currencySymbol, displayCurrency,
 }) {
@@ -62,6 +62,7 @@ export default function PortfolioPage({
         items={items}
         history={valueHistory}
         snapshot={valueSnapshot}
+        balanceAdjust={balanceAdjust}
         theme={theme}
         loading={loading}
       />
@@ -112,7 +113,7 @@ export default function PortfolioPage({
                   <RefreshCw size={13} /> Update Inventory
                 </button>
               )}
-              {onAddManually && <AddButton theme={theme} onClick={onAddManually} />}
+              {onAdd && <AddButton theme={theme} onPick={onAdd} />}
             </div>
           )}
         />

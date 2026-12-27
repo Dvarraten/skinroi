@@ -75,7 +75,7 @@ export default function PrivacyPage({ theme }) {
           <ul className="mt-3 space-y-2 list-disc pl-5">
             <Li theme={theme}><b className={theme.text}>Your Steam ID</b>, plus the public display name and avatar Steam shows (refreshed when you visit, at most every 24 hours). We never see your Steam password.</Li>
             <Li theme={theme}><b className={theme.text}>Your portfolio</b>: the items, prices, dates, notes, deposits and withdrawals you add, and daily snapshots of its value.</Li>
-            <Li theme={theme}><b className={theme.text}>Your settings</b>: currency, your own seller fees and the choices about trades and selling, so every device has the same.</Li>
+            <Li theme={theme}><b className={theme.text}>Your settings</b>: currency, your own seller fees, the balance you set and the choices about trades and selling, so every device has the same.</Li>
             <Li theme={theme}><b className={theme.text}>Trades from the extension</b>, if you pair it: accepted Steam trades (trade id, items, float, paint seed, stickers) waiting for you on the Trades page, and lowest-price lookups for items you own.</Li>
             <Li theme={theme}><b className={theme.text}>Marketplace API keys</b>, if you connect one. They are encrypted (AES-256-GCM), tied to your Steam ID and never sent back to the browser.</Li>
             <Li theme={theme}><b className={theme.text}>Your public collection</b>, only if you publish one: its address and the items you picked. Anyone with the link sees those items' name, picture, float, pattern and stickers, and your Steam name and picture if you turn that on. Never prices, dates, notes or your Steam ID. Take it down at any time under Public Collection.</Li>
@@ -168,7 +168,8 @@ export default function PrivacyPage({ theme }) {
 
           <H2 theme={theme}>How long we keep it</H2>
           <ul className="mt-3 space-y-2 list-disc pl-5">
-            <Li theme={theme}>Account data: as long as you have an account. A daily backup is kept for 30 days.</Li>
+            <Li theme={theme}>Account data: as long as you have an account. Copies in our daily backup are kept for 30 days.</Li>
+            <Li theme={theme}>After you delete your account: everything tied to your Steam ID is erased from the database at once, and the last backup copies are gone within 30 days. For those 30 days we also keep your Steam ID with the time of the deletion, only so that old sign-ins stop working.</Li>
             <Li theme={theme}>Cached profile, inventory and prices: from 10 minutes to 30 days.</Li>
             <Li theme={theme}>Visitor statistics: daily totals only, as described above, for visitors who aren't signed in. The dates of a new account: 60 days. Visits and opened pages of an account: 180 days after the last visit.</Li>
           </ul>
@@ -177,8 +178,9 @@ export default function PrivacyPage({ theme }) {
           <P theme={theme}>
             You can ask for a copy of your data, have it corrected or deleted, object to the
             statistics, or ask us to stop using it. You can export your portfolio as a file yourself
-            from Settings at any time. To delete your account and everything tied to your
-            Steam ID, write to {contact}; we answer within 30 days. If you think we handle your data
+            from Settings at any time. You can also delete your account there, with everything
+            tied to your Steam ID: Settings, Account, Delete account. For anything else, or if you
+            can't sign in, write to {contact}; we answer within 30 days. If you think we handle your data
             wrongly you can complain to the Swedish Authority for Privacy Protection (IMY,{" "}
             <a href="https://www.imy.se" target="_blank" rel="noreferrer" className={`underline underline-offset-2 ${theme.text}`}>imy.se</a>)
             or the authority where you live.
