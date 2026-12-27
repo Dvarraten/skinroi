@@ -7,6 +7,7 @@ import { displayPhase } from '../shared/dopplerPhase.js';
 import { PLATFORM_CONFIG } from '../components/PlatformBadge';
 import { SHEET_COLORS as C } from '../themes/themes';
 import { downloadFile } from './downloadFile';
+import { periodFileName, periodText } from './exportPeriod';
 import { bestNet, localDay } from './portfolioValue';
 import { isPlainSwap } from './swaps';
 import { buildXlsx, colName } from './xlsx';
@@ -166,7 +167,7 @@ function listSheet(name, tab, columns, items) {
   };
 }
 
-function summarySheet({ holding, sold, transactions, now, priced }) {
+function summarySheet({ holding, sold, transactions, now, priced, range }) {
   const cells = []; // [row][column], both from 0
   const put = (r, c, cell) => { (cells[r] = cells[r] || [])[c] = cell; };
   const signed = [];
@@ -174,6 +175,8 @@ function summarySheet({ holding, sold, transactions, now, priced }) {
 
   put(0, 0, { v: 'SkinROI portfolio', s: { bold: true, size: 18, color: C.text } });
   put(1, 0, { v: `Exported ${localDay(now)}. All amounts in US dollars.${priced ? ' Value now is the best YouPin or CSFloat price after fees.' : ''}`, s: { color: C.subtext } });
+
+  if (range) put(2, 0, { v: `Period: ${periodText(range)}. Sold items by the day they were sold, held ones by the day they were bought.`, s: { color: C.text, bold: true } });
 
   // Figures: a small label over a large number.
   const figures = (r, c, list) => {
@@ -292,7 +295,8 @@ function summarySheet({ holding, sold, transactions, now, priced }) {
 
 const newestFirst = (key) => (a, b) => String(key(b) || '').localeCompare(String(key(a) || ''));
 
-export function portfolioSheets(items, { prices, now = Date.now() } = {}) {
+// `items` are the ones to export; `range` is the period they are from, or null.
+export function portfolioSheets(items, { prices, range = null, now = Date.now() } = {}) {
   const real = items.filter((i) => !i.isTransaction);
   const held = real.filter((i) => !i.sold).sort(newestFirst((i) => i.datePurchased));
   const closed = real.filter((i) => i.sold).sort(newestFirst((i) => i.dateSold || i.datePurchased));
@@ -303,15 +307,15 @@ export function portfolioSheets(items, { prices, now = Date.now() } = {}) {
   const sold = listSheet('Sold', C.profit, SOLD_COLUMNS, closed);
   const transactions = moves.length ? listSheet('Transactions', C.line, TRANSACTION_COLUMNS, moves) : null;
   return [
-    summarySheet({ holding, sold, transactions, now, priced }),
+    summarySheet({ holding, sold, transactions, now, priced, range }),
     holding.sheet, sold.sheet, ...(transactions ? [transactions.sheet] : []),
   ];
 }
 
-export function exportToSheet(items, options) {
+export function exportToSheet(items, options = {}) {
   downloadFile(
     [buildXlsx(portfolioSheets(items, options))],
-    `skinroi-portfolio-${localDay()}.xlsx`,
+    `skinroi-portfolio-${periodFileName(options.range)}.xlsx`,
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   );
 }

@@ -9,6 +9,7 @@ export const AdminPage = lazyPage(() => import('./AdminPage'));
 export const AnalyticsPage = lazyPage(() => import('./AnalyticsPage'));
 export const CollectionPage = lazyPage(() => import('./CollectionPage'));
 export const ConnectionsPage = lazyPage(() => import('./ConnectionsPage'));
+export const DailyRecapPage = lazyPage(() => import('./DailyRecapPage'));
 export const ForumPostPage = lazyPage(() => import('./ForumPostPage'));
 export const HandleItemsPage = lazyPage(() => import('./HandleItemsPage'));
 export const ImportPage = lazyPage(() => import('./ImportPage'));
@@ -26,6 +27,8 @@ export const PAGES = {
   snipes: SnipesPage,
   analytics: AnalyticsPage,
   add: AddPage,
+  deposit: AddPage,
+  withdrawal: AddPage,
   import: ImportPage,
   'update-inventory': UpdateInventoryPage,
   about: AboutPage,
@@ -34,10 +37,11 @@ export const PAGES = {
   watch: WatchPage,
   forum: ForumPostPage,
   admin: AdminPage,
+  recap: DailyRecapPage,
   collection: CollectionPage,
 };
 
-const OWNER_ONLY = ['watch', 'forum', 'admin'];
+const OWNER_ONLY = ['watch', 'forum', 'admin', 'recap'];
 
 export function preloadPages() {
   for (const [name, page] of Object.entries(PAGES)) {

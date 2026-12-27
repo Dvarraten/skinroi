@@ -23,11 +23,14 @@ const TIERS = {
 };
 const GOLD = 7; // knives and gloves
 
+// The tier number of an items.json row, undefined when it has no known rarity.
+const tierOf = (item) => (item.name.startsWith('★') ? GOLD : TIERS[item.rarity]);
+
 function buildSkinFacts(items) {
   const out = {};
   for (const item of Object.values(items)) {
     const name = item.name.replace(/StatTrak™ |Souvenir /g, '');
-    const tier = name.startsWith('★') ? GOLD : TIERS[item.rarity];
+    const tier = tierOf(item);
     if (tier === undefined || out[name]) continue;
     out[name] = [tier, ...(item['float-caps'] || [])];
   }
@@ -40,7 +43,7 @@ function writeSkinFacts(items) {
   console.log(`[items] wrote public/skins.json with ${Object.keys(facts).length} skins`);
 }
 
-module.exports = { writeSkinFacts };
+module.exports = { tierOf, writeSkinFacts };
 
 if (require.main === module) {
   writeSkinFacts(JSON.parse(fs.readFileSync(path.join(PUBLIC, 'items.json'), 'utf8')));

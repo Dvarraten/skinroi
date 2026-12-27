@@ -17,13 +17,14 @@ skinroi/
 │   │   ├── state.js            Read/write per-user pending list + tombstones
 │   │   ├── extension-store.js  Pairing codes + long-lived extension secrets
 │   │   ├── connections.js      Per-user marketplace API keys (Connections page)
+│   │   ├── skin-pages/         Public price pages at /skins (HTML, prices, sitemap)
 │   │   ├── secret-box.js       AES-256-GCM sealing for stored keys
 │   │   └── snipes/             Snipes scanner: csfloat.js, dmarket.js (listings),
 │   │                           reference.js (YouPin/Buff163 prices), scan.js
 │   ├── auth/             Steam OpenID login + session
 │   │   ├── steam.js       Initiates OpenID redirect
 │   │   ├── callback.js    Validates OpenID response, sets session cookie
-│   │   ├── me.js          Returns current session user
+│   │   │   ├── me.js          Returns current session user; DELETE erases the account
 │   │   └── logout.js      Clears session cookie
 │   ├── extension/        Extension pairing + trade ingestion
 │   │   ├── pair.js        GET/POST/DELETE — logged-in user manages pairing
@@ -86,17 +87,18 @@ skinroi/
 Four pages in the navigation: **Portfolio** (start page: holding
 value, Overview, Holding / Sold tabs), **Trades** (`HandleItemsPage`,
 called "Handle Items" in the data-flow notes below), **Snipes**, **Analytics**
-(profit curve, figures, heatmap, activity, latest sales). **Add** (item or
-deposit / withdrawal) is not in the navigation: it opens from the lighter grey
+(profit curve, figures, heatmap, activity, latest sales). **Add** is not in the navigation: the lighter grey
 "+ Add" button (`theme.soft`, `AddButton` in `components/ui.jsx`) at the right of the
-Portfolio and Trades toolbars. Every button that adds to the portfolio (+ Add,
+Portfolio and Trades toolbars opens a menu with Item, Deposit and Withdrawal
+(`ADD_CHOICES`), the page's three tabs with an address each (`/add`, `/deposit`,
+`/withdrawal`). Every button that adds to the portfolio (+ Add,
 Add to portfolio on Trades and Import, Add item, Record, Import Inventory /
 Import from Steam), and Update Inventory's "Update N items", uses that same `theme.soft`; `theme.primary` (white) is
 left for other actions. About opens from the ⓘ button, Connections from the
 account menu ("Marketplace Connections"). The owner's private pages (CSFloat
-watch, Forum Post, Site Statistics; `PRIVATE_ITEMS` in `Sidebar.jsx`) are an
+watch, Daily Recap, Forum Post, Site Statistics; `PRIVATE_ITEMS` in `Sidebar.jsx`) are an
 "Only you" group above the sidebar's tool buttons; on phones CSFloat Watch is a
-tab and the other two are in the account menu.
+tab and the others are in the account menu.
 Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
 localStorage `skinroi-settings` (`hooks/useSettings.js`, shared through
 `SettingsContext` with the live rates; App reads them early via
@@ -603,6 +605,10 @@ so it reads right in every locale; totals are formulas that follow the filters.
 imported back; that is what the CSV is for. Text is always written as text cells, never
 as formulas.
 
+**Period to export** (`utils/exportPeriod.js`): Settings picks a period for both exports.
+Sold items and transactions count on their sale day, held ones on the purchase day.
+`onExportCSV()` without arguments always exports everything.
+
 **CSV** (`exportCSV.js`, `importCSV.js`): the last column holds the whole item as
 JSON, so an export imports back without loss; items already there are skipped.
 
@@ -614,10 +620,18 @@ line in `SYNCED` and in `cleanSettings`.
 
 **Portfolio Overview** (`components/OverviewFigures.jsx`, numbers from
 `periodOverview` in `utils/portfolioStats.js`): only Profit, ROI, Bought and
-Sold, no descriptive lines. Profit is one bar per step of the period (max 30
+Sold (plus Balance, below), no descriptive lines. Profit is one bar per step of the period (max 30
 steps, a day each up to 30d), ROI the running return ending at the headline
 number, Bought / Sold two bars on one scale. Hovering a chart shows that step's
 number and date in the headline.
+
+**Balance** (`utils/balance.js`): deposits after fee plus sales, minus purchases
+and withdrawals, over all markets. It is a fifth row in Overview (a line through
+the period) only for users with a deposit or withdrawal or who have set it
+(`hasBalance`). "Set balance" on the Deposit and Withdrawal pages
+(`components/BalancePanel.jsx`) stores the difference as the synced setting
+`balanceAdjust`, so later trades keep moving it. A swap counts only its cash. The
+demo can't set one.
 
 **Portfolio value history**: Portfolio works out today's market value (best
 fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
@@ -626,6 +640,17 @@ fresh YouPin/CSFloat price after fees per held item, cost for unpriced ones,
 then at most every 6 h if it moved. Analytics draws the market value alone
 (7 / 30 / 90 days or all time; the demo makes snapshots up with
 `buildDemoValueHistory`).
+
+**Delete account** (Settings → Account, `components/DeleteAccountDialog.jsx`, type
+DELETE to confirm): `DELETE /api/auth/me` (`api/_lib/delete-account.js`) erases every
+key of the account in one transaction. A new per-account key must be added to
+`accountKeys` there; a test fails otherwise. `skinroi:sess-before:{steamId}` makes
+sign-ins and pairing codes from before the deletion invalid, so another open browser
+or the extension can't save old data back: requests that write skip the 10 min / 5 min
+session and secret caches for that reason. `backup:latest:` copies go at once, the
+daily ones after 30 days. The browser forgets everything but the theme
+(`utils/deleteAccount.js`). Local `vercel dev` uses the production Redis, so never
+try it there on an account that matters.
 
 **Site Statistics and privacy**: an owner-only page (sidebar → "Site
 statistics", `src/pages/AdminPage.jsx`, shown when `/api/auth/me` returns
@@ -817,6 +842,15 @@ image CDN sends no CORS header, so the canvas loads pictures through our own
 `/steam-image/…` rewrite in `vercel.json`; `npm start` has no rewrite, so the
 picture is missing there.
 
+**Daily Recap** (owner-only, "Only you" → Daily Recap, `/daily-recap`,
+`pages/DailyRecapPage.jsx`): a day's trading as a picture to post on X, wide (16:9)
+or tall (4:5). Numbers and the post text are in `utils/dayRecap.js` (skins only: no
+deposit fees, no plain swaps), the drawing in `utils/dayRecapImage.js` (helpers and
+colours shared with the monthly recap, the page's own typeface, always Dark). The
+button copies the picture and opens X with the text filled in; the owner pastes and
+posts. `hooks/useCanvasActions.js` has Copy / Download / Share for both recaps.
+Pictures need `/steam-image` too, so they are missing under `npm start`.
+
 **Public Collection** (account menu, `pages/CollectionPage.jsx`): the user picks
 held items to show at `/u/{name}` (`pages/PublicCollectionPage.jsx`, rendered
 outside the app in `index.js` like /privacy; `X-Robots-Tag: noindex`). Off until
@@ -829,6 +863,20 @@ rules are in `src/shared/collectionName.js`; a name stays its owner's while the
 page is off. `ShowcaseCard` draws the items in both places. Discord and other apps that
 preview links get a small page with title, text and the first picked skin's picture
 instead (`handleCollectionPreview`; `vercel.json` picks them out by user agent).
+
+**Public skin pages** (`api/_lib/skin-pages/`, made for Google): `/skins`, `/skins/{weapon}`
+and `/skins/{skin}` are finished HTML from `/api/items?skinPage=` (rewrites in `vercel.json`),
+not React; look and the only script are in `public/skin-pages/` (copies of the site's
+surface colours, so change them with the themes). `/sitemap.xml` lists them all.
+The skins are in `catalog.js`, written by `npm run items:update`
+(`scripts/build-skin-pages.js`, stops if two pages would share an address).
+Prices are public there, so only sources that hand them out for other sites may be
+used: Skinport's public API and White.market's partner export. Never CSFloat, YouPin,
+Buff163, SteamDT or CSMarketAPI. Each is one file for all items, fetched at most every 6 h (30 min
+when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which the
+CDN keeps and the pages read; Redis (`skinroi:skinprices`) is only read when the CDN
+has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
+prices gets no column. `npm start` has no rewrites: use `vercel dev`.
 
 **Fade % and blue %** (`src/shared/patternPercent.js`): Fade, Amber Fade and
 Acid Fade get a fade % computed from the paint seed (80-100 %, the open-source
@@ -930,6 +978,8 @@ npm run items:update
 | `skinroi:app-login:{state}`      | Sign-in from the iPhone app waiting for its code (10 / 5 min TTL) |
 | `skinroi:app-login-tries:{state}` | Wrong codes for it (10 min TTL)                  |
 | `skinroi:sess-deny:{sid}`        | Logged-out sessions (TTL = rest of the 30 days)   |
+| `skinroi:sess-before:{steamId}`  | Time an account was deleted; older sign-ins are refused (30 d TTL) |
+| `skinroi:backup-forget`          | Deleted accounts whose `backup:latest:` copies are still to be removed (set) |
 | `skinroi:sellprices:{steamId}`   | CSFloat sell prices for owned items (from extension) |
 | `skinroi:valuehist:{steamId}`   | Daily portfolio cost + market value snapshots (max 730) |
 | `skinroi:csfloat:trades:{steamId}` | Slim CSFloat trades for price prefill (5 min TTL) |
@@ -938,6 +988,8 @@ npm run items:update
 | `skinroi:pub:{steamId}`          | Public Collection: name, picked item ids, on / off |
 | `skinroi:pub-name:{name}`        | Public Collection name → steamId                  |
 | `skinroi:pub-page:{name}`        | What visitors get, ready made (5 min TTL)         |
+| `skinroi:skinprices`             | Prices for the public skin pages, gzipped (7 d TTL) |
+| `skinroi:skinprices:lock`        | One fetch of those prices at a time (60 s TTL)    |
 | `skinroi:settings:{steamId}`     | Settings page values that follow the account      |
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
 | `skinroi:conn:csfloat-env-owner` | Steam ID behind the server's CSFLOAT_API_KEY (24h TTL) |

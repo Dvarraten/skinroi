@@ -8,6 +8,8 @@
 // /api/items?collection=1, ?publicCollection={name}, ?collectionPreview={name} —
 //                           the page a user can share at /u/{name} and its link
 //                           preview (see _lib/collection.js)
+// /api/items?skinPage={slug}, ?skinSitemap=1, ?skinPrices=1 — the public price pages
+//                           at /skins (see _lib/skin-pages/index.js)
 // GET /api/items?v=1 — only the portfolio's version number (cheap check)
 //
 // Versioning: every save bumps skinroi:items-ver:{steamId}. GET returns
@@ -57,6 +59,11 @@ async function handler(req, res) {
   if (req.query?.collection) return handleCollection(req, res);
   if (req.query?.collectionPreview) return handleCollectionPreview(req, res);
   if (req.query?.publicCollection) return handlePublicCollection(req, res);
+  if (req.query?.skinPage || req.query?.skinSitemap || req.query?.skinPrices) {
+    // Loaded only for these pages: their list of skins is half a megabyte.
+    const { handleSkinPages } = await import('../_lib/skin-pages/index.js');
+    return handleSkinPages(req, res);
+  }
 
   const steamId = await getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });
