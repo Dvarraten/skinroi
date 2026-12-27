@@ -1,4 +1,4 @@
-// Background service worker. Runs on a chrome.alarms schedule and reacts to
+// Background: a service worker in Chrome, an event page in Firefox. Runs on a chrome.alarms schedule and reacts to
 // popup "Sync now" messages. Every tick it pulls the user's accepted trade
 // offers from Steam via both IEconService/GetTradeOffers and
 // IEconService/GetTradeHistory, merges them by tradeofferid, and pushes the
@@ -44,6 +44,8 @@ import { runSellPrices } from './lib/sellprices.js';
 import { pushOffers, pushSnipeListings, pushInventory } from './lib/skinroi.js';
 import { runSnipeLookups } from './lib/snipelookups.js';
 import { csfloatFetch, csfloatPausedUntil } from './lib/csfloat.js';
+import { hasSiteAccess } from './lib/access.js';
+import { keepAlive } from './lib/keepalive.js';
 
 const ALARM_NAME = 'skinroi-poll';
 // The inventory goes to SkinROI when it changed, else at most this often (so
@@ -70,27 +72,30 @@ async function maybePushInventory(inventory) {
 // previous invocation is still awaiting fetch responses.
 let pollInFlight = false;
 
+function schedulePoll() {
+  chrome.alarms.create(ALARM_NAME, {
+    delayInMinutes: 0.5,
+    periodInMinutes: POLL_INTERVAL_MIN,
+  });
+}
+
 chrome.runtime.onInstalled.addListener(() => {
   // 0.7.0 had a forum post reminder; drop its alarm if it was switched on.
   chrome.alarms.clear('skinroi-forum-remind');
-  chrome.alarms.create(ALARM_NAME, {
-    delayInMinutes: 0.5,
-    periodInMinutes: POLL_INTERVAL_MIN,
-  });
+  schedulePoll();
 });
 
-chrome.runtime.onStartup.addListener(() => {
-  chrome.alarms.create(ALARM_NAME, {
-    delayInMinutes: 0.5,
-    periodInMinutes: POLL_INTERVAL_MIN,
-  });
-});
+chrome.runtime.onStartup.addListener(schedulePoll);
+
+// Firefox forgets alarms when the extension is switched off, and switching it
+// on again is neither an install nor a browser start.
+chrome.alarms.get(ALARM_NAME).then((alarm) => { if (!alarm) schedulePoll(); });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === ALARM_NAME) {
-    pollAndRecord({ manual: false }).catch((err) => console.error('[skinroi] poll failed', err));
-    runSnipes().catch((err) => console.error('[skinroi] snipes failed', err));
-    runSellPricesSafe();
+    keepAlive(() => pollAndRecord({ manual: false })).catch((err) => console.error('[skinroi] poll failed', err));
+    keepAlive(runSnipes).catch((err) => console.error('[skinroi] snipes failed', err));
+    keepAlive(runSellPricesSafe);
   }
 });
 
@@ -98,9 +103,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 // popup can re-render its activity list even if we log nothing.
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   if (msg?.type === 'runPollNow') {
-    runSnipes().catch((err) => console.error('[skinroi] snipes failed', err));
-    runSellPricesSafe();
-    pollAndRecord({ manual: true }).then(
+    keepAlive(runSnipes).catch((err) => console.error('[skinroi] snipes failed', err));
+    keepAlive(runSellPricesSafe);
+    keepAlive(() => pollAndRecord({ manual: true })).then(
       (result) => sendResponse({ ok: true, result }),
       (err) => sendResponse({ ok: false, error: String(err) })
     );
@@ -206,10 +211,15 @@ async function runPoll({ manual = false } = {}) {
     const verbose = await getVerboseLogging();
     const dbg = verbose ? (...a) => console.log(...a) : () => {};
 
-    const { secret, steamId: pairedSteamId } = await getPairing();
+    const { secret, steamId: pairedSteamId, baseUrl } = await getPairing();
     if (!secret) {
       if (manual) await safeLogError('Extension is not paired — enter a code first.');
       return { skipped: 'not_paired' };
+    }
+
+    if (!(await hasSiteAccess(baseUrl))) {
+      await safeLogError('No access to Steam or SkinROI in this browser');
+      return { skipped: 'no_access' };
     }
 
     const cookieSteamId = await getSteamIdFromCookie();

@@ -839,7 +839,8 @@ vercel dev                  # serves CRA frontend + api/ functions on :3000
 npm run items:update        # refresh public/items.json from ByMykel/CSGO-API
 ```
 
-Load the extension: open `chrome://extensions`, enable Developer mode, click
+Load the extension for development (users get it from the Chrome Web Store;
+turn that one off meanwhile): open `chrome://extensions`, enable Developer mode, click
 **Load unpacked**, and select the `extension/` directory. Open the popup and
 use its settings (gear icon, For developers) to set the SkinROI address to `http://localhost:3000` during
 development.
@@ -869,8 +870,11 @@ npm run backup -- list [steamId]
 npm run backup -- restore <steamId> <day|latest> --yes
 ```
 
-**Chrome Web Store version**: `npm run extension:zip` writes
-`build-extension/skinroi-sync-{version}.zip` (`scripts/build-extension.js`): the
+**Store versions**: `npm run extension:zip` writes
+`build-extension/skinroi-sync-{version}.zip` (Chrome Web Store) and
+`skinroi-sync-firefox-{version}.zip` (Firefox Add-ons; same code, `firefoxManifest`
+in `scripts/build-extension.js` makes the background an event page and declares the
+data sent, so update that list when the extension sends something new): the
 manifest without the localhost / Vercel addresses, which also hides the popup's
 address setting. `npm run extension:images` draws the store pictures from the
 landing screenshots and the real popup. Raise `version` in the manifest before
