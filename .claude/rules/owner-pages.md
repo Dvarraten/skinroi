@@ -50,6 +50,9 @@ a Steam profile link, visits (30 min apart), extension, opened pages
 (`trackPageOpened` → `POST /api/auth/me?opened=1`) and counts from what it has
 saved. Counts only, never item names, prices or the extension secret; the privacy
 policy lists exactly what is shown, so update it with any new field.
+Names and avatars missing from `skinroi:profile:*` are read from Steam when the list opens
+(`fillProfiles`, saved with `at: 0` so it never looks like a visit). Sorting, filters and visits
+per week are plain functions in `utils/accountList.js`.
 
 ## Forum Post
 

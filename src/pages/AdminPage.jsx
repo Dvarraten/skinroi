@@ -6,10 +6,11 @@
 import Panel from "../components/Panel";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { BarChart, Bar, ReferenceLine, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { ExternalLink, RefreshCw, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ExternalLink, RefreshCw, X } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
-import { Input } from "../components/ui";
+import { Input, Select } from "../components/ui";
 import { Spinner, EmptyState, useFeedback } from "../components/feedback";
+import { ACCOUNT_FILTERS, NO_FILTERS, accountView, visitsPerWeek } from "../utils/accountList";
 
 const SOURCE_LABELS = {
   direct: "Direct / unknown", x: "X (Twitter)", reddit: "Reddit", google: "Google",
@@ -151,24 +152,78 @@ function doneBy(a) {
 
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+const ACCOUNT_COLUMNS = [
+  ["visits", "Visits"], ["frequency", "Per week"], ["extension", "Extension"], ["seen", "Last visit"], ["joined", "Joined"],
+];
+
 // Everyone who has signed in: Steam profile, visits, extension, what they did.
 function Accounts({ theme, accounts, error }) {
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [sort, setSort] = useState({ key: "seen", desc: true });
+  const shown = useMemo(() => accountView(accounts || [], { filters, sort }), [accounts, filters, sort]);
   if (error && !accounts) return <p className={`text-[13px] p-4 ${theme.subtext}`}>Could not load the list: {error}</p>;
   if (!accounts) return <div className={`p-6 flex justify-center ${theme.subtext}`}><Spinner size={16} /></div>;
   if (!accounts.length) return <p className={`text-[13px] p-4 ${theme.subtext}`}>Nobody has signed in yet.</p>;
   const date = (ts) => (ts ? shortDay(new Date(ts).toISOString().slice(0, 10)) : "–");
-  const cols = "xl:grid xl:grid-cols-[minmax(0,220px)_56px_130px_minmax(0,1fr)_72px_64px] xl:gap-x-4";
+  const cols = "xl:grid xl:grid-cols-[minmax(0,210px)_60px_72px_124px_minmax(0,1fr)_76px_64px] xl:gap-x-4";
   // On small screens each value carries its own label.
   const label = (text) => <span className={`xl:hidden mr-1.5 ${theme.subtext}`}>{text}</span>;
+  const filtered = Object.values(filters).some((v) => v !== "any");
+  const Arrow = sort.desc ? ArrowDown : ArrowUp;
+  // A click sorts by that column, highest or newest first; another turns it.
+  const head = (key, text, right = true) => {
+    const on = sort.key === key;
+    return (
+      <button
+        type="button"
+        aria-label={`Sort by ${text.toLowerCase()}${on ? (sort.desc ? ", now highest first" : ", now lowest first") : ""}`}
+        onClick={() => setSort({ key, desc: on ? !sort.desc : true })}
+        className={`flex items-center gap-1 whitespace-nowrap ${right ? "justify-end" : ""} ${on ? theme.text : theme.textHover}`}
+      >
+        {on && <Arrow size={11} className="shrink-0" />}{text}
+      </button>
+    );
+  };
   return (
     <>
-      <div className="max-h-[560px] overflow-y-auto">
-        <div className={`hidden ${cols} px-3 py-2 text-xs font-medium ${theme.subtext}`}>
-          <span>Steam profile</span><span className="text-right">Visits</span><span>Extension</span>
-          <span>What they have done</span><span className="text-right">Last visit</span><span className="text-right">Joined</span>
+      <div className="flex flex-wrap items-center gap-1.5 p-2">
+        {Object.entries(ACCOUNT_FILTERS).map(([key, options]) => (
+          <Select
+            key={key} theme={theme} toolbar options={options} value={filters[key]}
+            ariaLabel={`Filter: ${options[0].label}`}
+            onChange={(value) => setFilters((f) => ({ ...f, [key]: value }))}
+          />
+        ))}
+        <div className="flex items-center gap-1 xl:hidden">
+          <Select
+            theme={theme} toolbar ariaLabel="Sort by" value={sort.key}
+            options={ACCOUNT_COLUMNS.map(([value, text]) => ({ value, label: `Sort: ${text}` }))}
+            onChange={(key) => setSort({ key, desc: true })}
+          />
+          <button
+            type="button" aria-label={sort.desc ? "Highest first" : "Lowest first"}
+            onClick={() => setSort((s) => ({ ...s, desc: !s.desc }))}
+            className={`h-8 w-8 flex items-center justify-center rounded-lg border ${theme.cardBorder} ${theme.textSecondary} ${theme.itemHoverBg}`}
+          >
+            <Arrow size={13} />
+          </button>
         </div>
+        {filtered && (
+          <span className={`flex items-center gap-2 px-1.5 text-xs ${theme.subtext}`}>
+            {fmt(shown.length)} of {fmt(accounts.length)}
+            <button type="button" onClick={() => setFilters(NO_FILTERS)} className={`underline underline-offset-2 ${theme.textHover}`}>Clear</button>
+          </span>
+        )}
+      </div>
+      <div className="max-h-[560px] min-h-[240px] overflow-y-auto">
+        <div className={`hidden ${cols} px-3 py-2 text-xs font-medium ${theme.subtext}`}>
+          <span>Steam profile</span>{head("visits", "Visits")}{head("frequency", "Per week")}{head("extension", "Extension", false)}
+          <span>What they have done</span>{head("seen", "Last visit")}{head("joined", "Joined")}
+        </div>
+        {!shown.length && <p className={`text-[13px] px-3 py-4 border-t ${theme.cardBorder} ${theme.subtext}`}>Nobody matches these filters.</p>}
         <ul>
-          {accounts.map((a) => {
+          {shown.map((a) => {
+            const perWeek = visitsPerWeek(a);
             const done = doneBy(a);
             const pages = Object.entries(a.pages || {}).sort((x, y) => y[1] - x[1]);
             return (
@@ -188,6 +243,7 @@ function Accounts({ theme, accounts, error }) {
                   <ExternalLink size={12} className={`shrink-0 ${theme.subtext}`} />
                 </a>
                 <span className={`xl:text-right ${a.visits ? theme.text : theme.subtext}`}>{label("Visits")}{fmt(a.visits)}</span>
+                <span className={`xl:text-right ${a.visits ? theme.text : theme.subtext}`}>{label("Per week")}{perWeek > 0 && perWeek < 0.1 ? "<0.1" : fmt(Math.round(perWeek * 10) / 10)}</span>
                 <span className="min-w-0">
                   {label("Extension")}
                   {a.extension ? (
@@ -217,7 +273,8 @@ function Accounts({ theme, accounts, error }) {
       </div>
       <p className={`px-3 py-2.5 border-t text-[11px] leading-relaxed ${theme.cardBorder} ${theme.subtext}`}>
         Visits and opened pages are counted from Dec 26, 2026; coming back within 30 minutes is the same visit. Join dates are known for
-        accounts made since Dec 25, 2026 and kept for 60 days. Names go away after 30 days without a visit.
+        accounts made since Dec 25, 2026 and kept for 60 days. Per week is the visits
+        divided by the weeks since then or since joining, at least one.
       </p>
     </>
   );

@@ -29,6 +29,7 @@ export class FakeRedis {
   async exists(k) { this.log('exists', k); return this.data.has(k) ? 1 : 0; }
   async hincrby(k, f, n) { this.log('hincrby', k, f, n); const h = this.data.get(k) || {}; h[f] = (h[f] || 0) + n; this.data.set(k, h); return h[f]; }
   async hset(k, obj) { this.log('hset', k, obj); this.data.set(k, { ...this.data.get(k), ...obj }); return Object.keys(obj).length; }
+  async hsetnx(k, f, v) { this.log('hsetnx', k, f, v); const h = this.data.get(k) || {}; if (f in h) return 0; this.data.set(k, { ...h, [f]: v }); return 1; }
   async hgetall(k) { this.log('hgetall', k); return this.data.get(k) || null; }
   async hlen(k) { this.log('hlen', k); return Object.keys(this.data.get(k) || {}).length; }
   async hdel(k, ...f) { this.log('hdel', k, ...f); const h = { ...this.data.get(k) }; f.forEach((x) => delete h[x]); if (this.data.has(k)) this.data.set(k, h); return f.length; }
