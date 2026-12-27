@@ -31,18 +31,18 @@ export function parseProfile(text) {
   return { avatarUrl, personaName };
 }
 
-async function fetchText(url) {
-  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+async function fetchText(url, signal) {
+  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal });
   return res.ok ? res.text() : '';
 }
 
-async function fetchFromSteam(steamId) {
+async function fetchFromSteam(steamId, signal) {
   const base = `https://steamcommunity.com/profiles/${steamId}`;
   try {
-    const profile = parseProfile(await fetchText(`${base}/?xml=1`));
+    const profile = parseProfile(await fetchText(`${base}/?xml=1`, signal));
     if (profile.avatarUrl) return profile;
     // XML gave nothing usable: try the regular profile page.
-    const fromHtml = parseProfile(await fetchText(`${base}/`));
+    const fromHtml = parseProfile(await fetchText(`${base}/`, signal));
     return {
       avatarUrl: fromHtml.avatarUrl,
       personaName: profile.personaName || fromHtml.personaName,
@@ -70,4 +70,29 @@ export async function getProfile(steamId, now = Date.now()) {
   let timer;
   const wait = new Promise((resolve) => { timer = setTimeout(resolve, REFRESH_WAIT_MS, saved); });
   return Promise.race([refresh, wait]).finally(() => clearTimeout(timer));
+}
+
+// Names and avatars for accounts without a saved profile (not here for 30
+// days), for the owner's list. A few at a time and for a few seconds at most;
+// whoever is left is read the next time. Saved with `at: 0`: this is not a
+// visit, and the account's own next visit reads the profile anew.
+const FILL_AT_ONCE = 5;
+const FILL_MAX_MS = 8000;
+
+export async function fillProfiles(steamIds) {
+  const redis = redisOrNull();
+  const signal = AbortSignal.timeout(FILL_MAX_MS);
+  const found = {};
+  const queue = [...steamIds];
+  const work = async () => {
+    while (queue.length && !signal.aborted) {
+      const id = queue.shift();
+      const profile = await fetchFromSteam(id, signal);
+      if (!profile.avatarUrl && !profile.personaName) continue;
+      found[id] = profile;
+      if (redis) await redis.set(`skinroi:profile:${id}`, { ...profile, at: 0 }, { ex: PROFILE_TTL, nx: true }).catch(() => {});
+    }
+  };
+  await Promise.all(Array.from({ length: FILL_AT_ONCE }, work));
+  return found;
 }

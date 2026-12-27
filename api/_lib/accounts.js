@@ -3,7 +3,7 @@
 // for. Counts only: never item names, prices, amounts or keys.
 //
 // Counted per account (nothing for the owner, nothing outside production):
-//   skinroi:stats:acct:{steamId}   hash: visits, seen, p:{page} (how many page
+//   skinroi:stats:acct:{steamId}   hash: visits, first, seen, p:{page} (how many page
 //                                  loads opened it). Gone 180 days after the last visit
 //   skinroi:stats:visit:{steamId}  a visit is under way (30 min), so reloads
 //                                  don't count as new ones
@@ -11,12 +11,14 @@
 //   skinroi:stats:portfolios       hash: steamId → { v, held, sold, imported, cash },
 //                                  read again only when the portfolio's version changed
 //   skinroi:stats:accounts-cache   the finished list (10 min)
+import { fillProfiles } from './profile.js';
 import { getRedis } from './redis.js';
 import { JOINED, SEEN, USERS, isAdmin, statsEnabled } from './stats.js';
 
 const VISIT_S = 30 * 60;
 const ACCOUNT_TTL_S = 180 * 24 * 3600;
 const CACHE_TTL_S = 600;
+const UNFINISHED_TTL_S = 60; // some names are still missing: try again soon
 export const PORTFOLIOS = 'skinroi:stats:portfolios';
 export const ACCOUNTS_CACHE = 'skinroi:stats:accounts-cache';
 const acctKey = (id) => `skinroi:stats:acct:${id}`;
@@ -27,7 +29,7 @@ export const COUNTED_PAGES = [
   'about', 'settings', 'connections', 'collection',
 ];
 
-// A signed-in app load: 1 command, 4 when it starts a new visit.
+// A signed-in app load: 1 command, 5 when it starts a new visit.
 export async function trackVisit(steamId, now = Date.now()) {
   if (!statsEnabled() || !steamId || isAdmin(steamId)) return;
   const redis = getRedis();
@@ -36,6 +38,7 @@ export async function trackVisit(steamId, now = Date.now()) {
   const p = redis.pipeline();
   p.hincrby(acctKey(steamId), 'visits', 1);
   p.hset(acctKey(steamId), { seen: now });
+  p.hsetnx(acctKey(steamId), 'first', now);
   p.expire(acctKey(steamId), ACCOUNT_TTL_S);
   await p.exec();
 }
@@ -118,7 +121,11 @@ export async function readAccounts({ refresh = false } = {}) {
   ids.forEach((id) => { p.hgetall(acctKey(id)); p.exists(`skinroi:conn:${id}`); });
   const perAccount = await p.exec();
 
+  const missing = ids.filter((id, i) => !profiles[i]?.personaName);
+  const filled = missing.length ? await fillProfiles(missing) : {};
+
   const accounts = ids.map((steamId, i) => {
+    const profile = filled[steamId] || profiles[i];
     const acct = perAccount[2 * i] || {};
     const ext = extensions[i];
     const { held = 0, sold = 0, imported = 0, cash = 0 } = portfolios[steamId] || {};
@@ -128,11 +135,12 @@ export async function readAccounts({ refresh = false } = {}) {
     const profileAt = collections[i] ? 0 : Number(profiles[i]?.at) || 0;
     return {
       steamId,
-      name: profiles[i]?.personaName || null,
-      avatarUrl: profiles[i]?.avatarUrl || null,
+      name: profile?.personaName || null,
+      avatarUrl: profile?.avatarUrl || null,
       joinedAt: joined.get(steamId) || null,
       seenAt: Math.max(Number(acct.seen) || 0, seen.get(steamId) || 0, profileAt) || null,
       visits: Number(acct.visits) || 0,
+      firstVisitAt: Number(acct.first) || null,
       pages: Object.fromEntries(COUNTED_PAGES.filter((k) => acct[`p:${k}`]).map((k) => [k, Number(acct[`p:${k}`])])),
       // Picked field by field: ext-info also holds the extension's secret.
       extension: ext ? { version: ext.extVersion || null, lastSeen: ext.lastSeen || null } : null,
@@ -141,6 +149,7 @@ export async function readAccounts({ refresh = false } = {}) {
       collection: collections[i]?.enabled === true,
     };
   }).sort((a, b) => (b.seenAt || 0) - (a.seenAt || 0) || a.steamId.localeCompare(b.steamId));
-  await redis.set(ACCOUNTS_CACHE, accounts, { ex: CACHE_TTL_S });
+  const unfinished = accounts.some((a) => !a.name);
+  await redis.set(ACCOUNTS_CACHE, accounts, { ex: unfinished ? UNFINISHED_TTL_S : CACHE_TTL_S });
   return accounts;
 }

@@ -73,7 +73,7 @@ export default function PrivacyPage({ theme }) {
 
           <H2 theme={theme}>What we store when you sign in</H2>
           <ul className="mt-3 space-y-2 list-disc pl-5">
-            <Li theme={theme}><b className={theme.text}>Your Steam ID</b>, plus the public display name and avatar Steam shows (refreshed when you visit, at most every 24 hours). We never see your Steam password.</Li>
+            <Li theme={theme}><b className={theme.text}>Your Steam ID</b>, plus the public display name and avatar Steam shows (refreshed when you visit, at most every 24 hours, and read again for our own list of accounts when the saved copy has expired). We never see your Steam password.</Li>
             <Li theme={theme}><b className={theme.text}>Your portfolio</b>: the items, prices, dates, notes, deposits and withdrawals you add, and daily snapshots of its value.</Li>
             <Li theme={theme}><b className={theme.text}>Your settings</b>: currency, your own seller fees, the balance you set and the choices about trades and selling, so every device has the same.</Li>
             <Li theme={theme}><b className={theme.text}>Trades from the extension</b>, if you pair it: accepted Steam trades (trade id, items, float, paint seed, stickers) waiting for you on the Trades page, and lowest-price lookups for items you own.</Li>

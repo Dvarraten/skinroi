@@ -1,5 +1,5 @@
 // Settings that follow the account, the owner's notes, and how far new accounts get.
-import { test, beforeEach } from 'node:test';
+import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshEnv, req, res } from './helpers.js';
 import { signSession } from '../auth.js';
@@ -12,9 +12,13 @@ const OTHER = '76561198000000002';
 const DAY = 86400000;
 const headers = (id) => ({ cookie: `cs2-session=${signSession(id)}` });
 
+const realFetch = global.fetch;
+afterEach(() => { global.fetch = realFetch; });
+
 let redis;
 beforeEach(() => {
   redis = freshEnv();
+  global.fetch = async () => ({ ok: false }); // never asks Steam
   redis.pfcount = async (...keys) => new Set(keys.flatMap((k) => [...(redis.data.get(k) || [])])).size;
   redis.scard = async (k) => (redis.data.get(k) || new Set()).size;
   process.env.ADMIN_STEAM_IDS = OWNER;
@@ -124,4 +128,19 @@ test('the list of accounts: visits, pages, extension and counts, no secrets', as
   redis.data.set(`skinroi:items-ver:${OTHER}`, 1);
   redis.data.set(`skinroi:items:${OTHER}`, []);
   assert.equal((await list(OWNER, { refresh: '1' })).body.accounts[0].held, 0);
+});
+
+test('the list of accounts: a missing name and avatar is read from Steam, and is no visit', async () => {
+  const OLD = '76561198000000009';
+  redis.data.set('skinroi:stats:users', new Set(['0', OLD]));
+  assert.equal((await list(OWNER)).body.accounts[0].name, null); // Steam doesn't answer
+  let asked = 0;
+  global.fetch = async () => {
+    asked += 1;
+    return { ok: true, text: async () => '<steamID><![CDATA[Bo]]></steamID><avatarFull><![CDATA[https://a/bo.jpg]]></avatarFull>' };
+  };
+  const [a] = (await list(OWNER, { refresh: '1' })).body.accounts;
+  assert.deepEqual([a.name, a.avatarUrl, a.seenAt], ['Bo', 'https://a/bo.jpg', null]);
+  const [again] = (await list(OWNER, { refresh: '1' })).body.accounts;
+  assert.deepEqual([again.name, again.seenAt, asked], ['Bo', null, 1]);
 });
