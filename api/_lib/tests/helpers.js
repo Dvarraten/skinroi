@@ -30,6 +30,7 @@ export class FakeRedis {
   async hincrby(k, f, n) { this.log('hincrby', k, f, n); const h = this.data.get(k) || {}; h[f] = (h[f] || 0) + n; this.data.set(k, h); return h[f]; }
   async hset(k, obj) { this.log('hset', k, obj); this.data.set(k, { ...this.data.get(k), ...obj }); return Object.keys(obj).length; }
   async hgetall(k) { this.log('hgetall', k); return this.data.get(k) || null; }
+  async hlen(k) { this.log('hlen', k); return Object.keys(this.data.get(k) || {}).length; }
   async hdel(k, ...f) { this.log('hdel', k, ...f); const h = { ...this.data.get(k) }; f.forEach((x) => delete h[x]); if (this.data.has(k)) this.data.set(k, h); return f.length; }
   async pfadd(k, v) { this.log('pfadd', k, v); const s = this.data.get(k) || new Set(); const had = s.has(v); s.add(v); this.data.set(k, s); return had ? 0 : 1; }
   async sadd(k, ...v) { this.log('sadd', k, ...v); const s = this.data.get(k) || new Set(); let n = 0; for (const x of v) if (!s.has(x)) { s.add(x); n += 1; } this.data.set(k, s); return n; }

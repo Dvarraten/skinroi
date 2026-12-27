@@ -18,7 +18,7 @@ import {
   getVerboseLogging,
   setVerboseLogging,
 } from '../lib/storage.js';
-import { claimCode, getTradeStatus } from '../lib/skinroi.js';
+import { claimCode, getTradeStatus, revokePairing } from '../lib/skinroi.js';
 import { getSteamIdFromCookie } from '../lib/steam.js';
 import { csfloatPausedUntil } from '../lib/csfloat.js';
 import { hasSiteAccess, requestSiteAccess } from '../lib/access.js';
@@ -221,7 +221,9 @@ function splitName(name = '') {
 
 const iconSrc = (url) => {
   if (!url) return '';
-  return /^https?:/.test(url) ? url : `${STEAM_IMG}${url}/96fx96f`;
+  // Only Steam's own pictures.
+  if (/^https?:/.test(url)) return /^https:\/\/[a-z0-9.-]+\.steamstatic\.com\//.test(url) ? url : '';
+  return `${STEAM_IMG}${url}/96fx96f`;
 };
 
 function arrow(incoming) {
@@ -588,6 +590,9 @@ $('#unpair-no').addEventListener('click', () => {
   show($('#unpair-confirm'), false);
 });
 $('#unpair-yes').addEventListener('click', async () => {
+  // Without a connection it is only forgotten here; the site can still revoke it.
+  const wait = new Promise((r) => { setTimeout(r, 4000); });
+  await Promise.race([revokePairing().catch(() => {}), wait]);
   await clearPairing();
   settingsOpen = false;
   await render();

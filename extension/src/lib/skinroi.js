@@ -47,6 +47,12 @@ export async function claimCode(code) {
   });
 }
 
+// Disconnect: the secret stops working on the server too, so a copy of it is
+// worth nothing.
+export async function revokePairing() {
+  return request('/api/extension/pair', { method: 'DELETE', auth: true });
+}
+
 // Push a batch of normalized trade offers to the backend. The backend applies
 // the pairedAt cutoff server-side: trades accepted before pairing are silently
 // recorded in processedTradeIds without surfacing in Handle Items.

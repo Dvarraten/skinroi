@@ -48,6 +48,11 @@ import { hasSiteAccess } from './lib/access.js';
 import { keepAlive } from './lib/keepalive.js';
 
 const ALARM_NAME = 'skinroi-poll';
+
+// The secret is in this storage: keep it out of reach of scripts that run in web
+// pages, our own content script included (it needs none of it).
+chrome.storage.local.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })?.catch(() => {});
+
 // The inventory goes to SkinROI when it changed, else at most this often (so
 // the site knows the copy is still current).
 const INVENTORY_PUSH_EVERY_MS = 60 * 60 * 1000;
