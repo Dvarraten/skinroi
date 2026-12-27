@@ -44,9 +44,16 @@ export async function reportError(err, context = {}) {
 // far above what the site and extension send, low enough to stop a loop.
 const ROUTE_LIMIT_PER_MIN = 120;
 
+// Every address under /skins or /u counts as one route: a made-up address must
+// not come with a limit of its own.
+function routeOf(url) {
+  const path = String(url || '').split('?')[0];
+  return path.startsWith('/api/') ? path : `/${path.split('/')[1] || ''}`;
+}
+
 export function withSentry(handler) {
   return async function sentryHandler(req, res) {
-    if (!rateLimit(req, res, `route:${String(req?.url || '').split('?')[0]}`, { limit: ROUTE_LIMIT_PER_MIN })) {
+    if (!rateLimit(req, res, `route:${routeOf(req?.url)}`, { limit: ROUTE_LIMIT_PER_MIN })) {
       return undefined;
     }
     try {

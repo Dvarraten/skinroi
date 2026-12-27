@@ -10,7 +10,9 @@
 
 import { loadState, saveState } from '../_lib/state.js';
 import { getSessionSteamId } from '../_lib/auth.js';
+import { dataLeft } from '../_lib/rate-limit.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
+import { isAdmin } from '../_lib/stats.js';
 
 function normaliseEntry(raw) {
   const assetid = typeof raw?.assetid === 'string' && raw.assetid.length <= 32 ? raw.assetid : null;
@@ -29,6 +31,8 @@ async function handler(req, res) {
   if (!steamId) {
     return res.status(401).json({ ok: false, error: 'not logged in' });
   }
+
+  if (!isAdmin(steamId) && !dataLeft(res, steamId)) return undefined;
 
   const body =
     req.body && typeof req.body === 'object'

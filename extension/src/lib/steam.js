@@ -20,6 +20,12 @@ import {
   CS2_APP_ID,
 } from './config.js';
 
+// A damaged cookie counts as signed out; an error here would leave the check
+// hanging until the browser restarts.
+function decodeCookie(value) {
+  try { return decodeURIComponent(value); } catch { return ''; }
+}
+
 // Read the Steam ID out of the steamLoginSecure cookie. Format: "{id}||{jwt}".
 // Returns null if the user isn't logged into Steam in this browser.
 export async function getSteamIdFromCookie() {
@@ -28,8 +34,7 @@ export async function getSteamIdFromCookie() {
       { url: 'https://steamcommunity.com', name: 'steamLoginSecure' },
       (cookie) => {
         if (!cookie || !cookie.value) return resolve(null);
-        const decoded = decodeURIComponent(cookie.value);
-        const [steamId] = decoded.split('||');
+        const [steamId] = decodeCookie(cookie.value).split('||');
         if (!/^\d{17}$/.test(steamId || '')) return resolve(null);
         resolve(steamId);
       }
@@ -132,7 +137,7 @@ async function getCookieAccessToken() {
     chrome.cookies.get({ url: 'https://steamcommunity.com', name: 'steamLoginSecure' }, resolve);
   });
   if (!cookie?.value) return { why: 'missing' };
-  const jwt = decodeURIComponent(cookie.value).split('||')[1] || '';
+  const jwt = decodeCookie(cookie.value).split('||')[1] || '';
   const part = jwt.split('.')[1];
   if (!part) return { why: 'no token' };
   try {

@@ -5,7 +5,10 @@
 // POST   /api/extension/pair              → generate a new pairing code
 // DELETE /api/extension/pair              → revoke the current extension link
 //
-// All operations are authenticated by the cs2-session cookie — the extension
+// DELETE with Authorization: Bearer {ext-secret} is the extension's own
+// Disconnect: it can only revoke itself.
+//
+// Everything else is authenticated by the cs2-session cookie — the extension
 // itself uses /api/extension/claim (public, code-authenticated) to swap the
 // code for a long-lived secret.
 
@@ -14,13 +17,21 @@ import {
   generatePairingCode,
   savePairing,
   loadPairing,
+  extractBearer,
   loadExtensionInfo,
   revokeExtension,
+  revokeSecret,
 } from '../_lib/extension-store.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 
 async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
+
+  const secret = extractBearer(req);
+  if (secret) {
+    if (req.method !== 'DELETE') return res.status(401).json({ error: 'not logged in' });
+    return res.status(200).json({ ok: true, ...(await revokeSecret(secret)) });
+  }
 
   const steamId = await getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not logged in' });

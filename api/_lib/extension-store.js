@@ -39,6 +39,8 @@ export function generatePairingCode() {
   return `${raw.slice(0, 4)}-${raw.slice(4)}`;
 }
 
+const SECRET_RE = /^[a-f0-9]{64}$/;
+
 export function generateSecret() {
   return randomBytes(32).toString('hex');
 }
@@ -115,7 +117,8 @@ export async function loadExtensionInfo(steamId) {
 // extension-originated API calls (trades push, heartbeat). `fresh` asks Redis even
 // when the answer is remembered, for pushes that save something about the user.
 export async function resolveSecret(secret, { fresh = false } = {}) {
-  if (!secret || typeof secret !== 'string') return null;
+  // Anything that can't be one of ours (generateSecret) costs no Redis read.
+  if (typeof secret !== 'string' || !SECRET_RE.test(secret)) return null;
   const hit = secretCache.get(secret);
   if (hit && !fresh && Date.now() - hit.at < SECRET_CACHE_MS) return hit.steamId;
   const client = getRedis();
@@ -153,6 +156,17 @@ export async function revokeExtension(steamId) {
     client.del(extSecretKey(info.secret)),
     client.del(INFO_KEY(steamId)),
   ]);
+  return { revoked: true };
+}
+
+// The extension's own Disconnect: its secret stops working. The connection info
+// stays when a newer pairing has taken over.
+export async function revokeSecret(secret) {
+  const steamId = await resolveSecret(secret, { fresh: true });
+  if (!steamId) return { revoked: false };
+  if ((await loadExtensionInfo(steamId))?.secret === secret) return revokeExtension(steamId);
+  secretCache.delete(secret);
+  await getRedis().del(extSecretKey(secret));
   return { revoked: true };
 }
 

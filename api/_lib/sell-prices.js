@@ -23,17 +23,26 @@
 //   POST — Bearer secret only. Body: { results: [{ name, market, priceUsd?,
 //          priceCny?, count?, error? }], status?: { [market]: errorText|null } }
 
+import { countData, dataLeft, hit } from './rate-limit.js';
 import { getRedis } from './redis.js';
 import { getSessionSteamId } from './auth.js';
 import { extractBearer, resolveSecret } from './extension-store.js';
 import { getCnyPerUsd } from './snipes/fx.js';
 import { loadSteamDtRows, steamDtCacheKey } from './snipes/reference.js';
+import { isAdmin } from './stats.js';
 import { sellPriceTarget, needsPhase } from './doppler-phase.js';
 import { csmarketKey } from './market-prices.js';
 
 // Markets the extension pushes. YouPin is added server-side on GET.
 export const MARKETS = ['csfloat'];
 const MAX_RESULTS = 1000;
+// Far more different skins than anyone holds; made-up names stop here.
+const MAX_TARGETS = 2000;
+const MAX_NAME = 200;
+// SteamDT takes one batch call a minute for the whole site. One account may use
+// about half of an hour's, so the others still get theirs.
+const STEAMDT_CALLS_PER_HOUR = 24;
+const HOUR_MS = 60 * 60 * 1000;
 
 const key = (steamId) => `skinroi:sellprices:${steamId}`;
 const SELL_PRICES_TTL_S = 30 * 24 * 60 * 60;
@@ -46,11 +55,11 @@ export function ownedTargets(items) {
   for (const it of Array.isArray(items) ? items : []) {
     if (!it || it.sold || it.isTransaction) continue;
     const t = sellPriceTarget(it);
-    if (!t.name) continue;
+    if (typeof t.name !== 'string' || !t.name || t.name.length > MAX_NAME) continue;
     const prev = byKey.get(t.key);
     if (!prev || (prev.paintIndex == null && t.paintIndex != null)) byKey.set(t.key, t);
   }
-  return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key));
+  return [...byKey.values()].sort((a, b) => a.key.localeCompare(b.key)).slice(0, MAX_TARGETS);
 }
 
 // Merges pushed results into the stored price map. Pure, so it can be tested.
@@ -86,12 +95,16 @@ export function mergeResults(stored, results, names, cnyPerUsd, now) {
 // YouPin lowest listing per target from SteamDT rows (CNY → USD). Keyed by
 // target key. SteamDT doesn't split Dopplers by phase, so theirs is the
 // lowest listing of any phase and is flagged anyPhase.
-export async function youpinPrices(redis, targets) {
+export async function youpinPrices(redis, targets, steamId = null) {
   const now = Date.now();
+  const calls = steamId && {
+    left: () => hit(`steamdt:${steamId}`, STEAMDT_CALLS_PER_HOUR - 1, HOUR_MS, now, 0),
+    count: () => hit(`steamdt:${steamId}`, STEAMDT_CALLS_PER_HOUR, HOUR_MS, now),
+  };
   let raw = new Map();
   let warning = null;
   try {
-    ({ raw, warning } = await loadSteamDtRows(redis, [...new Set(targets.map((t) => t.name))]));
+    ({ raw, warning } = await loadSteamDtRows(redis, [...new Set(targets.map((t) => t.name))], now, calls));
   } catch (e) {
     warning = e.message;
   }
@@ -134,7 +147,9 @@ export async function handleSellPrices(req, res) {
 
   const redis = getRedis();
   if (req.method === 'GET' && req.query?.ref) return res.json({ usd: await cachedYoupinUsd(redis, String(req.query.ref)) });
+  if (!isAdmin(steamId) && !dataLeft(res, steamId)) return undefined;
   const [items, stored] = await redis.mget(itemsKey(steamId), key(steamId));
+  countData(steamId, items);
   const targets = ownedTargets(items);
   const names = targets.map((t) => t.key);
 
@@ -143,7 +158,7 @@ export async function handleSellPrices(req, res) {
     const status = { ...(stored?.status || {}) };
     // The extension only needs names + its own markets; skip SteamDT for it.
     if (!bearer) {
-      const youpin = await youpinPrices(redis, targets);
+      const youpin = await youpinPrices(redis, targets, steamId);
       for (const [name, entry] of Object.entries(youpin.prices)) {
         prices[name] = { ...(prices[name] || {}), youpin: entry };
       }
