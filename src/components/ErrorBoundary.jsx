@@ -31,7 +31,7 @@ function CrashPage({ theme, error, full, onHome }) {
       <p className={`text-[13px] leading-relaxed max-w-sm ${theme.subtext}`}>
         {load
           ? "Check your connection and reload the page."
-          : <>This page ran into an error. Reload it to try again. If it keeps happening, send the line below to{" "}
+          : <>Still broken after a reload? Tell{" "}
             <a href={`mailto:${CONTACT_EMAIL}`} className={`underline underline-offset-2 ${theme.textHover}`}>{CONTACT_EMAIL}</a>.</>}
       </p>
       <div className="mt-3 flex flex-wrap justify-center gap-2">
