@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { BLUE_TABLE } from '../../src/shared/blueTable.js';
 import { patternPercent } from '../../src/shared/patternPercent.js';
-import { WEAR_BANDS, skinFacts } from '../../src/shared/skinFacts.js';
+import { WEAR_BANDS, floatColor, floatStep, skinFacts } from '../../src/shared/skinFacts.js';
 import {
   CARD_COLORS as C, DOPPLER_PHASE_COLORS, LOSS_COLOR, PATTERN_COLORS, PROFIT_COLOR, RARITY_COLORS, WARN_COLOR,
 } from '../../src/themes/themes.js';
@@ -73,11 +73,14 @@ function floatBar(value, facts) {
   if (value == null) return '';
   const min = facts?.minFloat ?? 0;
   const max = facts?.maxFloat ?? 1;
+  const step = floatStep(value);
+  const color = floatColor(step.step, PROFIT_COLOR, WARN_COLOR, LOSS_COLOR);
   const bands = WEAR_BANDS.map((b) => {
     const size = b.to - b.from;
     const from = Math.max(b.from, min);
     const to = Math.min(b.to, max);
-    const own = to > from ? `<b style="left:${pct((from - b.from) / size)};width:${pct((to - from) / size)}"></b>` : '';
+    const mine = b.short === step.band;
+    const own = to > from ? `<b style="${mine ? `background:${color};` : ''}left:${pct((from - b.from) / size)};width:${pct((to - from) / size)}"></b>` : '';
     return `<span style="flex:${size} 0 0">${own}</span>`;
   }).join('');
   return `<div class="bar">${bands}<em style="left:${pct(value)}"></em></div>`;
@@ -123,10 +126,10 @@ body{width:${WIDTH}px;height:${HEIGHT}px;background:transparent;font:500 12px/1.
 .info{padding:9px 4px 0;flex:1;display:flex;flex-direction:column;justify-content:space-between;min-height:0}
 h1{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{display:flex;justify-content:space-between;color:${C.subtext};margin-top:2px}
-.bar{position:relative;display:flex;gap:1px;height:3px;margin-top:6px}
+.bar{position:relative;display:flex;gap:1px;height:4px;margin-top:6px}
 .bar span{position:relative;height:100%;border-radius:1px;overflow:hidden;background:rgb(255 255 255/.1)}
 .bar b{position:absolute;top:0;bottom:0;background:rgb(255 255 255/.25)}
-.bar em{position:absolute;top:-2px;width:2px;height:7px;border-radius:2px;background:${C.text};transform:translateX(-50%)}
+.bar em{position:absolute;top:-2px;width:2px;height:8px;border-radius:2px;background:${C.text};transform:translateX(-50%)}
 .row{display:flex;justify-content:space-between;align-items:center}
 .row p,.stats p{color:${C.subtext};font-size:11px;white-space:nowrap}
 .price strong{display:block;font:500 27px/32px 'JetBrains Mono',monospace;letter-spacing:-.03em}

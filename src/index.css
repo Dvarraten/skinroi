@@ -4,7 +4,13 @@
 
 /* --accent is set on <html> from the active theme (App.js). */
 :root {
-  --accent: #fafafa;
+  --accent: #f4f4f5;
+  /* One typeface for text and numbers. */
+  --font-ui: 'Hanken Grotesk Variable';
+  --font-numbers: 'Hanken Grotesk Variable';
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -12,12 +18,12 @@
   * { box-sizing: border-box; }
 
   body {
-    background-color: #111114;
+    background-color: #0c0c0d;
     /* The page reaches under the notch (viewport-fit=cover): keep clear of it on a phone held sideways. */
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
     color: #f4f4f5;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -71,6 +77,61 @@
   ::-webkit-scrollbar-thumb:hover { background: #34343b; }
 }
 
+/* Dark (data-theme on <html>, App.js and index.js): clearer green and red on charcoal. */
+[data-theme='dark'] { --t-profit: #3ddc84; --t-loss: #ff7070; --t-warn: #ffb547; }
+.headline { font-size: 28px; font-weight: 600; }
+
+/* Item grids (.card-grid) hold .item-card: .item-media, then one or two .item-facts.
+   Cards lie on their side: picture left, facts right. On phones they stand up, two to a row. */
+@media (min-width: 768px) {
+  .card-grid { gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(332px, 100%), 1fr)) !important; }
+  .card-grid .item-card { display: grid; grid-template-columns: 140px minmax(0, 1fr); grid-template-rows: 1fr auto; padding: 8px; overflow: visible; }
+  /* These cards are lower than their ⋯ menu, which hangs out over the next ones. */
+  .card-grid .item-card:has([role='menu']) { z-index: 30; }
+  .card-grid .item-media { height: 100%; min-height: 150px; padding-inline: 8px; }
+  .card-grid .item-card > .item-media,
+  .card-grid .item-card > :has(> .item-media) { grid-column: 1; grid-row: 1 / -1; }
+  .card-grid .item-facts { grid-column: 2; padding: 6px 6px 4px 14px; }
+  .card-grid .item-spacer { display: none; }
+  /* The corner button is over the facts here, so the picture's chips stay put. */
+  .card-grid .beside-corner { transform: none !important; opacity: 1 !important; }
+}
+
+/* The sidebar keeps its own type and corners in every theme. */
+.app-sidebar {
+  --font-ui: 'Inter';
+  --font-numbers: 'JetBrains Mono';
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  font-family: var(--font-ui), system-ui, sans-serif;
+}
+
+/* Trades: cards on their side in every theme (picture left, facts right), at most
+   three to a row, one on phones. */
+.trade-grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(272px, (100% - 29px) / 3)), 1fr));
+}
+.trade-grid > * { container-type: inline-size; }
+.trade-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 10px; padding: 8px; }
+.trade-card .item-media { height: 100%; padding-inline: 8px; }
+/* The dismiss button is over the facts, so the picture's chips stay put. */
+.trade-card .beside-corner { transform: none !important; }
+.trade-card .trade-wide, .trade-card .trade-cost { display: none; }
+@container (min-width: 330px) {
+  .trade-card { grid-template-columns: 148px minmax(0, 1fr); column-gap: 14px; }
+  .trade-card .trade-wide { display: inline; }
+}
+/* The action under the market buttons, or beside them when there is room. */
+.trade-actions { display: flex; flex-direction: column; gap: 6px; }
+@container (min-width: 385px) {
+  .trade-card .trade-cost { display: inline-flex; }
+  .trade-actions { flex-direction: row; align-items: center; }
+  .trade-actions > :last-child { flex: 1; min-width: 0; }
+}
+
 /* A card picture that opens the detail view lifts a little under the pointer. */
 .item-open img[data-fly-source] { transition: transform 220ms var(--ease-out); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
@@ -81,9 +142,9 @@
    rounded corners cut the line's ends. */
 .rarity-line { background: linear-gradient(var(--rarity), var(--rarity)) bottom / 100% 2px no-repeat; }
 
-/* Light theme (themes.js): a pale blue-grey page, card frames lighter than it and card
-   insides lightest, beside a navy sidebar. Every surface sets the colours of what sits on
-   it, so a component's text is right on any of them. tone-page and tone-frame adjust
+/* Light theme (themes.js): a pale blue-grey page, cards lighter than it with the
+   picture area in between, on a navy edge that is also the sidebar. Every surface sets the colours of what sits on
+   it, so a component's text is right on any of them. tone-page adjusts
    tone-light. */
 @layer components {
   .tone-dark {
@@ -108,7 +169,7 @@
     --accent: #1f4b82;
     color: var(--t-text);
   }
-  .tone-page, .tone-frame { --t-field: #f5f7fa; --t-soft: #f5f7fa; --t-soft-hover: #ffffff; }
+  .tone-page { --t-field: #f5f7fa; --t-soft: #f5f7fa; --t-soft-hover: #ffffff; }
   .tone-page { --t-subtext: #414e61; --t-placeholder: #526074; --t-profit: #0c5c31; --t-loss: #a01b1a; --t-warn: #7a4207; }
 }
 
@@ -291,4 +352,4 @@
 }
 
 /* The letters on the accent dots in ConnectDrawings.jsx. */
-.connect-letter { fill: var(--t-on-primary, #111114); }
+.connect-letter { fill: var(--t-on-primary, #111113); }

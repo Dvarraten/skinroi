@@ -11,7 +11,7 @@ import {
 } from "recharts";
 
 const PILL_H = 18;
-const CHAR_W = 6.2; // 10px JetBrains Mono
+const CHAR_W = 6.2; // 10px digits, a little wide
 // The solid cross: arms from just outside the point's dot (r 4).
 const ARM_FROM = 6;
 const ARM_TO = 13;
@@ -33,7 +33,7 @@ function Pill({ x, y, text, fill, color, align = "center", minX = 0, maxX = Infi
         fill={color}
         fontSize={10}
         fontWeight={600}
-        fontFamily="JetBrains Mono, monospace"
+        fontFamily="var(--font-numbers), sans-serif"
       >
         {text}
       </text>

@@ -74,19 +74,23 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: SCALE, isMobile: phone, hasTouch: phone });
   await page.addInitScript((theme) => {
     sessionStorage.setItem('skinroi-demo', '1');
+    sessionStorage.setItem('skinroi-demo-guide-done', '1'); // no tour box in the shots
     localStorage.setItem('cs2-theme', theme);
     localStorage.setItem('skinroi-view-mode', 'grid');
     localStorage.setItem('skinroi-handle-view', 'list');
   }, THEME);
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  // The landing page crops the sidebar away, so the page fills its side: no dark edge, no round corners.
+  await page.addStyleTag({ content: 'main { margin: 0 !important; border-radius: 0 !important; }' });
   const nav = page.getByRole('navigation', { name: 'Main' }).first();
 
   const shots = [];
   for (const [file, label, address] of SHOTS) {
     if (phone || !label) {
       await page.evaluate((to) => {
-        window.history.pushState({}, '', to);
+        // A new `entry` is how the app tells a page change from a closed popup (overlayHistory.js).
+        window.history.pushState({ entry: `shot-${to}` }, '', to);
         window.dispatchEvent(new PopStateEvent('popstate'));
         window.scrollTo(0, 0);
       }, address);
@@ -104,7 +108,7 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
     }
     // Add one incoming trade so Recent activity isn't empty in the shot.
     if (label === 'Trades') {
-      const add = page.getByRole('button', { name: 'Add to portfolio' }).first();
+      const add = page.getByTitle(/^Add to portfolio/).first();
       if (await add.isEnabled().catch(() => false)) {
         await add.click();
         await page.waitForTimeout(1500);

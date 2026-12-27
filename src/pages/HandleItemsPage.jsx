@@ -13,7 +13,6 @@ import OutgoingCard from './trades/OutgoingCard';
 import SwapCard from './trades/SwapCard';
 import { incomingPayload } from './trades/payload';
 import RecentPanel, { useRecentLog } from './trades/RecentPanel';
-import { CARD_COLUMNS } from '../components/itemCardParts';
 import { STEAM_IMG_BASE } from './trades/cardParts';
 import { removeRecent } from '../utils/recentActivity';
 import { groupSwaps } from '../utils/swaps';
@@ -214,8 +213,7 @@ export default function HandleItemsPage({
   const priceRef = (entry) => (entry.csfloatPrice != null
     ? { usd: entry.csfloatPrice, from: 'market' }
     : priceReference({ itemName: entry.marketHashName, paintIndex: entry.paintIndex }, { items, prices: sellPrices?.prices, online: signedIn }));
-  // The same grid as Portfolio's cards (ItemGrid).
-  const gridProps = { ref: gridRef, className: 'grid gap-x-3 gap-y-4', style: { gridTemplateColumns: CARD_COLUMNS } };
+  const gridProps = { ref: gridRef, className: 'trade-grid' };
 
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing, visibleSwaps]);
@@ -253,7 +251,7 @@ export default function HandleItemsPage({
         purchasePrice: Math.max(0.01, cost), platform: 'other', swapCash: given.length ? share : null,
       })))
       .filter((id) => id != null);
-    settleSwap(swap, 'Swap recorded, the cost moved over', () => {
+    settleSwap(swap, gain ? `Swap recorded, ${gain > 0 ? '+' : '−'}${fmtUsd(gain)} ${gain > 0 ? 'profit' : 'loss'}` : 'Swap recorded, the cost moved over', () => {
       removeItems(added);
       given.forEach(restoreItem);
     });
@@ -285,19 +283,20 @@ export default function HandleItemsPage({
   };
 
   return (
-    <Page>
+    // Wider than the other pages: three cards to a row and Recent activity far right.
+    <Page width="max-w-[1760px]">
       {/* No title row: the sidebar already says Trades, so the page opens
           with the cards and Recent activity beside them. */}
       <h1 className="sr-only">Trades</h1>
 
       {/* Cards left, Recent activity right (under the cards on smaller screens). */}
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_352px] xl:gap-8">
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_240px] xl:gap-5 min-[1700px]:grid-cols-[minmax(0,1fr)_330px]">
         <div className="min-w-0">
         {/* Tabs left, search + sort right, on one line above the cards. */}
         <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
           <div className={`flex items-center gap-6 w-full sm:w-auto border-b sm:border-b-0 ${theme.cardBorder}`}>
-            <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => switchTab('incoming')} theme={theme} badgeClass={theme.subtext} />
-            <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => switchTab('outgoing')} theme={theme} badgeClass={theme.subtext} />
+            <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => switchTab('incoming')} guide="trades-incoming" theme={theme} badgeClass={theme.subtext} />
+            <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => switchTab('outgoing')} guide="trades-outgoing" theme={theme} badgeClass={theme.subtext} />
             {(swaps.length > 0 || tab === 'swaps') && (
               <TabButton label="Swaps" count={swaps.length} isActive={tab === 'swaps'} onClick={() => switchTab('swaps')} theme={theme} badgeClass={theme.subtext} />
             )}
@@ -423,7 +422,7 @@ export default function HandleItemsPage({
                 exchangeRate={exchangeRate}
                 currencySymbol={currencySymbol}
                 displayCurrency={displayCurrency}
-                onMatch={({ trackedId, salePrice, platform, customFee, assetid }) => {
+                onMatch={({ trackedId, salePrice, platform, customFee, assetid, notes }) => {
                   if (!(parseFloat(salePrice) > 0)) return;
                   const tracked = items.find((i) => i.id === trackedId);
                   const sold = soldSnapshot(tracked, salePrice, platform, customFee);
@@ -442,7 +441,7 @@ export default function HandleItemsPage({
                     itemId: trackedId,
                     ...sold,
                   }, () => {
-                    const ok = sellItemDirect(trackedId, salePrice, platform, customFee);
+                    const ok = sellItemDirect(trackedId, salePrice, platform, customFee, 'trades', notes);
                     if (ok) {
                       settle(assetid, 'outgoing', 'Marked as sold', () => {
                         restoreItem(tracked);

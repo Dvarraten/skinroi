@@ -155,16 +155,24 @@ steps Undo can't reverse (disconnect extension, remove an API key) use
 `.claude/skills/impeccable` (Apache 2.0): run `/impeccable polish <page>`,
 `audit`, `animate` or `harden` for design work. Its hooks are not installed.
 
-Surfaces: page `theme.bg`, card / panel frame `theme.card`, the area inside a card
-(item picture, panel body) `theme.inset`, and the sidebar / tab bar `theme.sidebar`,
-so cards stand apart from the page (Dark: page #111114, card #1a1a1e, inset #0e0e11,
-sidebar #0c0c0f; Light: page #d3dae3, card frame #e6ebf1, inset and popover #f5f7fa,
-sidebar #1b2a41). In Light the page is darkest, then the frame, then the inside, and only the
-sidebar has light text. Its surface tokens carry `tone-dark` / `tone-light` (plus `tone-page` /
-`tone-frame`, `index.css`), which set the `--t-*`
+Surfaces: the page is a sheet with rounded corners (`theme.sheet` on `<main>`) on a darker
+edge (`theme.shell` on the app's root, the same colour as `theme.sidebar`). Cards and panels
+are one surface (`theme.card`, `theme.inset` inside them has the same colour), and picture areas
+are darker than the card (`theme.media`). Dark ("Kol"): edge #0c0c0d, page #151517, card
+#202023, picture #111113. Light ("Bank"): edge #1b2a41, page #d3dae3, card #f5f7fa, picture
+#e6ebf1; only the sidebar has light text. Light's surface tokens carry `tone-dark` /
+`tone-light` (plus `tone-page`, `index.css`), which set the `--t-*`
 colours that `theme.text`, `theme.subtext`, borders, fields and `text-profit` /
 `text-loss` read. So put text in theme tokens, never in a fixed grey, and use
 `var(--accent)` (not `theme.accentColor`) for a line that can sit on the page.
+Both themes have the same shape, only colours differ: Hanken Grotesk for text and numbers,
+corner sizes (`--radius-*` in `index.css`, read by `tailwind.config.js`) and, from 768px, item
+cards on their side (picture left, facts right). An item grid therefore
+needs `card-grid`, its cards `item-card`, and what is beside the picture `item-facts`
+(`CardMedia` has `item-media`). `data-theme` on `<html>` (`index.js`, then `App.js`) holds Dark's
+profit and loss colours. The sidebar's open page is `theme.navCurrent`; `theme.navActive`
+is for every other selection. The sidebar keeps Inter and its own corners
+(`.app-sidebar`).
 The look is calm: neutral greys in Dark, blue-greys in Light, white (Dark) or navy blue (Light) for
 selection and the one primary button (`theme.primary`), and colour only for
 data (profit, loss, warnings) and the skins. `tailwind.config.js` maps every
@@ -321,8 +329,9 @@ trade's `detectedAt` (`utils/tradeHold.js`), shown as a chip, and is added as
 `pending` with `expectedDelivery` = hold end (App promotes it when that
 passes). Outgoing entries match a portfolio item by `assetid` first
 (`utils/tradeMatch.js`, Steam import and Trades both store it); only without
-an id match does the user pick from same-name items (no-assetid ones first),
-then near names, or search. The page has no title row; a "Recent activity"
+an id match is there a small button on the card's label line (`pages/trades/MatchMenu.jsx`, a popover,
+so the card never grows): the first same-name item (no-assetid ones first) is picked, near names and
+search are the user's pick. The page has no title row; a "Recent activity"
 column (`pages/trades/RecentPanel.jsx`, newest 12 of what was added or sold on
 this page or by `useCsfloatAutoSync`, both tabs in one list; the log is
 `utils/recentActivity.js`, localStorage, sessionStorage in the demo, merged with
@@ -332,17 +341,17 @@ beside the cards in the same frame + inset as they have: picture with a
 wear chip, then three lines that never wrap (name, cut with … if too long;
 price, market logo and a ⚡ for automatic ones; float and time). The right edge
 has a sold row's profit and ROI, or a blue arrow (`ADDED_COLOR`) + "Added";
-nothing else is coloured. Cards are
-Portfolio's item cards in the same grid: picture box with chips, name, float
-and pattern, and cost row all come from `components/itemCardParts.jsx`, which
-ItemGrid uses too (`TradeCard` in `pages/trades/cardParts.jsx` wraps them, with
-dismiss where Portfolio has its ⋯ menu). Under them a soft price field without an
-outline (on its right "⚡ CSFloat" when filled in from the CSFloat trade, else the
-converted amount) and the market as small logo buttons (`components/MarketPills.jsx`:
-CSFloat, Youpin, Buff163 and a ⋯ menu with every other market) with "+ Note" beside
-them (`PriceRow joined`). Trade hold is a quiet chip top-right on the picture
-(`HoldChip`, lock + time left, also in the list view). The action (Add to portfolio /
-Mark sold, `ActionButton`) is full width, faint until the card is ready, then
+nothing else is coloured. Cards (`TradeCard` in `pages/trades/cardParts.jsx`) lie
+on their side as Portfolio's do, but on phones too: only the picture with its chips
+and stickers on the left, everything else on the right. At most three to a row, one on phones
+(`.trade-grid` / `.trade-card` in `index.css`; the page is wider than the others for that, 1760px).
+Incoming and outgoing cards have the same rows and height: under name and float a label line ("Cost", or
+"Sold for" with the item's cost and the profit after fee), the soft price field ("⚡ CSFloat" in it when
+filled in from the CSFloat trade, else the converted amount), then the market as small logo
+buttons (`components/MarketPills.jsx`: CSFloat, Youpin, Buff163 and a ⋯ menu with every other market)
+with a note icon (`PriceRow joined`), and the action beside it, or under it below 385px card width (`.trade-actions`). `.trade-wide` text (the time)
+shows from 330px card width.
+The action (Add / Mark sold, `ActionButton`) is faint until the card is ready, then
 the lighter grey `theme.soft` (white is too much contrast in a grid). The
 toolbar is a compact search and a small segmented sort, as on Portfolio and
 Snipes. Added cards fly their picture to Portfolio in the navigation
@@ -505,8 +514,9 @@ its Daily tab a day's profit, buys, inventory value and best missed (`pages/watc
 Follow-up and trend calls run beside the lookups and must never make the feed or a DM late.
 
 **Sell prices on Portfolio**: each unsold item shows the lowest YouPin and
-CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h), with a dot on the one that pays more after
-fees. On cards it is one slim button (best price + profit over cost); a click
+CSFloat listing (YouPin at most 1 hour old, CSFloat at most 50 h). On cards it is one button laid out like
+the cost row: "Sell price", the price on the market of the two that pays more, its
+name and "+$50 profit" after its fee; a click
 lists every market with a price, best after fees first: YouPin / CSFloat plus,
 with `CSMARKETAPI_KEY`, the Compare markets rows fetched when the card opens
 (`hooks/useMarketRows.js`, 30 min in memory; each new item costs credits).
@@ -577,9 +587,9 @@ fee label for sell pickers; `PLATFORMS` lists every market the site handles (log
 and names from `PLATFORM_CONFIG`). CS.MONEY is 3% above $1000 and SkinBaron 2% on
 expensive items (pass the sale price).
 
-**Inventory value** (`components/PortfolioHero.jsx`): the headline and solid
-line are market value after fees (value history + today's snapshot), the dashed
-line is what the held items cost.
+**Inventory value** (`components/PortfolioHero.jsx`): the headline and the
+one line are market value after fees (value history + today's snapshot; days without one are
+left out). Until two days have a value the line is what the held items cost, labelled "Cost".
 
 **Listed for sale and storage units** (`utils/listing.js`): an item's ⋯ menu sets
 `listed: { platform, price, at }` (chip with the price, amber when that market's
@@ -591,7 +601,9 @@ item is sold or swapped.
 entries of one Steam offer without CSFloat prices are one card on Trades' Swaps
 tab. What the given skins cost, plus or minus cash, is split over the ones
 received; the given ones are closed at cost with `swap: true`, so a plain swap
-gives no profit and is left out of sales figures (`isPlainSwap`).
+gives no profit and is left out of sales figures (`isPlainSwap`). Each received skin has
+an optional Value field: with every value typed the card shows the profit (`swapProfit`), the values
+become the new costs and the given skins are closed with that profit or loss.
 
 **Price check** (`utils/priceCheck.js`, `components/PriceCheck.jsx`): only on the
 click on Add / Mark sold, a price far from the known one asks "Is this right?".
@@ -749,6 +761,11 @@ deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
 The examples stay until some of those pass `DEMO_SNIPE_FILTERS` (every buy
 market, every sell market but Steam).
+The demo opens with its own tour (`components/DemoGuide.jsx`, steps and texts in `utils/demoGuide.js`):
+a small box that points at Import Inventory, the Add button, Portfolio, Trades (both tabs), Snipes and
+Analytics, found by `data-guide` / `data-nav-target`. It follows what the visitor does (importing and
+opening a page move it on), never blocks the page, and is off for the tab once closed (`skinroi-demo-guide-done`;
+"Show tour" in the demo strip brings it back). Scripts that film or photograph the demo set that key.
 Under the animation (below), the landing page has a guided tour (chapters Import, Trades, Portfolio, Sold,
 Analytics, Snipes beside a screenshot that changes every 7 s). Its screenshots
 (`public/landing/{import,snipes,portfolio,sold,trades,analytics}.webp`, `-light` for
@@ -825,7 +842,9 @@ stored item's `iconUrl` on the site.
 zipped, written by `npm run items:update` through `scripts/build-skin-facts.js`)
 has one row per skin: rarity tier and lowest / highest float. `RarityLine` is a
 2px line under the picture in the tier's colour, the only coloured line on a card (a sold one shows its profit as the figure) (`RARITY_COLORS`, knives and gloves gold) and
-`FloatBar` shows where the float sits from FN to BS; both are in the shared card
+`FloatBar` shows where the float sits from FN to BS, the copy's own wear coloured by how good
+the float is for it (`floatStep` / `floatColor`: green for 0.15-0.18 in FT, then a step per 0.03 over
+amber to red, the same shares in the other wears; the Discord card has it too); both are in the shared card
 parts, so Portfolio, Trades and Import have them, and in Portfolio's list view.
 
 **Item detail view** (`components/ItemDetailModal.jsx`): a click on an item's

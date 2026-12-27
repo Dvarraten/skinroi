@@ -1,23 +1,22 @@
 /* The public skin pages (api/_lib/skin-pages). The colours are the site's own
-   surfaces: page, panel frame, inset (src/themes/themes.js, src/index.css). */
-@font-face { font-family: Inter; font-weight: 400; font-display: swap; src: url(inter-400.woff2) format("woff2"); }
-@font-face { font-family: Inter; font-weight: 600; font-display: swap; src: url(inter-600.woff2) format("woff2"); }
+   surfaces: page, card, picture area (src/themes/themes.js, src/index.css). */
+@font-face { font-family: "Hanken Grotesk"; font-weight: 100 900; font-display: swap; src: url(hanken-grotesk.woff2) format("woff2"); }
 
 :root {
   color-scheme: dark;
-  --page: #111114; --frame: #1a1a1e; --inset: #0e0e11; --line: #27272c;
-  --text: #ffffff; --sub: #a1a1aa; --row: rgb(255 255 255 / 0.03);
+  --page: #151517; --card: #202023; --card-hover: #2a2a2e; --picture: #111113; --line: #323237;
+  --text: #f7f7f8; --sub: #a0a0a8; --row: rgb(255 255 255 / 0.03);
   --soft: #3b3b41; --soft-hover: #4b4b52; --primary: #ffffff; --on-primary: #000000; --profit: #22c55e;
 }
 :root.light {
   color-scheme: light;
-  --page: #d3dae3; --frame: #e6ebf1; --inset: #f5f7fa; --line: rgb(27 42 65 / 0.16);
+  --page: #d3dae3; --card: #f5f7fa; --card-hover: #ffffff; --picture: #e6ebf1; --line: rgb(27 42 65 / 0.16);
   --text: #142033; --sub: #414e61; --row: rgb(31 75 130 / 0.045);
   --soft: #f5f7fa; --soft-hover: #ffffff; --primary: #1f4b82; --on-primary: #ffffff; --profit: #0f6b3a;
 }
 
 * { box-sizing: border-box; margin: 0; }
-body { background: var(--page); color: var(--text); font: 400 15px/1.55 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { background: var(--page); color: var(--text); font: 400 15px/1.55 "Hanken Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--sub); }
 a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
 .wrap { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
@@ -47,19 +46,18 @@ section { margin-top: 32px; }
 section > h2 { margin-bottom: 12px; }
 section > p { margin-top: 14px; font-size: 14px; }
 
-.panel { background: var(--frame); border-radius: 14px; padding: 6px; margin-top: 20px; }
+.panel { background: var(--card); border-radius: 14px; padding: 6px; margin-top: 20px; }
 .panel > h2 { padding: 10px 12px; margin: 0; }
-.inset { background: var(--inset); border-radius: 10px; }
 
 .top { display: grid; gap: 24px; }
 .top .panel { margin-top: 0; align-self: start; overflow: hidden; }
 .top .panel > i { display: block; height: 2px; margin: 6px 6px 0; border-radius: 2px; }
-.hero { display: grid; place-items: center; padding: 20px; }
+.hero { background: var(--picture); border-radius: 10px; display: grid; place-items: center; padding: 20px; }
 .hero img { width: 100%; max-width: 400px; height: auto; }
 .lead { display: grid; gap: 14px; align-content: center; max-width: 62ch; }
 
 .float { position: relative; height: 26px; margin-top: 4px; }
-.float div { position: relative; height: 6px; border-radius: 3px; background: var(--frame); overflow: hidden; }
+.float div { position: relative; height: 6px; border-radius: 3px; background: var(--card); overflow: hidden; }
 .float span { position: absolute; top: 0; bottom: 0; background: var(--sub); border-radius: 3px; }
 .float b { position: absolute; top: 12px; transform: translateX(-50%); font-size: 11px; font-weight: 400; color: var(--sub); }
 
@@ -81,10 +79,10 @@ td em { margin-left: 8px; font-size: 12px; font-style: normal; color: var(--prof
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; }
 h1 ~ .tiles { margin: 24px 0 16px; }
-.tile, .weapon { background: var(--frame); border-radius: 12px; padding: 6px; text-decoration: none; }
+.tile, .weapon { background: var(--card); border-radius: 12px; padding: 6px; text-decoration: none; }
 .tile { display: flex; flex-direction: column; }
-.tile:hover, .weapon:hover { background: var(--soft); }
-.pic { display: block; background: var(--inset); border-radius: 8px; padding: 10px; }
+.tile:hover, .weapon:hover { background: var(--card-hover); }
+.pic { display: block; background: var(--picture); border-radius: 8px; padding: 10px; }
 .pic img { display: block; width: 100%; height: auto; }
 .tile > i { height: 2px; margin: 6px 4px 0; border-radius: 2px; }
 .name { padding: 8px 6px 0; font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }

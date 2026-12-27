@@ -2,7 +2,7 @@
 // date helpers, the card (Portfolio's, with trade fields), price inputs and the hooks that
 // fill them.
 import React, { useEffect, useRef } from 'react';
-import { X, Check, Zap } from 'lucide-react';
+import { X, Check, StickyNote, Zap } from 'lucide-react';
 import { CardMedia, CardTitle, parseItemName, formatDeliveryCountdown } from '../../components/itemCardParts';
 import { panelFrame } from '../../components/Panel';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
@@ -44,19 +44,21 @@ export const fmtDate = (v) => (v ? new Date(v).toLocaleDateString('en-US', { mon
 // A pending trade in the shape Portfolio's card parts read.
 const asItem = (entry) => ({ ...entry, itemName: entry.marketHashName || '' });
 
-// The card itself: Portfolio's item card (components/itemCardParts.jsx: same
-// picture box, name, float and pattern line), with dismiss where Portfolio has
-// its menu and the trade's fields (`children`) at the bottom.
+// The card itself, laid out like Portfolio's: only the picture (with its chips and
+// stickers) on the left, everything else on the right: name, float and the trade's
+// fields (`children`). `.trade-card` in index.css sets the columns; `.trade-wide`
+// shows only when the card has room for it.
 export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }) {
   const item = asItem(entry);
   const { baseName, wear } = parseItemName(item.itemName);
+  const ms = detectedMs(entry);
   // The same hold chip as in Portfolio; the exact time is on hover.
   const countdown = hold?.onHold
     ? { ...formatDeliveryCountdown(hold.endsAt), title: `Steam trade protection ends ${new Date(hold.endsAt).toLocaleString()}` }
     : null;
   return (
     <article
-      className={`relative group h-full flex flex-col ${panelFrame(theme)}`}
+      className={`trade-card relative group h-full ${panelFrame(theme)}`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       <button
@@ -64,16 +66,21 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
         onClick={onDismiss}
         title="Dismiss"
         aria-label="Dismiss"
-        className="absolute top-2.5 right-2.5 z-30 h-6 w-6 inline-flex items-center justify-center rounded-md bg-black/40 text-slate-300 hover:text-white hover:bg-black/60 transition md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
+        className="absolute top-1.5 right-1.5 z-30 h-6 w-6 inline-flex items-center justify-center rounded-md bg-black/40 text-slate-300 hover:text-white hover:bg-black/60 transition md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
       >
         <X size={13} />
       </button>
-      <CardMedia item={item} wear={wear} countdown={countdown} count={count} corner="touch" theme={theme} />
-      {/* Where Portfolio's card has its accent bar, so both have one height. */}
-      <div className="h-[3px] mt-1" />
-      <div className="flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
-        <CardTitle item={item} baseName={baseName} wear={wear} theme={theme} />
-        <div className="mt-auto flex flex-col gap-3">{children}</div>
+      <CardMedia item={item} wear={wear} countdown={countdown} count={count} theme={theme} />
+      <div className="min-w-0 pt-0.5 pr-1 flex flex-col">
+        <div className="relative">
+          {ms > 0 && (
+            <span title={new Date(ms).toLocaleString()} className={`trade-wide absolute top-0 right-7 md:right-0 text-[11px] leading-tight transition-opacity md:group-hover:opacity-0 ${theme.subtext}`}>
+              {timeAgo(ms)}
+            </span>
+          )}
+          <CardTitle item={item} baseName={baseName} wear={wear} theme={theme} />
+        </div>
+        <div className="mt-auto pt-2.5 flex flex-col gap-1.5">{children}</div>
       </div>
     </article>
   );
@@ -81,24 +88,26 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
 
 // Inside the price field when the price was filled in from the CSFloat trade
 // (⚡ marks automatic things on this page, as in Recent activity).
-// A long price needs the room, so then it is only the ⚡.
-export function FromCsfloat({ price = '', title = 'Filled in automatically from your CSFloat trade' }) {
+export function FromCsfloat({ title = 'Filled in automatically from your CSFloat trade' }) {
   return (
     <span title={title} className="inline-flex items-center gap-0.5 text-[11px] whitespace-nowrap">
-      <Zap size={10} />{String(price).length < 7 && <span className="hide-on-ios">CSFloat</span>}
+      <Zap size={10} /><span className="trade-wide">CSFloat</span>
     </span>
   );
 }
 
-// Label over the price field ("Cost", "Sold for") with the trade's time on
-// the right, like the cost row's label and date in Portfolio.
-export function PriceLabel({ entry, prefix, theme, children }) {
-  const ms = detectedMs(entry);
+// The note, which most trades never need, is only an icon.
+export function NoteButton({ theme, onClick }) {
   return (
-    <div className={`mb-1.5 flex items-baseline justify-between gap-2 text-[11px] whitespace-nowrap ${theme.subtext}`}>
-      <span className="font-medium">{children}</span>
-      {ms > 0 && <span title={new Date(ms).toLocaleString()}>{prefix}{timeAgo(ms)}</span>}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      title="Add a note"
+      aria-label="Add a note"
+      className={`shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-md ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+    >
+      <StickyNote size={13} />
+    </button>
   );
 }
 
@@ -132,7 +141,7 @@ export function ActionButton({ theme, done, doneLabel, disabled, onClick, title,
       disabled={disabled}
       onClick={onClick}
       title={title}
-      className={`w-full h-8 rounded-lg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition
+      className={`w-full h-7 rounded-lg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition
         ${done ? 'bg-profit/15 text-profit' : ready ? theme.soft : `bg-zinc-500/[0.08] ${theme.subtext}`}
         disabled:cursor-not-allowed ${className}`}
     >

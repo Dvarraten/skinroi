@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { Plus } from 'lucide-react';
 import { Input } from '../../components/ui';
 import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
 import { PLATFORMS } from '../../utils/platforms';
 import PriceQuestion, { usePriceCheck } from '../../components/PriceCheck';
 import { tradeHoldStatus } from '../../utils/tradeHold';
 import { incomingPayload } from './payload';
-import { fmtDate, TradeCard, PriceLabel, FromCsfloat, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
+import { fmtDate, TradeCard, FromCsfloat, NoteButton, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Incoming ───────────────────────────────────────────────────────────────
 export default function IncomingCard({ entries, priceRef, onAddAll, onDismissGroup, theme, exchangeRate, currencySymbol, displayCurrency }) {
@@ -47,7 +46,6 @@ export default function IncomingCard({ entries, priceRef, onAddAll, onDismissGro
       onDismiss={() => onDismissGroup(entries.map((e) => e.assetid))}
     >
         <div>
-          <PriceLabel theme={theme} entry={rep}>{count > 1 ? 'Cost each' : 'Cost'}</PriceLabel>
           <PriceRow
             theme={theme}
             price={price}
@@ -59,16 +57,20 @@ export default function IncomingCard({ entries, priceRef, onAddAll, onDismissGro
             displayCurrency={fx.displayCurrency}
             localFirst={fx.localFirst}
             joined
-            source={fromCsfloat ? <FromCsfloat price={price.usd} /> : null}
-            // The note, which most trades never need, is a text link.
-            aside={!notesOpen && (
-              <button
-                type="button"
-                onClick={() => setNotesOpen(true)}
-                className={`shrink-0 h-6 px-1 -mr-1 inline-flex items-center gap-0.5 rounded-md text-[11px] ${theme.subtext} ${theme.textHover}`}
+            label={count > 1 ? 'Cost each' : 'Cost'}
+            source={fromCsfloat ? <FromCsfloat /> : null}
+            aside={!notesOpen && <NoteButton theme={theme} onClick={() => setNotesOpen(true)} />}
+            action={!question && (
+              <ActionButton
+                theme={theme}
+                done={confirming}
+                doneLabel="Added"
+                disabled={confirming || !parseFloat(price.usd)}
+                onClick={submit}
+                title={hold.onHold ? `Add to portfolio, on hold until ${fmtDate(hold.endsAt)}` : 'Add to portfolio'}
               >
-                <Plus size={11} /> Note
-              </button>
+                {count > 1 ? `Add ${count}` : 'Add'}
+              </ActionButton>
             )}
           />
           {notesOpen && (
@@ -77,21 +79,7 @@ export default function IncomingCard({ entries, priceRef, onAddAll, onDismissGro
             </div>
           )}
         </div>
-
-        <div>
-          {question ? <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} /> : (
-          <ActionButton
-            theme={theme}
-            done={confirming}
-            doneLabel="Added"
-            disabled={confirming || !parseFloat(price.usd)}
-            onClick={submit}
-            title={hold.onHold ? `Added as on hold until ${fmtDate(hold.endsAt)}` : undefined}
-          >
-            {count > 1 ? `Add ${count} to portfolio` : 'Add to portfolio'}
-          </ActionButton>
-          )}
-        </div>
+        {question && <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} />}
     </TradeCard>
   );
 }

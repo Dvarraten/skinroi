@@ -1,8 +1,8 @@
 // Top of the Portfolio page, in the same panels as Analytics: the inventory
-// value over time beside the Overview (OverviewFigures.jsx). The line is the
-// market value after fees (daily snapshots, plus today from the sell prices),
-// the fainter dashed one what the items cost, so the gap is the unrealised
-// profit. Without sell prices (guests) only the cost is known, and it says so.
+// value over time beside the Overview (OverviewFigures.jsx). The one line is the
+// market value after fees (daily snapshots, plus today from the sell prices).
+// Until two days have a value (guests, new accounts) it is what the items
+// cost, and it says so.
 import React, { Suspense, useMemo, useState } from "react";
 import { lazyPage } from "../utils/lazyPage";
 import { valueSeries, withSnapshot, localDay } from "../utils/portfolioValue";
@@ -15,31 +15,24 @@ export const InventoryValueChart = lazyPage(() => import("./InventoryValueChart"
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function LegendLine({ color, dashed = false, children }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <span aria-hidden className="w-3 border-t-2" style={{ borderColor: color, borderStyle: dashed ? "dashed" : "solid" }} />
-      <span>{children}</span>
-    </span>
-  );
-}
-
 export default function PortfolioHero({ stats, items = [], history = null, snapshot = null, balanceAdjust = null, theme, loading = false }) {
   const [period, setPeriod] = useState("30d");
   const [overviewPeriod, setOverviewPeriod] = useState("30d");
   const hover = useChartHover();
   // No item has a price yet: the snapshot is then just the cost.
   const today = snapshot?.priced > 0 ? snapshot : null;
-  const rows = useMemo(() => {
+  const { rows, hasValue } = useMemo(() => {
     const days = PERIOD_DAYS[period] ?? null;
     const fromDay = days == null ? null : localDay(Date.now() - (days - 1) * DAY_MS);
     const snaps = today ? withSnapshot(history, today) : history || [];
-    // `shown` is what the crosshair sits on: the value, or the cost on a day without one.
-    return valueSeries(items, snaps, { fromDay }).map((r) => ({ ...r, shown: r.market ?? r.cost }));
+    const all = valueSeries(items, snaps, { fromDay });
+    // Days without a snapshot are left out, never filled in with the cost.
+    const valued = all.filter((r) => r.market != null);
+    return valued.length > 1
+      ? { hasValue: true, rows: valued.map((r) => ({ ...r, shown: r.market })) }
+      : { hasValue: false, rows: all.map((r) => ({ ...r, market: null, shown: r.cost })) };
   }, [items, period, history, today]);
   const at = hover.index != null ? rows[hover.index] : null;
-  const marketDays = rows.filter((r) => r.market != null).length;
-  const hasValue = marketDays > 0;
   // Today's value, else the last one stored (sell prices are still loading).
   const market = today?.market ?? history?.[history.length - 1]?.market ?? null;
   const now = { cost: stats.totalActive, market: stats.totalActiveCount > 0 ? market : null };
@@ -50,7 +43,7 @@ export default function PortfolioHero({ stats, items = [], history = null, snaps
     <section aria-label="Portfolio summary" className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <Panel
         theme={theme}
-        title="Inventory value"
+        title="Inventory"
         aside={<PeriodPicker theme={theme} label="Inventory value period" value={period} onChange={setPeriod} />}
         bodyClassName="px-4 py-3"
       >
@@ -75,12 +68,11 @@ export default function PortfolioHero({ stats, items = [], history = null, snaps
                   </span>
                 )}
                 {at && <span className={`text-xs ${theme.subtext}`}>{shortDay(at.d)}</span>}
-                <span className={`ml-auto flex items-center gap-x-3 text-[11px] whitespace-nowrap ${theme.subtext}`}>
-                  {hasValue && <LegendLine color={theme.chartLine}>Value</LegendLine>}
-                  <LegendLine color={hasValue ? theme.chartAxis : theme.chartLine} dashed={hasValue}>
-                    Cost{row.market != null && <span className="hidden sm:inline font-mono tabular-nums"> ${money(row.cost)}</span>}
-                  </LegendLine>
-                </span>
+                {!hasValue && rows.length > 1 && (
+                  <span className={`ml-auto flex items-center gap-1.5 text-[11px] whitespace-nowrap ${theme.subtext}`}>
+                    <span aria-hidden className="w-3 border-t-2" style={{ borderColor: theme.chartLine }} /> Cost
+                  </span>
+                )}
               </>)}
             />
             <div className="flex-1 min-h-[112px] max-h-[136px]">
@@ -88,7 +80,7 @@ export default function PortfolioHero({ stats, items = [], history = null, snaps
                 <ChartEmpty theme={theme}>Your inventory value over time appears here once you hold items.</ChartEmpty>
               ) : (
                 <Suspense fallback={null}>
-                  <InventoryValueChart theme={theme} rows={rows} hasValue={hasValue} marketDays={marketDays} onChart={hover.onChart} />
+                  <InventoryValueChart theme={theme} rows={rows} onChart={hover.onChart} />
                 </Suspense>
               )}
             </div>

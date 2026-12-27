@@ -7,7 +7,6 @@ import { EmptyState, Spinner } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
 import { PlatformBadge, PLATFORM_CONFIG } from "./PlatformBadge";
-import { PROFIT_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
 import { CARD_COLUMNS, CardMedia, CardTitle, CostRow, HoldChip, StorageChip, WEAR_SHORT, parseItemName, formatShortDate, formatDeliveryCountdown } from "./itemCardParts";
 import StickerRow from "./StickerRow";
@@ -33,9 +32,9 @@ import { compareRows, ownMarketLink } from "../utils/marketCompare";
 import { useBackCloses } from "../hooks/useBackCloses";
 
 // Marks the market that pays more after fees.
-function BestDot({ show }) {
+function BestTag({ show }) {
   if (!show) return null;
-  return <span title="Pays more after fees" className="inline-block h-1.5 w-1.5 rounded-full shrink-0" style={{ backgroundColor: PROFIT_COLOR }} />;
+  return <span title="Pays the most after fees" className="shrink-0 text-[10px] font-semibold text-profit">Best</span>;
 }
 
 // The card's sell prices as one compact button: the best price after fees
@@ -113,7 +112,7 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
               <span className={`flex items-center gap-1.5 min-w-0 text-[12px] ${theme.text}`}>
                 <MarketIcon id={r.market} size={14} />
                 <span className="truncate">{r.label}</span>
-                <BestDot show={best === r.market} />
+                <BestTag show={best === r.market} />
               </span>
               <span className={`text-right font-mono text-[11px] ${theme.subtext}`}>{shortUsd(r.askUsd)}{r.anyPhase ? '*' : ''}</span>
               <span className={`text-right font-mono text-[12px] ${r.net != null ? theme.text : theme.subtext}`}>
@@ -156,28 +155,26 @@ function SellPriceRow({ item, sellPrices, theme }) {
     <HoverCard
       theme={theme}
       trigger="click"
-      label={top ? `Sell prices: best ${top.label} $${top.priceUsd.toFixed(2)}` : 'Sell prices'}
-      className={`relative z-10 w-full min-w-0 overflow-hidden flex items-center gap-1.5 h-8 pl-1.5 pr-2 rounded-lg text-left transition-colors ${
+      label={top ? `Lowest listing on ${top.label} $${top.priceUsd.toFixed(2)}, ${signedUsd(profit)} after the seller fee. Show every market` : 'Sell prices'}
+      className={`relative z-10 w-full min-w-0 overflow-hidden flex items-center min-h-[44px] px-2 py-1 rounded-lg text-left transition-colors ${
         light ? 'bg-[color:var(--t-hover)] hover:bg-[color:var(--t-active)]' : 'bg-white/[0.04] hover:bg-white/[0.08]'
       } focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-400`}
       content={<SellPricesCard item={item} rows={rows} theme={theme} compare={!!sellPrices.compareMarkets} demo={!!sellPrices.demo} />}
     >
-      {top ? <MarketIcon id={top.id} size={14} /> : (
-        <span className="flex items-center gap-0.5 shrink-0 opacity-50">
-          {rows.map((r) => <MarketIcon key={r.id} id={r.id} size={14} />)}
-        </span>
-      )}
       {top ? (
-        <>
-          <span className={`shrink-0 whitespace-nowrap font-mono text-xs font-semibold ${theme.text}`}>{shortUsd(top.priceUsd)}{top.anyPhase ? '*' : ''}</span>
-          <BestDot show={best === top.id} />
-          <span
-            title={signedUsd(profit)}
-            className={`ml-auto min-w-0 truncate whitespace-nowrap font-mono text-[11px] ${profit >= 0 ? 'text-profit' : 'text-loss'}`}
-          >
-            {profit >= 0 ? '+' : '−'}{shortUsd(profit, 10)}
+        // Laid out like the cost row over it: label and price left, market and profit right.
+        <span className="flex w-full items-end justify-between gap-2 min-w-0">
+          <span className="min-w-0">
+            <span className={`block text-[11px] font-medium leading-4 ${theme.subtext}`}>Sell price</span>
+            <span className={`block font-mono text-[13px] font-semibold leading-[18px] ${theme.text}`}>{shortUsd(top.priceUsd)}{top.anyPhase ? '*' : ''}</span>
           </span>
-        </>
+          <span className="min-w-0 flex flex-col items-end">
+            <span className={`flex items-center gap-1 text-[11px] leading-4 ${theme.textSecondary}`}><MarketIcon id={top.id} size={12} /> {top.label}</span>
+            <span className={`whitespace-nowrap text-[11px] leading-[18px] ${profit >= 0 ? 'text-profit' : 'text-loss'}`}>
+              <span className="font-mono">{profit >= 0 ? '+' : '−'}{shortUsd(profit, 10)}</span> {profit >= 0 ? 'profit' : 'loss'}
+            </span>
+          </span>
+        </span>
       ) : (
         <span className={`text-[11px] ${theme.subtext}`}>No sell price yet</span>
       )}
@@ -207,7 +204,7 @@ function ListThumb({ item, onOpen, theme }) {
   return (
     <div
       onClick={onOpen}
-      className={`relative w-[54px] h-[42px] sm:w-[72px] sm:h-[52px] rounded-lg flex items-center justify-center shrink-0 ${onOpen ? 'cursor-pointer' : ''} ${theme.inset}`}
+      className={`relative w-[54px] h-[42px] sm:w-[72px] sm:h-[52px] rounded-lg flex items-center justify-center shrink-0 ${onOpen ? 'cursor-pointer' : ''} ${theme.media}`}
     >
       {!item.isTransaction && <RarityLine name={item.itemName} />}
       {item.isTransaction ? (
@@ -540,7 +537,7 @@ const ItemCard = memo(function ItemCard({
 
   return (
     <div
-      className={`relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl border ${
+      className={`item-card relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl border ${
         selectMode && isSelected ? 'border-red-500 ring-2 ring-red-500/40' : 'border-transparent'
       } transition duration-200 overflow-hidden
         ${exiting ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}
@@ -601,7 +598,7 @@ const ItemCard = memo(function ItemCard({
         prices={sellPrices?.prices}
       />
 
-      <div className="flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
+      <div className="item-facts flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
         <CardTitle item={item} baseName={baseName} wear={wear} showWear={selectMode} onOpen={open} theme={theme} />
 
         {/* Cost row — active/pending only, hidden when sell is open. Directly under
@@ -735,7 +732,7 @@ const StackedCard = memo(function StackedCard({ items, theme, rowKey, onExpandGr
 
   return (
     <div
-      className={`relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl overflow-hidden transition-colors`}
+      className={`item-card relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl overflow-hidden transition-colors`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       {menuActions && (
@@ -746,7 +743,7 @@ const StackedCard = memo(function StackedCard({ items, theme, rowKey, onExpandGr
         />
       )}
       <CardMedia item={rep} wear={wear} countdown={countdown} count={items.length} keepNotesOnHover={!menuActions} perCopy={false} onOpen={() => onOpen(rep.id)} theme={theme} />
-      <div className="flex-1 px-2 pt-2.5 pb-2 flex flex-col gap-3">
+      <div className="item-facts flex-1 px-2 pt-2.5 pb-2 flex flex-col gap-3">
         <CardTitle item={rep} baseName={baseName} perCopy={false} onOpen={() => onOpen(rep.id)} theme={theme} />
         <div className={`flex flex-col gap-3 ${menuActions ? 'mt-auto' : ''}`}>
         <div className="flex items-end justify-between gap-2">
@@ -1133,6 +1130,7 @@ export default function ItemGrid({
     <button
       type="button"
       onClick={onImport}
+      data-guide="import"
       className={`press inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-[13px] font-medium transition-colors ${theme.soft}`}
     >
       <Download size={15} strokeWidth={2} /> Import Inventory
@@ -1212,7 +1210,7 @@ export default function ItemGrid({
   // --- Grid view (default) ---
   return (
     <>
-      <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
+      <div className="card-grid grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
         <style>{`
           @keyframes fadeSlideIn {
             from { opacity: 0; transform: translateY(8px); }

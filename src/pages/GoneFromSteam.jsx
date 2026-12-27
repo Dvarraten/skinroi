@@ -31,7 +31,7 @@ function GoneCard({ theme, item, trade, picked, price, fromCsfloat, onToggle, on
       tabIndex={0}
       onClick={onToggle}
       onKeyDown={toggleKey}
-      className={`${panelFrame(theme)} flex flex-col cursor-pointer transition-shadow select-none focus-visible:outline-none`}
+      className={`item-card ${panelFrame(theme)} flex flex-col cursor-pointer transition-shadow select-none focus-visible:outline-none`}
       style={picked ? { boxShadow: `0 0 0 1.5px ${theme.pickedColor}` } : undefined}
     >
       <div className="relative">
@@ -53,11 +53,11 @@ function GoneCard({ theme, item, trade, picked, price, fromCsfloat, onToggle, on
           {picked && <Check size={12} strokeWidth={3} style={{ color: theme.pickedTick }} />}
         </span>
       </div>
-      <div className="px-2 pt-3 pb-3 flex-1 min-w-0 flex flex-col gap-3.5">
+      <div className="item-facts px-2 pt-3 pb-3 flex-1 min-w-0 flex flex-col gap-3.5">
         <CardTitle item={item} baseName={baseName} wear={wear} theme={theme} />
         <div className="mt-auto"><CostRow item={{ ...item, purchasePrice: Number(item.purchasePrice) || 0 }} theme={theme} /></div>
       </div>
-      <div className="px-0.5 pb-0.5" onClick={(e) => e.stopPropagation()}>
+      <div className="item-facts px-0.5 pb-0.5" onClick={(e) => e.stopPropagation()}>
         <Input
           theme={theme}
           compact
@@ -181,7 +181,7 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
         </button>
       </div>
 
-      <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
+      <div className="card-grid grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
         {missing.map((it) => (
           <GoneCard
             key={it.id}

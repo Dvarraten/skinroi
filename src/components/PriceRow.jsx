@@ -45,13 +45,13 @@ function PriceField({ value, onChange, isLocal, canSwitch, onSwitch, currencySym
 // Price and market on one row (the two things every trade needs), then one
 // quiet hint line: the converted price, where it came from, and `aside`
 // (e.g. the note link) on the right.
-// `joined`: Trades cards' compact form: a soft price field without an
-// outline, with the source or the converted price inside it on the right, then
-// the market as small buttons (MarketPills) with `aside` beside them.
+// `joined`: Trades cards' form: `label` with `meta` on its right (what the sale
+// makes), a soft price field without an outline under it, then the market as small
+// buttons (MarketPills) with `aside` and the card's `action` (.trade-actions in index.css).
 // `localFirst` (from usePriceCurrency) switches the field to the local
 // currency, e.g. ¥ when YouPin is picked with the RMB setting on, and back to
 // $ when it turns off again.
-export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, aside, stacked = false, joined = false, autoFocus = false, localFirst = false }) {
+export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate, currencySymbol, displayCurrency, theme, label = 'Price', source, meta, aside, action, stacked = false, joined = false, autoFocus = false, localFirst = false }) {
   const [mode, setMode] = useState(localFirst ? 'local' : 'usd');
   const prevLocalFirst = useRef(localFirst);
   useEffect(() => {
@@ -74,12 +74,16 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
       {joined ? (
         // Trades cards: a soft price field (no outline) and the market as
         // small buttons, the same vocabulary as the Analytics panels.
-        <div className="flex flex-col gap-2">
-          <div className={`flex items-center h-8 rounded-md bg-zinc-500/[0.08] focus-within:bg-zinc-500/[0.14] transition-colors`}>
+        <div className="flex flex-col gap-1.5">
+          <div>
+            <div className={`mb-1 h-3.5 flex items-center justify-between gap-2 text-[11px] leading-none font-medium whitespace-nowrap ${theme.subtext}`}>
+              {label}{meta}
+            </div>
+            <div className="flex items-center h-[30px] rounded-md bg-zinc-500/[0.08] focus-within:bg-zinc-500/[0.14] transition-colors">
             <PriceField
               theme={theme}
               bare
-              label={label}
+              label="Price"
               value={isLocal ? price.local : price.usd}
               onChange={isLocal ? price.onLocal : price.onUsd}
               isLocal={isLocal}
@@ -90,10 +94,14 @@ export function PriceRow({ price, platform, onPlatform, platforms, exchangeRate,
               autoFocus={autoFocus}
               suffix={source || (convertedShort ? <span title={converted} className="font-mono text-[11px]">{convertedShort}</span> : null)}
             />
+            </div>
           </div>
-          <div className="flex items-center justify-between gap-1">
-            <MarketPills theme={theme} value={platform} onChange={onPlatform} platforms={platforms} />
-            {aside}
+          <div className="trade-actions">
+            <div className="flex items-center justify-between gap-0.5">
+              <MarketPills theme={theme} value={platform} onChange={onPlatform} platforms={platforms} />
+              {aside}
+            </div>
+            {action}
           </div>
         </div>
       ) : (

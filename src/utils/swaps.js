@@ -1,6 +1,8 @@
 // Swaps: one Steam trade where skins went both ways. Trades shows it as one
-// card. No profit is made in a swap: what the given skins cost carries over
-// to the received ones, plus cash paid on top, minus cash received.
+// card. What the given skins cost carries over to the received ones, plus cash
+// paid on top, minus cash received, and no profit is counted, unless the user
+// says what the received skins are worth: then that is their cost, and the
+// difference is the profit on the given ones.
 
 import { withoutHeldNotes } from './listing';
 
@@ -38,6 +40,13 @@ export function swapTotals(givenCosts, cash = 0) {
   return { cost, total: Math.max(0, total), gain: Math.max(0, -total) };
 }
 
+// Profit (or loss) of a swap when the received skins are worth `values`: that,
+// minus what was given for them. `cash` as in swapTotals.
+export function swapProfit(givenCosts, cash, values) {
+  const sum = (list) => list.reduce((a, v) => a + (Number(v) || 0), 0);
+  return cents(sum(values) - sum(givenCosts) - cash);
+}
+
 // `total` in `n` equal parts that add up to the cent.
 export function splitEven(total, n) {
   if (n < 1) return [];
@@ -47,7 +56,7 @@ export function splitEven(total, n) {
 }
 
 // A held item given away in a swap: closed at its cost, plus its part of the
-// cash that exceeded the cost of everything given.
+// swap's profit or loss.
 export function swapOutItem(item, gain = 0, now = Date.now()) {
   const cost = Number(item.purchasePrice) || 0;
   return {
