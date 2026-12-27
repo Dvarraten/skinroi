@@ -129,7 +129,7 @@ async function cachedYoupinUsd(redis, name) {
 export async function handleSellPrices(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const bearer = extractBearer(req);
-  const steamId = bearer ? await resolveSecret(bearer) : await getSessionSteamId(req);
+  const steamId = bearer ? await resolveSecret(bearer, { fresh: req.method === 'POST' }) : await getSessionSteamId(req);
   if (!steamId) return res.status(401).json({ error: 'not authenticated' });
 
   const redis = getRedis();

@@ -14,6 +14,8 @@
 //   backup:latest:skinroi:items:{steamId}         no TTL, never older than a day
 // An empty portfolio never replaces a non-empty `latest` copy, so a wiped
 // list can always be brought back. Restore with scripts/restore-backup.js.
+// A deleted account's `latest` copies are removed at once (forgetBackups); its
+// daily ones run out by themselves.
 //
 // Cost on the main database: one SCAN page per ~200 keys plus one MGET per
 // 50 users, once a day. That's a few commands and the portfolio's size in
@@ -25,6 +27,10 @@ import { safeEqual } from './auth.js';
 
 export const KEEP_DAYS = 30;
 const PATTERNS = ['skinroi:items:*', 'skinroi:valuehist:*'];
+// Deleted accounts whose `latest` copies are still to be removed (set). Noted in the
+// same transaction as the deletion, so none is missed.
+export const TO_FORGET = 'skinroi:backup-forget';
+const latestKeys = (steamId) => PATTERNS.map((p) => `backup:latest:${p.replace('*', steamId)}`);
 
 function backupClient() {
   const url = process.env.BACKUP_REDIS_REST_URL;
@@ -55,11 +61,27 @@ export function backupWrites(key, value, latestValue, day) {
   return writes;
 }
 
-export async function runBackup(now = new Date()) {
-  const target = backupClient();
+// An account was deleted. If the backup database doesn't answer, the next daily run
+// does it instead.
+export async function forgetBackups(steamId, target = backupClient()) {
+  try {
+    if (target) await target.del(...latestKeys(steamId));
+    await getRedis().srem(TO_FORGET, steamId);
+  } catch (err) {
+    console.warn('[backup] forget failed, left for the next run:', err?.message || err);
+  }
+}
+
+export async function runBackup(now = new Date(), target = backupClient()) {
   if (!target) return { ok: false, status: 503, error: 'BACKUP_REDIS_REST_URL / _TOKEN not set' };
   const source = getRedis();
   const day = now.toISOString().slice(0, 10);
+
+  const forget = await source.smembers(TO_FORGET);
+  if (forget.length) {
+    await target.del(...forget.flatMap(latestKeys));
+    await source.srem(TO_FORGET, ...forget);
+  }
 
   const keys = (await Promise.all(PATTERNS.map((p) => scanAll(source, p)))).flat();
   let copied = 0;
