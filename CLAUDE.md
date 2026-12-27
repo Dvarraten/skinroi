@@ -17,6 +17,7 @@ skinroi/
 │   │   ├── state.js            Read/write per-user pending list + tombstones
 │   │   ├── extension-store.js  Pairing codes + long-lived extension secrets
 │   │   ├── connections.js      Per-user marketplace API keys (Connections page)
+│   │   ├── skin-pages/         Public price pages at /skins (HTML, prices, sitemap)
 │   │   ├── secret-box.js       AES-256-GCM sealing for stored keys
 │   │   └── snipes/             Snipes scanner: csfloat.js, dmarket.js (listings),
 │   │                           reference.js (YouPin/Buff163 prices), scan.js
@@ -828,6 +829,20 @@ page is off. `ShowcaseCard` draws the items in both places. Discord and other ap
 preview links get a small page with title, text and the first picked skin's picture
 instead (`handleCollectionPreview`; `vercel.json` picks them out by user agent).
 
+**Public skin pages** (`api/_lib/skin-pages/`, made for Google): `/skins`, `/skins/{weapon}`
+and `/skins/{skin}` are finished HTML from `/api/items?skinPage=` (rewrites in `vercel.json`),
+not React; look and the only script are in `public/skin-pages/` (copies of the site's
+surface colours, so change them with the themes). `/sitemap.xml` lists them all.
+The skins are in `catalog.js`, written by `npm run items:update`
+(`scripts/build-skin-pages.js`, stops if two pages would share an address).
+Prices are public there, so only sources that hand them out for other sites may be
+used: Skinport's public API and White.market's partner export. Never CSFloat, YouPin,
+Buff163, SteamDT or CSMarketAPI. Each is one file for all items, fetched at most every 6 h (30 min
+when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which the
+CDN keeps and the pages read; Redis (`skinroi:skinprices`) is only read when the CDN
+has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
+prices gets no column. `npm start` has no rewrites: use `vercel dev`.
+
 **Fade % and blue %** (`src/shared/patternPercent.js`): Fade, Amber Fade and
 Acid Fade get a fade % computed from the paint seed (80-100 %, the open-source
 calculation CSFloat and Skinport use; Buff163 measures pictures and can
@@ -936,6 +951,8 @@ npm run items:update
 | `skinroi:pub:{steamId}`          | Public Collection: name, picked item ids, on / off |
 | `skinroi:pub-name:{name}`        | Public Collection name → steamId                  |
 | `skinroi:pub-page:{name}`        | What visitors get, ready made (5 min TTL)         |
+| `skinroi:skinprices`             | Prices for the public skin pages, gzipped (7 d TTL) |
+| `skinroi:skinprices:lock`        | One fetch of those prices at a time (60 s TTL)    |
 | `skinroi:settings:{steamId}`     | Settings page values that follow the account      |
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
 | `skinroi:conn:csfloat-env-owner` | Steam ID behind the server's CSFLOAT_API_KEY (24h TTL) |
