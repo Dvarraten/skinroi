@@ -27,7 +27,7 @@ const CURRENCY_KEY = "skinroi-snipes-currency";
 const FILTERS_KEY = "skinroi-snipes-filters-open";
 // Column widths, shared by the labels and the rows so they line up.
 const COL = {
-  image: "w-16 min-[1400px]:w-[92px] shrink-0",
+  image: "w-14 min-[1400px]:w-[72px] shrink-0",
   price: "lg:w-[84px] min-[1400px]:w-[92px] shrink-0",
   liquidity: "lg:w-16 shrink-0 lg:text-center",
   profit: "lg:w-20 shrink-0 lg:text-center",
@@ -341,14 +341,14 @@ function SnipeImage({ image, name }) {
   const fallback = useItemImage({ name });
   const [failed, setFailed] = useState([]);
   const src = [image, fallback].find((u) => u && !failed.includes(u));
-  if (!src) return <div className="w-16 h-12 min-[1400px]:w-[92px] min-[1400px]:h-14 shrink-0" />;
+  if (!src) return <div className="w-14 h-10 min-[1400px]:w-[72px] min-[1400px]:h-12 shrink-0" />;
   // Steam's pictures are square with air over and under the skin, so the picture
   // reaches into the row's padding: bigger skins without taller rows.
   return (
     <img
       src={src}
       alt=""
-      className="w-16 h-16 -my-2 min-[1400px]:w-[92px] min-[1400px]:h-[88px] min-[1400px]:-my-3.5 object-contain shrink-0"
+      className="w-14 h-14 -my-2 min-[1400px]:w-[72px] min-[1400px]:h-[68px] min-[1400px]:-my-2.5 object-contain shrink-0"
       loading="lazy"
       onError={() => setFailed((f) => [...f, src])}
     />
@@ -385,7 +385,7 @@ function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden,
     <div className={`snipe-row group flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-2 px-3 py-3.5 rounded-md ${theme.row} ${hidden ? "opacity-50" : ""}`}>
       <SnipeImage image={d.image} name={d.name} />
 
-      <div className="flex-1 min-w-0 basis-[calc(100%-12rem)] lg:basis-0">
+      <div className="flex-1 min-w-0 basis-[calc(100%-11.5rem)] lg:basis-0">
         <p className={`text-sm leading-snug font-medium break-words ${theme.text}`}>
           {baseName}
           <PhaseChip small name={d.name} phase={d.phase} className="ml-1.5 align-[1px]" />
