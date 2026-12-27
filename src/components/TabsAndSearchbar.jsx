@@ -20,13 +20,14 @@ const SORTS = {
   ],
 };
 
-export function TabButton({ label, count, isActive, onClick, theme, badgeClass }) {
+export function TabButton({ label, count, isActive, onClick, theme, badgeClass, guide }) {
   // Text tab marked by a 2px accent line, like the nav and Analytics periods.
   // Put tabs in a row with a bottom border; the line sits on that border.
   return (
     <button
       onClick={onClick}
       aria-pressed={isActive}
+      data-guide={guide}
       className={`relative py-2.5 text-[13px] font-medium transition-colors flex items-center gap-1.5 group ${
         isActive ? theme.text : `${theme.subtext} ${theme.textHover}`
       }`}

@@ -761,6 +761,11 @@ deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
 The examples stay until some of those pass `DEMO_SNIPE_FILTERS` (every buy
 market, every sell market but Steam).
+The demo opens with its own tour (`components/DemoGuide.jsx`, steps and texts in `utils/demoGuide.js`):
+a small box that points at Import Inventory, the Add button, Portfolio, Trades (both tabs), Snipes and
+Analytics, found by `data-guide` / `data-nav-target`. It follows what the visitor does (importing and
+opening a page move it on), never blocks the page, and is off for the tab once closed (`skinroi-demo-guide-done`;
+"Show tour" in the demo strip brings it back). Scripts that film or photograph the demo set that key.
 Under the animation (below), the landing page has a guided tour (chapters Import, Trades, Portfolio, Sold,
 Analytics, Snipes beside a screenshot that changes every 7 s). Its screenshots
 (`public/landing/{import,snipes,portfolio,sold,trades,analytics}.webp`, `-light` for

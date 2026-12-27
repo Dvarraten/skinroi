@@ -213,7 +213,8 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
     if (!demo) markImportDone(user?.steamId);
     onDone?.();
     setJustAdded((n) => n + added);
-    toast({ message: `Added ${added} item${added === 1 ? "" : "s"} to your portfolio`, brief: true });
+    // The demo's tour says it instead, in the same corner on phones.
+    if (!demo) toast({ message: `Added ${added} item${added === 1 ? "" : "s"} to your portfolio`, brief: true });
   };
 
   const dismissPicked = () => {
@@ -361,6 +362,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
                 ) : (
                   <button
                     onClick={addNow}
+                    data-guide="import-add"
                     disabled={readyCount === 0}
                     className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.soft}`}
                   >
