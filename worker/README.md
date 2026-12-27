@@ -141,7 +141,7 @@ använder datorn, eller acceptera att listningar skickas två gånger då.
 
 ## Bevaka nya billiga listings (`npm run watch`)
 
-Ett eget program bredvid workern. Det loggar in med ett **annat CSFloat-konto**
+Ett eget program bredvid workern. Det har en egen inloggning på CSFloat
 (egen webbläsarprofil i `worker\.profile-watch\`, egen kö och egen paus) och
 läser nya listings ungefär var 20:e sekund. Du får ett Discord-DM när en listing
 
@@ -163,8 +163,8 @@ programmet har kollat resten.
 ### Kom igång (en gång)
 
 1. Workern måste vara kopplad till SkinROI (`SKINROI_SECRET`, se ovan). Det är
-   ditt vanliga SkinROI-konto, bara CSFloat-inloggningen är en annan.
-2. Logga in med andra kontot: `npm run watch:login`
+   ditt vanliga SkinROI-konto.
+2. Logga in på CSFloat för bevakningen: `npm run watch:login`
 3. Skapa en Discord-bot:
    1. Gå till <https://discord.com/developers/applications>, **New Application**,
       ge den ett namn.
@@ -204,7 +204,7 @@ pristrend senaste veckan (20). Det står i DM:et direkt. Trenden hämtas efterå
 ändrar betyget i samma DM.
 
 Programmet kollar varje larm i en vecka och ser när det såldes och för hur mycket.
-Köp hittas automatiskt: från andra kontots CSFloat-köp, från ditt vanliga kontos
+Köp hittas automatiskt: från bevakningens inloggning på CSFloat, från CSFloat-köpen i SkinROI
 och från din Portfolio (samma item och float). Allt syns på **CSFloat watch** under
 **Results** och **Daily**. Har datorn varit av hinner programmet ikapp när det startar.
 

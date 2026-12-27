@@ -31,8 +31,8 @@ It is a working tool, not a price-comparison site.
 ## Operating Context
 
 - Used next to marketplace tabs (CSFloat, YouPin) while buying and selling.
-- Pages: Portfolio (start), Trades, Snipes, Analytics, Add; About and
-  Connections from the sidebar.
+- Pages: Portfolio (start), Trades, Snipes, Analytics; Add from "+ Add",
+  About from the ⓘ button, Connections and Settings from the account menu.
 - Logged-out visitors see a landing page, a demo with example data, or guest
   mode (local storage only).
 
@@ -43,7 +43,7 @@ It is a working tool, not a price-comparison site.
   (toasts, confirm dialog, spinner, empty state) in `src/components/feedback.jsx`.
 - Product terms: "Holding", "Sold", "Trades", "Snipes", "pending" (on trade
   hold), "Mark received", "Sell".
-- See CLAUDE.md for data flows and hard project rules.
+- See CLAUDE.md for project rules and `.claude/rules/` for data flows.
 
 ## Brand Commitments
 
