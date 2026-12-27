@@ -1,4 +1,4 @@
-// Numbers for the Results and Daily tabs on the CSFloat watch page, from the
+// Numbers for the Results and Daily tabs on the CSFloat Watch page, from the
 // alerts with their outcome (api/_lib/snipes/watch.js, loadWatchResults).
 import { localDay } from "./portfolioValue";
 import { scoreOf, watchProfits } from "./watchProfit";

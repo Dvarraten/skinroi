@@ -9,7 +9,7 @@ import {
 import callback from '../../auth/callback.js';
 import steamLogin from '../../auth/steam.js';
 import logout from '../../auth/logout.js';
-import { getSessionSteamId, signSession, verifyToken } from '../auth.js';
+import { getLoginNext, getLoginSource, getSessionSteamId, signSession, verifyToken } from '../auth.js';
 
 const APP = 'https://www.skinroi.com';
 const STATE = 'a'.repeat(32);
@@ -128,4 +128,26 @@ test('logout revokes the session server-side, so a copied cookie stops working',
   assert.equal(await getSessionSteamId(req({ headers: { cookie } })), null);
   // Another session of the same user is unaffected.
   assert.equal(await getSessionSteamId(req({ headers: { cookie: `cs2-session=${signSession(VICTIM)}` } })), VICTIM);
+});
+
+test('login leads back to the page it started on, and only to our own pages', async () => {
+  for (const [next, expected] of [
+    ['/snipes', '/snipes'], ['/csfloat-watch', '/csfloat-watch'], [undefined, '/'],
+    ['https://evil.example', '/'], ['//evil.example', '/'], ['/u/ludde', '/'], ['/api/auth/logout', '/'],
+  ]) {
+    freshEnv();
+    const r1 = res();
+    steamLogin(req({ query: { next, src: 'reddit' } }), r1);
+    const cookie = [r1.headers['set-cookie']].flat()[0].split(';')[0];
+    assert.deepEqual(getLoginSource(req({ headers: { cookie } })), { source: 'reddit', campaign: '' });
+    assert.equal(getLoginNext(req({ headers: { cookie } })), expected);
+  }
+  for (const page of ['evil.example', '/evil.example', '%2f%2fevil']) {
+    assert.equal(getLoginNext(req({ headers: { cookie: `cs2-login-state=${STATE}...${page}` } })), '/');
+  }
+  // All the way through the callback.
+  freshEnv();
+  const r2 = res();
+  await callback(req({ query: assertion(), headers: { cookie: `cs2-login-state=${STATE}...trades` } }), r2);
+  assert.equal(r2.redirectedTo, '/trades');
 });

@@ -1,32 +1,26 @@
-// "Get started" checklist on Home for signed-in users who haven't finished
-// setting up: 1) install the extension, 2) pair it, 3) add a first item.
-// Each step gets a check when done. Install can't be detected until the
-// extension pairs, so the user can also tick it by hand. Hidden for good once
-// every step is done or the user closes it (per Steam account).
+// "Get started" checklist on Portfolio for signed-in users who haven't finished
+// setting up: 1) connect the extension, 2) add a first item. Each step gets a
+// check when done. Hidden for good once both are done or the user closes it
+// (per Steam account).
 import Panel from "./Panel";
 import React, { useEffect, useState } from "react";
-import { Check, X, Puzzle, Link2, PackagePlus, Download } from "lucide-react";
-import ExtensionPairPanel from "./ExtensionPairPanel";
+import { Check, X, Puzzle, PackagePlus } from "lucide-react";
+import { useConnectExtension } from "./ConnectExtension";
 import { PROFIT_COLOR } from "../themes/themes";
-import { EXTENSION_PAGE_URL } from "../utils/extension";
 
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key) => { try { localStorage.setItem(key, "1"); } catch { /* ignore */ } };
 
-export default function OnboardingChecklist({ theme, steamId, extension, items, onExtensionChange, onImportSteam, onAddManually }) {
+export default function OnboardingChecklist({ theme, steamId, extension, items, onImportSteam, onAddManually }) {
   const doneKey = `skinroi-onboarding-done-${steamId}`;
-  const installedKey = `skinroi-onboarding-installed-${steamId}`;
   const [hidden, setHidden] = useState(() => !!read(doneKey));
-  const [installedTicked, setInstalledTicked] = useState(() => !!read(installedKey));
-  const [open, setOpen] = useState(null); // 'pair' | null
+  const { open: openConnect } = useConnectExtension();
 
-  const paired = !!extension?.connected;
   const steps = {
-    install: paired || installedTicked,
-    pair: paired,
+    connect: !!extension?.connected,
     item: items.some((i) => !i.isTransaction),
   };
-  const allDone = steps.install && steps.pair && steps.item;
+  const allDone = steps.connect && steps.item;
 
   useEffect(() => {
     if (allDone) { write(doneKey); setHidden(true); }
@@ -36,8 +30,6 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
 
   const close = () => { write(doneKey); setHidden(true); };
   const doneCount = Object.values(steps).filter(Boolean).length;
-
-  const btn = `px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${theme.cardBorder} ${theme.text} hover:bg-white/5`;
 
   const Step = ({ n, done, icon: Icon, title, text, children }) => (
     <li className={`flex-1 min-w-[200px] flex items-start gap-3 px-1 py-1 ${done ? "opacity-60" : ""}`}>
@@ -62,7 +54,7 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
     <Panel
       theme={theme}
       aria-label="Get started"
-      title={<>Get started <span className={`ml-1 text-xs font-normal font-mono ${theme.subtext}`}>{doneCount}/3</span></>}
+      title={<>Get started <span className={`ml-1 text-xs font-normal font-mono ${theme.subtext}`}>{doneCount}/2</span></>}
       aside={
         <button onClick={close} title="Hide" aria-label="Hide checklist" className={`p-1 rounded-lg ${theme.subtext} ${theme.textHover}`}>
           <X size={14} />
@@ -71,33 +63,14 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
       bodyClassName="px-3 py-3"
     >
       <ol className="flex flex-wrap gap-x-6 gap-y-3">
-        <Step n={1} done={steps.install} icon={Puzzle} title="Install the extension" text="SkinROI Sync for Chrome or Edge picks up your Steam trades by itself.">
-          <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={`press ${btn} inline-flex items-center gap-1`}>
-            <Download size={12} /> Get it for Chrome
-          </a>
-          <button
-            onClick={() => { write(installedKey); setInstalledTicked(true); }}
-            className={`px-2.5 py-1 rounded-lg text-xs ${theme.subtext} ${theme.textHover}`}
-          >
-            I've installed it
-          </button>
+        <Step n={1} done={steps.connect} icon={Puzzle} title="Connect the extension" text="Your Steam trades then show up by themselves.">
+          <button onClick={openConnect} className={`press px-3 py-1.5 rounded-lg text-xs font-medium ${theme.primary}`}>Install the extension</button>
         </Step>
-        <Step n={2} done={steps.pair} icon={Link2} title="Pair it with your account" text="Generate a code here and paste it into the extension popup.">
-          <button onClick={() => setOpen(open === "pair" ? null : "pair")} className={btn}>
-            {open === "pair" ? "Hide" : "Pair now"}
-          </button>
-        </Step>
-        <Step n={3} done={steps.item} icon={PackagePlus} title="Add your first item" text="Import your whole Steam inventory at once, or add one by hand.">
+        <Step n={2} done={steps.item} icon={PackagePlus} title="Add your first item" text="Import your whole Steam inventory at once, or add one by hand.">
           <button onClick={onImportSteam} className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${theme.soft}`}>Import from Steam</button>
           <button onClick={onAddManually} className={`px-2.5 py-1 rounded-lg text-xs ${theme.subtext} ${theme.textHover}`}>Add manually</button>
         </Step>
       </ol>
-
-      {open === "pair" && !steps.pair && (
-        <div className="mt-3 max-w-md">
-          <ExtensionPairPanel theme={theme} extension={extension} onChange={onExtensionChange} />
-        </div>
-      )}
     </Panel>
   );
 }

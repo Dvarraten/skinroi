@@ -30,6 +30,7 @@ import RarityLine from "./RarityLine";
 import MarketCompareModal from "./MarketCompareModal";
 import { useMarketRows } from "../hooks/useMarketRows";
 import { compareRows, ownMarketLink } from "../utils/marketCompare";
+import { useBackCloses } from "../hooks/useBackCloses";
 
 // Marks the market that pays more after fees.
 function BestDot({ show }) {
@@ -337,6 +338,7 @@ function itemActions(item, { onSell, onReceived, onCompare, onEdit, onList, onSt
 // actions: [{ label, icon, onClick, danger }]
 function ActionMenu({ actions, theme, className = '' }) {
   const [open, setOpen] = useState(false);
+  useBackCloses(open, () => setOpen(false));
   const ref = useRef(null);
 
   useEffect(() => {
@@ -1133,7 +1135,7 @@ export default function ItemGrid({
       onClick={onImport}
       className={`press inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-[13px] font-medium transition-colors ${theme.soft}`}
     >
-      <Download size={15} strokeWidth={2} /> Import inventory
+      <Download size={15} strokeWidth={2} /> Import Inventory
     </button>
   ) : null;
 

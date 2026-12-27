@@ -12,6 +12,7 @@ import { compareRows } from "../utils/marketCompare";
 import { formatAge } from "../utils/sellPrices";
 import { sellPriceTarget, displayPhase } from "../shared/dopplerPhase";
 import { buildDemoMarketRows } from "../utils/demoPortfolio";
+import { useBackCloses } from "../hooks/useBackCloses";
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || "";
 
@@ -35,6 +36,7 @@ function MarketName({ market, label, theme }) {
 
 export default function MarketCompareModal({ theme, item, demo = false, onClose }) {
   const { name, phase } = sellPriceTarget(item);
+  useBackCloses(true, onClose);
   const [state, setState] = useState({ loading: true, error: null, rows: [], fetchedAt: null });
 
   useEffect(() => {

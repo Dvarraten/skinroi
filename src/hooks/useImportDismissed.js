@@ -1,7 +1,7 @@
-// Steam items the user dismissed on Import inventory (cases, storage-unit
+// Steam items the user dismissed on Import Inventory (cases, storage-unit
 // tools, things they don't want to track), by assetid. Kept per account in
 // this browser (localStorage, sessionStorage in the demo), not portfolio data.
-// Shared with Update inventory so its "Import N new" count leaves them out.
+// Shared with Update Inventory so its "Import N new" count leaves them out.
 import { useCallback, useEffect, useState } from "react";
 
 const EVENT = "skinroi-import-dismissed";

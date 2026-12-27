@@ -14,6 +14,7 @@ import CurrencyConverter from "./CurrencyConverter";
 import DataStatus, { statusColor } from "./DataStatus";
 import ExtensionPairPanel from "./ExtensionPairPanel";
 import { PROFIT_COLOR, WARN_COLOR, LOSS_COLOR } from "../themes/themes";
+import { useBackCloses } from "../hooks/useBackCloses";
 
 // null = Portfolio (the start page).
 export const NAV_ITEMS = [
@@ -24,11 +25,11 @@ export const NAV_ITEMS = [
 ];
 // The site owner's own pages: a group of their own at the bottom of the
 // sidebar. On phones the watch is a tab and the others are in the account menu.
-const WATCH_ITEM = { key: "watch", label: "CSFloat watch", icon: BellRing };
+const WATCH_ITEM = { key: "watch", label: "CSFloat Watch", icon: BellRing };
 const PRIVATE_ITEMS = [
   WATCH_ITEM,
-  { key: "forum", label: "Forum post",      icon: MessageSquareText },
-  { key: "admin", label: "Site statistics", icon: BarChart3 },
+  { key: "forum", label: "Forum Post",      icon: MessageSquareText },
+  { key: "admin", label: "Site Statistics", icon: BarChart3 },
 ];
 
 function Badge({ count }) {
@@ -44,9 +45,10 @@ function WarnDot() {
   return <span role="img" aria-label="Rate limited by CSFloat" title="Rate limited by CSFloat" className="h-2 w-2 rounded-full bg-warn" />;
 }
 
-// Closes a popover on Escape or a click outside `ref`. The currency picker's list is
+// Closes a popover on Escape, Back or a click outside `ref`. The currency picker's list is
 // portaled to <body>, so clicks inside it must not count as outside.
 function useDismiss(ref, open, close) {
+  useBackCloses(open, close);
   useEffect(() => {
     if (!open) return undefined;
     const handler = (e) => {
@@ -73,9 +75,9 @@ export default function Sidebar({
   activePage = null,
   onNavigate,
   pendingCount = 0,
-  // The owner's CSFloat watch was rate limited and it hasn't been looked at yet.
+  // The owner's CSFloat Watch was rate limited and it hasn't been looked at yet.
   watchWarning = false,
-  // New users get "Import inventory" under the four pages, with a red dot.
+  // New users get "Import Inventory" under the four pages, with a red dot.
   showImport = false,
   // Steam items not yet imported or dismissed; the red dot shows only above 0.
   importPending = null,
@@ -176,7 +178,7 @@ export default function Sidebar({
             className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${activePage === "import" ? theme.navActive : quiet}`}
           >
             <Download size={16} strokeWidth={1.75} />
-            <span className="flex-1 text-left">Import inventory</span>
+            <span className="flex-1 text-left">Import Inventory</span>
             {importPending > 0 && (
               <span className="relative flex h-2 w-2" role="img" aria-label={`${importPending} item${importPending === 1 ? "" : "s"} to import`} title={`${importPending} item${importPending === 1 ? "" : "s"} to import`}>
                 <span className="absolute inset-0 rounded-full bg-loss opacity-60 motion-safe:animate-ping" />
@@ -291,26 +293,26 @@ export default function Sidebar({
                     <span>{syncError}</span>
                   </div>
                 )}
-                <ExtensionPairPanel theme={theme} extension={extension} onChange={onExtensionChange} />
+                <ExtensionPairPanel theme={theme} extension={extension} onChange={onExtensionChange} onOpenConnect={() => setAccountOpen(false)} />
               </div>
               <div className="py-1">
                 <button onClick={() => { onNavigate("settings"); setAccountOpen(false); }} className={menuRow}>
                   <Settings size={14} /> Settings
                 </button>
                 <button onClick={() => { onNavigate("connections"); setAccountOpen(false); }} className={menuRow}>
-                  <KeyRound size={14} /> Marketplace connections
+                  <KeyRound size={14} /> Marketplace Connections
                 </button>
                 <button onClick={() => { onNavigate("collection"); setAccountOpen(false); }} className={menuRow}>
-                  <Share2 size={14} /> Public collection
+                  <Share2 size={14} /> Public Collection
                 </button>
                 {user.isAdmin && (
                   <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>
-                    <BarChart3 size={14} /> Site statistics
+                    <BarChart3 size={14} /> Site Statistics
                   </button>
                 )}
                 {user.isAdmin && (
                   <button onClick={() => { onNavigate("forum"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>
-                    <MessageSquareText size={14} /> Forum post
+                    <MessageSquareText size={14} /> Forum Post
                   </button>
                 )}
                 <a
@@ -354,7 +356,7 @@ export default function Sidebar({
   );
 }
 
-// Bottom tab bar on phones: the four pages, and CSFloat watch for the owner. Add opens from the "+ Add" button
+// Bottom tab bar on phones: the four pages, and CSFloat Watch for the owner. Add opens from the "+ Add" button
 // in the Portfolio and Trades toolbars.
 export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCount = 0, isAdmin = false, watchWarning = false }) {
   const tab = (key, label, Icon, extra = null) => {

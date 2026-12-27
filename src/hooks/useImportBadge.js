@@ -1,4 +1,4 @@
-// Steam items waiting to be imported, for the red dot on "Import inventory"
+// Steam items waiting to be imported, for the red dot on "Import Inventory"
 // in the menu: copies in the public Steam inventory that are neither in the
 // portfolio nor dismissed (countUnhandled). Reads the inventory once per page
 // load and account (the server caches it 10 min), only once the portfolio has

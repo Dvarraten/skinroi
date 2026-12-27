@@ -1,22 +1,8 @@
-// Addresses of the app's pages. `null` is Portfolio (Holding tab), 'sold' its
-// Sold tab. Every path here needs a rewrite to /index.html in vercel.json, so
-// opening or reloading it works.
-export const PAGE_PATHS = {
-  sold: '/sold',
-  handleItems: '/trades',
-  snipes: '/snipes',
-  analytics: '/analytics',
-  add: '/add',
-  import: '/import',
-  'update-inventory': '/update-inventory',
-  about: '/about',
-  settings: '/settings',
-  connections: '/connections',
-  watch: '/csfloat-watch',
-  forum: '/forum-post',
-  admin: '/statistics',
-  collection: '/collection',
-};
+// Which page an address opens, and the tab titles. `null` is Portfolio (Holding
+// tab), 'sold' its Sold tab. The addresses are in shared/pagePaths.js.
+import { PAGE_PATHS } from '../shared/pagePaths';
+
+export { PAGE_PATHS };
 
 const PATH_PAGES = Object.fromEntries(Object.entries(PAGE_PATHS).map(([page, path]) => [path, page]));
 
@@ -36,15 +22,15 @@ const TITLES = {
   snipes: 'Snipes',
   analytics: 'Analytics',
   add: 'Add',
-  import: 'Import inventory',
-  'update-inventory': 'Update inventory',
+  import: 'Import Inventory',
+  'update-inventory': 'Update Inventory',
   about: 'About',
   settings: 'Settings',
-  connections: 'Marketplace connections',
-  watch: 'CSFloat watch',
-  forum: 'Forum post',
-  admin: 'Site statistics',
-  collection: 'Public collection',
+  connections: 'Marketplace Connections',
+  watch: 'CSFloat Watch',
+  forum: 'Forum Post',
+  admin: 'Site Statistics',
+  collection: 'Public Collection',
 };
 
 // A public collection, /u/{name}: its own page outside the app (index.js).

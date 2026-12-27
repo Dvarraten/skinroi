@@ -33,7 +33,7 @@ const SCALE = Number(process.env.SHOTS_SCALE) || 2;
 
 // [file, sidebar button to open the page, its address (the phone's tab bar lacks some)]
 const SHOTS = [
-  ['import', 'Import inventory', '/import'],
+  ['import', 'Import Inventory', '/import'],
   ['snipes', 'Snipes', '/snipes'],
   ['portfolio', 'Portfolio', '/'],
   ['sold', null, '/sold'], // a tab on Portfolio, so opened by its address
@@ -94,7 +94,7 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
     } else await nav.getByRole('button', { name: label, exact: false }).first().click();
     // Import: the demo starts with an empty portfolio and some skins already
     // picked and priced; type the price of the next three, as a new user would.
-    if (label === 'Import inventory') {
+    if (label === 'Import Inventory') {
       const fields = page.locator('input[type=number]');
       const typed = ['168.25', '412.75', '4.12'];
       const values = await fields.evaluateAll((els) => els.map((el) => el.value));
@@ -143,7 +143,7 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
       document.activeElement?.blur();
       // The page scrolls inside the app, not the window.
       document.querySelectorAll('*').forEach((el) => { if (el.scrollTop) el.scrollTo({ top, behavior: 'instant' }); });
-    }, phone && label === 'Import inventory' ? 318 : 0);
+    }, phone && label === 'Import Inventory' ? 318 : 0);
     // Sold: down to the tabs, so the cards fill the picture and not the charts above.
     if (file === 'sold') {
       await page.getByRole('button', { name: /^Sold \d+/ }).evaluate((tab, gap) => {
@@ -158,7 +158,7 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
     // the page, which would reset the demo halfway through.
     shots.push([path.join(OUT, `${file}${suffix}${SUFFIX}.webp`), await toWebp(page, png)]);
     // Then add them, so the other pages show a full portfolio.
-    if (label === 'Import inventory') {
+    if (label === 'Import Inventory') {
       await page.locator('button', { hasText: /Add \d+ to portfolio/ }).evaluate((b) => b.click());
       await page.waitForTimeout(1500);
       await page.getByText(/^Added \d+ items to your portfolio$/).locator('..')

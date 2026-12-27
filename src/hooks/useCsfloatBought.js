@@ -1,4 +1,4 @@
-// The user's CSFloat purchases with price, float and date, for Import inventory
+// The user's CSFloat purchases with price, float and date, for Import Inventory
 // (cached 5 min on the server). Empty without a CSFloat key.
 import { useEffect, useState } from 'react';
 

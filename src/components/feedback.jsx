@@ -7,6 +7,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, Info, Loader2, X } from 'lucide-react';
 import { LOSS_COLOR } from '../themes/themes';
+import { useBackCloses } from '../hooks/useBackCloses';
 
 export const FeedbackContext = createContext(null);
 
@@ -148,6 +149,7 @@ function ToastRow({ toast, theme, onRemove }) {
 // cancels; the confirm button has focus so Enter confirms.
 function ConfirmDialog({ theme, title, text, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false, onClose }) {
   const confirmRef = useRef(null);
+  useBackCloses(true, () => onClose(false));
 
   useEffect(() => {
     confirmRef.current?.focus();
