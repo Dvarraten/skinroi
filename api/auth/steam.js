@@ -4,6 +4,7 @@
 import { appBaseUrl, newLoginState, setLoginStateCookie } from '../_lib/auth.js';
 import { rateLimit } from '../_lib/rate-limit.js';
 import { cleanCampaign, loginSourceOf } from '../_lib/stats.js';
+import { knownPath } from '../../src/shared/pagePaths.js';
 
 export default function handler(req, res) {
   if (!rateLimit(req, res, 'login', { limit: 20 })) return undefined;
@@ -27,6 +28,7 @@ export default function handler(req, res) {
   setLoginStateCookie(res, state, {
     source: source === 'direct' ? '' : source,
     campaign: cleanCampaign(q.cmp),
+    next: knownPath(q.next),
   });
   res.redirect(302, `https://steamcommunity.com/openid/login?${params}`);
   return undefined;

@@ -1,4 +1,4 @@
-// Import inventory: a page for new users (it sits under the four pages in the
+// Import Inventory: a page for new users (it sits under the four pages in the
 // menu, with a red dot, until the first import or "Hide from menu"). Reads the
 // public Steam inventory (GET /api/inventory/state?steamInventory=1, cached
 // 10 min on the server; the demo has its own example rows), lets the user
@@ -248,7 +248,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
     <Page>
       <PageHeader
         theme={theme}
-        title="Import inventory"
+        title="Import Inventory"
         hint="Pick the skins in your Steam inventory you want to track and type what you paid. Skins you bought on CSFloat get their price from there. Items you already track are left out, and Dismiss hides the ones you don't want to track."
       >
         {!demo && (

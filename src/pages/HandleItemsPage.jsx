@@ -3,7 +3,7 @@ import { Search, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Puzzle, Check } fr
 import { TabButton } from '../components/TabsAndSearchbar';
 import { Page } from '../components/PageHeader';
 import { AddButton, Input, Segmented } from '../components/ui';
-import ExtensionPairPanel from '../components/ExtensionPairPanel';
+import { ConnectExtensionButton } from '../components/ConnectExtension';
 import { EmptyState, useFeedback } from '../components/feedback';
 import { SORT_OPTIONS, detectedMs, fmtUsd } from './trades/cardParts';
 import IncomingCard from './trades/IncomingCard';
@@ -60,20 +60,15 @@ function ExitWrap({ flipKey, kind, theme, children }) {
 
 // Signed in but no extension paired: nothing will ever show up here, so say
 // how to fix that instead of "You're all caught up".
-function NotPairedState({ theme, extension, onChange }) {
+function NotPairedState({ theme }) {
   return (
-    <div className="flex flex-col items-center text-center py-14 gap-2">
-      <span className={`h-11 w-11 rounded-full inline-flex items-center justify-center bg-zinc-500/10 ${theme.subtext}`}>
-        <Puzzle size={18} />
-      </span>
-      <p className={`text-sm font-medium ${theme.text}`}>Pair the extension to see your trades</p>
-      <p className={`text-[13px] max-w-sm ${theme.subtext}`}>
-        The SkinROI extension reads your accepted Steam trades and sends them here. Install it, then generate a code and paste it into the extension.
-      </p>
-      <div className="mt-4 w-full max-w-md text-left">
-        <ExtensionPairPanel theme={theme} extension={extension} onChange={onChange} />
-      </div>
-    </div>
+    <EmptyState
+      theme={theme}
+      icon={Puzzle}
+      title="Your Steam trades show up here"
+      text="They come from the SkinROI extension."
+      action={<ConnectExtensionButton theme={theme} />}
+    />
   );
 }
 
@@ -338,7 +333,7 @@ export default function HandleItemsPage({
         </div>
 
         {list.length === 0 && extension && !extension.connected ? (
-          <NotPairedState theme={theme} extension={extension} onChange={refreshState} />
+          <NotPairedState theme={theme} />
         ) : list.length === 0 ? (
           <EmptyState
             theme={theme}

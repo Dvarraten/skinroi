@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
+import { useBackCloses } from "../hooks/useBackCloses";
 
 // Shared dropdown for picking a buy/sell platform. Reused by AddItemForm
 // (purchase platform) and ItemGrid (sell platform). The caller passes the
@@ -37,6 +38,7 @@ export default function PlatformPicker({ value, onChange, theme, platforms, comp
   const [pos, setPos] = useState({ top: 0, left: 0, width: 0, openUpward: false });
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
+  useBackCloses(open, () => setOpen(false));
 
   const selected =
     platforms.find((p) => p.value === value) || platforms[0];
