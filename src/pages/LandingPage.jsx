@@ -329,6 +329,7 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
         <div className={`max-w-7xl mx-auto flex flex-wrap gap-x-6 gap-y-2 text-xs ${theme.subtext}`}>
           <span>© {new Date().getFullYear()} SkinROI</span>
           <span>Not affiliated with Valve, Steam or any marketplace.</span>
+          <a href="/skins" className={theme.textHover}>CS2 skin prices</a>
           <a href="/privacy" className={theme.textHover}>Privacy and Cookies</a>
           <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={theme.textHover}>Chrome extension</a>
           <button onClick={onDemo} className={`ml-auto ${theme.textHover}`}>Try the demo</button>
