@@ -60,7 +60,7 @@ export function demoApplied(itemName) {
 const isoDay = (ms) => new Date(ms).toISOString().split('T')[0];
 
 // `held: false` leaves out the held items: the demo starts with an empty
-// Holding tab, and those skins wait on the Import inventory page instead
+// Holding tab, and those skins wait on the Import Inventory page instead
 // (buildDemoInventory). Tests and the forum post use the full portfolio.
 export function buildDemoPortfolio(now = Date.now(), { held = true } = {}) {
   let id = 1;

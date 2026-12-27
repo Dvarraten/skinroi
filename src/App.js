@@ -94,7 +94,7 @@ export default function CS2TradingTracker() {
     tracked.current = true;
     if (!user?.isAdmin) trackStat('view', { landing: showLanding });
   }, [authLoading]); // eslint-disable-line react-hooks/exhaustive-deps
-  // "Import inventory" sits in the menu for new users until they import or hide it.
+  // "Import Inventory" sits in the menu for new users until they import or hide it.
   const [importHidden, setImportHidden] = useState(false);
   const feedback = useFeedbackRoot();
   const { toast } = feedback.api;
@@ -175,7 +175,7 @@ export default function CS2TradingTracker() {
       action: { label: 'Undo', onClick: () => restoreItem(snapshot) },
     });
   };
-  // Update inventory page: items with a price are marked sold, the rest
+  // Update Inventory page: items with a price are marked sold, the rest
   // removed, and the trades they left in are cleared from Trades. One Undo.
   const resolveMissing = (changes, platform) => {
     const ids = new Set(changes.map(c => c.id));
@@ -210,7 +210,7 @@ export default function CS2TradingTracker() {
   const listItem = (id, listing) => changeItems(
     [id], i => withListing(i, listing), listing ? 'Marked as listed for sale' : 'No longer listed',
   );
-  // In a storage unit (or back from one): Update inventory then doesn't ask
+  // In a storage unit (or back from one): Update Inventory then doesn't ask
   // about it, since Steam's inventory leaves those items out.
   const setInStorage = (ids, on) => changeItems(ids, ({ inStorage, syncDismissed, ...rest }) => (
     on ? { ...rest, inStorage: true } : rest
@@ -251,7 +251,7 @@ export default function CS2TradingTracker() {
   useInventoryDetails({ steamId: user?.steamId, enabled: portfolioReady && !demo, items, setItems });
   // The same for CSFloat buys, from CSFloat's trade record (works during trade protection).
   useCsfloatDetails({ steamId: user?.steamId, enabled: portfolioReady && !demo, items, setItems });
-  // Red dot on "Import inventory": only while Steam has items not yet imported or dismissed.
+  // Red dot on "Import Inventory": only while Steam has items not yet imported or dismissed.
   const { dismissed: importDismissed } = useImportDismissed(user?.steamId, demo);
   const importPending = useImportBadge({ steamId: user?.steamId, demo, enabled: portfolioReady && !demo, items, dismissed: importDismissed });
 
@@ -353,7 +353,7 @@ export default function CS2TradingTracker() {
     if (user) markImportDone(user.steamId);
     setImportHidden(true);
     openPage(null);
-    toast('Import inventory is hidden from the menu. You can still import from the Add page.');
+    toast('Import Inventory is hidden from the menu. You can still import from the Add page.');
   };
 
   const themeStyles = themes[theme];
@@ -401,7 +401,7 @@ export default function CS2TradingTracker() {
       )}
 
       {!showLanding && (
-      <ConnectExtensionProvider theme={themeStyles} signedIn={!!user} extension={steamSync.extension} onConnected={steamSync.refreshState}>
+      <ConnectExtensionProvider theme={themeStyles} signedIn={!!user} extension={steamSync.extension} onConnected={steamSync.refreshState} onImport={() => openPage('import')}>
       <Sidebar
         theme={themeStyles}
         activePage={activePage}

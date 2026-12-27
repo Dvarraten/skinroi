@@ -1,12 +1,12 @@
-// Update inventory, opened from the small button in Portfolio's toolbar:
+// Update Inventory, opened from the small button in Portfolio's toolbar:
 // compares the portfolio with the public Steam inventory and lists held items
 // that are no longer there (utils/inventorySync.js), to mark sold or remove.
-// Items in Steam that aren't tracked yet are left to Import inventory, which
+// Items in Steam that aren't tracked yet are left to Import Inventory, which
 // the header links to.
 // Steam often refuses the server, and then only the extension can read the
 // inventory. So without it in this browser and without a current inventory,
 // the page asks for it instead of using another computer's old copy.
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useMemo } from "react";
 import { Download, Lock, Puzzle, RefreshCw } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import { panelFrame } from "../components/Panel";
@@ -16,14 +16,12 @@ import { useImportDismissed } from "../hooks/useImportDismissed";
 import { planMissing } from "../utils/inventorySync";
 import { groupInventory } from "../utils/inventoryImport";
 import { canInstallExtension, extensionMissingHere } from "../utils/extension";
-import { ConnectExtensionButton, useConnectExtension } from "../components/ConnectExtension";
+import { ConnectExtensionButton } from "../components/ConnectExtension";
 import { timeAgo } from "./trades/cardParts";
 import GoneFromSteam from "./GoneFromSteam";
 
 // The most items the server and the extension read (3 pages of 2000).
 const MAX_READ = 6000;
-// A newly connected extension reads the inventory at once; give it time to.
-const FIRST_READ_MS = 8000;
 const OLD_COPY_MS = 2 * 60 * 60 * 1000;
 
 export default function UpdateInventoryPage({ theme, user, demo = false, items, outgoing = [], extension, onResolveMissing, onStorage, onOpenImport }) {
@@ -35,14 +33,6 @@ export default function UpdateInventoryPage({ theme, user, demo = false, items, 
   const noExtension = !demo && extensionMissingHere();
   const needsExtension = noExtension && !inv.loading && (inv.error ? ["rate_limited", "steam_error"].includes(inv.code) : oldCopy || (!inv.complete && !(inv.total > MAX_READ)));
   const offerExtension = noExtension || (!demo && extension?.connected === false && canInstallExtension());
-  const { connections } = useConnectExtension();
-  const reload = useRef(inv.reload);
-  useEffect(() => { reload.current = inv.reload; });
-  useEffect(() => {
-    if (!connections) return undefined;
-    const id = setTimeout(() => reload.current(), FIRST_READ_MS);
-    return () => clearTimeout(id);
-  }, [connections]);
   const newCount = useMemo(
     () => groupInventory(inv.rows, items, { dismissed: importDismissed }).reduce((n, g) => n + g.copies.length, 0),
     [inv.rows, items, importDismissed],
@@ -54,7 +44,7 @@ export default function UpdateInventoryPage({ theme, user, demo = false, items, 
     <Page>
       <PageHeader
         theme={theme}
-        title="Update inventory"
+        title="Update Inventory"
         hint="Portfolio items that have left your Steam inventory."
       >
         {!inv.loading && !inv.error && !needsExtension && newCount > 0 && onOpenImport && (

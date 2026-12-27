@@ -1,4 +1,4 @@
-// Import inventory page helpers: grouping Steam inventory rows, the category
+// Import Inventory page helpers: grouping Steam inventory rows, the category
 // filter, and the demo's example inventory.
 import { demoImage } from './demoImages';
 import { demoApplied } from './demoPortfolio';
@@ -29,7 +29,7 @@ export function groupInventory(rows, items, { keepOrder = false, dismissed = nul
 // How many Steam copies still need handling: not tracked by assetid, not
 // dismissed, and not matched by an unsold portfolio item of the same name
 // without an assetid (a manually added copy counts as handled). Drives the
-// red dot on "Import inventory" in the menu.
+// red dot on "Import Inventory" in the menu.
 export function countUnhandled(rows, items, dismissed = null) {
   const loose = new Map();
   for (const i of items) {
@@ -124,7 +124,7 @@ export function buildDemoInventory(now = Date.now()) {
   });
 }
 
-// "Import inventory" stays in the menu until the user has imported once or
+// "Import Inventory" stays in the menu until the user has imported once or
 // hides it. Per account, in localStorage; the demo always shows it.
 const doneKey = (steamId) => `skinroi-import-done-${steamId}`;
 export function importDone(steamId) {

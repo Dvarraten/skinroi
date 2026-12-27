@@ -1135,7 +1135,7 @@ export default function ItemGrid({
       onClick={onImport}
       className={`press inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg text-[13px] font-medium transition-colors ${theme.soft}`}
     >
-      <Download size={15} strokeWidth={2} /> Import inventory
+      <Download size={15} strokeWidth={2} /> Import Inventory
     </button>
   ) : null;
 

@@ -6,10 +6,11 @@ import { themes } from '../themes/themes';
 const CODE = 'ABCD-2345';
 let answer;
 let onConnected;
+let onImport;
 
 const openPopup = (extension = null) => {
   render(
-    <ConnectExtensionProvider theme={themes.dark} signedIn extension={extension} onConnected={onConnected}>
+    <ConnectExtensionProvider theme={themes.dark} signedIn extension={extension} onConnected={onConnected} onImport={onImport}>
       <ConnectExtensionButton theme={themes.dark} />
     </ConnectExtensionProvider>,
   );
@@ -23,6 +24,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   sessionStorage.clear();
   onConnected = jest.fn();
+  onImport = jest.fn();
   answer = { connected: null, pending: { claimed: false } };
   global.fetch = jest.fn(async (url, opts) => ({ ok: true, json: async () => (opts?.method === 'POST' ? { code: CODE } : answer) }));
 });
@@ -57,6 +59,9 @@ test('copying moves on, and the claimed code finishes it', async () => {
   answer = { connected: {}, pending: { claimed: true } };
   expect(await later("You're connected")).toBeTruthy();
   expect(onConnected).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByText('Import Inventory'));
+  expect(onImport).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('dialog')).toBeNull();
 });
 
 test('another computer being connected does not count, and an expired code can be renewed', async () => {

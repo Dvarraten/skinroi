@@ -22,15 +22,15 @@ const TITLES = {
   snipes: 'Snipes',
   analytics: 'Analytics',
   add: 'Add',
-  import: 'Import inventory',
-  'update-inventory': 'Update inventory',
+  import: 'Import Inventory',
+  'update-inventory': 'Update Inventory',
   about: 'About',
   settings: 'Settings',
-  connections: 'Marketplace connections',
-  watch: 'CSFloat watch',
-  forum: 'Forum post',
-  admin: 'Site statistics',
-  collection: 'Public collection',
+  connections: 'Marketplace Connections',
+  watch: 'CSFloat Watch',
+  forum: 'Forum Post',
+  admin: 'Site Statistics',
+  collection: 'Public Collection',
 };
 
 // A public collection, /u/{name}: its own page outside the app (index.js).

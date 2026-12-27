@@ -23,7 +23,7 @@ const CHAPTERS = [
     title: "Import",
     line: "Start with the skins you own",
     text: "Choose which skins from your Steam inventory you want to track and enter what you paid. Link CSFloat to fill in the price of skins you bought there.",
-    alt: "Import inventory page: Steam inventory items as cards with a price field, some selected",
+    alt: "Import Inventory page: Steam inventory items as cards with a price field, some selected",
   },
   {
     id: "trades",
@@ -326,7 +326,7 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
         <div className={`max-w-7xl mx-auto flex flex-wrap gap-x-6 gap-y-2 text-xs ${theme.subtext}`}>
           <span>© {new Date().getFullYear()} SkinROI</span>
           <span>Not affiliated with Valve, Steam or any marketplace.</span>
-          <a href="/privacy" className={theme.textHover}>Privacy and cookies</a>
+          <a href="/privacy" className={theme.textHover}>Privacy and Cookies</a>
           <button onClick={onDemo} className={`ml-auto ${theme.textHover}`}>Try the demo</button>
         </div>
       </footer>

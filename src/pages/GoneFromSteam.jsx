@@ -1,4 +1,4 @@
-// The list on the Update inventory page: held portfolio items with no copy
+// The list on the Update Inventory page: held portfolio items with no copy
 // left in the Steam inventory (utils/inventorySync.js). For the picked ones the
 // user says what happened: sold (needs a price), in a storage unit (stays in
 // the portfolio, marked so) or removed. App applies it with Undo in the toast.

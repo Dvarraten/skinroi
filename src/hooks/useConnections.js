@@ -1,4 +1,4 @@
-// Marketplace connections for the signed-in user. The server keeps the keys;
+// Marketplace Connections for the signed-in user. The server keeps the keys;
 // this hook only ever sees their status.
 import { useCallback, useEffect, useState } from "react";
 
