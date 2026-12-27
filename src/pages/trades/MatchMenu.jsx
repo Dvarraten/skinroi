@@ -70,6 +70,8 @@ function Menu({ theme, candidates, allActiveItems, selected, onPick, menuRef, st
   );
 }
 
+// `className` is for the cost: a narrow card hides it beside a profit, and the arrow
+// stays to open the menu.
 export default function MatchMenu({ theme, candidates, allActiveItems, selected, onPick, className = '' }) {
   const [style, setStyle] = useState(null); // the open menu's place, or null
   const btnRef = useRef(null);
@@ -113,10 +115,11 @@ export default function MatchMenu({ theme, candidates, allActiveItems, selected,
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={toggle}
+        aria-label={selected ? `Cost ${fmtUsd(selected.purchasePrice)}, pick another item` : undefined}
         title={selected ? `${selected.itemName}. Click to pick another item.` : 'Pick the item in your portfolio that you sold'}
-        className={`inline-flex items-center gap-0.5 ${selected ? theme.textHover : 'text-warn'} ${className}`}
+        className={`inline-flex items-center gap-0.5 ${selected ? theme.textHover : 'text-warn'}`}
       >
-        {selected ? `Cost ${fmtUsd(selected.purchasePrice)}` : 'Pick item'}
+        {selected ? <span className={className}>Cost {fmtUsd(selected.purchasePrice)}</span> : 'Pick item'}
         <ChevronDown size={11} className="shrink-0" />
       </button>
       {open && createPortal(
