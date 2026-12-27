@@ -132,15 +132,20 @@ export default function SettingsPage({
   const exportItems = useMemo(() => itemsInPeriod(items, range), [items, range]);
   const nothing = range != null && exportItems.length === 0;
 
-  const exported = () => toast(`Exported ${exportItems.length} item${exportItems.length === 1 ? "" : "s"}`);
+  const exported = (count) => toast(`Exported ${count} item${count === 1 ? "" : "s"}`);
+  // Before the account is deleted: always everything, whatever period is picked.
+  const exportAllCsv = () => {
+    onExportCSV();
+    exported(itemCount);
+  };
   const exportPeriodCsv = () => {
     onExportCSV(exportItems, range);
-    exported();
+    exported(exportItems.length);
   };
   const exportSheet = async () => {
     try {
       await onExportSheet(exportItems, range);
-      exported();
+      exported(exportItems.length);
     } catch {
       toast({ tone: "error", message: "Couldn't make the spreadsheet. Reload the page and try again." });
     }
@@ -310,7 +315,7 @@ export default function SettingsPage({
         <DeleteAccountDialog
           theme={theme}
           itemCount={itemCount}
-          onExport={exportCsv}
+          onExport={exportAllCsv}
           onClose={() => setDeleting(false)}
           onDeleted={onAccountDeleted}
         />
