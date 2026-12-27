@@ -286,3 +286,6 @@
   .hide-amounts .font-mono,
   .hide-amounts .tabular-nums { transition: filter 160ms var(--ease-out, ease-out); }
 }
+
+/* The letters on the accent dots in ConnectDrawings.jsx. */
+.connect-letter { fill: var(--t-on-primary, #111114); }

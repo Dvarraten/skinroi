@@ -28,6 +28,7 @@ import { trackPageOpened, trackStat } from './utils/siteStats';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
 import ErrorBoundary from './components/ErrorBoundary';
+import { ConnectExtensionProvider } from './components/ConnectExtension';
 import SaveStatusChip from './components/SaveStatusChip';
 import PortfolioPage from './pages/PortfolioPage';
 import {
@@ -399,7 +400,8 @@ export default function CS2TradingTracker() {
         </Suspense>
       )}
 
-      {!showLanding && (<>
+      {!showLanding && (
+      <ConnectExtensionProvider theme={themeStyles} signedIn={!!user} extension={steamSync.extension} onConnected={steamSync.refreshState}>
       <Sidebar
         theme={themeStyles}
         activePage={activePage}
@@ -459,7 +461,6 @@ export default function CS2TradingTracker() {
           valueHistory={valueHistory}
           valueSnapshot={valueSnapshot}
           extension={steamSync.extension}
-          onExtensionChange={steamSync.refreshState}
           onImportSteam={() => openPage('import')}
           canImport={!!user || demo}
           onUpdateInventory={() => openPage('update-inventory')}
@@ -613,7 +614,8 @@ export default function CS2TradingTracker() {
         watchWarning={watchLimits.unseen}
       />
       <SaveStatusChip theme={themeStyles} status={saveStatus} onRetry={retrySave} onDismiss={dismissConflict} />
-      </>)}
+      </ConnectExtensionProvider>
+      )}
 
       {feedback.layer(themeStyles)}
     </div>

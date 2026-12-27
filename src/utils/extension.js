@@ -5,10 +5,8 @@
 
 export const EXTENSION_MIN_VERSION = '0.8.2';
 
-// Chrome Web Store link once the extension is published.
-export const EXTENSION_STORE_URL = process.env.REACT_APP_EXTENSION_URL || '';
-// Where to get it: the store, else the folder on GitHub with install steps.
-export const EXTENSION_PAGE_URL = EXTENSION_STORE_URL || 'https://github.com/Dvarraten/skinroi/tree/main/extension';
+// The extension's page in the Chrome Web Store. Every link to it uses this.
+export const EXTENSION_PAGE_URL = 'https://chromewebstore.google.com/detail/skinroi-sync-cs2-trade-tr/kddpghplmdeckgpkjiholiclliedoede';
 
 export const extensionVersionHere = () => document.documentElement.dataset.skinroiExtension || null;
 

@@ -16,7 +16,7 @@ import { NO_FILTERS, activeFilterCount, listTotals } from '../utils/portfolioFil
 
 export default function PortfolioPage({
   theme, user, loading, items, stats, sellPrices, valueHistory, valueSnapshot,
-  extension, onExtensionChange, onImportSteam, canImport = false, onUpdateInventory, onAddManually,
+  extension, onImportSteam, canImport = false, onUpdateInventory, onAddManually,
   portfolioTab, setPortfolioTab, itemActions,
   exchangeRate, currencySymbol, displayCurrency,
 }) {
@@ -51,7 +51,6 @@ export default function PortfolioPage({
             steamId={user.steamId}
             extension={extension}
             items={items}
-            onExtensionChange={onExtensionChange}
             onImportSteam={onImportSteam}
             onAddManually={onAddManually}
           />

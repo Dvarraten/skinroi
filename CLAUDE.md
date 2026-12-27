@@ -62,7 +62,7 @@ skinroi/
 │   │                     bottom tab bar (MobileTabBar) on phones; account menu
 │   │                     with pairing, currency converter, Dark/Light toggle
 │   ├── components/       UI components
-│   │   └── ExtensionPairPanel.jsx  Pairing / connection status UI
+│   │   └── ExtensionPairPanel.jsx  Connection status in the account menu
 │   ├── hooks/            Custom React hooks
 │   │   ├── useAuth.js         Steam session state + login/logout
 │   │   ├── useItems.js        Portfolio CRUD + form state + persistence
@@ -215,12 +215,16 @@ host needs adding there. API tests: `npm run test:api` (node:test, in-memory
 Redis from `api/_lib/tests/helpers.js`, never a real database).
 
 **Extension pairing**:
-1. Logged-in user opens the account menu (avatar, bottom of the sidebar) →
-   clicks "Generate pairing code"
-2. Frontend `POST /api/extension/pair` → returns 8-char code (10 min TTL)
-3. User pastes code into the extension popup
-4. Extension `POST /api/extension/claim` → returns long-lived Bearer secret
-5. Extension stores secret in `chrome.storage.local`; frontend detects claim via poll
+1. "Install / Connect the extension" (Update inventory, Trades, Get started, account menu)
+   opens one popup, `components/ConnectExtension.jsx` (provider in App.js,
+   `useConnectExtension().open`), whose steps tick themselves off
+2. Install: Chrome runs a new extension only in tabs loaded after it, so coming back from
+   the store reloads the page (`skinroi-installing-extension` in sessionStorage reopens the
+   popup) and `utils/extension.js` sees it
+3. Copy: `POST /api/extension/pair` → 8-char code (10 min TTL)
+4. Paste: the extension's `POST /api/extension/claim` → long-lived Bearer secret, kept in
+   `chrome.storage.local`; the popup polls the code until `pending.claimed` (an account can
+   already be connected on another computer, so `connected` says nothing)
 
 **Trade detection (extension → server)**:
 - Extension pulls a session-derived WebAPI token from
@@ -708,10 +712,10 @@ phone layout, paused off screen, no autoplay with reduced motion. A change to th
 cards shows there by itself. `npm run landing:video` films it to an MP4. "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
 
-**Onboarding + Steam import**: `OnboardingChecklist` on Portfolio (install, pair,
-first item) for signed-in users until done or closed
-(`skinroi-onboarding-done-{steamId}`). Set `REACT_APP_EXTENSION_URL` to the
-Chrome Web Store link once published. "Import inventory" (`pages/ImportPage.jsx`, opened from the Add page and
+**Onboarding + Steam import**: `OnboardingChecklist` on Portfolio (connect the
+extension, first item) for signed-in users until done or closed
+(`skinroi-onboarding-done-{steamId}`). Every link to the extension uses
+`EXTENSION_PAGE_URL` (`utils/extension.js`, its Chrome Web Store page). "Import inventory" (`pages/ImportPage.jsx`, opened from the Add page and
 the checklist, and listed under the four pages in the sidebar for new users until their first
 import or "Hide from menu", `skinroi-import-done-{steamId}`; its red dot only
 shows while Steam has copies not in the portfolio and not dismissed
@@ -842,8 +846,7 @@ development.
 **Pair the extension with your account:**
 
 1. Sign in on the site via Steam
-2. Open the account menu (your avatar) → **Generate pairing code**
-3. Click the extension icon → paste the code (it connects by itself)
+2. Open the account menu (your avatar) → **Install the extension** and follow the steps
 
 **Reset the pending list** (wipes tombstones + processed-trade dedup):
 
