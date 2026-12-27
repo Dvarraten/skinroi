@@ -17,13 +17,13 @@ export function Bone({ className = '', theme }) {
 function CardSkeleton({ theme }) {
   return (
     <div
-      className={`flex flex-col p-1.5 ${theme.card} rounded-xl overflow-hidden`}
+      className={`item-card flex flex-col p-1.5 ${theme.card} rounded-xl overflow-hidden`}
     >
-      <div className={`h-28 flex items-center justify-center rounded-lg ${theme.inset}`}>
+      <div className={`item-media h-28 flex items-center justify-center rounded-lg ${theme.media}`}>
         <Bone theme={theme} className="h-14 w-24 rounded-lg" />
       </div>
-      <div className="h-[3px] mt-1" />
-      <div className="px-2 pt-2.5 pb-2 flex flex-col gap-2.5">
+      <div className="item-spacer h-[3px] mt-1" />
+      <div className="item-facts px-2 pt-2.5 pb-2 flex flex-col gap-2.5">
         <Bone theme={theme} className="h-3 w-4/5" />
         <Bone theme={theme} className="h-2.5 w-2/5" />
         <Bone theme={theme} className="h-3 w-1/2 mt-1" />
@@ -50,7 +50,7 @@ export function ItemGridSkeleton({ theme, viewMode = 'grid', count = 8 }) {
           ))}
         </div>
       ) : (
-        <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
+        <div className="card-grid grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
           {slots.map(i => <CardSkeleton key={i} theme={theme} />)}
         </div>
       )}

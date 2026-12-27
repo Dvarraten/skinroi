@@ -2,21 +2,21 @@
 name: SkinROI
 description: Monochrome trading tool for CS2 skins; numbers first, quiet chrome.
 colors:
-  bg-base: "#09090b"
-  bg-panel: "#0d0d0f"
-  bg-card: "#111113"
-  bg-input: "#151518"
-  bg-hover: "#1b1b1f"
-  border: "#1f1f23"
-  border-strong: "#26262b"
-  text: "#ffffff"
-  text-secondary: "#d4d4d8"
-  text-muted: "#a1a1aa"
-  selection: "#fafafa"
+  bg-base: "#0c0c0d"
+  bg-panel: "#151517"
+  bg-card: "#202023"
+  bg-input: "#2a2a2e"
+  bg-hover: "#38383f"
+  border: "#323237"
+  border-strong: "#4a4a52"
+  text: "#f7f7f8"
+  text-secondary: "#d6d6da"
+  text-muted: "#a0a0a8"
+  selection: "#f4f4f5"
   light-bg: "#d3dae3"
   light-sidebar: "#1b2a41"
-  light-card: "#e6ebf1"
-  light-inset: "#f5f7fa"
+  light-card: "#f5f7fa"
+  light-picture: "#e6ebf1"
   light-selection: "#1f4b82"
   profit: "#22c55e"
   loss: "#ef4444"
@@ -24,39 +24,39 @@ colors:
   added: "#3b82f6"
 typography:
   body:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.45
   label:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 500
   hint:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "11px"
     fontWeight: 400
   chip:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "10px"
     fontWeight: 600
   card-title:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 600
     letterSpacing: "-0.01em"
   card-title-compact:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "14px"
     fontWeight: 600
     letterSpacing: "-0.01em"
   page-title:
-    fontFamily: "Inter, system-ui, sans-serif"
+    fontFamily: "Hanken Grotesk Variable, system-ui, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 600
     letterSpacing: "-0.02em"
   numbers:
-    fontFamily: "JetBrains Mono, monospace"
+    fontFamily: "Hanken Grotesk Variable, monospace"
     fontSize: "13px"
     fontWeight: 500
 rounded:
@@ -121,11 +121,13 @@ the skin images are the only decoration.
 
 ### Neutral
 All chrome is zinc. `tailwind.config.js` maps every `slate-*` class to zinc.
-Dark surfaces step up from `bg-base` to `bg-panel`, `bg-card`, `bg-input`,
-`bg-hover`. Borders are one hairline (`border`); `border-strong` for inputs
-and card hover. Light is blue-grey: a #d3dae3 page, a navy sidebar (#1b2a41) and
-cards that get lighter towards the viewer (frame #e6ebf1, inside #f5f7fa), so text colour follows the
-surface (`tone-dark` / `tone-light`, adjusted by `tone-page` / `tone-frame`, in `index.css`).
+Dark is charcoal in steps: `bg-base` (edge and sidebar), `bg-panel` (the page, a
+sheet with rounded corners), `bg-card` (cards, panels), `bg-input`, `bg-hover`; item pictures sit
+on #111113. Both themes use Hanken Grotesk for text and numbers, corners of 7 / 10 / 16px and, from
+768px, item cards with the picture on the left. Borders are one hairline (`border`); `border-strong` for inputs
+and card hover. Light has the same shape in blue-grey: a navy edge and sidebar (#1b2a41), a #d3dae3 page,
+cards lightest (#f5f7fa) and pictures on #e6ebf1, so text colour follows the
+surface (`tone-dark` / `tone-light`, adjusted by `tone-page`, in `index.css`).
 
 ### Data colours (the only colour)
 `profit`, `loss`, `warn`, imported in components as `PROFIT_COLOR`,
@@ -141,8 +143,8 @@ buttons (a destructive confirm button is the one exception).
 
 ## Typography
 
-Inter for UI, JetBrains Mono with tabular numerals only for prices, floats,
-counts and other measured values. Sentence case everywhere; no uppercase
+Hanken Grotesk for UI and numbers, with tabular numerals for prices, floats,
+counts and other measured values (`font-mono` marks them). The sidebar keeps Inter. Sentence case everywhere; no uppercase
 kickers or eyebrows above headings. Body 13px, labels 12px medium, hints 11px.
 
 ## Layout
@@ -285,7 +287,7 @@ The logged-out landing page (`pages/LandingPage.jsx`) is the one Persuade
 surface; it keeps the app's monochrome world. Its brief and direction
 contract live in `.impeccable/surfaces/src-pages-landingpage-jsx.md`.
 
-- Hero: left-aligned two-line headline (Inter semibold, 2.5rem → 3.5rem →
+- Hero: left-aligned two-line headline (Hanken Grotesk semibold, 2.5rem → 3.5rem →
   3.75rem, -0.035em), the two actions on the right of the same row.
 - Guided tour below it, in the panel shape: chapters (Snipes, Portfolio,
   Trades, Analytics) on the left, tabs on phones; the active chapter's

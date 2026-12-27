@@ -1,4 +1,4 @@
-import { groupSwaps, isPlainSwap, spentOn, splitEven, swapOutItem, swapTotals } from './swaps';
+import { groupSwaps, isPlainSwap, spentOn, splitEven, swapOutItem, swapProfit, swapTotals } from './swaps';
 
 const e = (assetid, tradeid, more) => ({ assetid, tradeid, ...more });
 
@@ -17,6 +17,13 @@ test('cost carries over with the cash difference', () => {
   expect(swapTotals([100, 50], 20)).toEqual({ cost: 150, total: 170, gain: 0 });
   expect(swapTotals([100], -30)).toEqual({ cost: 100, total: 70, gain: 0 });
   expect(swapTotals([100], -130)).toEqual({ cost: 100, total: 0, gain: 30 });
+});
+
+test('with values the difference is profit or loss', () => {
+  expect(swapProfit([100, 50], 20, [120, 80])).toBe(30);
+  expect(swapProfit([100], -30, [60])).toBe(-10);
+  expect(swapProfit([100], -130, [5])).toBe(35);
+  expect(isPlainSwap(swapOutItem({ purchasePrice: 80 }, -5))).toBe(false);
 });
 
 test('splits to the cent', () => {

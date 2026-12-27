@@ -118,7 +118,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
   return (
     <div
       onClick={onOpen}
-      className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${onOpen ? 'item-open cursor-pointer' : ''} ${theme.inset}`}
+      className={`item-media relative h-28 px-4 flex justify-center items-center rounded-lg ${onOpen ? 'item-open cursor-pointer' : ''} ${theme.media}`}
     >
       {!item.isTransaction && <RarityLine name={item.itemName} />}
       <ItemThumbnail item={item} />
@@ -129,10 +129,10 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
       )}
       <div className={`absolute top-2 right-2 max-w-[60%] flex flex-col items-end gap-1 ${keepNotesOnHover || hideNotes ? '' : 'beside-card-menu'}`}>
         {countdown && (
-          <span className={`flex transition-transform ${holdShift}`}><HoldChip countdown={countdown} /></span>
+          <span className={`beside-corner flex transition-transform ${holdShift}`}><HoldChip countdown={countdown} /></span>
         )}
         {!hideNotes && ((perCopy && item.listed) || item.inStorage) && (
-          <span className={`flex flex-col items-end gap-1 transition-transform ${countdown ? '' : holdShift}`}>
+          <span className={`beside-corner flex flex-col items-end gap-1 transition-transform ${countdown ? '' : holdShift}`}>
             {perCopy && <ListingChip item={item} prices={prices} />}
             <StorageChip item={item} />
           </span>
@@ -140,7 +140,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
         {item.notes && !hideNotes && (
           <span
             title={item.notes}
-            className={`max-w-full truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/60 text-warn transition-opacity ${
+            className={`beside-corner max-w-full truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/60 text-warn transition-opacity ${
               keepNotesOnHover ? '' : 'group-hover:opacity-0 group-focus-within:opacity-0'
             }`}
           >
@@ -172,10 +172,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
 // so the wear is only repeated here when that badge is hidden (select mode).
 // A stack shows one copy's name, so it leaves out the per-copy facts.
 export function CardTitle({ item, baseName, wear, showWear, perCopy = true, onOpen, theme }) {
-  const sub = [
-    showWear ? wear : null,
-    perCopy && typeof item.floatValue === 'number' ? `Float ${item.floatValue.toFixed(4)}` : null,
-  ].filter(Boolean).join(' · ');
+  const hasFloat = perCopy && typeof item.floatValue === 'number';
   const pattern = perCopy && typeof item.paintSeed === 'number' ? `#${item.paintSeed}` : null;
   const { weapon, skin } = splitSkinName(baseName);
   return (
@@ -187,7 +184,11 @@ export function CardTitle({ item, baseName, wear, showWear, perCopy = true, onOp
         </span>
       </h3>
       <p className={`flex items-baseline justify-between gap-2 text-[11px] ${theme.subtext} leading-tight mt-1`}>
-        <span className="min-w-0 truncate">{sub || '\u00a0'}</span>
+        <span className="min-w-0 truncate">
+          {showWear && wear}{showWear && wear && hasFloat && ' · '}
+          {hasFloat && <>Float {item.floatValue.toFixed(4)}</>}
+          {'\u00a0'}
+        </span>
         {pattern && <span title="Pattern (paint seed)" className="shrink-0">{pattern}</span>}
       </p>
       {perCopy && <FloatBar name={item.itemName} value={item.floatValue} theme={theme} className="mt-2" />}

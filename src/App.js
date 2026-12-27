@@ -40,7 +40,8 @@ import {
   AboutPage, AddPage, AdminPage, AnalyticsPage, CollectionPage, ConnectionsPage, DailyRecapPage, ForumPostPage, HandleItemsPage,
   ImportPage, LandingPage, SettingsPage, SnipesPage, UpdateInventoryPage, WatchPage, preloadPages,
 } from './pages/lazyPages';
-import { whenIdle } from './utils/lazyPage';
+import { lazyPage, whenIdle } from './utils/lazyPage';
+import { GUIDE_DONE_KEY } from './utils/demoGuide';
 import { useSettingsSync } from './hooks/useSettingsSync';
 import { leaveDeletedAccount, takeDeletedNotice } from './utils/deleteAccount';
 import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
@@ -66,6 +67,8 @@ function useSystemTheme() {
   }, []);
   return value;
 }
+const DemoGuide = lazyPage(() => import('./components/DemoGuide'));
+const readGuide = () => { try { return !sessionStorage.getItem(GUIDE_DONE_KEY); } catch { return true; } };
 const readDemo = () => { try { return sessionStorage.getItem(DEMO_KEY) === '1'; } catch { return false; } };
 
 export default function CS2TradingTracker() {
@@ -87,7 +90,13 @@ export default function CS2TradingTracker() {
   const [signInCode, setSignInCode] = useState(false);
   const signIn = () => { setDemo(false); login(); if (isIosApp()) setSignInCode(true); };
   const [installOpen, setInstallOpen] = useState(false);
-  const startDemo = () => { trackStat('demo'); setDemo(true); };
+  // The demo's guided tour: on from "Try the demo" until it is finished or closed.
+  const [guide, setGuideState] = useState(readGuide);
+  const setGuide = (on) => {
+    try { on ? sessionStorage.removeItem(GUIDE_DONE_KEY) : sessionStorage.setItem(GUIDE_DONE_KEY, '1'); } catch { /* ignore */ }
+    setGuideState(on);
+  };
+  const startDemo = () => { trackStat('demo'); setDemo(true); setGuide(true); };
   const continueAsGuest = () => {
     trackStat('guest');
     localStorage.setItem('cs2-auth-dismissed', '1');
@@ -391,6 +400,7 @@ export default function CS2TradingTracker() {
     // Selection, caret and focus rings in index.css read the theme accent.
     document.documentElement.style.setProperty('--accent', themes[theme].accentColor);
     document.documentElement.style.colorScheme = theme;
+    document.documentElement.dataset.theme = theme;
   }, [theme, themePref]);
 
   // The phone's status bar continues the bar at the top (or the landing page).
@@ -421,7 +431,7 @@ export default function CS2TradingTracker() {
   return (
     <FeedbackContext.Provider value={feedback.api}>
     <SettingsContext.Provider value={settingsApi}>
-    <div ref={rootRef} className={`flex flex-col md:flex-row h-[100dvh] overflow-hidden ${themeStyles.bg} ${themeStyles.text}`}>
+    <div ref={rootRef} className={`flex flex-col md:flex-row h-[100dvh] overflow-hidden ${showLanding ? themeStyles.bg : themeStyles.shell} ${themeStyles.text}`}>
       {showLanding && (
         <Suspense fallback={null}>
           <LandingPage
@@ -473,12 +483,13 @@ export default function CS2TradingTracker() {
         }}
       />
 
-      <main className="flex-1 min-w-0 min-h-0 flex flex-col">
+      <main className={`flex-1 min-w-0 min-h-0 flex flex-col ${themeStyles.sheet}`}>
       {demo && (
         <DemoBanner
           theme={themeStyles}
           onLogin={signIn}
           onExit={() => { setDemo(false); openPage(null); }}
+          onTour={guide ? null : () => setGuide(true)}
         />
       )}
 
@@ -661,6 +672,18 @@ export default function CS2TradingTracker() {
       </ConnectExtensionProvider>
       )}
 
+      {demo && guide && !showLanding && (
+        <Suspense fallback={null}>
+          <DemoGuide
+            theme={themeStyles}
+            route={route}
+            imported={items.some((i) => i.addedVia === 'steam-import' && !i.sold)}
+            onNavigate={openPage}
+            onLogin={signIn}
+            onClose={() => setGuide(false)}
+          />
+        </Suspense>
+      )}
       {installOpen && <InstallApp theme={themeStyles} onClose={() => setInstallOpen(false)} />}
       {signInCode && <SignInCode theme={themeStyles} onClose={() => setSignInCode(false)} />}
       {feedback.layer(themeStyles)}
