@@ -95,15 +95,15 @@ export const themes = {
     pickedTick: "#ffffff",
     // Charcoal in three steps: the app's edge and sidebar darkest (#0c0c0d), the page a
     // sheet with rounded corners on it (#151517), cards and panels lighter (#202023).
-    shell: "bg-[#0c0c0f]",
+    shell: "bg-[#0c0c0d]",
     sheet: "bg-[#151517] md:my-3 md:mr-3 md:rounded-[20px] md:overflow-hidden",
     bg: "bg-[#151517]",
     // Panels are one surface: the inset has the frame's colour.
     inset: "bg-[#202023]",
     // The picture area of an item card: darker, so the skin stands out.
     media: "bg-[#111113]",
-    sidebar: "bg-[#0c0c0f]",
-    sidebarBorder: "border-[#27272c]",
+    sidebar: "bg-[#0c0c0d]",
+    sidebarBorder: "border-[#323237] md:border-transparent",
     card: "bg-[#202023]",
     cardHover: "hover:border-[#4a4a52]",
     cardBorder: "border-[#323237]",
