@@ -74,6 +74,7 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: SCALE, isMobile: phone, hasTouch: phone });
   await page.addInitScript((theme) => {
     sessionStorage.setItem('skinroi-demo', '1');
+    sessionStorage.setItem('skinroi-demo-guide-done', '1'); // no tour box in the shots
     localStorage.setItem('cs2-theme', theme);
     localStorage.setItem('skinroi-view-mode', 'grid');
     localStorage.setItem('skinroi-handle-view', 'list');

@@ -295,8 +295,8 @@ export default function HandleItemsPage({
         {/* Tabs left, search + sort right, on one line above the cards. */}
         <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
           <div className={`flex items-center gap-6 w-full sm:w-auto border-b sm:border-b-0 ${theme.cardBorder}`}>
-            <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => switchTab('incoming')} theme={theme} badgeClass={theme.subtext} />
-            <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => switchTab('outgoing')} theme={theme} badgeClass={theme.subtext} />
+            <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => switchTab('incoming')} guide="trades-incoming" theme={theme} badgeClass={theme.subtext} />
+            <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => switchTab('outgoing')} guide="trades-outgoing" theme={theme} badgeClass={theme.subtext} />
             {(swaps.length > 0 || tab === 'swaps') && (
               <TabButton label="Swaps" count={swaps.length} isActive={tab === 'swaps'} onClick={() => switchTab('swaps')} theme={theme} badgeClass={theme.subtext} />
             )}

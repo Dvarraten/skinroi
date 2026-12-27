@@ -178,6 +178,7 @@ export default function Sidebar({
         {showImport && (
           <button
             onClick={() => onNavigate("import")}
+            data-guide="import"
             aria-current={activePage === "import" ? "page" : undefined}
             className={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium transition-colors ${activePage === "import" ? theme.navCurrent : quiet}`}
           >
