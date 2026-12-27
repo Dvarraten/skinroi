@@ -11,6 +11,7 @@ import youpinLogo from "../assets/platforms/youpin.webp";
 import buffLogo from "../assets/platforms/buff163.webp";
 import dmarketLogo from "../assets/platforms/dmarket.webp";
 import Logo from "../components/Logo";
+import { EXTENSION_PAGE_URL } from "../utils/extension";
 import { panelFrame, panelInset } from "../components/Panel";
 import FlowAnimation from "../components/flow/FlowAnimation";
 
@@ -264,7 +265,9 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
               Your trades, logged in a click
             </h2>
             <p className={`max-w-[52ch] text-sm leading-relaxed ${theme.subtext}`}>
-              The extension finds your accepted Steam trades. Link CSFloat, and what you buy and sell there can log itself.
+              The{" "}
+              <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={`underline underline-offset-[3px] ${theme.textHover}`}>Chrome extension</a>{" "}
+              finds your accepted Steam trades. Link CSFloat, and what you buy and sell there can log itself.
             </p>
           </div>
           <div className="mt-6 md:mt-8">
@@ -327,6 +330,7 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
           <span>© {new Date().getFullYear()} SkinROI</span>
           <span>Not affiliated with Valve, Steam or any marketplace.</span>
           <a href="/privacy" className={theme.textHover}>Privacy and cookies</a>
+          <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={theme.textHover}>Chrome extension</a>
           <button onClick={onDemo} className={`ml-auto ${theme.textHover}`}>Try the demo</button>
         </div>
       </footer>

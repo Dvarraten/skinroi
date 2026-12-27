@@ -23,7 +23,14 @@ Auth to SkinROI is a per-user secret from a one-time pairing flow (see below).
 No Steam credentials leave your browser — the extension uses your existing
 Steam session cookies.
 
+## Install
+
+[SkinROI Sync in the Chrome Web Store](https://chromewebstore.google.com/detail/skinroi-sync-cs2-trade-tr/kddpghplmdeckgpkjiholiclliedoede) (Chrome or Edge). It updates by itself.
+
 ## Load unpacked (development)
+
+The store version can't talk to localhost, so load this folder instead. Turn
+the store version off meanwhile, so the two don't both sync.
 
 1. Open `chrome://extensions`
 2. Enable **Developer mode** (top-right)
@@ -32,7 +39,7 @@ Steam session cookies.
 
 ## Pair with your SkinROI account
 
-1. Open your SkinROI site (default `https://skinroi.vercel.app`, or your
+1. Open your SkinROI site (`https://www.skinroi.com`, or your
    dev URL via the popup's settings, the gear icon, under For developers)
 2. Sign in via Steam
 3. Open the account menu (your avatar), click **Generate pairing code** and copy the 8-character code
