@@ -14,15 +14,17 @@ import { useSettings } from "../hooks/useSettings";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { PLATFORMS, SELL_PLATFORMS } from "../utils/platforms";
 import { PLATFORM_CONFIG } from "../components/PlatformBadge";
+import { EXPORT_PERIODS, itemsInPeriod, periodRange } from "../utils/exportPeriod";
 import { usedMarkets } from "../utils/usedMarkets";
 import { defaultPlatformFee } from "../utils/platformFees";
 
 // Markets with a seller fee worth overriding (the 0% ones have nothing to change).
 const FEE_MARKETS = ["csfloat", "youpin", "buff163", "dmarket", "csmoney", "skinport", "marketcsgo", "waxpeer", "whitemarket", "buffmarket", "lisskins", "csdeals", "skinbaron", "steam"];
 
-function Group({ theme, title, intro, children }) {
+// `open` lets a dropdown reach outside the panel.
+function Group({ theme, title, intro, open = false, children }) {
   return (
-    <Panel theme={theme} title={title} bodyClassName="p-0 overflow-hidden">
+    <Panel theme={theme} title={title} bodyClassName={open ? "p-0" : "p-0 overflow-hidden"}>
       {intro && <p className={`px-4 pt-3 pb-1 text-[11px] leading-snug ${theme.subtext}`}>{intro}</p>}
       <ul>{children}</ul>
     </Panel>
@@ -121,14 +123,21 @@ export default function SettingsPage({
     setSetting("fees", next);
   };
 
-  const exported = () => toast(`Exported ${itemCount} item${itemCount === 1 ? "" : "s"}`);
-  const exportCsv = () => {
-    onExportCSV();
+  // The period both exports cover.
+  const [period, setPeriod] = useState("all");
+  const [dates, setDates] = useState({ from: "", to: "" });
+  const range = useMemo(() => periodRange(period, dates), [period, dates]);
+  const exportItems = useMemo(() => itemsInPeriod(items, range), [items, range]);
+  const nothing = range != null && exportItems.length === 0;
+
+  const exported = () => toast(`Exported ${exportItems.length} item${exportItems.length === 1 ? "" : "s"}`);
+  const exportPeriodCsv = () => {
+    onExportCSV(exportItems, range);
     exported();
   };
   const exportSheet = async () => {
     try {
-      await onExportSheet();
+      await onExportSheet(exportItems, range);
       exported();
     } catch {
       toast({ tone: "error", message: "Couldn't make the spreadsheet. Reload the page and try again." });
@@ -245,14 +254,29 @@ export default function SettingsPage({
           </Row>
         </Group>
 
-        <Group theme={theme} title="Data">
+        <Group theme={theme} title="Data" open>
+          <Row theme={theme} label="Period to export" hint={range
+            ? `${exportItems.length} of ${itemCount} items. Sold items count on the day they were sold, held ones on the day they were bought.`
+            : "Everything, or only the items from certain dates."}>
+            <div className="w-full sm:w-[160px]">
+              <Select theme={theme} value={period} onChange={setPeriod} options={EXPORT_PERIODS} ariaLabel="Period to export" />
+            </div>
+          </Row>
+          {period === "custom" && (
+            <Row theme={theme} label="From and to" hint="Both days are included. Leave one empty for no limit.">
+              <div className="flex items-center gap-2">
+                <Input theme={theme} type="date" className="flex-1 min-w-0 sm:w-[150px]" max={dates.to || undefined} value={dates.from} onChange={(e) => setDates((d) => ({ ...d, from: e.target.value }))} aria-label="From" />
+                <Input theme={theme} type="date" className="flex-1 min-w-0 sm:w-[150px]" min={dates.from || undefined} value={dates.to} onChange={(e) => setDates((d) => ({ ...d, to: e.target.value }))} aria-label="To" />
+              </div>
+            </Row>
+          )}
           <Row theme={theme} label="Export spreadsheet" hint="A formatted file (.xlsx) for Google Sheets or Excel: summary, holding, sold and transactions.">
-            <button type="button" onClick={exportSheet} className={outlineBtn(theme)}>
+            <button type="button" onClick={exportSheet} disabled={nothing} className={`${outlineBtn(theme)} disabled:opacity-40 disabled:pointer-events-none`}>
               <Download size={13} /> Export
             </button>
           </Row>
-          <Row theme={theme} label="Export CSV" hint="A plain backup of every item, which Import CSV can read back.">
-            <button type="button" onClick={exportCsv} className={outlineBtn(theme)}>
+          <Row theme={theme} label="Export CSV" hint="A plain backup which Import CSV can read back.">
+            <button type="button" onClick={exportPeriodCsv} disabled={nothing} className={`${outlineBtn(theme)} disabled:opacity-40 disabled:pointer-events-none`}>
               <Download size={13} /> Export
             </button>
           </Row>

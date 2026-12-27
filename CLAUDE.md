@@ -581,6 +581,10 @@ so it reads right in every locale; totals are formulas that follow the filters.
 imported back; that is what the CSV is for. Text is always written as text cells, never
 as formulas.
 
+**Period to export** (`utils/exportPeriod.js`): Settings picks a period for both exports.
+Sold items and transactions count on their sale day, held ones on the purchase day.
+`onExportCSV()` without arguments always exports everything.
+
 **CSV** (`exportCSV.js`, `importCSV.js`): the last column holds the whole item as
 JSON, so an export imports back without loss; items already there are skipped.
 
