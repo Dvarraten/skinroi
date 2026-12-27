@@ -9,7 +9,7 @@ export { RARITIES, WEAR_BANDS, skinFacts, skinName } from '../shared/skinFacts';
 let table = null;
 let loading = null;
 
-function loadTable() {
+export function loadTable() {
   loading = loading || fetch(`${process.env.PUBLIC_URL || ''}/skins.json`)
     .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
     .then((data) => { table = data; return data; })
