@@ -1,0 +1,63 @@
+---
+paths:
+  - "worker/**"
+  - "src/pages/WatchPage.jsx"
+  - "src/pages/watch/**"
+  - "src/shared/listingWatch.js"
+  - "src/utils/watch*.js"
+  - "src/hooks/{useWatch*,useListingWatch}.js"
+  - "api/_lib/snipes/watch.js"
+---
+
+# CSFloat Watch and the home worker
+
+## The home worker
+
+`worker/` (Node + Playwright, `worker/README.md`) does the extension's CSFloat work (Snipes feed,
+lookups, sell prices) without Chrome open, with the same endpoints, Bearer secret and rate limit.
+CSFloat Watch is a program of its own in the same folder.
+
+## CSFloat Watch
+
+CSFloat Watch (owner only, in the sidebar's private group / phone tab bar,
+`src/pages/WatchPage.jsx`): `npm run watch` in `worker/` (`src/watch.js`,
+wired up in `watch-main.js`) runs on the owner's PC with a second CSFloat
+account (own profile `.profile-watch`, own gate state, 15 s gap, spread out
+after the `X-RateLimit` headers). Every 20 s it reads the newest listings with
+the page's filters and alerts when one is ≥ 5 % under Buff163, ≥ 5 % under the
+next cheapest CSFloat listing in its float range (`floatRange`) or ≤ 3 % over the top buy order
+(`GET /api/v1/listings/{id}/buy-orders`, undocumented). The alert goes out the
+moment a rule hits; what is known later (the buy order) is edited in; until then the DM shows the last
+one read for that item and float range with its age (kept 48 h, never triggers the rule). CSFloat
+counts each endpoint by itself, so each has its own gate: `/listings` about 200 an
+hour (the feed), `/listings/{id}/similar` (next lowest) and `.../buy-orders` 20 a minute
+each, `/listings/{id}` 50000 (a listing that waited must still say `state: 'listed'`;
+buy-orders answers 200 for sold ones too). When similar has no copy in the float
+range that rule is skipped: only the feed may use `/listings`. Rules and defaults are
+in `src/shared/listingWatch.js` (`minLiquidity`, 0 = any: items under the
+score, or without one, get no alert and no CSFloat lookup), profit after fees in `utils/watchProfit.js`.
+Alerts go out as Discord DMs from the owner's own bot (`worker/src/discord.js`;
+later lookups edit the message). The message shows a SkinROI item card (Dark), drawn by
+`worker/src/card.js` in a headless browser of its own (HTML → PNG, about 0.2 s, colours from
+`CARD_COLORS`). It imitates `itemCardParts.jsx`, so a new chip or line there goes in the card
+too. A message waits at most 1.5 s for its card, then goes out as text and gets the card
+edited in; a card that fails leaves the text message. `/api/snipes?watch=1`
+(`api/_lib/snipes/watch.js`, admin only, 404 for others) gives the program
+Buff163 / YouPin prices from the Snipes caches (at most every 75 s) and stores
+settings, the last 100 alerts and status. Every rate limit (429 or quota used
+up, `onLimit` in `gate.js`) is reported at once and kept in
+`skinroi:watch:limits:*`; `useWatchLimits` (App.js, one small read per 5 min,
+owner only) shows a toast and a dot on the page's nav item, and the page lists
+them. `npm run watch:autostart` puts a launcher in Windows' Startup folder that
+runs `watch-loop.cmd` (restarts after a crash; a second copy stops itself).
+Every alert has a score 0-100 (`alertScore` in `utils/watchProfit.js`: ROI after fees
+50, liquidity 30, price trend 20), in the DM's first line at once; the trend
+(`GET /api/v1/history/{name}/graph`, 500 calls a day, kept 24 h per item) is edited in.
+How alerts turned out: `worker/src/followup.js` asks about each one for a week
+(`state`, `sold_at`), reads the watch account's own `/me/trades` after one has sold
+(`contract_id` = listing id) and sends the records with the 5 min status to
+`skinroi:watch:day:*`. `GET ?watch=1&results={days}` adds buys from the main
+account's CSFloat trades; the page also matches portfolio items by name + float
+(`utils/watchResults.js`). The page's Results tab shows how fast alerts sell per score / rule,
+its Daily tab a day's profit, buys, inventory value and best missed (`pages/watch/`).
+Follow-up and trend calls run beside the lookups and must never make the feed or a DM late.

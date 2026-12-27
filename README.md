@@ -9,7 +9,7 @@ Sign in with Steam, pair the [SkinROI browser extension](https://chromewebstore.
 ## Features
 
 - **Item tracker** — log every purchase with platform, price (USD or CNY) and notes. Mark items as sold and the app computes profit after platform fees.
-- **Trade sync via browser extension** — the extension reads your accepted Steam trades from your own browser session and pushes them to SkinROI. No Steam Web API key, and the server never talks to Steam.
+- **Trade sync via browser extension** — the extension reads your accepted Steam trades from your own browser session and pushes them to SkinROI. No Steam Web API key, and the server never fetches trades from Steam.
 - **CSFloat price prefill** — trades made on CSFloat get their price filled in, and exact copies are added or marked sold automatically.
 - **Sell prices on Portfolio** — each unsold item shows the lowest YouPin and CSFloat listing, with a dot on the market that pays more after fees.
 - **Snipes** — listings on CSFloat and DMarket priced below YouPin / Buff163 / CSFloat, with fee, ROI and liquidity filters.
@@ -35,7 +35,7 @@ Sign in with Steam, pair the [SkinROI browser extension](https://chromewebstore.
                                  └──────────────────────┘
 ```
 
-See [`CLAUDE.md`](CLAUDE.md) for the detailed data flows, Redis keys and project rules.
+See [`CLAUDE.md`](CLAUDE.md) for the project rules and [`.claude/rules/`](.claude/rules) for data flows and Redis keys.
 
 ---
 

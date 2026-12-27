@@ -139,7 +139,7 @@ buttons (a destructive confirm button is the one exception).
 ### Named rules
 - **No accent.** Selection uses `theme.navActive`; the primary button uses
   `theme.primary`. Never introduce a brand hue.
-- **No hex in components.** Use the theme constants (CLAUDE.md, hard rules).
+- **No hex in components.** Use the theme constants (`.claude/rules/ui.md`).
 
 ## Typography
 
