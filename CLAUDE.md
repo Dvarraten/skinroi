@@ -122,7 +122,15 @@ Addresses: every page has its own path (`utils/routes.js`, state in
 `hooks/usePageRoute.js`: Back / Forward, reload, scroll position on Back, tab title
 with the number of waiting trades). Portfolio's Sold tab is `/sold`. A new page
 needs a path there and a rewrite in `vercel.json` (`routes.test.js` checks it).
-`openPage(name)` in App.js is still how code changes page.
+`openPage(name)` in App.js is still how code changes page. The addresses themselves
+are in `src/shared/pagePaths.js`, since the server reads them for the sign-in.
+Back closes an open popup before it leaves the page: every dialog, menu and
+popover calls `useBackCloses(open, close)` (`useDialog` does it for you), which
+puts one history entry per popup on top of the page's (`utils/overlayHistory.js`).
+A new popup needs that line, and nothing else may call `history.pushState`.
+A crash shows `components/ErrorBoundary.jsx` in place of the page (the menu keeps
+working) and reports to Sentry when it is on. iPhones zoom in on fields under
+16px, so `index.css` gives fields 16px there only.
 
 Portfolio's list: search, filters, sorting and totals are plain functions in
 `utils/portfolioFilter.js` + `hooks/usePortfolioView.js`; the menus and the totals
@@ -188,7 +196,9 @@ checks mode, `op_endpoint`, `return_to` (exact, with this browser's state),
 claimed_id, the signed field list and nonce age before asking Steam
 (`check_authentication`), then claims the nonce with SET NX
 (`skinroi:openid-nonce:*`, 10 min) so a response works once → sets the
-`cs2-session` HMAC cookie `{steamId}.{issuedAt}.{sid}.{hmac}`. Logout puts the
+`cs2-session` HMAC cookie `{steamId}.{issuedAt}.{sid}.{hmac}` and goes back to the page
+the sign-in started on (`next`, kept in the state cookie; only addresses in
+`pagePaths.js`, else `/`). Logout puts the
 sid on a deny list (`skinroi:sess-deny:{sid}`) so a copied cookie stops working;
 `getSessionSteamId` is async and caches that check 10 min per instance.
 
@@ -602,7 +612,7 @@ and a HyperLogLog of signed-in Steam IDs (from `GET /api/auth/me`). Sign-ups
 per source: `siteStats.js` remembers the page load's utm_source / utm_campaign /
 referrer origin in memory and `steamLoginUrl()` passes them to
 `/api/auth/steam?src=&cmp=&from=`, which keeps a label in the login-state
-cookie (`{state}.{src}.{cmp}`); the callback adds `su:{source}` /
+cookie (`{state}.{src}.{cmp}.{next}`); the callback adds `su:{source}` /
 `suc:{campaign}` on a first sign-in. Vercel Web Analytics is loaded from
 `/_vercel/insights/script.js` (same origin, no npm package: adding one hits
 an old typescript peer conflict) once enabled in the Vercel dashboard. Logins and sign-ups are counted
@@ -787,7 +797,9 @@ Publish; new purchases never appear by themselves and sold ones drop out.
 other query params). `publicItem` lists every field that may leave the server:
 never add prices, dates, markets, notes, asset ids or the Steam ID there. Name
 rules are in `src/shared/collectionName.js`; a name stays its owner's while the
-page is off. `ShowcaseCard` draws the items in both places.
+page is off. `ShowcaseCard` draws the items in both places. Discord and other apps that
+preview links get a small page with title, text and the first picked skin's picture
+instead (`handleCollectionPreview`; `vercel.json` picks them out by user agent).
 
 **Fade % and blue %** (`src/shared/patternPercent.js`): Fade, Amber Fade and
 Acid Fade get a fade % computed from the paint seed (80-100 %, the open-source

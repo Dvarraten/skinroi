@@ -3,6 +3,7 @@
 // instead of native <select> / checkbox so every page reads the same.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Plus } from "lucide-react";
+import { useBackCloses } from "../hooks/useBackCloses";
 
 // Label above a control, with an optional hint under it or value on the right.
 export function Field({ theme, label, hint, aside, className = "", children }) {
@@ -63,6 +64,7 @@ export function Select({ theme, value, onChange, options, ariaLabel, compact = f
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const selected = options.find((o) => o.value === value) || options[0];
+  useBackCloses(open, () => setOpen(false));
 
   useEffect(() => {
     if (!open) return undefined;

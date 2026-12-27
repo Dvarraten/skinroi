@@ -34,6 +34,15 @@
     border-color: color-mix(in srgb, var(--accent) 60%, transparent);
   }
 
+  /* iPhone and iPad zoom the page in on a field with text under 16px and never
+     zoom back out. Only they know -webkit-touch-callout. The hint keeps its
+     small size, so it still fits a card (.hide-on-ios makes room beside a price). */
+  @supports (-webkit-touch-callout: none) {
+    input, textarea, select { font-size: 16px !important; }
+    input::placeholder, textarea::placeholder { font-size: 13px; }
+    .hide-on-ios { display: none; }
+  }
+
   /* Buttons answer the press. Subtle, fast, and only transform. */
   button:not(:disabled) {
     transition-property: color, background-color, border-color, opacity, box-shadow, transform, scale;

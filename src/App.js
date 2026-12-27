@@ -27,6 +27,7 @@ import { pageTitle } from './utils/routes';
 import { trackPageOpened, trackStat } from './utils/siteStats';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
+import ErrorBoundary from './components/ErrorBoundary';
 import SaveStatusChip from './components/SaveStatusChip';
 import PortfolioPage from './pages/PortfolioPage';
 import {
@@ -444,6 +445,7 @@ export default function CS2TradingTracker() {
         />
       )}
 
+      <ErrorBoundary theme={themeStyles} resetKey={route} onHome={isHome ? null : () => openPage(null)}>
       <Suspense fallback={<div role="status" aria-label="Loading page" className="flex-1" />}>
       {/* ── Portfolio ─────────────────────────────────────────────────────── */}
       {isHome && (
@@ -599,6 +601,7 @@ export default function CS2TradingTracker() {
         />
       )}
       </Suspense>
+      </ErrorBoundary>
       </main>
 
       <MobileTabBar

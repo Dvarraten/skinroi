@@ -6,6 +6,7 @@
 // trigger into the card keeps it open, so links inside it can be clicked.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useBackCloses } from "../hooks/useBackCloses";
 
 const OPEN_DELAY_MS = 90;
 const CLOSE_DELAY_MS = 140;
@@ -30,6 +31,7 @@ export default function HoverCard({
   const timer = useRef(null);
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
+  useBackCloses(open && !onHover, () => setOpen(false));
 
   const clear = () => { clearTimeout(timer.current); timer.current = null; };
   const show = useCallback((delay = OPEN_DELAY_MS) => {

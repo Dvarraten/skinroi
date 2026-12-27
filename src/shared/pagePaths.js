@@ -1,0 +1,28 @@
+// Addresses of the app's pages (utils/routes.js adds titles and lookups). The
+// server reads them too: a Steam sign-in may only lead back to one of these.
+// Every path here needs a rewrite to /index.html in vercel.json, so opening or
+// reloading it works. Portfolio itself is "/".
+export const PAGE_PATHS = {
+  sold: '/sold',
+  handleItems: '/trades',
+  snipes: '/snipes',
+  analytics: '/analytics',
+  add: '/add',
+  import: '/import',
+  'update-inventory': '/update-inventory',
+  about: '/about',
+  settings: '/settings',
+  connections: '/connections',
+  watch: '/csfloat-watch',
+  forum: '/forum-post',
+  admin: '/statistics',
+  collection: '/collection',
+};
+
+const KNOWN = new Set(Object.values(PAGE_PATHS));
+
+// The page's address if it is one of ours, else "/".
+export function knownPath(value) {
+  const path = typeof value === 'string' ? value.toLowerCase().replace(/\/+$/, '') : '';
+  return KNOWN.has(path) ? path : '/';
+}

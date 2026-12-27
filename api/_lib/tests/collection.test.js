@@ -78,3 +78,23 @@ test('a second visit is answered from the ready page', async () => {
   await visit('ludde');
   assert.deepEqual(redis.calls.map(([c]) => c), ['get']);
 });
+
+const preview = (name) => call({ query: { collectionPreview: name, name } });
+
+test('link preview: title and picture, escaped, and only while the page is on', async () => {
+  redis.data.get(`skinroi:items:${OWNER}`)[0].itemName = 'AWP | "><script>alert(1)</script>';
+  assert.equal((await preview('ludde')).statusCode, 404);
+  await save(OWNER, page);
+  const r = await preview('Ludde');
+  assert.equal(r.statusCode, 200);
+  assert.match(r.body, /property="og:title" content="ludde&#39;s CS2 collection"/);
+  assert.match(r.body, /2 skins: AK-47 \| Slate/);
+  // The first pick has no Steam picture, so the next one's is used.
+  assert.ok(r.body.includes(`property="og:image" content="${ICON}/512fx384f"`));
+  assert.ok(!r.body.includes('<script'));
+  for (const word of [OWNER, '812.4', 'evil.example', 'Howl']) assert.ok(!r.body.includes(word), `leaks ${word}`);
+  await save(OWNER, { ...page, enabled: false });
+  const off = await preview('ludde');
+  assert.equal(off.statusCode, 404);
+  assert.ok(!off.body.includes('ludde'));
+});
