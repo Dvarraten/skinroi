@@ -23,7 +23,7 @@ skinroi/
 │   ├── auth/             Steam OpenID login + session
 │   │   ├── steam.js       Initiates OpenID redirect
 │   │   ├── callback.js    Validates OpenID response, sets session cookie
-│   │   ├── me.js          Returns current session user
+│   │   │   ├── me.js          Returns current session user; DELETE erases the account
 │   │   └── logout.js      Clears session cookie
 │   ├── extension/        Extension pairing + trade ingestion
 │   │   ├── pair.js        GET/POST/DELETE — logged-in user manages pairing
@@ -605,6 +605,17 @@ then at most every 6 h if it moved. Analytics draws the market value alone
 (7 / 30 / 90 days or all time; the demo makes snapshots up with
 `buildDemoValueHistory`).
 
+**Delete account** (Settings → Account, `components/DeleteAccountDialog.jsx`, type
+DELETE to confirm): `DELETE /api/auth/me` (`api/_lib/delete-account.js`) erases every
+key of the account in one transaction. A new per-account key must be added to
+`accountKeys` there; a test fails otherwise. `skinroi:sess-before:{steamId}` makes
+sign-ins and pairing codes from before the deletion invalid, so another open browser
+or the extension can't save old data back: requests that write skip the 10 min / 5 min
+session and secret caches for that reason. `backup:latest:` copies go at once, the
+daily ones after 30 days. The browser forgets everything but the theme
+(`utils/deleteAccount.js`). Local `vercel dev` uses the production Redis, so never
+try it there on an account that matters.
+
 **Site Statistics and privacy**: an owner-only page (sidebar → "Site
 statistics", `src/pages/AdminPage.jsx`, shown when `/api/auth/me` returns
 `isAdmin`, i.e. the Steam ID is in `ADMIN_STEAM_IDS`, comma list) reads
@@ -906,6 +917,8 @@ npm run items:update
 | `skinroi:ext-pair-claim:{code}`  | Single-use claim marker for a pairing code (10 min TTL) |
 | `skinroi:openid-nonce:{hash}`    | Used Steam login responses (10 min TTL)           |
 | `skinroi:sess-deny:{sid}`        | Logged-out sessions (TTL = rest of the 30 days)   |
+| `skinroi:sess-before:{steamId}`  | Time an account was deleted; older sign-ins are refused (30 d TTL) |
+| `skinroi:backup-forget`          | Deleted accounts whose `backup:latest:` copies are still to be removed (set) |
 | `skinroi:sellprices:{steamId}`   | CSFloat sell prices for owned items (from extension) |
 | `skinroi:valuehist:{steamId}`   | Daily portfolio cost + market value snapshots (max 730) |
 | `skinroi:csfloat:trades:{steamId}` | Slim CSFloat trades for price prefill (5 min TTL) |

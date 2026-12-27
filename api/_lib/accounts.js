@@ -17,8 +17,8 @@ import { JOINED, SEEN, USERS, isAdmin, statsEnabled } from './stats.js';
 const VISIT_S = 30 * 60;
 const ACCOUNT_TTL_S = 180 * 24 * 3600;
 const CACHE_TTL_S = 600;
-const PORTFOLIOS = 'skinroi:stats:portfolios';
-const CACHE = 'skinroi:stats:accounts-cache';
+export const PORTFOLIOS = 'skinroi:stats:portfolios';
+export const ACCOUNTS_CACHE = 'skinroi:stats:accounts-cache';
 const acctKey = (id) => `skinroi:stats:acct:${id}`;
 
 // Portfolio is left out: every visit starts there.
@@ -95,7 +95,7 @@ const toMap = (flat) => {
 export async function readAccounts({ refresh = false } = {}) {
   const redis = getRedis();
   if (!refresh) {
-    const cached = await redis.get(CACHE);
+    const cached = await redis.get(ACCOUNTS_CACHE);
     if (Array.isArray(cached)) return cached;
   }
   const [members, joinedRows, seenRows] = await redis.pipeline()
@@ -141,6 +141,6 @@ export async function readAccounts({ refresh = false } = {}) {
       collection: collections[i]?.enabled === true,
     };
   }).sort((a, b) => (b.seenAt || 0) - (a.seenAt || 0) || a.steamId.localeCompare(b.steamId));
-  await redis.set(CACHE, accounts, { ex: CACHE_TTL_S });
+  await redis.set(ACCOUNTS_CACHE, accounts, { ex: CACHE_TTL_S });
   return accounts;
 }

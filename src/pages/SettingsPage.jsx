@@ -4,8 +4,9 @@
 // (hooks/useSettingsSync.js), so every device has the same. Only Theme and Hide
 // amounts are per device.
 import React, { useMemo, useRef, useState } from "react";
-import { ChevronDown, Download, Upload, Moon, Sun, Monitor } from "lucide-react";
+import { ChevronDown, Download, Upload, Moon, Sun, Monitor, Trash2 } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
+import DeleteAccountDialog from "../components/DeleteAccountDialog";
 import Panel from "../components/Panel";
 import PlatformPicker from "../components/PlatformPicker";
 import { Input, Segmented, Select, Switch } from "../components/ui";
@@ -99,7 +100,7 @@ const outlineBtn = (theme) =>
 
 export default function SettingsPage({
   theme, themePref, onThemePref, displayCurrency, onDisplayCurrency,
-  onExportCSV, onExportSheet, onImportCSV, items = [], signedIn = false,
+  onExportCSV, onExportSheet, onImportCSV, items = [], signedIn = false, onAccountDeleted,
 }) {
   const { settings, setSetting, rates } = useSettings();
   const { toast } = useFeedback();
@@ -109,6 +110,7 @@ export default function SettingsPage({
   const itemCount = items.length;
   // The markets the user trades on or has an own fee for come first.
   const [allFees, setAllFees] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const mine = useMemo(() => usedMarkets(items, FEE_MARKETS), [items]);
   const own = [...mine, ...FEE_MARKETS.filter((m) => m in fees && !mine.includes(m))];
   const first = own.length ? own : FEE_MARKETS.slice(0, 2);
@@ -269,7 +271,26 @@ export default function SettingsPage({
             </button>
           </Row>
         </Group>
+
+        {signedIn && (
+          <Group theme={theme} title="Account">
+            <Row theme={theme} label="Delete account" hint="Erases your portfolio and everything else SkinROI has saved about you. It can't be undone.">
+              <button type="button" onClick={() => setDeleting(true)} className={`${outlineBtn(theme)} text-loss`}>
+                <Trash2 size={13} /> Delete account
+              </button>
+            </Row>
+          </Group>
+        )}
       </div>
+      {deleting && (
+        <DeleteAccountDialog
+          theme={theme}
+          itemCount={itemCount}
+          onExport={exportCsv}
+          onClose={() => setDeleting(false)}
+          onDeleted={onAccountDeleted}
+        />
+      )}
     </Page>
   );
 }

@@ -9,7 +9,7 @@
 // BACKUP_REDIS_REST_URL/TOKEN from the environment or .env.local
 // (`vercel env pull .env.local`). Before restoring, the current portfolio is
 // copied to backup:pre-restore:{time}:skinroi:items:{steamId} in the backup
-// database, so a restore can itself be undone.
+// database for 30 days, so a restore can itself be undone.
 const fs = require('fs');
 const path = require('path');
 const { Redis } = require('@upstash/redis');
@@ -80,7 +80,7 @@ async function main() {
       return;
     }
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-    if (current != null) await backup.set(`backup:pre-restore:${stamp}:${key}`, current);
+    if (current != null) await backup.set(`backup:pre-restore:${stamp}:${key}`, current, { ex: 30 * 24 * 60 * 60 });
     await main.set(key, value);
     // Bump the version so open tabs reload instead of saving their old list.
     await main.incr(`skinroi:items-ver:${steamId}`);
