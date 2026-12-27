@@ -1,0 +1,114 @@
+---
+paths:
+  - "src/App.js"
+  - "src/index.*"
+  - "src/components/**"
+  - "src/pages/**"
+  - "src/themes/**"
+  - "tailwind.config.js"
+  - "DESIGN.md"
+  - "public/manifest.json"
+---
+
+# Site UI
+
+## Pages and navigation
+
+Portfolio (start page), Trades (`HandleItemsPage.jsx`), Snipes and Analytics are in the
+navigation. Add opens from the "+ Add" menu (`ADD_CHOICES`) on Portfolio and Trades; its three
+tabs have an address each (`/add`, `/deposit`, `/withdrawal`). About opens from the ⓘ button;
+Connections, Settings and Public Collection from the account menu. The owner's private pages
+are `PRIVATE_ITEMS` in `Sidebar.jsx`; on phones CSFloat Watch is a tab and the others are in the
+account menu. Page names have a capital on every word (Import Inventory).
+
+Every page has its own path. The addresses are in `src/shared/pagePaths.js`, since the server
+reads them for the sign-in, and the state is in `hooks/usePageRoute.js`. A new page needs a path
+there, a rewrite in `vercel.json` (`routes.test.js` checks it) and an entry in
+`pages/lazyPages.js`. Code changes page with `openPage(name)` in App.js.
+
+Back closes an open popup before it leaves the page: every dialog, menu and popover calls
+`useBackCloses(open, close)`, which `useDialog` does for you. It puts one history entry per popup
+on top of the page's (`utils/overlayHistory.js`), so nothing else may call `history.pushState`.
+
+A crash shows `components/ErrorBoundary.jsx` in place of the page and reports to Sentry when it is
+on; the menu keeps working.
+
+## Building blocks
+
+- `Page` and `PageHeader` (`components/PageHeader.jsx`) give the shared gutters and title row.
+- Form controls come from `components/ui.jsx` (`Field`, `Input`, `Select`, `Segmented`, `Switch`,
+  `Chip`) instead of native `<select>` and checkboxes; platform dropdowns use `PlatformPicker`.
+- iPhones zoom in on fields under 16px, so `index.css` gives fields 16px there only.
+- `useFeedback()` (`components/feedback.jsx`) gives `{ toast, confirm }`. Actions that change the
+  portfolio answer with a toast. Deleting and selling happen at once with Undo in the toast
+  (wrappers in `App.js`). `confirm()` is only for steps Undo can't reverse (disconnect the
+  extension, remove an API key), and `window.confirm` is not used.
+- Hover-only controls use `.on-hover` (`index.css`) so touch screens always show them.
+- Name search everywhere is `matchesItem` in `utils/itemSearch.js`: every query word must match a
+  name word, in any order, with short forms (fn, st, p2, bfk).
+- Hide amounts blurs `.font-mono` and `.tabular-nums`, so put money in one of them;
+  `data-amounts-visible` opts out.
+
+## Themes and colours
+
+`themes/themes.js` has the tokens for Dark ("Kol") and Light ("Bank"). Both have the same shape,
+only colours differ. `DESIGN.md` is the design vocabulary, `PRODUCT.md` the product context.
+
+- The page is a sheet (`theme.sheet` on `<main>`) on a darker edge (`theme.shell`, the sidebar's
+  colour). Cards and panels are one surface: `theme.card`, with `theme.inset` inside it in the same
+  colour. Picture areas are darker (`theme.media`).
+- Light's surface tokens carry `tone-dark` / `tone-light` / `tone-page` (`index.css`), which set the
+  `--t-*` colours that text, borders, fields and `text-profit` / `text-loss` read. So put text in
+  theme tokens, not in a fixed grey: only the sidebar has light text in Light.
+- A line that can sit on the page uses `var(--accent)`, not `theme.accentColor`.
+- Colour is only for data (profit, loss, warnings) and the skins; the rest is neutral.
+  `PROFIT_COLOR`, `LOSS_COLOR` and `WARN_COLOR` are the values behind `text-profit`, `text-loss` and
+  `text-warn`; `SAP_CHART_COLORS` is for chart series. `data-theme` on `<html>` holds Dark's own
+  profit and loss colours.
+- `theme.primary` is the one filled primary button. Every button that adds to the portfolio, and
+  Update Inventory's "Update N items", uses the calmer `theme.soft`: white is too much contrast in
+  a grid. Picked cards use `theme.pickedColor` / `theme.pickedTick` for the same reason.
+- `theme.navCurrent` is the sidebar's open page, `theme.navActive` every other selection.
+- `tailwind.config.js` maps every `slate-*` class to zinc and reads the corner sizes from
+  `--radius-*` in `index.css`. There is no safelist, so a class name put together at run time is
+  never generated: write class names out in full, or use an inline style for a computed colour.
+- The sidebar keeps Inter and its own corners (`.app-sidebar`); the rest is Hanken Grotesk.
+
+From 768px item cards lie on their side, picture left and facts right. An item grid needs
+`card-grid`, its cards `item-card`, and what is beside the picture `item-facts` (`CardMedia` has
+`item-media`).
+
+The Impeccable design skill is in `.claude/skills/impeccable`: `/impeccable polish <page>`, `audit`,
+`animate` or `harden`. Its hooks are not installed.
+
+## Loading speed
+
+Portfolio is the start page and must not wait for the rest of the site:
+- Every other page is its own file (`pages/lazyPages.js`, `lazyPage` in
+  `utils/lazyPage.js`), fetched when the browser is idle after Portfolio is up.
+  A new page goes there, not as a plain import in App.js. Recharts is a third of
+  the code, so Portfolio only reaches it through the lazy `InventoryValueChart`:
+  never import it (or `ChartCrosshair`) from something Portfolio uses.
+- `index.js` sends `/api/auth/me`, `/api/items` and the sell prices at once
+  (`utils/earlyFetch.js`) when localStorage `skinroi-signed-in` says someone was
+  signed in; the hooks pick those answers up with `earlyFetch(url)`.
+- A list that was just loaded is not saved back (`skipSaveRef` in `useItems`),
+  unless `GET /api/items` says `changed`. An error answer is never treated as
+  an empty portfolio.
+- `ItemCard`, `StackedCard` and `ListRow` are `memo()`: pass them stable props
+  (handlers go through `hooks/useStableHandlers.js`).
+- `items.json`, `skins.json` and `stickers/` are cached a day in the browser
+  (`vercel.json`).
+
+## Installed app (phones)
+
+The site installs to the home screen (`public/manifest.json`, `public/icons/`,
+"Install App" in the account menu on phones: `components/InstallApp.jsx`,
+`utils/installedApp.js`). There is no service worker on purpose: neither iPhone nor
+Android needs one to install, and a cached page or portfolio could show old code or
+save old data over new. Don't add one for offline use. The app has no reload button,
+so when it comes back on screen `utils/newVersion.js` compares the main script's name
+with a fresh index.html (at most every 10 min) and offers Reload in a toast.
+`viewport-fit=cover` is on: whatever touches the bottom edge needs
+`env(safe-area-inset-bottom)`. App.js sets `theme-color` (the status bar) from the
+colour of `[data-top-bar]`, so a new theme follows by itself.
