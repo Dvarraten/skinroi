@@ -25,11 +25,15 @@ import { portfolioStats } from './utils/portfolioStats';
 import { buildDemoSellPrices, buildDemoValueHistory } from './utils/demoPortfolio';
 import { pageTitle } from './utils/routes';
 import { trackPageOpened, trackStat } from './utils/siteStats';
+import { isInstalledApp, isIosApp } from './utils/installedApp';
+import { watchForNewVersion } from './utils/newVersion';
 
 import Sidebar, { MobileTabBar } from './components/Sidebar';
 import { isAddRoute } from './components/ui';
 import ErrorBoundary from './components/ErrorBoundary';
 import { ConnectExtensionProvider } from './components/ConnectExtension';
+import InstallApp from './components/InstallApp';
+import SignInCode from './components/SignInCode';
 import SaveStatusChip from './components/SaveStatusChip';
 import PortfolioPage from './pages/PortfolioPage';
 import {
@@ -80,7 +84,9 @@ export default function CS2TradingTracker() {
     setDemoState(on);
   };
   // Leaving for Steam ends the demo, so the user doesn't come back to it.
-  const signIn = () => { setDemo(false); login(); };
+  const [signInCode, setSignInCode] = useState(false);
+  const signIn = () => { setDemo(false); login(); if (isIosApp()) setSignInCode(true); };
+  const [installOpen, setInstallOpen] = useState(false);
   const startDemo = () => { trackStat('demo'); setDemo(true); };
   const continueAsGuest = () => {
     trackStat('guest');
@@ -103,6 +109,13 @@ export default function CS2TradingTracker() {
   useEffect(() => {
     if (takeDeletedNotice()) toast('Your account and its data are deleted');
   }, [toast]);
+
+  // The installed app has no reload button and can stay open for days.
+  useEffect(() => (isInstalledApp() ? watchForNewVersion(() => toast({
+    message: 'A new version is ready',
+    tone: 'info',
+    action: { label: 'Reload', onClick: () => window.location.reload() },
+  })) : undefined), [toast]);
 
   const {
     items, setItems, portfolioReady, itemsLoading, formData, setFormData, sellData, setSellData,
@@ -381,6 +394,13 @@ export default function CS2TradingTracker() {
     document.documentElement.dataset.theme = theme;
   }, [theme, themePref]);
 
+  // The phone's status bar continues the bar at the top (or the landing page).
+  const rootRef = React.useRef(null);
+  useEffect(() => {
+    const top = document.querySelector('[data-top-bar]') || rootRef.current;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(top).backgroundColor);
+  }, [theme, showLanding]);
+
   useEffect(() => {
     if (isHandleItemsPage) steamSync.refreshState();
   }, [isHandleItemsPage]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -402,7 +422,7 @@ export default function CS2TradingTracker() {
   return (
     <FeedbackContext.Provider value={feedback.api}>
     <SettingsContext.Provider value={settingsApi}>
-    <div className={`flex flex-col md:flex-row h-[100dvh] overflow-hidden ${showLanding ? themeStyles.bg : themeStyles.shell} ${themeStyles.text}`}>
+    <div ref={rootRef} className={`flex flex-col md:flex-row h-[100dvh] overflow-hidden ${showLanding ? themeStyles.bg : themeStyles.shell} ${themeStyles.text}`}>
       {showLanding && (
         <Suspense fallback={null}>
           <LandingPage
@@ -428,6 +448,7 @@ export default function CS2TradingTracker() {
         user={user}
         onLogin={signIn}
         onLogout={logout}
+        onInstall={isInstalledApp() ? null : () => setInstallOpen(true)}
         extension={steamSync.extension}
         syncError={
           steamSync.reachable === false ? 'Backend unreachable. Check your connection or try again.'
@@ -641,6 +662,8 @@ export default function CS2TradingTracker() {
       </ConnectExtensionProvider>
       )}
 
+      {installOpen && <InstallApp theme={themeStyles} onClose={() => setInstallOpen(false)} />}
+      {signInCode && <SignInCode theme={themeStyles} onClose={() => setSignInCode(false)} />}
       {feedback.layer(themeStyles)}
     </div>
     </SettingsContext.Provider>

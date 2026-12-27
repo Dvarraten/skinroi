@@ -10,7 +10,13 @@
 //   4. response_nonce is at most 5 min old (cheap check before calling Steam)
 //   5. Steam says is_valid:true (check_authentication)
 //   6. the nonce has not been seen before (SET NX in Redis, 10 min)
+//
+// A sign-in from the installed iPhone app can end up here in a browser that
+// isn't the app and has no login state. It then shows a code instead of
+// signing in, and the app trades the code for the session:
+// POST /api/auth/callback { code } (see _lib/app-login.js).
 import { createHash } from 'crypto';
+import { claimAppLogin, codePage, finishAppLogin, isAppLogin } from '../_lib/app-login.js';
 import {
   appBaseUrl, clearLoginStateCookie, getLoginNext, getLoginSource, getLoginState, setSessionCookie,
 } from '../_lib/auth.js';
@@ -58,13 +64,22 @@ function verifyParams(query) {
 }
 
 async function handler(req, res) {
+  if (req.method === 'POST') return handleCode(req, res);
   if (!rateLimit(req, res, 'login', { limit: 20 })) return undefined;
   const query = req.query || {};
   const loginSource = getLoginSource(req);
   const next = getLoginNext(req);
   clearLoginStateCookie(res);
 
-  const checked = checkAssertion(query, { appUrl: appBaseUrl(), state: getLoginState(req) });
+  let state = getLoginState(req);
+  let withCode = false;
+  const asked = str(query.state);
+  if (asked !== state && str(query['openid.mode']) === 'id_res' && await isAppLogin(asked)) {
+    state = asked;
+    withCode = true;
+  }
+
+  const checked = checkAssertion(query, { appUrl: appBaseUrl(), state });
   if (checked.error) return res.status(401).send(`Steam login failed: ${checked.error}. Try signing in again.`);
 
   let text;
@@ -88,11 +103,32 @@ async function handler(req, res) {
   const fresh = await getRedis().set(nonceKey, 1, { nx: true, ex: NONCE_TTL_S });
   if (!fresh) return res.status(401).send('This login link was already used. Try signing in again.');
 
+  if (withCode) {
+    const code = await finishAppLogin(state, checked.steamId);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.status(200).send(codePage(code));
+  }
+
   setSessionCookie(res, checked.steamId);
   // Counted for the owner's statistics page; never blocks the login.
   await trackLogin(checked.steamId, loginSource).catch(err => console.warn('[stats] login count failed', err?.message));
   res.redirect(302, next);
   return undefined;
+}
+
+// The app hands in the code. Only the browser that started the sign-in has its
+// state cookie, so the code alone is worth nothing.
+async function handleCode(req, res) {
+  if (!rateLimit(req, res, 'login-code', { limit: 10 })) return undefined;
+  const { steamId, error } = await claimAppLogin(getLoginState(req), str(req.body?.code));
+  if (!steamId) return res.status(400).json({ error });
+  const loginSource = getLoginSource(req);
+  const next = getLoginNext(req);
+  clearLoginStateCookie(res);
+  setSessionCookie(res, steamId);
+  await trackLogin(steamId, loginSource).catch(err => console.warn('[stats] login count failed', err?.message));
+  return res.status(200).json({ next });
 }
 
 export default withSentry(handler);
