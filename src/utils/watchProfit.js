@@ -1,5 +1,5 @@
 // What a watched CSFloat listing would earn when sold at another market's
-// lowest listing, after that market's seller fee. Used by the CSFloat watch
+// lowest listing, after that market's seller fee. Used by the CSFloat Watch
 // page and by the home program's Discord messages (worker/src/discord.js), so
 // the import below keeps its .js ending for Node.
 import { getPlatformFee } from './platformFees.js';

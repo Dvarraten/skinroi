@@ -29,22 +29,22 @@ const setInstalling = (on) => {
   } catch { /* the popup just doesn't reopen */ }
 };
 
-const ConnectContext = createContext({ open: () => {}, connections: 0 });
+const ConnectContext = createContext({ open: () => {}, connectedAt: null });
 export const useConnectExtension = () => useContext(ConnectContext);
 
-export function ConnectExtensionProvider({ theme, signedIn, extension, onConnected, children }) {
+export function ConnectExtensionProvider({ theme, signedIn, extension, onConnected, onImport, children }) {
   const [isOpen, setIsOpen] = useState(isInstalling);
-  // How many times it was connected since the page loaded, for pages that read
-  // something again when it happens.
-  const [connections, setConnections] = useState(0);
+  // When it was connected on this page load (useSteamInventory waits for the
+  // extension's first read).
+  const [connectedAt, setConnectedAt] = useState(null);
   const close = useCallback(() => { setInstalling(false); setIsOpen(false); }, []);
-  const connected = useCallback(() => { setConnections((n) => n + 1); onConnected?.(); }, [onConnected]);
-  const value = useMemo(() => ({ open: () => setIsOpen(true), connections }), [connections]);
+  const connected = useCallback(() => { setConnectedAt(Date.now()); onConnected?.(); }, [onConnected]);
+  const value = useMemo(() => ({ open: () => setIsOpen(true), connectedAt }), [connectedAt]);
   return (
     <ConnectContext.Provider value={value}>
       {children}
       {isOpen && signedIn && (
-        <ConnectExtensionModal theme={theme} pairedElsewhere={!!extension?.connected} onConnected={connected} onClose={close} />
+        <ConnectExtensionModal theme={theme} pairedElsewhere={!!extension?.connected} onConnected={connected} onImport={onImport} onClose={close} />
       )}
     </ConnectContext.Provider>
   );
@@ -81,7 +81,7 @@ function Step({ theme, n, title, state, children }) {
   );
 }
 
-function ConnectExtensionModal({ theme, pairedElsewhere, onConnected, onClose }) {
+function ConnectExtensionModal({ theme, pairedElsewhere, onConnected, onImport, onClose }) {
   const [installed, setInstalled] = useState(() => !!extensionVersionHere());
   const [pairing, setPairing] = useState(null); // { code } | { error }
   const [copied, setCopied] = useState(false);
@@ -201,7 +201,7 @@ function ConnectExtensionModal({ theme, pairedElsewhere, onConnected, onClose })
           {connected && (
             <div className="mt-6 flex flex-col items-center gap-4 text-center">
               <p className={`text-base font-semibold ${theme.text}`}>You're connected</p>
-              <button type="button" onClick={onClose} autoFocus className={big}>Done</button>
+              <button type="button" onClick={() => { onImport(); onClose(); }} autoFocus className={big}><Download size={16} /> Import Inventory</button>
             </div>
           )}
         </div>

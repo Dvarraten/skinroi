@@ -109,7 +109,7 @@ export default function PortfolioPage({
                   title="Find items you no longer have in Steam"
                   className={`shrink-0 flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
                 >
-                  <RefreshCw size={13} /> Update inventory
+                  <RefreshCw size={13} /> Update Inventory
                 </button>
               )}
               {onAddManually && <AddButton theme={theme} onClick={onAddManually} />}

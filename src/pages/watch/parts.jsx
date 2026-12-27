@@ -1,4 +1,4 @@
-// Shared by the tabs of the CSFloat watch page.
+// Shared by the tabs of the CSFloat Watch page.
 import React from "react";
 import PatternChip from "../../components/PatternChip";
 import PhaseChip from "../../components/PhaseChip";

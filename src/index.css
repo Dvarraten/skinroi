@@ -93,7 +93,7 @@
     --accent: #f4f6f9;
     color: var(--t-text);
   }
-  /* Steam's own forum colours, for the Forum post preview */
+  /* Steam's own forum colours, for the Forum Post preview */
   .forum-preview { background: #1b2838; color: #acb2b8; }
   .tone-light {
     --t-text: #142033; --t-text-2: #142033; --t-subtext: #475569; --t-placeholder: #526074;

@@ -1,4 +1,4 @@
-// Owner-only page (ADMIN_STEAM_IDS, like Site statistics): turns the items the
+// Owner-only page (ADMIN_STEAM_IDS, like Site Statistics): turns the items the
 // owner holds into a ready-to-paste Steam CS2 trading forum post, with a
 // clickbait title, a directory-tree inventory split into knives / gloves /
 // skins, and copy buttons. Read-only: it never changes the portfolio. The
@@ -189,7 +189,7 @@ export default function ForumPostPage({ theme, items, prices, pricesLoading = fa
     <Page width="max-w-[1100px]">
       <PageHeader
         theme={theme}
-        title="Forum post"
+        title="Forum Post"
         hint="Your holdings as a ready-made post for the CS2 trading forum. Only you can see this page."
       >
         <button

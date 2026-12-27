@@ -1,4 +1,4 @@
-// Site statistics for the owner (ADMIN_STEAM_IDS): visitors, Steam sign-ins,
+// Site Statistics for the owner (ADMIN_STEAM_IDS): visitors, Steam sign-ins,
 // new accounts, demo use and where visitors and new accounts come from
 // (utm_source / utm_campaign or the referring site), over the last 30 days.
 // Numbers come from GET /api/auth/me?stats=1 (daily counters, api/_lib/stats.js),
@@ -132,8 +132,8 @@ function Retention({ theme, data }) {
 
 const PAGE_NAMES = {
   sold: "Sold", handleItems: "Trades", snipes: "Snipes", analytics: "Analytics", add: "Add",
-  import: "Import", "update-inventory": "Update inventory", about: "About", settings: "Settings",
-  connections: "Connections", collection: "Public collection",
+  import: "Import", "update-inventory": "Update Inventory", about: "About", settings: "Settings",
+  connections: "Connections", collection: "Public Collection",
 };
 const plural = (n, one, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
 
@@ -379,7 +379,7 @@ export default function AdminPage({ theme }) {
     <Page>
       <PageHeader
         theme={theme}
-        title="Site statistics"
+        title="Site Statistics"
         hint="Only you can see this page. Counted without cookies; your own visits are left out. Days are UTC."
       >
         {updated && <span className={`text-xs ${theme.subtext}`}>Updated {updated}</span>}
