@@ -41,7 +41,8 @@ later lookups edit the message). The message shows a SkinROI item card (Dark), d
 `worker/src/card.js` in a headless browser of its own (HTML → PNG, about 0.2 s, colours from
 `CARD_COLORS`). It imitates `itemCardParts.jsx`, so a new chip or line there goes in the card
 too. A message waits at most 1.5 s for its card, then goes out as text and gets the card
-edited in; a card that fails leaves the text message. `/api/snipes?watch=1`
+edited in. If that browser fails, the card is drawn in a page beside the csfloat.com tab;
+if that fails too, the text message stays. `/api/snipes?watch=1`
 (`api/_lib/snipes/watch.js`, admin only, 404 for others) gives the program
 Buff163 / YouPin prices from the Snipes caches (at most every 75 s) and stores
 settings, the last 100 alerts and status. Every rate limit (429 or quota used

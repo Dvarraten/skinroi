@@ -113,6 +113,7 @@ export function cardHtml(a, now = Date.now()) {
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>${fonts}
 *{box-sizing:border-box;margin:0;padding:0}
+html{zoom:2}
 body{width:${WIDTH}px;height:${HEIGHT}px;background:transparent;font:500 12px/1.25 Inter,sans-serif;color:${C.text};-webkit-font-smoothing:antialiased}
 .card{width:100%;height:100%;padding:8px;border-radius:14px;background:${C.card};display:flex;flex-direction:column}
 .media{position:relative;height:118px;flex:none;border-radius:9px;overflow:hidden;background:${facts ? `linear-gradient(${RARITY_COLORS[facts.tier]},${RARITY_COLORS[facts.tier]}) bottom/100% 2px no-repeat,` : ''}${C.inset};display:flex;align-items:center;justify-content:center}
@@ -153,49 +154,79 @@ ${floatBar(a.float, facts)}</div>
 }
 
 // → { render(alert) → PNG, start(), close() }. One card at a time.
-export function createCardRenderer({ launch = () => chromium.launch(browserOptions()) } = {}) {
-  let page = null;
-  let opening = null;
+// sparePage() → a new page in a browser that is already open (the watch's own),
+// for when a separate one can't be started or fails.
+export function createCardRenderer({ launch = () => chromium.launch(browserOptions()), sparePage = null } = {}) {
+  let own = null;
+  let spare = null;
   let queue = Promise.resolve();
+  const usable = (page) => page && !page.isClosed();
 
-  async function open() {
-    if (page && !page.isClosed() && page.context().browser()?.isConnected()) return page;
-    opening = opening || (async () => {
+  async function openOwn() {
+    if (!usable(own)) {
       const browser = await launch();
-      page = await browser.newPage({ viewport: { width: WIDTH, height: HEIGHT }, deviceScaleFactor: 2 });
-      return page;
-    })().finally(() => { opening = null; });
-    return opening;
+      own = await browser.newPage();
+    }
+    return own;
   }
 
-  async function draw(alert) {
-    const p = await open();
-    await p.setContent(cardHtml(alert), { waitUntil: 'domcontentloaded', timeout: 5000 });
-    await p.evaluate((ms) => Promise.race([
+  async function openSpare() {
+    if (!usable(spare)) spare = await sparePage();
+    return spare;
+  }
+
+  async function draw(page, alert) {
+    // Twice the size by zoom, not deviceScaleFactor: the spare page has a fixed one.
+    await page.setViewportSize({ width: WIDTH * 2, height: HEIGHT * 2 });
+    await page.setContent(cardHtml(alert), { waitUntil: 'domcontentloaded', timeout: 5000 });
+    await page.evaluate((ms) => Promise.race([
       Promise.all([
         document.fonts.ready,
         ...[...document.images].map((img) => img.decode().catch(() => { img.style.visibility = 'hidden'; })),
       ]),
       new Promise((r) => { setTimeout(r, ms); }),
     ]).then(() => {}), PICTURE_MS);
-    return p.screenshot({ type: 'png', omitBackground: true, timeout: 5000 });
+    return page.screenshot({ type: 'png', omitBackground: true, timeout: 5000 });
   }
+
+  async function closeOwn() {
+    const browser = own?.context().browser();
+    own = null;
+    await browser?.close().catch(() => {});
+  }
+
+  async function drawAny(alert) {
+    try {
+      return await draw(await openOwn(), alert);
+    } catch (err) {
+      // A browser that failed once is not trusted again: the next card gets a new one.
+      await closeOwn();
+      if (!sparePage) throw err;
+      try {
+        return await draw(await openSpare(), alert);
+      } catch (spareErr) {
+        await spare?.close().catch(() => {});
+        spare = null;
+        throw new Error(`${firstLine(err)}; in the watch's browser: ${firstLine(spareErr)}`);
+      }
+    }
+  }
+
+  const inTurn = (job) => {
+    const run = queue.then(job);
+    queue = run.catch(() => {});
+    return run;
+  };
 
   return {
     // Opens the browser ahead of the first alert.
-    start: () => open().then(() => {}),
-    render(alert) {
-      const card = queue.then(() => draw(alert));
-      queue = card.catch(() => {});
-      return card;
-    },
-    async close() {
-      const browser = page?.context().browser();
-      page = null;
-      await browser?.close().catch(() => {});
-    },
+    start: () => inTurn(async () => { await openOwn(); }),
+    render: (alert) => inTurn(() => drawAny(alert)),
+    close: closeOwn,
   };
 }
+
+const firstLine = (err) => String(err?.message || err).split('\n')[0];
 
 function browserOptions() {
   const { channel, executablePath } = launchOptions();

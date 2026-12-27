@@ -5,6 +5,7 @@
 //   npm run watch:once    one round, then exit
 //   npm run watch:test    send yourself a test DM on Discord, then exit
 
+import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { config, WATCH_CHECK_GAP_MS, WATCH_LOCK_PORT, WATCH_MIN_GAP_MS, WATCH_ITEM_GAP_MS, WATCH_PROFILE_DIR } from './config.js';
 import { createCsfloatPage } from './browser.js';
@@ -24,20 +25,23 @@ const fail = (msg) => { console.error(msg); process.exit(1); };
 // Settings on the site are saved in the browser, so the messages can't see them.
 setFeeOverrides({ youpin: config.youpinFee });
 
-const cards = createCardRenderer();
-const discord = createDiscord({ token: config.discordBotToken, userId: config.discordUserId, renderCard: cards.render, log });
+let csf = null;
+const testing = has('--test-alert');
+const cards = createCardRenderer({ sparePage: testing ? null : () => csf.newPage() });
+const discord = createDiscord({ token: config.discordBotToken, userId: config.discordUserId, renderCard: cards.render, cardWaitMs: testing ? 30_000 : undefined, log });
 
 const TEST_IMAGE = 'https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGIGz3UqlXOLrxM-vMGmW8VNxu5Dx60noTyLwlcK3wiFO0POlPPNSI_-RHGavzOtyufRkASq2lkxx4W-HnNyqJC3FZwYoC5p0Q7FfthW6wdWxPu-371Pdit5HnyXgznQeHYY5wyA';
-if (has('--test-alert')) {
+if (testing) {
   if (!discord.enabled) fail('Put DISCORD_BOT_TOKEN and DISCORD_USER_ID in worker/.env first (see README).');
-  await cards.start().catch(() => {});
   await discord.send({
     id: '1', name: 'AK-47 | Redline (Field-Tested)', phase: null, priceUsd: 100, float: 0.1534, paintSeed: 412, image: TEST_IMAGE, stickers: 0,
     buffUsd: 110, youpinUsd: 108, orderUsd: 98, liquidity: 90, trendPct: 2.4, score: 66,
     reasons: [{ type: 'buff', pct: 9.1 }, { type: 'order', pct: 2 }],
   }).catch((err) => fail(`Could not send: ${err.message}`));
   await cards.close();
-  console.log('Sent. Check your Discord messages.');
+  console.log(discord.cardError()
+    ? 'Sent, but only as text: the card could not be drawn. Try: npx playwright install chromium'
+    : 'Sent with a card. Check your Discord messages.');
   process.exit(0);
 }
 
@@ -52,7 +56,6 @@ await new Promise((resolve) => {
   lock.listen(WATCH_LOCK_PORT, '127.0.0.1', resolve);
 });
 
-let csf = null;
 let watch = null;
 const makeGate = (name, gapMs) => createGate({
   store: fileStore(name),
@@ -88,10 +91,24 @@ async function shutdown(code = 0) {
 }
 process.on('SIGINT', () => { log('Stopping…'); shutdown(0); });
 
+// Which code this is: after a merge the program needs git pull and a restart.
+function version() {
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%h, %cd', '--date=short'], { cwd: import.meta.dirname, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true }).trim();
+  } catch {
+    return 'unknown';
+  }
+}
+log(`version ${version()}`);
 log(`Listing watch → ${config.skinroiUrl}, about every ${config.watchSeconds} s, ${discord.enabled ? 'alerts as Discord DMs' : 'Discord is not set up: alerts only on the page'}`);
 
 // Ready before the first alert. If it can't open, alerts go out as text.
-if (discord.enabled) cards.start().catch((err) => log(`no cards in the messages: ${err.message.split('\n')[0]}`));
+if (discord.enabled) {
+  cards.start().then(
+    () => log('cards for the messages are ready'),
+    (err) => log(`cards are drawn in the CSFloat browser instead: ${err.message.split('\n')[0]}`),
+  );
+}
 
 let checkedAccount = false;
 for (;;) {

@@ -212,7 +212,9 @@ och från din Portfolio (samma item och float). Allt syns på **CSFloat watch** 
   nya listings (ungefär 200 i timmen), buy orders (20 i minuten), prishistorik (500 om dagen) och koll av en enskild listing (50 000).
 - DM:et visar ett kort som ser ut som korten på SkinROI. Programmet ritar det som en bild
   i en egen osynlig webbläsare. Är bilden inte klar inom 1,5 sekund skickas larmet som
-  text och bilden läggs till efteråt.
+  text och bilden läggs till efteråt. Kan den egna webbläsaren inte starta ritas kortet i
+  bevakningens webbläsare. Kommer larmen ändå utan bild: kolla `version` på första raden
+  (`git pull` och starta om), och kör `npm run watch:test`, som säger vad som är fel.
 - DM:et skickas direkt när en regel slår till. Buy order och annat som kommer
   senare fylls på i samma DM.
 - Buy orders sparas i 48 timmar per item och float-intervall. DM:et visar den

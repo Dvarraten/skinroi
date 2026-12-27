@@ -80,5 +80,10 @@ export function createCsfloatPage({ gate, log = console.log, profileDir = PROFIL
       if (c) await c.close().catch(() => {});
     },
     isOpen: () => !!context,
+    // A page of its own beside the csfloat.com tab (the Discord cards).
+    async newPage() {
+      if (!context) throw new Error('the watch\'s browser is not open');
+      return context.newPage();
+    },
   };
 }
