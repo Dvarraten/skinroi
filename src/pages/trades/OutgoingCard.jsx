@@ -56,7 +56,7 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, profit,
   const known = exact || (single && !picking ? single : null);
   if (known) {
     return (
-      <div className={`px-1 flex items-baseline justify-between gap-2 text-[12px] whitespace-nowrap ${theme.subtext}`}>
+      <div className={`flex flex-wrap items-baseline justify-between gap-x-2 text-[12px] whitespace-nowrap ${theme.subtext}`}>
         <span title={exact ? 'Same Steam item id as an item in your portfolio' : 'The only item with this name in your portfolio'}>
           Cost <span className={`font-mono font-medium ${theme.text}`}>{fmtUsd(known.purchasePrice)}</span>
           {!exact && !profit && (
@@ -102,7 +102,7 @@ function MatchPicker({ match, allActiveItems, selectedId, setSelectedId, profit,
           <p className={`text-[11px] ${theme.subtext}`}>None of your items match.</p>
         )}
         {fuzzyOnly && <p className="text-[11px] text-warn">Only similar names found. Check it is the right item.</p>}
-        {profit && <div className="px-1 flex justify-end text-[12px]">{profit}</div>}
+        {profit && <div className="flex justify-end text-[12px]">{profit}</div>}
       </div>
     </div>
   );
@@ -180,19 +180,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, priceRef, o
             localFirst={fx.localFirst}
             joined
             label="Sold for"
-            aside={(
-              <ActionButton
-                small
-                theme={theme}
-                done={confirming}
-                doneLabel="Sold"
-                disabled={confirming || !!question || !(saleAmt > 0) || !selected}
-                onClick={submit}
-              >
-                Mark sold
-              </ActionButton>
-            )}
-            source={fromCsfloat ? <FromCsfloat price={price.usd} /> : null}
+            source={fromCsfloat ? <FromCsfloat /> : null}
           />
           {platform === 'other' && (
             <div className="mt-2">
@@ -201,7 +189,17 @@ export default function OutgoingCard({ entry, items, allActiveItems, priceRef, o
           )}
         </div>
 
-        {question && <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} confirmLabel="Sell anyway" />}
+        {question ? <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} confirmLabel="Sell anyway" /> : (
+          <ActionButton
+            theme={theme}
+            done={confirming}
+            doneLabel="Sold"
+            disabled={confirming || !(saleAmt > 0) || !selected}
+            onClick={submit}
+          >
+            Mark sold
+          </ActionButton>
+        )}
     </TradeCard>
   );
 }

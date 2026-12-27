@@ -283,14 +283,14 @@ export default function HandleItemsPage({
   };
 
   return (
-    // Wider than the other pages: four cards to a row and Recent activity far right.
+    // Wider than the other pages: three cards to a row and Recent activity far right.
     <Page width="max-w-[1760px]">
       {/* No title row: the sidebar already says Trades, so the page opens
           with the cards and Recent activity beside them. */}
       <h1 className="sr-only">Trades</h1>
 
       {/* Cards left, Recent activity right (under the cards on smaller screens). */}
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_280px] xl:gap-5 min-[1700px]:grid-cols-[minmax(0,1fr)_330px]">
+      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_240px] xl:gap-5 min-[1700px]:grid-cols-[minmax(0,1fr)_330px]">
         <div className="min-w-0">
         {/* Tabs left, search + sort right, on one line above the cards. */}
         <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
