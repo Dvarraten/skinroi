@@ -61,7 +61,6 @@ export function alertMessage(a, now = Date.now(), { card = false } = {}) {
           ? profits.map((p) => `${p.label}: **${signed(p.profitUsd)}** (${(p.roi * 100).toFixed(1)}% ROI), sells for ${usd(p.priceUsd)}`).join('\n')
           : 'No prices to compare with yet', false),
         // Edited in when they are known.
-        ...(a.nextUsd ? [field(`Next lowest${a.nextRange ? `, float ${a.nextRange}` : ''}`, usd(a.nextUsd))] : []),
         ...(a.orderUsd ? [field(`Top buy order${a.orderAt ? `, ${orderAge(a.orderAt, now)}` : ''}`, usd(a.orderUsd))] : []),
         ...(a.trendPct != null ? [field('Price trend, 7 days', `${a.trendPct > 0 ? '+' : ''}${a.trendPct}%`)] : []),
         ...(a.stickers ? [field('Stickers', String(a.stickers))] : []),

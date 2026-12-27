@@ -24,16 +24,16 @@ CSFloat Watch (owner only, in the sidebar's private group / phone tab bar,
 wired up in `watch-main.js`) runs on the owner's PC (own browser
 profile `.profile-watch`, own gate state, 15 s gap, spread out
 after the `X-RateLimit` headers). Every 20 s it reads the newest listings with
-the page's filters and alerts when one is ≥ 5 % under Buff163, ≥ 5 % under the
-next cheapest CSFloat listing in its float range (`floatRange`) or ≤ 3 % over the top buy order
+the page's filters and alerts when one is ≥ 5 % under Buff163 or ≤ 3 % over the top CSFloat buy order
 (`GET /api/v1/listings/{id}/buy-orders`, undocumented). The alert goes out the
 moment a rule hits; what is known later (the buy order) is edited in; until then the DM shows the last
 one read for that item and float range with its age (kept 48 h, never triggers the rule). CSFloat
 counts each endpoint by itself, so each has its own gate: `/listings` about 200 an
-hour (the feed), `/listings/{id}/similar` (next lowest) and `.../buy-orders` 20 a minute
-each, `/listings/{id}` 50000 (a listing that waited must still say `state: 'listed'`;
-buy-orders answers 200 for sold ones too). When similar has no copy in the float
-range that rule is skipped: only the feed may use `/listings`. Rules and defaults are
+hour (the feed), `/listings/{id}/buy-orders` 20 a minute, `/listings/{id}` 50000 (a listing that waited must still say `state: 'listed'`;
+buy-orders answers 200 for sold ones too). Only the feed may use `/listings`.
+Prices are not compared per float range: the owner dropped that rule since a range often has
+only a few copies. Buy orders per float on Buff163 / YouPin would be better, but need a paid API
+(CSPriceAPI's top plan) or the user's own login. Rules and defaults are
 in `src/shared/listingWatch.js` (`minLiquidity`, 0 = any: items under the
 score, or without one, get no alert and no CSFloat lookup), profit after fees in `utils/watchProfit.js`.
 Alerts go out as Discord DMs from the owner's own bot (`worker/src/discord.js`;

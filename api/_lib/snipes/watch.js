@@ -183,8 +183,6 @@ function cleanAlert(a) {
     foundAt: num(a.foundAt) || Date.now(),
     buffUsd: num(a.buffUsd),
     youpinUsd: num(a.youpinUsd),
-    nextUsd: num(a.nextUsd),
-    nextRange: floatLabel(a.nextRange),
     orderUsd: num(a.orderUsd),
     liquidity: num(a.liquidity),
     trendPct: num(a.trendPct),

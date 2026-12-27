@@ -36,7 +36,7 @@ function loadAssets() {
     skins: JSON.parse(file('public/skins.json').toString('utf8')),
     fonts: FONTS.map(([family, weight, name]) => `@font-face{font-family:'${family}';font-weight:${weight};src:url(${
       dataUrl(`extension/src/popup/fonts/${name}.woff2`, 'font/woff2')}) format('woff2')}`).join(''),
-    logos: Object.fromEntries(['buff163', 'youpin', 'csfloat']
+    logos: Object.fromEntries(['buff163', 'youpin']
       .map((m) => [m, dataUrl(`src/assets/platforms/${m}.webp`, 'image/webp')])),
   };
   return assets;
@@ -107,7 +107,6 @@ export function cardHtml(a, now = Date.now()) {
   const stats = [
     stat('Liquidity', a.liquidity ?? '–'),
     stat(a.orderUsd && a.orderAt ? `Buy order, ${age(a.orderAt, now)}` : 'Buy order', a.orderUsd ? usd(a.orderUsd) : '–'),
-    stat('Next lowest', a.nextUsd ? usd(a.nextUsd) : '–'),
     a.trendPct == null ? stat('7 days', '–')
       : stat('7 days', `${a.trendPct > 0 ? '+' : ''}${a.trendPct}%`, a.trendPct ? `color:${color(a.trendPct)}` : ''),
   ].join('');
@@ -138,7 +137,7 @@ ul{list-style:none;justify-content:end;display:grid;gap:2px}
 li{display:grid;grid-template-columns:15px auto 42px;align-items:center;gap:6px;font:500 13px/16px 'JetBrains Mono',monospace;text-align:right}
 li img{width:15px;height:15px;border-radius:4px}
 li small{font-size:12px;color:${C.subtext}}
-.stats{display:grid;grid-template-columns:.8fr 1.25fr 1.1fr .7fr;gap:8px;padding-bottom:2px}
+.stats{display:grid;grid-template-columns:1fr 1.25fr .75fr;gap:8px;padding-bottom:2px}
 .stats strong{font:500 13px/17px 'JetBrains Mono',monospace}
 </style></head><body><div class="card">
 <div class="media">${image ? `<img src="${esc(image)}" alt="">` : ''}

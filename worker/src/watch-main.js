@@ -33,7 +33,7 @@ if (has('--test-alert')) {
   await cards.start().catch(() => {});
   await discord.send({
     id: '1', name: 'AK-47 | Redline (Field-Tested)', phase: null, priceUsd: 100, float: 0.1534, paintSeed: 412, image: TEST_IMAGE, stickers: 0,
-    buffUsd: 110, youpinUsd: 108, nextUsd: 106, nextRange: '0.15-0.18', orderUsd: 98, liquidity: 90, trendPct: 2.4, score: 66,
+    buffUsd: 110, youpinUsd: 108, orderUsd: 98, liquidity: 90, trendPct: 2.4, score: 66,
     reasons: [{ type: 'buff', pct: 9.1 }, { type: 'order', pct: 2 }],
   }).catch((err) => fail(`Could not send: ${err.message}`));
   await cards.close();
@@ -62,7 +62,6 @@ const makeGate = (name, gapMs) => createGate({
   onLimit: (event) => watch.noteLimit(event),
 });
 const gate = makeGate('csfloat-gate-watch', WATCH_MIN_GAP_MS);
-const similarGate = makeGate('csfloat-gate-watch-similar', WATCH_ITEM_GAP_MS);
 const ordersGate = makeGate('csfloat-gate-watch-orders', WATCH_ITEM_GAP_MS);
 const trendGate = makeGate('csfloat-gate-watch-trend', WATCH_ITEM_GAP_MS);
 const tradesGate = makeGate('csfloat-gate-watch-trades', WATCH_ITEM_GAP_MS);
@@ -72,7 +71,6 @@ csf = createCsfloatPage({ gate, log, profileDir: WATCH_PROFILE_DIR, loginCommand
 const feedMs = config.watchSeconds * 1000;
 watch = createWatch({
   csfetch: (path) => gate.fetch(path),
-  similarFetch: (path) => similarGate.fetch(path),
   ordersFetch: (path) => ordersGate.fetch(path),
   checkFetch: (path) => checkGate.fetch(path),
   trendFetch: (path) => trendGate.fetch(path),
