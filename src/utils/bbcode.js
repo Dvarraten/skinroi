@@ -1,4 +1,4 @@
-// Reads the BBCode the Forum post page writes (utils/forumPost.js) into a tree
+// Reads the BBCode the Forum Post page writes (utils/forumPost.js) into a tree
 // for its preview. Only the tags Steam's forum has and that page uses; an
 // unknown or unclosed tag is left as plain text or closed at the end.
 //   "[b]Hi[/b] :gem:" → [{ tag: 'b', children: ['Hi'] }, ' ', { emoticon: 'gem' }]

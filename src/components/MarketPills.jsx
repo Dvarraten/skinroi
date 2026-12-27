@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MoreHorizontal } from 'lucide-react';
+import { useBackCloses } from '../hooks/useBackCloses';
 
 const MAIN = ['csfloat', 'youpin', 'buff163'];
 const MENU_W = 176;
@@ -25,6 +26,7 @@ export default function MarketPills({ theme, value, onChange, platforms, label =
   const rest = platforms.filter((p) => !MAIN.includes(p.value));
   const other = rest.find((p) => p.value === value);
   const open = !!pos;
+  useBackCloses(open, () => setPos(null));
 
   const toggle = () => {
     if (open) { setPos(null); return; }

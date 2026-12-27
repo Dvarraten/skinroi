@@ -36,7 +36,7 @@ const HELP = [
     steps: [
       "Chrome has to be open with the extension installed, and it checks every five minutes. Open the extension and press Check now to skip the wait.",
       "The Steam account in Chrome has to be the one you signed in here with.",
-      "Trades you accepted before you paired the extension are never listed. Add those with Import inventory or + Add.",
+      "Trades you accepted before you paired the extension are never listed. Add those with Import Inventory or + Add.",
     ],
   },
   {
@@ -261,7 +261,7 @@ export default function AboutPage({ theme, onOpenSettings, signedIn = false, dem
         <p>
           Questions or something that looks wrong? Write to{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className={link}>{CONTACT_EMAIL}</a>. What we store
-          about you is described in <a href="/privacy" className={link}>Privacy and cookies</a>.
+          about you is described in <a href="/privacy" className={link}>Privacy and Cookies</a>.
         </p>
         <p className="mt-3 max-w-[75ch]">
           SkinROI is an independent project, not affiliated with Valve, Steam or any of the

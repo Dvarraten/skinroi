@@ -1,6 +1,6 @@
 // Tells the owner, on any page, that CSFloat rate limited the listing watch
 // (worker/, npm run watch): a toast the first time it is noticed and a dot on
-// "CSFloat watch" until that page has been opened. One small request when the
+// "CSFloat Watch" until that page has been opened. One small request when the
 // site opens, then every 5 minutes while the tab is visible.
 import { useCallback, useEffect, useRef, useState } from "react";
 

@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { Copy, Check, ChevronDown } from "lucide-react";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { panelFrame, panelInset } from "./Panel";
+import { useBackCloses } from "../hooks/useBackCloses";
 
 const MENU_HEIGHT = 264;
 const MENU_GAP = 4;
@@ -49,6 +50,7 @@ function CurrencySelect({ theme, value, onChange, label }) {
   const [pos, setPos] = useState(null);
   const btnRef = useRef(null);
   const menuRef = useRef(null);
+  useBackCloses(open, () => setOpen(false));
 
   useLayoutEffect(() => {
     if (!open) return undefined;

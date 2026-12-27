@@ -4,6 +4,9 @@
 //   GET  /api/items?collection=1        the owner's own settings, or null
 //   POST /api/items?collection=1        { name, picks, showProfile, enabled }
 //   GET  /api/items?publicCollection=x  what visitors see, no session needed
+//   GET  /api/items?collectionPreview=x title and picture for Discord and other
+//                                       apps that preview links (vercel.json sends
+//                                       their bots here instead of to the site)
 //
 //   skinroi:pub:{steamId}       { name, picks, showProfile, enabled }
 //   skinroi:pub-name:{name}     steamId; kept while the page is off, so nobody
@@ -13,7 +16,7 @@
 //
 // publicItem lists every field that may leave: never prices, dates, markets,
 // notes, asset ids or the Steam ID.
-import { getSessionSteamId } from './auth.js';
+import { appBaseUrl, getSessionSteamId } from './auth.js';
 import { withPortfolioPhase } from './doppler-phase.js';
 import { getProfile } from './profile.js';
 import { rateLimit } from './rate-limit.js';
@@ -108,6 +111,29 @@ export async function handleCollection(req, res) {
   return res.json({ ok: true, collection: next });
 }
 
+// What visitors get for a name, null when there is no such page or it is off.
+async function readPage(name) {
+  if (collectionNameError(name)) return null;
+  const redis = getRedis();
+  const ready = await redis.get(pageKey(name));
+  if (ready) return ready;
+
+  const owner = await redis.get(nameKey(name));
+  if (!owner) return null;
+  const steamId = String(owner);
+  const [collection, items] = await redis.mget(ownKey(steamId), `skinroi:items:${steamId}`);
+  if (!collection?.enabled || collection.name !== name) return null;
+
+  const profile = collection.showProfile ? await getProfile(steamId).catch(() => null) : null;
+  const page = {
+    name,
+    owner: profile?.personaName ? { name: profile.personaName, avatarUrl: steamImage(profile.avatarUrl) || null } : null,
+    items: pickedItems(items, collection.picks || []),
+  };
+  await redis.set(pageKey(name), page, { ex: PAGE_TTL });
+  return page;
+}
+
 export async function handlePublicCollection(req, res) {
   if (req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
@@ -119,25 +145,62 @@ export async function handlePublicCollection(req, res) {
   if (!rateLimit(req, res, 'public-collection', { limit: 40 })) return undefined;
   // Short, so a page that is taken down is gone within a minute.
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
-  const missing = () => res.status(404).json({ error: 'not found' });
-  if (collectionNameError(name)) return missing();
+  const page = await readPage(name);
+  return page ? res.json(page) : res.status(404).json({ error: 'not found' });
+}
 
-  const redis = getRedis();
-  const ready = await redis.get(pageKey(name));
-  if (ready) return res.json(ready);
+// ── Link preview ────────────────────────────────────────────────────────────
 
-  const owner = await redis.get(nameKey(name));
-  if (!owner) return missing();
-  const steamId = String(owner);
-  const [collection, items] = await redis.mget(ownKey(steamId), `skinroi:items:${steamId}`);
-  if (!collection?.enabled || collection.name !== name) return missing();
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const PREVIEW_NAMES = 3;
 
-  const profile = collection.showProfile ? await getProfile(steamId).catch(() => null) : null;
-  const page = {
-    name,
-    owner: profile?.personaName ? { name: profile.personaName, avatarUrl: steamImage(profile.avatarUrl) || null } : null,
-    items: pickedItems(items, collection.picks || []),
+// An item's Steam picture in a size that fills the preview.
+function previewImage(iconUrl) {
+  const url = iconUrl.startsWith('https://') ? iconUrl : `https://community.akamai.steamstatic.com/economy/image/${iconUrl}`;
+  return /\/economy\/image\//.test(url) ? `${url.replace(/\/\d+fx\d+f$/, '')}/512fx384f` : url;
+}
+
+// Title, text and picture of a page: the first picked skin that has a picture.
+export function previewOf(page) {
+  if (!page) return { title: 'SkinROI', text: 'This collection is not public.', image: null };
+  const names = page.items.map((i) => i.itemName);
+  const more = names.length - PREVIEW_NAMES;
+  const count = `${names.length} ${names.length === 1 ? 'skin' : 'skins'}`;
+  const shown = page.items.find((i) => i.iconUrl);
+  return {
+    title: `${page.owner?.name || page.name}'s CS2 collection`,
+    text: names.length ? `${count}: ${names.slice(0, PREVIEW_NAMES).join(', ')}${more > 0 ? ` and ${more} more` : ''}` : 'Nothing on show right now',
+    image: shown ? previewImage(shown.iconUrl) : page.owner?.avatarUrl || null,
   };
-  await redis.set(pageKey(name), page, { ex: PAGE_TTL });
-  return res.json(page);
+}
+
+export async function handleCollectionPreview(req, res) {
+  const name = String(req.query.collectionPreview).toLowerCase();
+  if (!rateLimit(req, res, 'public-collection', { limit: 40 })) return undefined;
+  const page = await readPage(name);
+  const { title, text, image } = previewOf(page);
+  const meta = [
+    ['og:site_name', 'SkinROI'],
+    ['og:type', 'website'],
+    ['og:title', title],
+    ['og:description', text],
+    ...(page ? [['og:url', `${appBaseUrl()}/u/${name}`]] : []),
+    ...(image ? [['og:image', image]] : []),
+    ['twitter:card', image ? 'summary_large_image' : 'summary'],
+  ];
+  // Never kept by the CDN: the same address gives people the site itself.
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  return res.status(page ? 200 : 404).send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>${escapeHtml(title)}</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="${escapeHtml(text)}">
+${meta.map(([k, v]) => `<meta ${k.startsWith('og:') ? 'property' : 'name'}="${k}" content="${escapeHtml(v)}">`).join('\n')}
+</head>
+<body><p>${escapeHtml(title)}</p></body>
+</html>
+`);
 }

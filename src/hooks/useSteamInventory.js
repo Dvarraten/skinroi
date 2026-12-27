@@ -1,7 +1,8 @@
 // The signed-in user's public Steam inventory (GET
 // /api/inventory/state?steamInventory=1, cached 10 min on the server), for
-// Import inventory and Update inventory. The demo gets its example rows.
+// Import Inventory and Update Inventory. The demo gets its example rows.
 import { useCallback, useEffect, useState } from 'react';
+import { useConnectExtension } from '../components/ConnectExtension';
 import { buildDemoInventory } from '../utils/inventoryImport';
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || '';
@@ -20,7 +21,13 @@ function errorText(data, status) {
 // extension last sent, which can be days old when Steam refuses the server).
 const EMPTY = { rows: [], complete: false, total: null, fetchedAt: null, source: null, code: null };
 
+// A newly connected extension sends the inventory within seconds: until it has,
+// keep asking this often, at most this long.
+const FIRST_READ_RETRY_MS = 4000;
+const FIRST_READ_MAX_MS = 40 * 1000;
+
 export function useSteamInventory(demo) {
+  const { connectedAt } = useConnectExtension();
   const [state, setState] = useState(() => (demo
     ? { ...EMPTY, loading: false, error: null, rows: buildDemoInventory(), complete: true }
     : { ...EMPTY, loading: true, error: null }));
@@ -48,5 +55,16 @@ export function useSteamInventory(demo) {
   }, [demo]);
 
   useEffect(() => { load(); }, [load]);
-  return { ...state, reload: () => load(true) };
+
+  // Steam refused the server, or the copy is from before the extension was connected here.
+  const outdated = ['rate_limited', 'steam_error'].includes(state.code)
+    || (state.source === 'extension' && state.fetchedAt < connectedAt);
+  const waiting = !!connectedAt && !state.loading && outdated && Date.now() - connectedAt < FIRST_READ_MAX_MS;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const id = setTimeout(() => load(true), FIRST_READ_RETRY_MS);
+    return () => clearTimeout(id);
+  }, [waiting, load]);
+
+  return { ...state, loading: state.loading || waiting, reload: () => load(true) };
 }

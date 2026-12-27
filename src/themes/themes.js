@@ -39,7 +39,7 @@ export const RECAP_COLORS = {
   bg: '#111114', inset: '#0a0a0c', text: '#ffffff', subtext: '#a1a1aa', line: '#2e2e34', shadow: 'rgba(0,0,0,0.6)',
 };
 
-// The item card in the CSFloat watch's Discord messages (worker/src/card.js):
+// The item card in the CSFloat Watch's Discord messages (worker/src/card.js):
 // the Dark theme's card, picture area and text.
 export const CARD_COLORS = {
   card: '#1a1a1e', inset: '#0e0e11', chip: 'rgba(0,0,0,0.6)', text: '#f4f4f4', subtext: '#a1a1aa',
@@ -90,7 +90,7 @@ export const themes = {
     dot: "bg-[#111114]",
     dotColor: "#111114",
     accentColor: "#fafafa",
-    // Ring and tick on picked cards (Import / Update inventory): softer than accentColor.
+    // Ring and tick on picked cards (Import / Update Inventory): softer than accentColor.
     pickedColor: "#71717a",
     pickedTick: "#ffffff",
     bg: "bg-[#111114]",
@@ -146,7 +146,7 @@ export const themes = {
     dot: "bg-[#e6ebf1]",
     dotColor: "#e6ebf1",
     accentColor: "#1f4b82",
-    // Ring and tick on picked cards (Import / Update inventory): softer than accentColor.
+    // Ring and tick on picked cards (Import / Update Inventory): softer than accentColor.
     pickedColor: "#1f4b82",
     pickedTick: "#ffffff",
     // Pale blue-greys that get lighter the closer a surface is: page #d3dae3, card

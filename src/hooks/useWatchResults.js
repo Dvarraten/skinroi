@@ -1,4 +1,4 @@
-// How the CSFloat watch's alerts turned out (/api/snipes?watch=1&results=days).
+// How the CSFloat Watch's alerts turned out (/api/snipes?watch=1&results=days).
 // The whole period is read once; after that only today's, every 5 min while the
 // tab is visible, which is as often as the program sends them.
 import { useCallback, useEffect, useState } from "react";

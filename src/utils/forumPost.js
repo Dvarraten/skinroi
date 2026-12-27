@@ -1,5 +1,5 @@
 // Builds a ready-to-paste Steam Community trading forum post (title + BBCode
-// body) from the items the user holds. Used by the owner-only Forum post page
+// body) from the items the user holds. Used by the owner-only Forum Post page
 // (pages/ForumPostPage.jsx). Pure: reads items, never changes them.
 //
 // Copies of the same item (same name, wear, Doppler phase and stickers) are

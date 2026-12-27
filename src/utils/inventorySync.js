@@ -1,4 +1,4 @@
-// "Gone from Steam" on the Import inventory page: which held portfolio items
+// "Gone from Steam" on the Import Inventory page: which held portfolio items
 // no longer have a copy in the user's public Steam inventory, so the user can
 // mark them sold or remove them.
 //
