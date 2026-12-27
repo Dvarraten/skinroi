@@ -22,6 +22,8 @@ const TITLES = {
   snipes: 'Snipes',
   analytics: 'Analytics',
   add: 'Add',
+  deposit: 'Deposit',
+  withdrawal: 'Withdrawal',
   import: 'Import Inventory',
   'update-inventory': 'Update Inventory',
   about: 'About',

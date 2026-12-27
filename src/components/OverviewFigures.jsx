@@ -1,11 +1,14 @@
 // The Overview panel on Portfolio: profit, ROI, bought and sold for a period,
 // each drawn as well as written. Profit is a bar per day, ROI the running
 // return through the period, and bought / sold two bars on one scale so they
-// can be compared at a glance. Hovering a chart shows that day's number.
+// can be compared at a glance. Users who record deposits or withdrawals also
+// get their cash balance, as a line through the period. Hovering a chart shows that day's number.
 import React, { useMemo, useState } from "react";
 import { PROFIT_COLOR, LOSS_COLOR } from "../themes/themes";
 import { periodOverview } from "../utils/portfolioStats";
+import { balanceAtSteps, hasBalance } from "../utils/balance";
 import { money, signed, shortDay } from "./chartParts";
+import { balanceText } from "./BalancePanel";
 import { Bone } from "./Skeleton";
 
 const percent = (n) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}%`;
@@ -131,8 +134,35 @@ function AmountRow({ theme, label, value, max, color }) {
   );
 }
 
-export default function OverviewFigures({ theme, items = [], days = null, loading = false }) {
+// The cash balance: a thin line in the bars' column, number on the right. With
+// a step hovered, its day takes the label's place.
+function BalanceRow({ theme, steps, values }) {
+  const hover = useStepHover(values.length);
+  const at = hover.index ?? values.length - 1;
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const x = (i) => ((i + 0.5) / values.length) * 100;
+  const y = (v) => (high === low ? 50 : 90 - ((v - low) / (high - low)) * 80);
+  return (
+    <div className="contents">
+      <dt className={`text-xs whitespace-nowrap ${theme.subtext}`}>{hover.index != null ? shortDay(steps[at].to) : "Balance"}</dt>
+      <div role="img" aria-label="Balance through the period" className="relative h-5 cursor-crosshair touch-pan-y" {...hover.on}>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true">
+          <path d={values.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join("")} fill="none" stroke={theme.chartLine} strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        </svg>
+        <span className="absolute w-1.5 h-1.5 -ml-[3px] -mt-[3px] rounded-full" style={{ left: `${x(at)}%`, top: `${y(values[at])}%`, backgroundColor: theme.chartLine }} />
+      </div>
+      <dd className={`text-sm leading-5 font-mono font-medium tracking-tight tabular-nums text-right ${theme.text}`}>{balanceText(values[at])}</dd>
+    </div>
+  );
+}
+
+export default function OverviewFigures({ theme, items = [], days = null, balanceAdjust = null, loading = false }) {
   const o = useMemo(() => periodOverview(items, days), [items, days]);
+  const balance = useMemo(
+    () => (hasBalance(items, balanceAdjust) ? balanceAtSteps(items, o.steps, balanceAdjust) : null),
+    [items, o.steps, balanceAdjust],
+  );
   const profitHover = useStepHover(o.steps.length);
   const roiHover = useStepHover(o.steps.length);
 
@@ -178,6 +208,7 @@ export default function OverviewFigures({ theme, items = [], days = null, loadin
       <dl className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
         <AmountRow theme={theme} label="Bought" value={o.invested} max={max} color={theme.chartAxis} />
         <AmountRow theme={theme} label="Sold" value={o.soldFor} max={max} color={theme.chartLine} />
+        {balance && <BalanceRow theme={theme} steps={o.steps} values={balance} />}
       </dl>
     </div>
   );
