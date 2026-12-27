@@ -2,6 +2,7 @@
 // Sends no cookies and stores nothing in the browser: the server counts a
 // visitor once a day from a salted hash it never keeps. Off on localhost.
 import { knownPath } from '../shared/pagePaths';
+import { isIosApp } from './installedApp';
 
 const isLocal = () => /^(localhost|127\.|\[::1\])/.test(window.location.hostname);
 
@@ -71,6 +72,8 @@ export function steamLoginUrl() {
   if (arrival.from && arrival.from !== window.location.origin) params.set('from', arrival.from);
   const page = knownPath(window.location.pathname);
   if (page !== '/') params.set('next', page);
+  // The iPhone app may need a code to finish (components/SignInCode.jsx).
+  if (isIosApp()) params.set('app', '1');
   const q = params.toString();
   return q ? `/api/auth/steam?${q}` : '/api/auth/steam';
 }

@@ -6,7 +6,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import {
   Activity, BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
-  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock, Share2,
+  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, Lock, Share2, Smartphone,
 } from "lucide-react";
 import SteamIcon from "./SteamIcon";
 import Logo from "./Logo";
@@ -95,6 +95,8 @@ export default function Sidebar({
   lastUpdated,
   // { rows, state, summary } from utils/freshness.js; signed-in only.
   freshness = null,
+  // Opens the "Install app" steps (phones, not in the installed app); null hides it.
+  onInstall = null,
 }) {
   const extStatus = syncError ? "error" : extension?.connected ? "connected" : "disconnected";
   const ringColor = { connected: PROFIT_COLOR, disconnected: WARN_COLOR, error: LOSS_COLOR }[extStatus];
@@ -143,6 +145,7 @@ export default function Sidebar({
 
   return (
     <aside
+      data-top-bar
       className={`relative z-40 shrink-0 flex items-center gap-2 h-14 px-3 border-b md:h-auto md:w-[224px] md:flex-col md:items-stretch md:gap-0 md:px-3 md:py-4 md:border-b-0 md:border-r ${theme.sidebar} ${theme.panelBorder}`}
     >
       <button
@@ -305,6 +308,11 @@ export default function Sidebar({
                 <button onClick={() => { onNavigate("collection"); setAccountOpen(false); }} className={menuRow}>
                   <Share2 size={14} /> Public Collection
                 </button>
+                {onInstall && (
+                  <button onClick={() => { setAccountOpen(false); onInstall(); }} className={`${menuRow} md:hidden`}>
+                    <Smartphone size={14} /> Install App
+                  </button>
+                )}
                 {user.isAdmin && (
                   <button onClick={() => { onNavigate("admin"); setAccountOpen(false); }} className={`${menuRow} md:hidden`}>
                     <BarChart3 size={14} /> Site Statistics
@@ -377,7 +385,7 @@ export function MobileTabBar({ theme, activePage = null, onNavigate, pendingCoun
   };
   const [portfolio, trades, snipes, analytics] = NAV_ITEMS;
   return (
-    <nav aria-label="Main" className={`md:hidden shrink-0 flex items-stretch border-t ${theme.sidebar} ${theme.panelBorder}`}>
+    <nav aria-label="Main" className={`md:hidden shrink-0 flex items-stretch pb-[env(safe-area-inset-bottom)] border-t ${theme.sidebar} ${theme.panelBorder}`}>
       {tab(portfolio.key, portfolio.label, portfolio.icon)}
       {tab(trades.key, trades.label, trades.icon, pendingCount > 0 && (
         <span className="absolute top-1.5 left-1/2 ml-1.5"><Badge count={pendingCount} /></span>
