@@ -190,6 +190,19 @@ Portfolio is the start page and must not wait for the rest of the site:
 - `items.json`, `skins.json` and `stickers/` are cached a day in the browser
   (`vercel.json`).
 
+## Installed app (phones)
+
+The site installs to the home screen (`public/manifest.json`, `public/icons/`,
+"Install App" in the account menu on phones: `components/InstallApp.jsx`,
+`utils/installedApp.js`). There is no service worker on purpose: neither iPhone nor
+Android needs one to install, and a cached page or portfolio could show old code or
+save old data over new. Don't add one for offline use. The app has no reload button,
+so when it comes back on screen `utils/newVersion.js` compares the main script's name
+with a fresh index.html (at most every 10 min) and offers Reload in a toast.
+`viewport-fit=cover` is on: whatever touches the bottom edge needs
+`env(safe-area-inset-bottom)`. App.js sets `theme-color` (the status bar) from the
+colour of `[data-top-bar]`, so a new theme follows by itself.
+
 ## Key Data Flows
 
 **Steam login (SkinROI)**: `GET /api/auth/steam` sets a 10-min `cs2-login-state`
@@ -203,6 +216,15 @@ the sign-in started on (`next`, kept in the state cookie; only addresses in
 `pagePaths.js`, else `/`). Logout puts the
 sid on a deny list (`skinroi:sess-deny:{sid}`) so a copied cookie stops working;
 `getSessionSteamId` is async and caches that check 10 min per instance.
+
+**Steam login in the iPhone app**: iOS can show Steam's page in a Safari sheet
+without the app's cookies. `/api/auth/steam?app=1` (only when `navigator.standalone`)
+marks the state in Redis; a callback for a marked state without the state cookie
+signs nobody in but shows a 6-digit code (`api/_lib/app-login.js`), typed in the app
+(`components/SignInCode.jsx`) and traded with `POST /api/auth/callback { code }`. That
+needs the state cookie of the browser that started, works once, 5 tries, 5 min.
+Never let the app finish without the typed code: a link from someone else's sign-in
+could then sign them in as you. If iOS comes back into the app, no code is needed.
 
 **Security rules**: every per-user key comes from the session or the extension
 secret, never from the request. `withSentry` adds an in-memory per-IP limit
@@ -953,6 +975,8 @@ npm run items:update
 | `skinroi:ext-info:{steamId}`     | Extension version, pairedAt, lastSeen             |
 | `skinroi:ext-pair-claim:{code}`  | Single-use claim marker for a pairing code (10 min TTL) |
 | `skinroi:openid-nonce:{hash}`    | Used Steam login responses (10 min TTL)           |
+| `skinroi:app-login:{state}`      | Sign-in from the iPhone app waiting for its code (10 / 5 min TTL) |
+| `skinroi:app-login-tries:{state}` | Wrong codes for it (10 min TTL)                  |
 | `skinroi:sess-deny:{sid}`        | Logged-out sessions (TTL = rest of the 30 days)   |
 | `skinroi:sess-before:{steamId}`  | Time an account was deleted; older sign-ins are refused (30 d TTL) |
 | `skinroi:backup-forget`          | Deleted accounts whose `backup:latest:` copies are still to be removed (set) |
