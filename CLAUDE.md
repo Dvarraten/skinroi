@@ -155,25 +155,23 @@ steps Undo can't reverse (disconnect extension, remove an API key) use
 `.claude/skills/impeccable` (Apache 2.0): run `/impeccable polish <page>`,
 `audit`, `animate` or `harden` for design work. Its hooks are not installed.
 
-Surfaces: page `theme.bg`, card / panel frame `theme.card`, the area inside a card
-(item picture, panel body) `theme.inset`, and the sidebar / tab bar `theme.sidebar`,
-so cards stand apart from the page (Dark: page #151517, card and inset #202023,
-sidebar #0c0c0d; Light: page #d3dae3, card frame #e6ebf1, inset and popover #f5f7fa,
-sidebar #1b2a41). In Light the page is darkest, then the frame, then the inside, and only the
-sidebar has light text. Its surface tokens carry `tone-dark` / `tone-light` (plus `tone-page` /
-`tone-frame`, `index.css`), which set the `--t-*`
+Surfaces: the page is a sheet with rounded corners (`theme.sheet` on `<main>`) on a darker
+edge (`theme.shell` on the app's root, the same colour as `theme.sidebar`). Cards and panels
+are one surface (`theme.card`, `theme.inset` inside them has the same colour), and picture areas
+are darker than the card (`theme.media`). Dark ("Kol"): edge #0c0c0d, page #151517, card
+#202023, picture #111113. Light ("Bank"): edge #1b2a41, page #d3dae3, card #f5f7fa, picture
+#e6ebf1; only the sidebar has light text. Light's surface tokens carry `tone-dark` /
+`tone-light` (plus `tone-page`, `index.css`), which set the `--t-*`
 colours that `theme.text`, `theme.subtext`, borders, fields and `text-profit` /
 `text-loss` read. So put text in theme tokens, never in a fixed grey, and use
 `var(--accent)` (not `theme.accentColor`) for a line that can sit on the page.
-Dark ("Kol") also has its own shape: the page is a sheet with rounded corners on a darker
-edge (`theme.shell` on the app's root, `theme.sheet` on `<main>`), panels are one surface, and
-picture areas are darker (`theme.media`). `data-theme` on `<html>` (`index.js`, then `App.js`)
-switches what `index.css` holds per theme: font (Hanken Grotesk for text and numbers in Dark,
-Inter + JetBrains Mono in Light), corner sizes (`--radius-*`, read by `tailwind.config.js`) and,
-from 768px in Dark, item cards on their side (picture left, facts right). An item grid therefore
+Both themes have the same shape, only colours differ: Hanken Grotesk for text and numbers,
+corner sizes (`--radius-*` in `index.css`, read by `tailwind.config.js`) and, from 768px, item
+cards on their side (picture left, facts right). An item grid therefore
 needs `card-grid`, its cards `item-card`, and what is beside the picture `item-facts`
-(`CardMedia` has `item-media`). The sidebar's open page is `theme.navCurrent`; `theme.navActive`
-is for every other selection. The sidebar keeps Inter and its own corners in both themes
+(`CardMedia` has `item-media`). `data-theme` on `<html>` (`index.js`, then `App.js`) holds Dark's
+profit and loss colours. The sidebar's open page is `theme.navCurrent`; `theme.navActive`
+is for every other selection. The sidebar keeps Inter and its own corners
 (`.app-sidebar`).
 The look is calm: neutral greys in Dark, blue-greys in Light, white (Dark) or navy blue (Light) for
 selection and the one primary button (`theme.primary`), and colour only for
@@ -344,7 +342,7 @@ wear chip, then three lines that never wrap (name, cut with … if too long;
 price, market logo and a ⚡ for automatic ones; float and time). The right edge
 has a sold row's profit and ROI, or a blue arrow (`ADDED_COLOR`) + "Added";
 nothing else is coloured. Cards (`TradeCard` in `pages/trades/cardParts.jsx`) lie
-on their side as Portfolio's do in Dark, in every theme and on phones: only the picture with its chips
+on their side as Portfolio's do, but on phones too: only the picture with its chips
 and stickers on the left, everything else on the right. At most three to a row, one on phones
 (`.trade-grid` / `.trade-card` in `index.css`; the page is wider than the others for that, 1760px).
 Incoming and outgoing cards have the same rows and height: under name and float a label line ("Cost", or

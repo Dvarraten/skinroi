@@ -8,7 +8,7 @@
 // Two layouts at a fixed size, scaled to fit: `wide` (text beside the scene)
 // and `tall` for phones (text above it).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDownLeft, Check, Download, FileSpreadsheet, MoreHorizontal, Pause, Play, Wallet, Zap } from 'lucide-react';
+import { ArrowDownLeft, Check, Download, FileSpreadsheet, MoreHorizontal, Pause, Play, StickyNote, Wallet, Zap } from 'lucide-react';
 import { CardMedia, CardTitle, parseItemName } from '../itemCardParts';
 import { LogoMark } from '../Logo';
 import { panelFrame, panelInset } from '../Panel';
@@ -155,38 +155,51 @@ function Markets({ theme, moveAt }) {
   );
 }
 
-// A Trades card: the app's own picture and title, then the price, market and button.
-function TradeCard({ theme, wide, data, label, ago, hold, action, done, doneAt, readyAt, k, field, markets, flownAt }) {
+// A Trades card: the app's own picture and title on Trades' own columns
+// (.trade-card in index.css, which follow the card's width), then price, market and button.
+function TradeCard({ theme, width, data, label, ago, hold, action, done, doneAt, readyAt, k, field, markets, flownAt }) {
   const { baseName, wear } = parseItemName(data.itemName);
   const button = 'absolute inset-0 rounded-lg inline-flex items-center justify-center gap-1.5 whitespace-nowrap text-[12px] font-medium';
   return (
-    <div className={`${panelFrame(theme)} ${wide ? 'w-[232px]' : 'w-[176px]'}`}>
-      <M k={`${k}-img`} at={flownAt ? vanish(flownAt, 60) : [{ o: 1 }]}>
-        <CardMedia item={data} wear={wear} countdown={hold ? { label: '7d' } : null} theme={theme} />
-      </M>
-      <div className="px-2 pt-3 pb-2 flex flex-col gap-3.5">
-        <CardTitle item={data} baseName={baseName} wear={wear} theme={theme} />
-        <div>
-          <div className={`mb-1.5 flex justify-between text-[11px] ${theme.subtext}`}><span className="font-medium">{label}</span><span>{ago}</span></div>
-          <div data-k={`${k}-field`} className={`relative h-8 px-2.5 flex items-center gap-2.5 rounded-md bg-zinc-500/10 text-[13px] ${theme.text}`}>
-            <span className={`font-mono text-xs ${theme.textSecondary}`}>$</span>
-            {field}
-          </div>
-          <div className="mt-2">{markets}</div>
-        </div>
-        <M k={`${k}-btn`} at={pressAt(doneAt)} className="relative h-8">
-          {readyAt != null && <M as="span" at={vanish(readyAt)} className={`${button} bg-zinc-500/10 ${theme.subtext}`}>{action}</M>}
-          <M as="span" at={readyAt != null ? appear(readyAt) : [{ o: 1 }]} className={`${button} ${theme.soft}`}>
-            <Swap t={doneAt + 90} before={action} after={<span className="inline-flex items-center gap-1.5 text-profit"><Check size={14} /> {done}</span>} />
-          </M>
+    <div style={{ width, containerType: 'inline-size' }}>
+      <div className={`trade-card ${panelFrame(theme)}`}>
+        <M k={`${k}-img`} at={flownAt ? vanish(flownAt, 60) : [{ o: 1 }]}>
+          <CardMedia item={data} wear={wear} countdown={hold ? { label: '7d' } : null} theme={theme} />
         </M>
+        <div className="min-w-0 pt-0.5 pr-1 flex flex-col">
+          <div className="relative">
+            <span className={`trade-wide absolute top-0 right-0 text-[11px] leading-tight ${theme.subtext}`}>{ago}</span>
+            <CardTitle item={data} baseName={baseName} wear={wear} theme={theme} />
+          </div>
+          <div className="mt-auto pt-2.5 flex flex-col gap-1.5">
+            <div>
+              <div className={`mb-1 h-3.5 flex items-center text-[11px] leading-none font-medium ${theme.subtext}`}>{label}</div>
+              <div data-k={`${k}-field`} className={`relative h-[30px] px-2.5 flex items-center gap-2.5 rounded-md bg-zinc-500/[0.08] text-[13px] ${theme.text}`}>
+                <span className={`font-mono text-xs ${theme.textSecondary}`}>$</span>
+                {field}
+              </div>
+            </div>
+            <div className="trade-actions">
+              <div className="flex items-center justify-between gap-0.5">
+                {markets}
+                <span className={`h-6 w-6 inline-flex items-center justify-center ${theme.subtext}`}><StickyNote size={13} /></span>
+              </div>
+              <M k={`${k}-btn`} at={pressAt(doneAt)} className="relative h-7">
+                {readyAt != null && <M as="span" at={vanish(readyAt)} className={`${button} bg-zinc-500/[0.08] ${theme.subtext}`}>{action}</M>}
+                <M as="span" at={readyAt != null ? appear(readyAt) : [{ o: 1 }]} className={`${button} ${theme.soft}`}>
+                  <Swap t={doneAt + 90} before={action} after={<span className="inline-flex items-center gap-1.5 text-profit"><Check size={14} /> {done}</span>} />
+                </M>
+              </M>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
-const FromCsfloat = ({ theme, short }) => (
-  <span className={`ml-auto inline-flex items-center gap-0.5 text-[11px] font-sans ${theme.subtext}`}><Zap size={10} />{!short && ' CSFloat'}</span>
+const FromCsfloat = ({ theme }) => (
+  <span className={`ml-auto inline-flex items-center gap-0.5 text-[11px] font-sans ${theme.subtext}`}><Zap size={10} /><span className="trade-wide">CSFloat</span></span>
 );
 
 // ─── Scenes ─────────────────────────────────────────────────────────────────
@@ -277,7 +290,7 @@ function Connect({ theme, wide }) {
               </M>
               {[[LORE, 'just now'], [GLOCK, '4m ago']].map(([d, ago], i) => (
                 <M key={d.itemName} at={rise(CONNECTED_AT + 450 + i * 160, 12)} className="flex items-center gap-3">
-                  <span className="h-10 w-14 shrink-0 rounded-md bg-zinc-500/10 flex items-center justify-center"><img src={d.iconUrl} alt="" className="h-8 object-contain" /></span>
+                  <span className={`h-10 w-14 shrink-0 rounded-md ${theme.media} flex items-center justify-center`}><img src={d.iconUrl} alt="" className="h-8 object-contain" /></span>
                   <span className={`min-w-0 text-[12px] font-medium truncate ${theme.text}`}>
                     {parseItemName(d.itemName).baseName}
                     <span className={`block text-[11px] font-normal ${theme.subtext}`}>New trade · {ago}</span>
@@ -336,22 +349,23 @@ function Import({ theme, wide }) {
             Portfolio
             <Swap className="font-mono min-w-[1ch]" t={FLY_AT + 700} before={<span className={theme.subtext}>0</span>} after={rows.length} />
           </M>
-          <div className={`grid gap-2.5 ${wide ? 'grid-cols-4' : 'grid-cols-3'}`}>
+          <div className={`grid gap-2.5 ${wide ? 'grid-cols-2' : 'grid-cols-3'}`}>
             {rows.map(([d, price], i) => {
-              const name = parseItemName(d.itemName).baseName.split(' | ')[1];
+              const [weapon, name] = parseItemName(d.itemName).baseName.split(' | ');
               const picked = 8750 + i * 90;
               return (
-                <M key={d.itemName} at={[{ o: 0, y: 26, s: 0.95 }, [8000 + i * 55, 700, { o: 1, y: 0, s: 1 }], [FLY_AT + 150 + i * 45, 450, { o: 0.3 }]]} className={`relative ${panelFrame(theme)} ${wide ? 'w-[140px]' : 'w-[112px]'}`}>
+                <M key={d.itemName} at={[{ o: 0, y: 26, s: 0.95 }, [8000 + i * 55, 700, { o: 1, y: 0, s: 1 }], [FLY_AT + 150 + i * 45, 450, { o: 0.3 }]]} className={`relative ${panelFrame(theme)} ${wide ? 'w-[288px] flex gap-3' : 'w-[112px]'}`}>
                   <M at={appear(picked)} className="absolute inset-0 rounded-xl ring-2 ring-inset" style={{ '--tw-ring-color': theme.pickedColor }} />
-                  <div className={`relative rounded-lg ${theme.media} ${wide ? 'h-[88px]' : 'h-[72px]'} flex items-center justify-center`}>
-                    <M k={`import-${i}`} at={vanish(FLY_AT + i * 45, 1)}><img src={d.iconUrl} alt="" className={`${wide ? 'h-[72px]' : 'h-[58px]'} object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.4)]`} /></M>
+                  <div className={`relative rounded-lg ${theme.media} ${wide ? 'h-[76px] w-[108px] shrink-0' : 'h-[72px]'} flex items-center justify-center`}>
+                    <M k={`import-${i}`} at={vanish(FLY_AT + i * 45, 1)}><img src={d.iconUrl} alt="" className={`${wide ? 'h-[66px]' : 'h-[58px]'} object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.4)]`} /></M>
                     <M at={[{ o: 0, s: 0.5 }, [picked, 350, { o: 1, s: 1 }]]} className="absolute top-1.5 right-1.5 h-[18px] w-[18px] rounded-full flex items-center justify-center" style={{ backgroundColor: theme.pickedColor, color: theme.pickedTick }}>
                       <Check size={11} strokeWidth={3} />
                     </M>
                   </div>
-                  <div className="relative px-1.5 pt-2 pb-1">
-                    <p className={`truncate text-[12px] font-medium ${theme.text}`}>{name}</p>
-                    <M at={appear(picked + 150)} className={`mt-0.5 font-mono text-[12px] ${theme.textSecondary}`}>${price}</M>
+                  <div className={wide ? 'relative min-w-0 self-center pr-6' : 'relative px-1.5 pt-2 pb-1'}>
+                    {wide && <p className={`truncate text-[11px] ${theme.subtext}`}>{weapon}</p>}
+                    <p className={`truncate font-medium ${wide ? 'text-[14px]' : 'text-[12px]'} ${theme.text}`}>{name}</p>
+                    <M at={appear(picked + 150)} className={`${wide ? 'mt-1.5 text-[13px]' : 'mt-0.5 text-[12px]'} font-mono ${theme.textSecondary}`}>${price}</M>
                   </div>
                 </M>
               );
@@ -385,7 +399,7 @@ function Import({ theme, wide }) {
               ];
             }}
           >
-            <img src={d.iconUrl} alt="" className={`absolute max-w-none -translate-x-1/2 -translate-y-1/2 ${wide ? 'h-[72px]' : 'h-[58px]'} object-contain`} />
+            <img src={d.iconUrl} alt="" className={`absolute max-w-none -translate-x-1/2 -translate-y-1/2 ${wide ? 'h-[66px]' : 'h-[58px]'} object-contain`} />
           </M>
         </M>
       ))}
@@ -396,14 +410,14 @@ function Import({ theme, wide }) {
 function Trades({ theme, wide }) {
   return (
     <Scene from={12000} to={18200} wide={wide}>
-      <div className={`flex ${wide ? 'gap-5' : 'gap-3'}`}>
+      <div className={`flex flex-col ${wide ? 'gap-5' : 'gap-3'}`}>
         <M at={[{ o: 1 }, [14700, 500, { o: 0.45 }]]}>
           <TradeCard
-            theme={theme} wide={wide} data={LORE} k="lore" label="Cost" ago="just now" hold
-            action="Add to portfolio" done="Added" doneAt={13950}
+            theme={theme} width={wide ? 480 : 358} data={LORE} k="lore" label="Cost" ago="just now" hold
+            action="Add" done="Added" doneAt={13950}
             field={<>
               <M as="span" at={[{ o: 0, x: 10 }, [12900, 500, { o: 1, x: 0 }]]} className="font-mono">498.60</M>
-              <M as="span" at={[{ o: 0, s: 0.8 }, [13050, 450, { o: 1, s: 1 }]]} className="ml-auto"><FromCsfloat theme={theme} short={!wide} /></M>
+              <M as="span" at={[{ o: 0, s: 0.8 }, [13050, 450, { o: 1, s: 1 }]]} className="ml-auto"><FromCsfloat theme={theme} /></M>
             </>}
             readyAt={13100}
             markets={<Markets theme={theme} />}
@@ -411,8 +425,8 @@ function Trades({ theme, wide }) {
         </M>
         <M at={rise(12180, 30)}>
           <TradeCard
-            theme={theme} wide={wide} data={GLOCK} k="glock" label="Cost" ago="4m ago" hold
-            action="Add to portfolio" done="Added" doneAt={17450}
+            theme={theme} width={wide ? 480 : 358} data={GLOCK} k="glock" label="Cost" ago="4m ago" hold
+            action="Add" done="Added" doneAt={17450}
             field={<>
               <M as="span" at={vanish(15500, 1)} className={`absolute left-[30px] font-mono ${theme.subtext} opacity-70`}>Price</M>
               <Typed text="365.00" from={15600} gap={120} until={16800} />
@@ -440,23 +454,13 @@ function Sold({ theme, wide }) {
   const big = signed(RUBY_SALE.profit);
   return (
     <Scene from={18500} to={SOLD_FLIES_AT} wide={wide}>
-      <div className={`flex ${wide ? 'items-center gap-9' : 'flex-col items-center gap-4'}`}>
-        {wide ? (
-          <TradeCard
-            theme={theme} wide data={RUBY} k="ruby" label="Sold for" ago="just now"
-            action="Mark sold" done="Sold" doneAt={SOLD_AT} flownAt={SOLD_FLIES_AT}
-            field={<><span className="font-mono">4695.00</span><FromCsfloat theme={theme} /></>}
-            markets={<Markets theme={theme} />}
-          />
-        ) : (
-          // On phones only the picture and the button: the receipt needs the room.
-          <div className={`${panelFrame(theme)} w-[300px]`}>
-            <M k="ruby-img" at={vanish(SOLD_FLIES_AT, 60)}><CardMedia item={RUBY} wear="Factory New" theme={theme} /></M>
-            <M k="ruby-btn" at={pressAt(SOLD_AT)} className={`mt-1.5 h-9 rounded-lg flex items-center justify-center text-[13px] font-medium ${theme.soft}`}>
-              <Swap t={SOLD_AT + 90} before="Mark sold" after={<span className="inline-flex items-center gap-1.5 text-profit"><Check size={14} /> Sold</span>} />
-            </M>
-          </div>
-        )}
+      <div className={`flex ${wide ? 'items-center gap-7' : 'flex-col items-center gap-3'}`}>
+        <TradeCard
+          theme={theme} width={wide ? 312 : 358} data={RUBY} k="ruby" label="Sold for" ago="just now"
+          action="Mark sold" done="Sold" doneAt={SOLD_AT} flownAt={SOLD_FLIES_AT}
+          field={<><span className="font-mono">4695.00</span><FromCsfloat theme={theme} /></>}
+          markets={<Markets theme={theme} />}
+        />
         <div className="w-[300px]">
           {line('Sold for', `$${usd(RUBY_SALE.price)}`, SOLD_AT + 250, <MarketLogo id="csfloat" className="h-4 w-4" />)}
           {line(`CSFloat fee, ${Math.round((RUBY_SALE.fee / RUBY_SALE.price) * 1000) / 10}%`, `−$${usd(RUBY_SALE.fee)}`, SOLD_AT + 400)}
@@ -494,7 +498,7 @@ function Activity({ theme, wide }) {
             const tone = good ? 'text-profit' : 'text-loss';
             return (
               <M key={data.itemName} at={rise(22750 + i * 110, 16)} className={`flex items-center gap-3.5 py-2.5 ${i ? `border-t ${theme.cardBorder}` : ''}`}>
-                <span data-k={i ? undefined : 'recent-img'} className="relative h-[62px] w-[88px] shrink-0 rounded-md bg-zinc-500/10 flex items-center justify-center">
+                <span data-k={i ? undefined : 'recent-img'} className={`relative h-[62px] w-[88px] shrink-0 rounded-md ${theme.media} flex items-center justify-center`}>
                   <M at={i ? [{ o: 1 }] : [{ o: 0, s: 1.12 }, [LAND_AT, 1, { o: 1 }, EASE.step], [LAND_AT + 1, 450, { s: 1 }]]}>
                     <img src={data.iconUrl} alt="" className="h-[50px] object-contain" />
                   </M>
@@ -617,7 +621,7 @@ function Analytics({ theme, wide }) {
 }
 
 // The sold skin carries over from its card to the top row of the list.
-function FlyingSold() {
+function FlyingSold({ wide }) {
   const t = SOLD_FLIES_AT;
   return (
     <M
@@ -625,7 +629,7 @@ function FlyingSold() {
         const a = pos('ruby-img');
         const b = pos('recent-img');
         return [
-          { o: 0, x: a.x, y: a.y, s: 1 },
+          { o: 0, x: a.x, y: a.y, s: wide ? 0.75 : 1 }, // as large as in the card, whose picture is narrower there
           [t, 1, { o: 1 }, EASE.step],
           [t + 1, LAND_AT - t - 2, { x: b.x, y: b.y, s: 50 / 96 }, EASE.move],
           [LAND_AT, 1, { o: 0 }, EASE.step],
@@ -750,7 +754,7 @@ function Film({ theme, wide, scale, timeline, playing, still }) {
         <Sold theme={theme} wide={wide} />
         <Activity theme={theme} wide={wide} />
         <Analytics theme={theme} wide={wide} />
-        <FlyingSold />
+        <FlyingSold wide={wide} />
         <Pointer theme={theme} wide={wide} />
       </div>
     </div>
