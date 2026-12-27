@@ -41,7 +41,7 @@ function Figure({ theme, label, value, before, hint }) {
   return (
     <div className={`py-3 pr-4 sm:pl-5 sm:first:pl-0 sm:border-l sm:first:border-l-0 ${theme.cardBorder}`}>
       <p className={`text-xs ${theme.subtext}`}>{label}</p>
-      <p className={`mt-1 text-lg font-mono font-medium leading-tight ${theme.text}`}>{fmt(value)}</p>
+      <p className={`mt-1 text-lg font-mono font-medium leading-tight ${theme.text}`}>{value == null ? "–" : fmt(value)}</p>
       {before != null && <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>{change(value, before)}</p>}
       {hint && <p className={`mt-0.5 text-[11px] ${theme.subtext}`}>{hint}</p>}
     </div>
@@ -352,6 +352,18 @@ export default function AdminPage({ theme }) {
     };
   }, [data]);
 
+  // Accounts with the extension paired right now (disconnecting takes one away).
+  const paired = useMemo(() => {
+    if (!accounts) return null;
+    const list = accounts.filter((a) => a.extension);
+    const weekAgo = Date.now() - 7 * 86400000;
+    return {
+      count: list.length,
+      share: accounts.length ? Math.round((list.length / accounts.length) * 100) : 0,
+      active7: list.filter((a) => a.extension.lastSeen > weekAgo).length,
+    };
+  }, [accounts]);
+
   const notes = data?.notes || [];
   const tooltipStyle = {
     background: theme.chartTooltipBg,
@@ -402,13 +414,14 @@ export default function AdminPage({ theme }) {
             </p>
           )}
 
-          <div className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 border-y ${theme.cardBorder}`}>
+          <div className={`grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 border-y ${theme.cardBorder}`}>
             <Figure theme={theme} label="Visitors, 7 days" value={data.totals.visitors7} before={data.totals.visitorsPrev7} hint={`${fmt(data.totals.visitors30)} in 30 days`} />
             <Figure theme={theme} label="Steam sign-ins, 7 days" value={view.signins7} before={view.prev.logins} />
             <Figure theme={theme} label="New accounts, 7 days" value={view.signups7} before={view.prev.signups} />
             <Figure theme={theme} label="Demo starts, 7 days" value={view.demo7} before={view.prev.demo} />
             <Figure theme={theme} label="Active users, 7 days" value={data.totals.active7} before={data.totals.activePrev7} hint={`${fmt(data.totals.active30)} in 30 days`} />
             <Figure theme={theme} label="Accounts in total" value={data.totals.accounts} />
+            <Figure theme={theme} label="Extension paired" value={paired?.count} hint={paired && `${paired.share}% of accounts, ${fmt(paired.active7)} active in 7 days`} />
           </div>
 
           <Section theme={theme} title="Visitors per day" aside="Last 30 days">
