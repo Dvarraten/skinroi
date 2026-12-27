@@ -13,6 +13,9 @@
 
   body {
     background-color: #111114;
+    /* The page reaches under the notch (viewport-fit=cover): keep clear of it on a phone held sideways. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
     color: #f4f4f5;
     font-family: 'Inter', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
