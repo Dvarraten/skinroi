@@ -293,7 +293,7 @@ export default function Sidebar({
                     <span>{syncError}</span>
                   </div>
                 )}
-                <ExtensionPairPanel theme={theme} extension={extension} onChange={onExtensionChange} />
+                <ExtensionPairPanel theme={theme} extension={extension} onChange={onExtensionChange} onOpenConnect={() => setAccountOpen(false)} />
               </div>
               <div className="py-1">
                 <button onClick={() => { onNavigate("settings"); setAccountOpen(false); }} className={menuRow}>

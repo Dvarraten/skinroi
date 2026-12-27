@@ -5,21 +5,25 @@
 // the header links to.
 // Steam often refuses the server, and then only the extension can read the
 // inventory. So without it in this browser and without a current inventory,
-// the page says so and links to it instead of using another computer's old copy.
-import React, { useMemo } from "react";
+// the page asks for it instead of using another computer's old copy.
+import React, { useEffect, useMemo, useRef } from "react";
 import { Download, Lock, Puzzle, RefreshCw } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
+import { panelFrame } from "../components/Panel";
 import { Spinner, EmptyState } from "../components/feedback";
 import { useSteamInventory } from "../hooks/useSteamInventory";
 import { useImportDismissed } from "../hooks/useImportDismissed";
 import { planMissing } from "../utils/inventorySync";
 import { groupInventory } from "../utils/inventoryImport";
-import { EXTENSION_MIN_VERSION, EXTENSION_PAGE_URL, extensionMissingHere } from "../utils/extension";
+import { canInstallExtension, extensionMissingHere } from "../utils/extension";
+import { ConnectExtensionButton, useConnectExtension } from "../components/ConnectExtension";
 import { timeAgo } from "./trades/cardParts";
 import GoneFromSteam from "./GoneFromSteam";
 
 // The most items the server and the extension read (3 pages of 2000).
 const MAX_READ = 6000;
+// A newly connected extension reads the inventory at once; give it time to.
+const FIRST_READ_MS = 8000;
 const OLD_COPY_MS = 2 * 60 * 60 * 1000;
 
 export default function UpdateInventoryPage({ theme, user, demo = false, items, outgoing = [], extension, onResolveMissing, onStorage, onOpenImport }) {
@@ -30,6 +34,15 @@ export default function UpdateInventoryPage({ theme, user, demo = false, items, 
   const oldCopy = inv.source === "extension" && Date.now() - inv.fetchedAt > OLD_COPY_MS;
   const noExtension = !demo && extensionMissingHere();
   const needsExtension = noExtension && !inv.loading && (inv.error ? ["rate_limited", "steam_error"].includes(inv.code) : oldCopy || (!inv.complete && !(inv.total > MAX_READ)));
+  const offerExtension = noExtension || (!demo && extension?.connected === false && canInstallExtension());
+  const { connections } = useConnectExtension();
+  const reload = useRef(inv.reload);
+  useEffect(() => { reload.current = inv.reload; });
+  useEffect(() => {
+    if (!connections) return undefined;
+    const id = setTimeout(() => reload.current(), FIRST_READ_MS);
+    return () => clearTimeout(id);
+  }, [connections]);
   const newCount = useMemo(
     () => groupInventory(inv.rows, items, { dismissed: importDismissed }).reduce((n, g) => n + g.copies.length, 0),
     [inv.rows, items, importDismissed],
@@ -64,14 +77,9 @@ export default function UpdateInventoryPage({ theme, user, demo = false, items, 
         <EmptyState
           theme={theme}
           icon={Puzzle}
-          title="Extension missing on this computer"
-          text={`Steam didn't answer. Install and pair the extension (${EXTENSION_MIN_VERSION} or later), then reload.${extension?.connected ? " Your other computer gets disconnected." : ""}`}
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={`inline-flex items-center h-9 px-4 rounded-lg text-sm font-medium ${theme.primary}`}>Get the extension</a>
-              <button onClick={() => window.location.reload()} className={`h-9 px-4 rounded-lg text-sm font-medium ${theme.soft}`}>Reload page</button>
-            </div>
-          }
+          title="Steam isn't answering"
+          text="The extension can read your inventory instead."
+          action={<ConnectExtensionButton theme={theme} />}
         />
       ) : inv.error ? (
         <EmptyState
@@ -83,11 +91,11 @@ export default function UpdateInventoryPage({ theme, user, demo = false, items, 
         />
       ) : (
         <>
-          {noExtension && (
-            <p className={`mb-4 text-xs ${theme.subtext}`}>
-              Extension not installed here.{" "}
-              <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={`underline underline-offset-2 ${theme.textHover}`}>Get the extension</a>
-            </p>
+          {offerExtension && (
+            <div className={`mb-6 p-5 flex flex-col sm:flex-row sm:items-center gap-4 ${panelFrame(theme)}`}>
+              <p className={`flex-1 text-[15px] font-semibold ${theme.text}`}>Let the extension read your inventory</p>
+              <ConnectExtensionButton theme={theme} className="w-full sm:w-auto" />
+            </div>
           )}
           {oldCopy && (
             <p className={`mb-4 text-xs ${theme.subtext}`}>
