@@ -1,6 +1,7 @@
 // A swap on Trades: one Steam trade where skins went both ways. The cost of
 // what was given carries over to what was received, plus or minus cash
-// (utils/swaps.js), so the only thing to type is the cash, if any.
+// (utils/swaps.js). Typing what the received skins are worth is optional and
+// shows the profit, which is then counted when the swap is recorded.
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
 import { Input, Segmented, Select } from '../../components/ui';
@@ -10,7 +11,7 @@ import PhaseChip from '../../components/PhaseChip';
 import PatternChip from '../../components/PatternChip';
 import RarityLine from '../../components/RarityLine';
 import { matchOutgoing } from '../../utils/tradeMatch';
-import { splitEven, swapTotals } from '../../utils/swaps';
+import { splitEven, swapProfit, swapTotals } from '../../utils/swaps';
 import { ActionButton, detectedMs, fmtUsd, timeAgo } from './cardParts';
 import { entryIcon } from './payload';
 
@@ -19,6 +20,7 @@ const CASH = [
   { value: 'paid', label: 'I paid' },
   { value: 'got', label: 'I got' },
 ];
+const fmtSigned = (v) => `${v < 0 ? '−' : ''}${fmtUsd(v)}`;
 const amount = (text) => Math.max(0, parseFloat(text) || 0);
 
 function Skin({ entry, theme, children }) {
@@ -30,11 +32,11 @@ function Skin({ entry, theme, children }) {
   ].filter(Boolean).join(' · ');
   return (
     <li className="flex flex-col gap-2">
-      <div className="relative h-20 flex items-center justify-center">
+      <div className={`relative h-24 px-2 flex items-center justify-center rounded-lg ${theme.media}`}>
         <RarityLine name={entry.marketHashName} />
         {icon && <img src={icon} alt="" loading="lazy" className="relative h-[72px] w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />}
-        <PhaseChip small name={entry.marketHashName} paintIndex={entry.paintIndex} className="absolute bottom-0 right-0" />
-        <PatternChip small name={entry.marketHashName} seed={entry.paintSeed} className="absolute bottom-0 right-0" />
+        <PhaseChip small name={entry.marketHashName} paintIndex={entry.paintIndex} className="absolute bottom-1.5 right-1.5" />
+        <PatternChip small name={entry.marketHashName} seed={entry.paintSeed} className="absolute bottom-1.5 right-1.5" />
       </div>
       <div className="min-w-0">
         <p title={entry.marketHashName} className={`text-[13px] font-semibold leading-tight line-clamp-2 ${theme.text}`}>{baseName}</p>
@@ -54,9 +56,9 @@ function Side({ title, theme, children }) {
   );
 }
 
-const Line = ({ label, value, theme }) => (
+const Line = ({ label, value, theme, tone }) => (
   <p className={`flex items-baseline justify-between gap-2 text-[12px] ${theme.subtext}`}>
-    {label}<span className={`font-mono tabular-nums ${theme.text}`}>{value}</span>
+    {label}<span className={`font-mono tabular-nums ${tone || theme.text}`}>{value}</span>
   </p>
 );
 
@@ -66,7 +68,7 @@ export default function SwapCard({ swap, items, theme, onRecord, onDismiss }) {
   const [chosen, setChosen] = useState({});
   const [cashMode, setCashMode] = useState('none');
   const [cashText, setCashText] = useState('');
-  const [typed, setTyped] = useState({}); // costs the user typed, by assetid
+  const [values, setValues] = useState({}); // what the received skins are worth, by assetid
   const [done, setDone] = useState(false);
 
   // The best match for each, never the same item twice.
@@ -85,21 +87,23 @@ export default function SwapCard({ swap, items, theme, onRecord, onDismiss }) {
 
   const cash = cashMode === 'none' ? 0 : amount(cashText) * (cashMode === 'paid' ? 1 : -1);
   const known = matches.every((m) => m.item);
-  const { cost, total, gain } = swapTotals(matches.map((m) => m.item?.purchasePrice), cash);
+  const givenCosts = matches.map((m) => m.item?.purchasePrice);
+  const { cost, total, gain: cashGain } = swapTotals(givenCosts, cash);
   const parts = splitEven(total, received.length);
-  const costOf = (entry, i) => typed[entry.assetid] ?? (known || total > 0 ? parts[i].toFixed(2) : '');
-  const costs = received.map((entry, i) => amount(costOf(entry, i)));
-  const left = Math.round((total - costs.reduce((a, b) => a + b, 0)) * 100) / 100;
-  // With every given skin tracked the total is known: one received skin has
-  // nothing to type, several have to add up to it.
-  const fixed = known && received.length === 1;
-  const ready = fixed || (costs.every((c) => c > 0) && (!known || Math.abs(left) < 0.01));
+  const worth = received.map((entry) => amount(values[entry.assetid]));
+  const valued = worth.every((v) => v > 0);
+  const partly = !valued && worth.some((v) => v > 0);
+  // Without the cost of everything given there is no profit to work out.
+  const profit = valued && known ? swapProfit(givenCosts, cash, worth) : null;
+  const gain = profit ?? cashGain;
+  // The cost carries over by itself when it is known; otherwise the value is the cost.
+  const ready = valued || (known && !partly);
 
   const submit = () => {
     setDone(true);
     onRecord({
       given: matches.filter((m) => m.item).map((m) => m.item),
-      received: received.map((entry, i) => ({ entry, cost: fixed ? total : costs[i] })),
+      received: received.map((entry, i) => ({ entry, cost: valued ? worth[i] : parts[i] })),
       cashPaid: Math.max(0, cash),
       gain,
     });
@@ -140,27 +144,26 @@ export default function SwapCard({ swap, items, theme, onRecord, onDismiss }) {
             </Skin>
           ))}
         </Side>
-        <span className={`absolute top-14 left-1/2 -translate-x-1/2 z-10 h-6 w-6 rounded-full inline-flex items-center justify-center ${theme.card} ${theme.subtext}`}>
+        <span className={`absolute top-[68px] left-1/2 -translate-x-1/2 z-10 h-6 w-6 rounded-full inline-flex items-center justify-center ${theme.card} ${theme.subtext}`}>
           <ArrowRight size={13} aria-hidden />
         </span>
         <Side title="You got" theme={theme}>
-          {received.map((entry, i) => (
+          {received.map((entry) => (
             <Skin key={entry.assetid} entry={entry} theme={theme}>
-              {fixed ? <Line theme={theme} label="New cost" value={fmtUsd(total)} /> : (
-                <Input
-                  theme={theme}
-                  compact
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  inputMode="decimal"
-                  prefix="$"
-                  placeholder="Cost"
-                  aria-label={`Cost of ${entry.marketHashName} in USD`}
-                  value={costOf(entry, i)}
-                  onChange={(e) => setTyped((t) => ({ ...t, [entry.assetid]: e.target.value }))}
-                />
-              )}
+              <Input
+                theme={theme}
+                compact
+                type="number"
+                min="0"
+                step="0.01"
+                inputMode="decimal"
+                prefix="$"
+                placeholder="Value"
+                title="What it is worth. Leave it empty to only move the cost over."
+                aria-label={`Value of ${entry.marketHashName} in USD`}
+                value={values[entry.assetid] || ''}
+                onChange={(e) => setValues((v) => ({ ...v, [entry.assetid]: e.target.value }))}
+              />
             </Skin>
           ))}
         </Side>
@@ -187,19 +190,32 @@ export default function SwapCard({ swap, items, theme, onRecord, onDismiss }) {
             />
           )}
         </div>
-        {!fixed && known && Math.abs(left) >= 0.01 && (
-          <p className="text-[12px] text-warn">
-            The costs should add up to {fmtUsd(total)}: {fmtUsd(left)} {left > 0 ? 'left' : 'too much'}.
-          </p>
+        {known && !partly && (
+          <div className="flex flex-col gap-1">
+            <Line theme={theme} label={cash ? 'Cost with cash' : 'Cost'} value={fmtSigned(cost + cash)} />
+            {profit != null ? (
+              <Line
+                theme={theme}
+                label={profit < 0 ? 'Loss' : 'Profit'}
+                value={`${profit > 0 ? '+' : profit < 0 ? '−' : ''}${fmtUsd(profit)}${cost > 0 ? ` (${((Math.abs(profit) / cost) * 100).toFixed(1)}%)` : ''}`}
+                tone={profit > 0 ? 'text-profit font-semibold' : profit < 0 ? 'text-loss font-semibold' : ''}
+              />
+            ) : cashGain > 0 ? (
+              <Line theme={theme} label={`Cash over the ${fmtUsd(cost)} cost, counted as profit`} value={fmtUsd(cashGain)} />
+            ) : (
+              <p className={`text-[11px] ${theme.subtext}`}>Type a value to see the profit.</p>
+            )}
+          </div>
         )}
-        {gain > 0 && <Line theme={theme} label={`Cash over the ${fmtUsd(cost)} cost, counted as profit`} value={fmtUsd(gain)} />}
+        {partly && <p className="text-[12px] text-warn">Type a value for every skin you got.</p>}
+        {!known && !valued && !partly && <p className={`text-[11px] ${theme.subtext}`}>Type a value, it becomes the cost.</p>}
         <ActionButton
           theme={theme}
           done={done}
           doneLabel="Recorded"
           disabled={done || !ready}
           onClick={submit}
-          title="The cost moves to the new skin. No sale or profit is counted."
+          title={profit ? 'Counts the profit or loss, and the value becomes the new cost' : 'The cost moves to the new skin. No sale or profit is counted.'}
         >
           Record swap
         </ActionButton>

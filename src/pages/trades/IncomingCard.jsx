@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { StickyNote } from 'lucide-react';
 import { Input } from '../../components/ui';
 import { useDefaultTradePlatform, usePriceCurrency } from '../../hooks/useSettings';
 import { PLATFORMS } from '../../utils/platforms';
 import PriceQuestion, { usePriceCheck } from '../../components/PriceCheck';
 import { tradeHoldStatus } from '../../utils/tradeHold';
 import { incomingPayload } from './payload';
-import { fmtDate, TradeCard, FromCsfloat, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
+import { fmtDate, TradeCard, FromCsfloat, NoteButton, PriceRow, usePricePair, useCsfloatPrefill, ActionButton } from './cardParts';
 
 // ─── Incoming ───────────────────────────────────────────────────────────────
 export default function IncomingCard({ entries, priceRef, onAddAll, onDismissGroup, theme, exchangeRate, currencySymbol, displayCurrency }) {
@@ -60,19 +59,18 @@ export default function IncomingCard({ entries, priceRef, onAddAll, onDismissGro
             joined
             label={count > 1 ? 'Cost each' : 'Cost'}
             source={fromCsfloat ? <FromCsfloat /> : null}
-            // The note, which most trades never need, is only an icon.
-            aside={(
-              !notesOpen && (
-                <button
-                  type="button"
-                  onClick={() => setNotesOpen(true)}
-                  title="Add a note"
-                  aria-label="Add a note"
-                  className={`shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-md ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
-                >
-                  <StickyNote size={13} />
-                </button>
-              )
+            aside={!notesOpen && <NoteButton theme={theme} onClick={() => setNotesOpen(true)} />}
+            action={!question && (
+              <ActionButton
+                theme={theme}
+                done={confirming}
+                doneLabel="Added"
+                disabled={confirming || !parseFloat(price.usd)}
+                onClick={submit}
+                title={hold.onHold ? `Add to portfolio, on hold until ${fmtDate(hold.endsAt)}` : 'Add to portfolio'}
+              >
+                {count > 1 ? `Add ${count}` : 'Add'}
+              </ActionButton>
             )}
           />
           {notesOpen && (
@@ -81,18 +79,7 @@ export default function IncomingCard({ entries, priceRef, onAddAll, onDismissGro
             </div>
           )}
         </div>
-        {question ? <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} /> : (
-          <ActionButton
-            theme={theme}
-            done={confirming}
-            doneLabel="Added"
-            disabled={confirming || !parseFloat(price.usd)}
-            onClick={submit}
-            title={hold.onHold ? `Add to portfolio, on hold until ${fmtDate(hold.endsAt)}` : 'Add to portfolio'}
-          >
-            {count > 1 ? `Add ${count} to portfolio` : 'Add to portfolio'}
-          </ActionButton>
-        )}
+        {question && <PriceQuestion theme={theme} asked={question} onClose={priceCheck.close} />}
     </TradeCard>
   );
 }

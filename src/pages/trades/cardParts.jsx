@@ -2,7 +2,7 @@
 // date helpers, the card (Portfolio's, with trade fields), price inputs and the hooks that
 // fill them.
 import React, { useEffect, useRef } from 'react';
-import { X, Check, Zap } from 'lucide-react';
+import { X, Check, StickyNote, Zap } from 'lucide-react';
 import { CardMedia, CardTitle, parseItemName, formatDeliveryCountdown } from '../../components/itemCardParts';
 import { panelFrame } from '../../components/Panel';
 export { PriceRow, usePricePair } from '../../components/PriceRow';
@@ -71,7 +71,7 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
         <X size={13} />
       </button>
       <CardMedia item={item} wear={wear} countdown={countdown} count={count} theme={theme} />
-      <div className="min-w-0 pt-1.5 pr-1 pb-1 flex flex-col">
+      <div className="min-w-0 pt-0.5 pr-1 flex flex-col">
         <div className="relative">
           {ms > 0 && (
             <span title={new Date(ms).toLocaleString()} className={`trade-wide absolute top-0 right-7 md:right-0 text-[11px] leading-tight transition-opacity md:group-hover:opacity-0 ${theme.subtext}`}>
@@ -80,19 +80,34 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
           )}
           <CardTitle item={item} baseName={baseName} wear={wear} theme={theme} />
         </div>
-        <div className="mt-auto pt-3.5 flex flex-col gap-2.5">{children}</div>
+        <div className="mt-auto pt-2.5 flex flex-col gap-1.5">{children}</div>
       </div>
     </article>
   );
 }
 
-// Above the price field when the price was filled in from the CSFloat trade
+// Inside the price field when the price was filled in from the CSFloat trade
 // (⚡ marks automatic things on this page, as in Recent activity).
 export function FromCsfloat({ title = 'Filled in automatically from your CSFloat trade' }) {
   return (
     <span title={title} className="inline-flex items-center gap-0.5 text-[11px] whitespace-nowrap">
-      <Zap size={10} />CSFloat
+      <Zap size={10} /><span className="trade-wide">CSFloat</span>
     </span>
+  );
+}
+
+// The note, which most trades never need, is only an icon.
+export function NoteButton({ theme, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title="Add a note"
+      aria-label="Add a note"
+      className={`shrink-0 h-6 w-6 inline-flex items-center justify-center rounded-md ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+    >
+      <StickyNote size={13} />
+    </button>
   );
 }
 
@@ -126,7 +141,7 @@ export function ActionButton({ theme, done, doneLabel, disabled, onClick, title,
       disabled={disabled}
       onClick={onClick}
       title={title}
-      className={`w-full h-8 rounded-lg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition
+      className={`w-full h-7 rounded-lg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition
         ${done ? 'bg-profit/15 text-profit' : ready ? theme.soft : `bg-zinc-500/[0.08] ${theme.subtext}`}
         disabled:cursor-not-allowed ${className}`}
     >

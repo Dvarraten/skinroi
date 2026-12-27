@@ -454,7 +454,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
 
   // Only Trades and CSFloat auto-sync sell through here; `soldVia` says which
   // ('trades' | 'csfloat-auto') for Trades' Recent activity.
-  const sellItemDirect = (id, salePrice, platform = 'csfloat', customFee, soldVia = 'trades') => {
+  const sellItemDirect = (id, salePrice, platform = 'csfloat', customFee, soldVia = 'trades', notes = null) => {
     const price = parseFloat(salePrice);
     if (!price || price <= 0) return false;
     const fee = getPlatformFee(platform, customFee, price);
@@ -466,6 +466,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
       const profitPercent = (profit / item.purchasePrice) * 100;
       return {
         ...withoutHeldNotes(item),
+        ...(notes != null ? { notes } : {}),
         sold: true,
         salePrice: price,
         soldPlatform: platform,
@@ -479,8 +480,8 @@ export const useItems = (steamId, { demo = false } = {}) => {
     return true;
   };
 
-  // Closes held items that were given away in a swap. `gain` is the cash that
-  // came in beyond what they cost, shared by cost.
+  // Closes held items that were given away in a swap. `gain` is the swap's
+  // profit or loss, shared by cost.
   const swapOutItems = (ids, gain = 0) => {
     const gone = new Set(ids);
     setItems((prev) => {

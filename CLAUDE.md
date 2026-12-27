@@ -323,12 +323,13 @@ nothing else is coloured. Cards (`TradeCard` in `pages/trades/cardParts.jsx`) li
 on their side as Portfolio's do in Dark, in every theme and on phones: only the picture with its chips
 and stickers on the left, everything else on the right. At most three to a row, one on phones
 (`.trade-grid` / `.trade-card` in `index.css`; the page is wider than the others for that, 1760px).
-Under name and float come a line with the label ("Cost" / "Sold for") and "⚡ CSFloat" when filled in
-from the CSFloat trade, else the converted amount, the soft price field, the market as small logo
+Incoming and outgoing cards have the same rows and height: under name and float a label line ("Cost", or
+"Sold for" with the item's cost and the profit after fee), the soft price field ("⚡ CSFloat" in it when
+filled in from the CSFloat trade, else the converted amount), then the market as small logo
 buttons (`components/MarketPills.jsx`: CSFloat, Youpin, Buff163 and a ⋯ menu with every other market)
-with a note icon (`PriceRow joined`), and the action on its own row. `.trade-wide` text (the time)
-shows from 330px card width. An outgoing card also has a line with cost and profit after fee.
-The action (Add to portfolio / Mark sold, `ActionButton`) is faint until the card is ready, then
+with a note icon (`PriceRow joined`), and the action beside it, or under it below 385px card width (`.trade-actions`). `.trade-wide` text (the time)
+shows from 330px card width.
+The action (Add / Mark sold, `ActionButton`) is faint until the card is ready, then
 the lighter grey `theme.soft` (white is too much contrast in a grid). The
 toolbar is a compact search and a small segmented sort, as on Portfolio and
 Snipes. Added cards fly their picture to Portfolio in the navigation
@@ -578,7 +579,9 @@ item is sold or swapped.
 entries of one Steam offer without CSFloat prices are one card on Trades' Swaps
 tab. What the given skins cost, plus or minus cash, is split over the ones
 received; the given ones are closed at cost with `swap: true`, so a plain swap
-gives no profit and is left out of sales figures (`isPlainSwap`).
+gives no profit and is left out of sales figures (`isPlainSwap`). Each received skin has
+an optional Value field: with every value typed the card shows the profit (`swapProfit`), the values
+become the new costs and the given skins are closed with that profit or loss.
 
 **Price check** (`utils/priceCheck.js`, `components/PriceCheck.jsx`): only on the
 click on Add / Mark sold, a price far from the known one asks "Is this right?".

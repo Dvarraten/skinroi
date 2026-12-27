@@ -123,10 +123,17 @@
 .trade-card .item-media { height: 100%; padding-inline: 8px; }
 /* The dismiss button is over the facts, so the picture's chips stay put. */
 .trade-card .beside-corner { transform: none !important; }
-.trade-card .trade-wide { display: none; }
+.trade-card .trade-wide, .trade-card .trade-cost { display: none; }
 @container (min-width: 330px) {
   .trade-card { grid-template-columns: 148px minmax(0, 1fr); column-gap: 14px; }
   .trade-card .trade-wide { display: inline; }
+}
+/* The action under the market buttons, or beside them when there is room. */
+.trade-actions { display: flex; flex-direction: column; gap: 6px; }
+@container (min-width: 385px) {
+  .trade-card .trade-cost { display: inline; }
+  .trade-actions { flex-direction: row; align-items: center; }
+  .trade-actions > :last-child { flex: 1; min-width: 0; }
 }
 
 /* A card picture that opens the detail view lifts a little under the pointer. */

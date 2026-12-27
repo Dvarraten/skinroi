@@ -251,7 +251,7 @@ export default function HandleItemsPage({
         purchasePrice: Math.max(0.01, cost), platform: 'other', swapCash: given.length ? share : null,
       })))
       .filter((id) => id != null);
-    settleSwap(swap, 'Swap recorded, the cost moved over', () => {
+    settleSwap(swap, gain ? `Swap recorded, ${gain > 0 ? '+' : '−'}${fmtUsd(gain)} ${gain > 0 ? 'profit' : 'loss'}` : 'Swap recorded, the cost moved over', () => {
       removeItems(added);
       given.forEach(restoreItem);
     });
@@ -422,7 +422,7 @@ export default function HandleItemsPage({
                 exchangeRate={exchangeRate}
                 currencySymbol={currencySymbol}
                 displayCurrency={displayCurrency}
-                onMatch={({ trackedId, salePrice, platform, customFee, assetid }) => {
+                onMatch={({ trackedId, salePrice, platform, customFee, assetid, notes }) => {
                   if (!(parseFloat(salePrice) > 0)) return;
                   const tracked = items.find((i) => i.id === trackedId);
                   const sold = soldSnapshot(tracked, salePrice, platform, customFee);
@@ -441,7 +441,7 @@ export default function HandleItemsPage({
                     itemId: trackedId,
                     ...sold,
                   }, () => {
-                    const ok = sellItemDirect(trackedId, salePrice, platform, customFee);
+                    const ok = sellItemDirect(trackedId, salePrice, platform, customFee, 'trades', notes);
                     if (ok) {
                       settle(assetid, 'outgoing', 'Marked as sold', () => {
                         restoreItem(tracked);
