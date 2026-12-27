@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, RefreshCw, X, Puzzle } from 'lucide-react';
 import { Spinner, useFeedback } from './feedback';
+import { EXTENSION_PAGE_URL } from '../utils/extension';
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || '';
 
@@ -188,7 +189,10 @@ export default function ExtensionPairPanel({ theme = {}, extension = null, onCha
       <ol className={`text-xs ${sub} space-y-1 list-none`}>
         <li className="flex items-start gap-2">
           <span className="font-bold shrink-0">1.</span>
-          <span>Install the SkinROI Sync extension in Chrome or Edge.</span>
+          <span>
+            <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={`underline underline-offset-2 ${text}`}>Install SkinROI Sync</a>{' '}
+            from the Chrome Web Store (Chrome or Edge).
+          </span>
         </li>
         <li className="flex items-start gap-2">
           <span className="font-bold shrink-0">2.</span>

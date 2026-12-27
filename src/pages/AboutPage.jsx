@@ -12,6 +12,7 @@ import { SELL_PLATFORMS } from "../utils/platforms";
 import { formatPlatformFee, getPlatformFee } from "../utils/platformFees";
 import { formatAge, SELL_PRICE_MARKETS } from "../utils/sellPrices";
 import { CONTACT_EMAIL } from "../utils/legal";
+import { EXTENSION_PAGE_URL } from "../utils/extension";
 
 const MARKETS = SELL_PLATFORMS.filter((p) => p.icon)
   .map((p) => ({ value: p.value, icon: p.icon, label: p.value === "youpin" ? "YouPin" : p.label }));
@@ -225,8 +226,11 @@ export default function AboutPage({ theme, onOpenSettings, signedIn = false, dem
 
       <Section theme={theme} title="The Chrome extension">
         <Facts theme={theme} items={EXTENSION} />
+        <p className={`mt-4 text-sm ${theme.textSecondary}`}>
+          <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={link}>Get it from the Chrome Web Store</a>. It works in Chrome and Edge.
+        </p>
         {signedIn && extension && (
-          <p className={`mt-4 text-sm ${theme.textSecondary}`}>
+          <p className={`mt-1 text-sm ${theme.textSecondary}`}>
             {!extension.connected ? "Yours is not paired yet. Pair it from the account menu."
               : extension.lastSeen ? `Yours was last seen ${formatAge(now - extension.lastSeen)}.` : "Yours is paired but has not checked in yet."}
           </p>

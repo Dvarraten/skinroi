@@ -8,9 +8,7 @@ import React, { useEffect, useState } from "react";
 import { Check, X, Puzzle, Link2, PackagePlus, Download } from "lucide-react";
 import ExtensionPairPanel from "./ExtensionPairPanel";
 import { PROFIT_COLOR } from "../themes/themes";
-// Empty until the extension is published; the install step then explains how
-// to load it unpacked.
-import { EXTENSION_STORE_URL as EXTENSION_URL } from "../utils/extension";
+import { EXTENSION_PAGE_URL } from "../utils/extension";
 
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key) => { try { localStorage.setItem(key, "1"); } catch { /* ignore */ } };
@@ -20,7 +18,7 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
   const installedKey = `skinroi-onboarding-installed-${steamId}`;
   const [hidden, setHidden] = useState(() => !!read(doneKey));
   const [installedTicked, setInstalledTicked] = useState(() => !!read(installedKey));
-  const [open, setOpen] = useState(null); // 'install' | 'pair' | null
+  const [open, setOpen] = useState(null); // 'pair' | null
 
   const paired = !!extension?.connected;
   const steps = {
@@ -74,15 +72,11 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
     >
       <ol className="flex flex-wrap gap-x-6 gap-y-3">
         <Step n={1} done={steps.install} icon={Puzzle} title="Install the extension" text="SkinROI Sync for Chrome or Edge picks up your Steam trades by itself.">
-          {EXTENSION_URL ? (
-            <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className={`press ${btn} inline-flex items-center gap-1`}>
-              <Download size={12} /> Get it for Chrome
-            </a>
-          ) : (
-            <button onClick={() => setOpen(open === "install" ? null : "install")} className={btn}>How to install</button>
-          )}
+          <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={`press ${btn} inline-flex items-center gap-1`}>
+            <Download size={12} /> Get it for Chrome
+          </a>
           <button
-            onClick={() => { write(installedKey); setInstalledTicked(true); setOpen(open === "install" ? null : open); }}
+            onClick={() => { write(installedKey); setInstalledTicked(true); }}
             className={`px-2.5 py-1 rounded-lg text-xs ${theme.subtext} ${theme.textHover}`}
           >
             I've installed it
@@ -99,13 +93,6 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
         </Step>
       </ol>
 
-      {open === "install" && !steps.install && (
-        <ol className={`mt-3 text-xs space-y-1 list-decimal pl-5 ${theme.textSecondary}`}>
-          <li>Download the <span className="font-mono">extension</span> folder of SkinROI.</li>
-          <li>Open <span className="font-mono">chrome://extensions</span> and turn on Developer mode.</li>
-          <li>Click Load unpacked and pick the folder. Then pin SkinROI Sync to the toolbar.</li>
-        </ol>
-      )}
       {open === "pair" && !steps.pair && (
         <div className="mt-3 max-w-md">
           <ExtensionPairPanel theme={theme} extension={extension} onChange={onExtensionChange} />
