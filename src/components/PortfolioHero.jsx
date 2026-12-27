@@ -24,7 +24,7 @@ function LegendLine({ color, dashed = false, children }) {
   );
 }
 
-export default function PortfolioHero({ stats, items = [], history = null, snapshot = null, theme, loading = false }) {
+export default function PortfolioHero({ stats, items = [], history = null, snapshot = null, balanceAdjust = null, theme, loading = false }) {
   const [period, setPeriod] = useState("30d");
   const [overviewPeriod, setOverviewPeriod] = useState("30d");
   const hover = useChartHover();
@@ -103,7 +103,7 @@ export default function PortfolioHero({ stats, items = [], history = null, snaps
         bodyClassName="px-4 py-3"
       >
         {/* The item count is on the Holding tab below, so it isn't repeated here. */}
-        <OverviewFigures theme={theme} items={items} days={PERIOD_DAYS[overviewPeriod] ?? null} loading={loading} />
+        <OverviewFigures theme={theme} items={items} days={PERIOD_DAYS[overviewPeriod] ?? null} balanceAdjust={balanceAdjust} loading={loading} />
       </Panel>
     </section>
   );

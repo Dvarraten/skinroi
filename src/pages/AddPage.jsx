@@ -1,18 +1,13 @@
-// Add page: everything the user records by hand. Two tabs: an item they
-// bought, or a deposit / withdrawal that isn't tied to one skin.
-import React, { useState } from "react";
+// Add page: everything the user records by hand. Three tabs, each with its own
+// address: an item they bought, a deposit or a withdrawal.
+import React from "react";
 import PageHeader, { Page } from "../components/PageHeader";
-import { Segmented } from "../components/ui";
+import { ADD_CHOICES, Segmented } from "../components/ui";
 import AddItemPage from "./AddItemPage";
 import TransactionPage from "./TransactionPage";
 
-const TABS = [
-  { value: "item", label: "Item" },
-  { value: "transaction", label: "Deposit or withdrawal" },
-];
-
-export default function AddPage({ theme, items, onAddTransaction, ...itemProps }) {
-  const [tab, setTab] = useState("item");
+// `tab` is the page's route: 'add' (item) | 'deposit' | 'withdrawal'.
+export default function AddPage({ tab = "add", onTab, theme, items, onAddTransaction, balanceAdjust, onBalanceAdjust, ...itemProps }) {
   return (
     <Page width="max-w-5xl">
       <PageHeader
@@ -20,11 +15,11 @@ export default function AddPage({ theme, items, onAddTransaction, ...itemProps }
         title="Add"
         hint="Trades made on Steam show up under Trades by themselves. Use this for everything else."
       >
-        <Segmented theme={theme} value={tab} onChange={setTab} options={TABS} ariaLabel="What to add" />
+        <Segmented theme={theme} value={tab} onChange={onTab} options={ADD_CHOICES} ariaLabel="What to add" />
       </PageHeader>
-      {tab === "item"
+      {tab === "add"
         ? <AddItemPage theme={theme} items={items} {...itemProps} />
-        : <TransactionPage theme={theme} items={items} onAdd={onAddTransaction} />}
+        : <TransactionPage type={tab} theme={theme} items={items} onAdd={onAddTransaction} balanceAdjust={balanceAdjust} onBalanceAdjust={onBalanceAdjust} />}
     </Page>
   );
 }

@@ -11,10 +11,11 @@
 //   skinroi:ext-pair-claim:{code} Single-use claim marker (TTL 10 min).
 
 import { randomBytes, randomInt } from 'crypto';
+import { sessionsBeforeKey } from './auth.js';
 import { getRedis } from './redis.js';
 
 const PAIR_KEY = (code) => `skinroi:ext-pair:${code}`;
-const SECRET_KEY = (secret) => `skinroi:ext-secret:${secret}`;
+export const extSecretKey = (secret) => `skinroi:ext-secret:${secret}`;
 const INFO_KEY = (steamId) => `skinroi:ext-info:${steamId}`;
 const CLAIM_KEY = (code) => `skinroi:ext-pair-claim:${code}`;
 
@@ -68,6 +69,10 @@ export async function claimPairing(code, extVersion) {
   if (pairing.claimed) return { ok: false, reason: 'already_claimed' };
 
   const client = getRedis();
+  // A code made before the account was deleted (delete-account.js).
+  if (pairing.createdAt <= Number((await client.get(sessionsBeforeKey(pairing.steamId))) || 0)) {
+    return { ok: false, reason: 'invalid_or_expired' };
+  }
   const won = await client.set(CLAIM_KEY(code), 1, { nx: true, ex: PAIR_TTL_S });
   if (!won) return { ok: false, reason: 'already_claimed' };
 
@@ -83,7 +88,7 @@ export async function claimPairing(code, extVersion) {
     extVersion: extVersion || null,
   }, { ex: PAIR_TTL_S });
 
-  await client.set(SECRET_KEY(secret), steamId);
+  await client.set(extSecretKey(secret), steamId);
   await client.set(INFO_KEY(steamId), {
     secret,
     extVersion: extVersion || null,
@@ -92,7 +97,7 @@ export async function claimPairing(code, extVersion) {
   });
   if (previous?.secret && previous.secret !== secret) {
     secretCache.delete(previous.secret);
-    await client.del(SECRET_KEY(previous.secret));
+    await client.del(extSecretKey(previous.secret));
   }
 
   return { ok: true, steamId, secret };
@@ -107,13 +112,14 @@ export async function loadExtensionInfo(steamId) {
 }
 
 // Resolve a Bearer secret back to a Steam ID. Used to authenticate all
-// extension-originated API calls (trades push, heartbeat).
-export async function resolveSecret(secret) {
+// extension-originated API calls (trades push, heartbeat). `fresh` asks Redis even
+// when the answer is remembered, for pushes that save something about the user.
+export async function resolveSecret(secret, { fresh = false } = {}) {
   if (!secret || typeof secret !== 'string') return null;
   const hit = secretCache.get(secret);
-  if (hit && Date.now() - hit.at < SECRET_CACHE_MS) return hit.steamId;
+  if (hit && !fresh && Date.now() - hit.at < SECRET_CACHE_MS) return hit.steamId;
   const client = getRedis();
-  const raw = await client.get(SECRET_KEY(secret));
+  const raw = await client.get(extSecretKey(secret));
   const steamId = raw ? String(raw) : null;
   if (steamId) secretCache.set(secret, { steamId, at: Date.now() });
   else secretCache.delete(secret);
@@ -144,7 +150,7 @@ export async function revokeExtension(steamId) {
   secretCache.delete(info.secret);
   const client = getRedis();
   await Promise.all([
-    client.del(SECRET_KEY(info.secret)),
+    client.del(extSecretKey(info.secret)),
     client.del(INFO_KEY(steamId)),
   ]);
   return { revoked: true };
