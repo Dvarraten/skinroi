@@ -14,6 +14,7 @@ import CurrencyConverter from "./CurrencyConverter";
 import DataStatus, { statusColor } from "./DataStatus";
 import ExtensionPairPanel from "./ExtensionPairPanel";
 import { PROFIT_COLOR, WARN_COLOR, LOSS_COLOR } from "../themes/themes";
+import { useBackCloses } from "../hooks/useBackCloses";
 
 // null = Portfolio (the start page).
 export const NAV_ITEMS = [
@@ -44,9 +45,10 @@ function WarnDot() {
   return <span role="img" aria-label="Rate limited by CSFloat" title="Rate limited by CSFloat" className="h-2 w-2 rounded-full bg-warn" />;
 }
 
-// Closes a popover on Escape or a click outside `ref`. The currency picker's list is
+// Closes a popover on Escape, Back or a click outside `ref`. The currency picker's list is
 // portaled to <body>, so clicks inside it must not count as outside.
 function useDismiss(ref, open, close) {
+  useBackCloses(open, close);
   useEffect(() => {
     if (!open) return undefined;
     const handler = (e) => {

@@ -10,6 +10,7 @@ import "@fontsource/jetbrains-mono/latin-400.css";
 import "@fontsource/jetbrains-mono/latin-500.css";
 import "./index.css";
 import App from "./App";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { InventoryValueChart } from "./components/PortfolioHero";
 import { LandingPage, PAGES, PrivacyPage, PublicCollectionPage } from "./pages/lazyPages";
 import { pageFromLocation, publicCollectionName } from "./utils/routes";
@@ -60,10 +61,12 @@ if (!standalone) {
 
 root.render(
   <React.StrictMode>
+    <ErrorBoundary theme={theme} full>
     <React.Suspense fallback={null}>
     {isPrivacy && <PrivacyPage theme={theme} />}
     {!isPrivacy && collection && <PublicCollectionPage theme={theme} name={collection} />}
     {!standalone && <App />}
     </React.Suspense>
+    </ErrorBoundary>
   </React.StrictMode>,
 );

@@ -1,10 +1,12 @@
-// Keyboard behaviour shared by the dialogs: Escape closes, Tab stays inside,
+// Behaviour shared by the dialogs: Escape and Back close, Tab stays inside,
 // and focus goes back to what opened it. Returns the ref for the dialog box.
 import { useEffect, useRef } from 'react';
+import { useBackCloses } from './useBackCloses';
 
 export function useDialog(onClose) {
   const opener = useRef(document.activeElement);
   const dialogRef = useRef(null);
+  useBackCloses(true, onClose);
   useEffect(() => {
     const from = opener.current;
     return () => { if (from?.isConnected) from.focus?.({ preventScroll: true }); };

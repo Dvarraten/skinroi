@@ -5,6 +5,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
+import { useBackCloses } from "../hooks/useBackCloses";
 
 const MENU_W = 196;
 const ROW_H = 32;
@@ -30,6 +31,7 @@ export default function MarketMenu({ theme, value, onChange, options, label }) {
   const btnRef = useRef(null);
   const menuRef = useRef(null);
   const open = !!pos;
+  useBackCloses(open, () => setPos(null));
   const picked = options.filter((o) => value.includes(o.value));
   const all = picked.length === options.length;
 
