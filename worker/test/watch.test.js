@@ -2,7 +2,7 @@ import { config } from '../src/config.js';
 import { setFeeOverrides } from '../../src/utils/platformFees.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_WATCH_SETTINGS, floatRange, reasonText, watchReasons } from '../../src/shared/listingWatch.js';
+import { DEFAULT_WATCH_SETTINGS, floatRange, watchReasons } from '../../src/shared/listingWatch.js';
 import { alertMessage, createDiscord } from '../src/discord.js';
 import { startupScript } from '../src/autostart.js';
 import { createFollowUp, nextCheckAt } from '../src/followup.js';
@@ -20,15 +20,14 @@ const row = (id, usd, extra = {}) => ({
   ...extra,
 });
 
-// A fake CSFloat + SkinROI. feed / lowest / orders can be changed per round.
-function setup({ feed = [], lowest = [], orders = [], buff = null, settings = {}, ordersStatus = 200, states = {}, graph = [] } = {}) {
+// A fake CSFloat + SkinROI. feed / orders can be changed per round.
+function setup({ feed = [], orders = [], buff = null, settings = {}, ordersStatus = 200, states = {}, graph = [] } = {}) {
   let t = T0;
-  const w = { feed, lowest, buff, orders, paths: [], sent: [], checkIns: [], ordersStatus };
+  const w = { feed, buff, orders, paths: [], sent: [], checkIns: [], ordersStatus };
   const csfetch = async (p) => {
     w.paths.push(p);
     if (p.includes('/buy-orders')) return json(w.ordersStatus === 200 ? w.orders : { message: 'Disable your VPN to view buy orders' }, w.ordersStatus);
     if (p.includes('/history/')) return json(graph);
-    if (p.endsWith('/similar')) return json(w.lowest);
     return json({ data: w.feed });
   };
   const checkFetch = async (p) => json(states[p.split('/').pop()] || { state: 'listed' });
@@ -59,11 +58,10 @@ test('the feed call uses the filters from the CSFloat search', () => {
   });
 });
 
-test('the three rules, at and around their limits', () => {
+test('the two rules, at and around their limits', () => {
   const types = (price, prices) => watchReasons(price, prices, DEFAULT_WATCH_SETTINGS).map((r) => r.type);
   assert.deepEqual(types(190, { buffUsd: 200 }), ['buff']);
   assert.deepEqual(types(190.5, { buffUsd: 200 }), []);
-  assert.deepEqual(types(190, { nextUsd: 200 }), ['next']);
   assert.deepEqual(types(103, { orderUsd: 100 }), ['order']);
   assert.deepEqual(types(103.5, { orderUsd: 100 }), []);
   assert.deepEqual(types(99, { orderUsd: 100 }), ['order']);
@@ -71,7 +69,7 @@ test('the three rules, at and around their limits', () => {
 });
 
 test('a listing under Buff163 alerts at once, and only one message is sent', async () => {
-  const w = setup({ feed: [row(1, 180)], buff: 200, lowest: [row(1, 180), row(2, 195)], orders: [{ price: 17900 }, { price: 17000 }] });
+  const w = setup({ feed: [row(1, 180)], buff: 200, orders: [{ price: 17900 }, { price: 17000 }] });
   await w.watch.runRound();
   await w.watch.runRound();
   assert.equal(w.sent.length, 1);
@@ -79,21 +77,12 @@ test('a listing under Buff163 alerts at once, and only one message is sent', asy
   assert.equal(w.sent[0].orderUsd, null, 'the message does not wait for the buy order');
   assert.doesNotMatch(JSON.stringify(alertMessage(w.sent[0])), /Top buy order/);
   assert.equal(w.edits.at(-1)[1].orderUsd, 179, 'it is edited in the same round');
-  assert.equal(w.edits.at(-1)[1].nextUsd, 195);
   const last = w.checkIns.flatMap((c) => c.alerts || []).at(-1);
-  assert.deepEqual(last.reasons.map((r) => r.type), ['buff', 'next', 'order'], 'the page gets what the lookups added');
+  assert.deepEqual(last.reasons.map((r) => r.type), ['buff', 'order'], 'the page gets what the lookups added');
   assert.deepEqual(w.edits.at(-1)[0], 'm1', 'and the message is edited, not sent again');
   assert.equal(w.edits.at(-1)[1].orderUsd, 179);
-  assert.equal(last.nextUsd, 195);
   assert.equal(last.orderUsd, 179);
   assert.ok(last.liquidity > 0);
-});
-
-test('next lowest never compares a listing with itself', async () => {
-  const w = setup({ feed: [row(1, 190)], buff: 190, lowest: [row(1, 190), row(2, 192)], orders: [{ price: 15000 }] });
-  await w.watch.runRound();
-  assert.equal(w.sent.length, 0);
-  assert.equal(w.paths.filter((p) => p.endsWith('/similar')).length, 1);
 });
 
 test('float ranges: borders belong to the range above', () => {
@@ -101,26 +90,6 @@ test('float ranges: borders belong to the range above', () => {
   assert.deepEqual([0, 0.0099, 0.01, 0.0699, 0.07, 0.15, 0.1799, 0.18, 0.36, 1].map(label),
     ['0.00-0.01', '0.00-0.01', '0.01-0.02', '0.04-0.07', '0.07-0.08', '0.15-0.18', '0.15-0.18', '0.18-0.21', '0.27-0.38', '0.45-1.00']);
   assert.equal(floatRange(null), null);
-});
-
-test('next lowest is compared inside the float range, and the alert names it', async () => {
-  const at = (id, usd, f, extra) => ({ ...row(id, usd, { item: { ...row(1, 1).item, float_value: f } }), ...extra });
-  // Cheaper, but in another range or an auction.
-  const others = [at(9, 140, 0.25), at(8, 155, 0.16, { type: 'auction' }), at(1, 150, 0.16)];
-  const w = setup({ feed: [at(1, 150, 0.16)], buff: 150, lowest: [...others, at(2, 170, 0.17)] });
-  await w.watch.runRound();
-  assert.equal(w.sent[0].nextUsd, 170);
-  assert.equal(reasonText(w.sent[0].reasons[0]), '11.8% under next lowest in float 0.15-0.18');
-  assert.match(JSON.stringify(alertMessage(w.sent[0])), /Next lowest, float 0\.15-0\.18/);
-  const none = setup({ feed: [at(1, 150, 0.16)], buff: 150, lowest: others });
-  await none.watch.runRound();
-  assert.equal(none.sent.length, 0, 'no copy in the range: the rule is skipped');
-});
-
-test('similar items gives next lowest', async () => {
-  const w = setup({ feed: [row(1, 150)], buff: 150, lowest: [row(1, 150), row(2, 170)] });
-  await w.watch.runRound();
-  assert.equal(w.sent[0].nextUsd, 170);
 });
 
 test('a buy order is kept 48 h: shown with its age until the fresh one is read', async () => {
@@ -156,9 +125,8 @@ test('a message goes out while a buy order lookup is still open', async () => {
   const open = [];
   const watch = createWatch({
     csfetch: async () => json({ data: [row(1, 150)] }),
-    similarFetch: async () => json([row(2, 230)]),
     ordersFetch: () => new Promise((resolve) => { open.push(() => resolve(json([]))); }),
-    skinroi: { watchCheckIn: async () => ({ settings: {}, refs: {} }) },
+    skinroi: { watchCheckIn: async (b) => ({ settings: {}, refs: Object.fromEntries((b.items || []).map((i) => [i.name, { buff163: { askUsd: 200 } }])) }) },
     notify: { enabled: true, send: async (a) => { sent.push(a.id); return 'm'; }, update: async () => {} },
     store: memoryStore(), now: () => T0,
   });
@@ -198,7 +166,7 @@ test('paused buy orders do not hold up an alert; they are added after the pause'
   const sent = [];
   const edits = [];
   const watch = createWatch({
-    csfetch: async (p) => json({ data: p.endsWith('/similar') ? [] : [row(1, 150)] }),
+    csfetch: async () => json({ data: [row(1, 150)] }),
     ordersFetch: async () => { if (paused) throw new CsfloatPausedError(t + 60_000, t); return json([{ price: 14800 }]); },
     skinroi: { watchCheckIn: async (b) => ({ settings: {}, refs: Object.fromEntries((b.items || []).map((i) => [i.name, { buff163: { askUsd: 200, priceUsd: 200 } }])) }) },
     notify: { enabled: true, send: async (a) => { sent.push(a); return 'm'; }, update: async (id, a) => { edits.push(a); } },
@@ -221,7 +189,7 @@ test('listings dearer than everything known cost no lookups', async () => {
 test('old listings and ones outside the filters are ignored; a seen one is not checked again', async () => {
   const w = setup({
     feed: [row(1, 150, { created_at: new Date(T0 - 3600_000).toISOString() }), row(2, 50), row(3, 150)],
-    buff: 200, lowest: [], orders: [],
+    buff: 200, orders: [],
   });
   await w.watch.runRound();
   await w.watch.runRound();
@@ -229,14 +197,14 @@ test('old listings and ones outside the filters are ignored; a seen one is not c
 });
 
 test('a listing that is gone when its buy orders are read is dropped', async () => {
-  const w = setup({ feed: [row(1, 190)], buff: 190, lowest: [row(1, 190)], ordersStatus: 404 });
+  const w = setup({ feed: [row(1, 190)], buff: 190, ordersStatus: 404 });
   await w.watch.runRound();
   assert.match(await w.watch.runRound(), /0 waiting/);
   assert.equal(w.sent.length, 0);
 });
 
 test('refused buy orders turn that rule off for an hour, the others go on', async () => {
-  const w = setup({ feed: [row(1, 190)], buff: 190, lowest: [row(1, 190)], ordersStatus: 403 });
+  const w = setup({ feed: [row(1, 190)], buff: 190, ordersStatus: 403 });
   await w.watch.runRound();
   w.feed = [row(5, 150)];
   await w.watch.runRound();
@@ -245,20 +213,20 @@ test('refused buy orders turn that rule off for an hour, the others go on', asyn
   assert.match(w.checkIns.at(-1).status.error, /VPN/, 'and the page says so');
 });
 
-test('a round takes at most 4 lookups of each kind, and only the feed uses /listings', async () => {
+test('a round takes at most 4 buy order lookups, and only the feed uses /listings', async () => {
   const w = setup({ feed: [1, 2, 3, 4, 5, 6].map((i) => row(i, 150 + i)) });
   const count = (part) => w.paths.filter((p) => p.includes(part)).length;
   await w.watch.runRound();
-  assert.deepEqual([count('/similar'), count('/buy-orders'), count('/listings?')], [4, 4, 1]);
+  assert.deepEqual([count('/buy-orders'), count('/listings?')], [4, 1]);
   w.advance(20_000);
   await w.watch.runRound();
-  assert.deepEqual([count('/similar'), count('/buy-orders'), count('/listings?')], [6, 6, 2]);
+  assert.deepEqual([count('/buy-orders'), count('/listings?')], [6, 2]);
 });
 
 test('min liquidity: items under it get no alert and no lookup, liquid ones do', async () => {
   // 300 listings (25) + 90 % gap (33) + 1500 Steam sales (20) = 78.
   const low = setup({ feed: [row(1, 150)], buff: 200, settings: { minLiquidity: 80 } });
-  assert.match(await low.watch.runRound(), /0 compared, 0 buy orders, 0 waiting/);
+  assert.match(await low.watch.runRound(), /0 buy orders, 0 waiting/);
   assert.equal(low.sent.length, 0);
   assert.equal(low.paths.length, 1);
   const ok = setup({ feed: [row(1, 150)], buff: 200, settings: { minLiquidity: 75 } });
@@ -267,8 +235,8 @@ test('min liquidity: items under it get no alert and no lookup, liquid ones do',
 });
 
 test('min liquidity: an item without prices waits, is asked for again, then let go', async () => {
-  const w = setup({ feed: [row(1, 150)], buff: null, lowest: [row(2, 200)], settings: { minLiquidity: 50 } });
-  assert.match(await w.watch.runRound(), /0 compared, 0 buy orders, 1 waiting/);
+  const w = setup({ feed: [row(1, 150)], buff: null, settings: { minLiquidity: 50 } });
+  assert.match(await w.watch.runRound(), /0 buy orders, 1 waiting/);
   w.advance(130_000);
   await w.watch.runRound();
   assert.equal(w.checkIns.filter((c) => c.items.length).length, 2);
@@ -355,19 +323,19 @@ test('Discord DM: opens the channel once, waits when told to, then edits the sam
     fetchImpl: async (url, o) => { calls.push([o.method, url.replace('https://discord.com/api/v10', ''), JSON.parse(o.body)]); return answers.shift(); },
     sleep: async (ms) => { waits.push(ms); },
   });
-  const alert = { id: '7', name: AK, priceUsd: 100, float: 0.2, liquidity: 80, buffUsd: 110, youpinUsd: null, nextUsd: null, orderUsd: null, reasons: [{ type: 'buff', pct: 9.1 }] };
+  const alert = { id: '7', name: AK, priceUsd: 100, float: 0.2, liquidity: 80, buffUsd: 110, youpinUsd: null, orderUsd: null, reasons: [{ type: 'buff', pct: 9.1 }] };
   const id = await d.send(alert);
-  await d.update(id, { ...alert, nextUsd: 120 });
+  await d.update(id, { ...alert, youpinUsd: 120 });
   assert.deepEqual(calls.map((c) => `${c[0]} ${c[1]}`), [
     'POST /users/@me/channels', 'POST /channels/c1/messages', 'POST /channels/c1/messages', 'PATCH /channels/c1/messages/m1',
   ]);
   assert.equal(calls[0][2].recipient_id, '42');
   assert.deepEqual(waits, [2000]);
-  assert.match(calls[3][2].content, /\+\$17\.60 on CSFloat/);
+  assert.match(calls[3][2].content, /\+\$18\.80 on YouPin/);
 });
 
 test('the message has the buy link, liquidity and profit after fees', () => {
-  const m = alertMessage({ id: '7', name: AK, priceUsd: 100, float: 0.2, liquidity: 80, buffUsd: 110, youpinUsd: 90, nextUsd: null, orderUsd: 98, reasons: [{ type: 'buff', pct: 9.1 }] });
+  const m = alertMessage({ id: '7', name: AK, priceUsd: 100, float: 0.2, liquidity: 80, buffUsd: 110, youpinUsd: 90, orderUsd: 98, reasons: [{ type: 'buff', pct: 9.1 }] });
   assert.equal(m.components[0].components[0].url, 'https://csfloat.com/item/7');
   const text = JSON.stringify(m);
   assert.match(text, /80\/100/);

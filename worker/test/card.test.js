@@ -5,7 +5,7 @@ import { createDiscord } from '../src/discord.js';
 
 const alert = {
   id: '7', name: 'AK-47 | Redline (Field-Tested)', priceUsd: 100, float: 0.1534, paintSeed: 661, liquidity: 80,
-  buffUsd: 110, youpinUsd: 90, nextUsd: null, orderUsd: 98, reasons: [{ type: 'buff', pct: 9.1 }],
+  buffUsd: 110, youpinUsd: 90, orderUsd: 98, reasons: [{ type: 'buff', pct: 9.1 }],
 };
 const PNG = Buffer.from('png');
 const tick = (ms = 0) => new Promise((r) => { setTimeout(r, ms); });
@@ -49,7 +49,7 @@ test('names are escaped and only Steam pictures are loaded', () => {
 test('the message carries the card, and an edit replaces it', async () => {
   const { discord, calls } = fakeDiscord({ renderCard: async () => PNG });
   const id = await discord.send(alert);
-  await discord.update(id, { ...alert, nextUsd: 120 });
+  await discord.update(id, { ...alert, orderUsd: 99 });
   const [, sent, edited] = calls;
   assert.equal(sent.file, 'png');
   assert.equal(sent.type, undefined); // fetch sets the multipart boundary itself
@@ -79,7 +79,7 @@ test('a late card is dropped when newer facts are already on their way', async (
     renderCard: () => { n += 1; return n === 1 ? tick(40).then(() => Buffer.from('old')) : tick(60).then(() => Buffer.from('new')); },
   });
   const id = await discord.send(alert);
-  await discord.update(id, { ...alert, nextUsd: 120 });
+  await discord.update(id, { ...alert, orderUsd: 99 });
   assert.deepEqual(calls.slice(2).map((c) => c.file), ['new']);
 });
 

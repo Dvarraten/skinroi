@@ -146,9 +146,7 @@ Ett eget program bredvid workern. Det har en egen inloggning på CSFloat
 läser nya listings ungefär var 20:e sekund. Du får ett Discord-DM när en listing
 
 - ligger minst 5 % under Buff163:s lägsta pris, **eller**
-- ligger minst 5 % under nästa lägsta listing av samma item i samma
-  float-intervall på CSFloat (t.ex. 0.15-0.18, står i DM:et), **eller**
-- ligger högst 3 % över den högsta buy ordern (eller under den).
+- ligger högst 3 % över den högsta buy ordern på CSFloat (eller under den).
 
 Filtren (från början $100.67 till $2080.54, float högst 0.36, Normal, Buy Now)
 och procenten ändrar du på skinroi.com: **CSFloat watch** i sidebaren. Där väljer du också
@@ -156,8 +154,8 @@ lägsta liquidity: items under den ger inget larm och kostar inga uppslag. Där 
 också alla larm och om programmet är igång.
 
 DM:et har köpknapp, liquidity, float, högsta buy order och profit efter avgift
-på Buff163, YouPin och CSFloat (YouPin 0,5 %, ändras med `YOUPIN_FEE`; de
-andra har standardavgiften, inte dina egna från Settings). Det skickas så fort en regel slår till, och fylls sedan på när
+på Buff163 och YouPin (YouPin 0,5 %, ändras med `YOUPIN_FEE`; Buff163
+har standardavgiften, inte dina egna från Settings). Det skickas så fort en regel slår till, och fylls sedan på när
 programmet har kollat resten.
 
 ### Kom igång (en gång)
@@ -211,8 +209,7 @@ och från din Portfolio (samma item och float). Allt syns på **CSFloat watch** 
 ### Takt
 
 - CSFloat räknar varje sorts anrop för sig, så de står inte i vägen för varandra:
-  nya listings (ungefär 200 i timmen), liknande items och buy orders (20 i minuten
-  var), prishistorik (500 om dagen) och koll av en enskild listing (50 000).
+  nya listings (ungefär 200 i timmen), buy orders (20 i minuten), prishistorik (500 om dagen) och koll av en enskild listing (50 000).
 - DM:et visar ett kort som ser ut som korten på SkinROI. Programmet ritar det som en bild
   i en egen osynlig webbläsare. Är bilden inte klar inom 1,5 sekund skickas larmet som
   text och bilden läggs till efteråt.
@@ -221,8 +218,6 @@ och från din Portfolio (samma item och float). Allt syns på **CSFloat watch** 
 - Buy orders sparas i 48 timmar per item och float-intervall. DM:et visar den
   sparade med ålder ("3 h old") tills den färska är hämtad. Regeln "nära buy
   order" går bara på färska.
-- Nästa lägsta kommer från CSFloats liknande items. Saknas någon i samma
-  float-intervall hoppas den regeln över, så att nya listings får hela sin gräns.
 - Har en listing väntat, till exempel på Buff-pris, kollar programmet att den
   fortfarande är till salu och att priset stämmer innan DM:et skickas.
 - Listings som är dyrare än allt de jämförs med slås inte upp.

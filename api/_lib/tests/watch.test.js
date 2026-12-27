@@ -51,11 +51,11 @@ test('alerts are cleaned, merged by id and shown on the page; settings reach the
   assert.equal(first.body.settings.buffPct, 8);
   assert.equal(first.body.settings.maxFloat, 1);
   assert.equal(first.body.settings.junk, undefined);
-  await push({ alerts: [{ ...alert, nextUsd: 170, image: 'https://evil.example/x.png' }] });
+  await push({ alerts: [{ ...alert, liquidity: 80, image: 'https://evil.example/x.png' }] });
 
   const page = await call({ headers: session(OWNER) });
   assert.equal(page.body.alerts.length, 1);
-  assert.equal(page.body.alerts[0].nextUsd, 170);
+  assert.equal(page.body.alerts[0].liquidity, 80);
   assert.equal(page.body.alerts[0].image, null);
   assert.deepEqual(page.body.alerts[0].reasons.map((r) => r.type), ['buff']);
   assert.equal(page.body.status.checked, 3, 'a push without status keeps the last one');

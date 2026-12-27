@@ -87,8 +87,8 @@ export const csfloatListingsPath = '/api/v1/listings';
 // out until the reset, so the watch slows down instead of running into a 429.
 export const WATCH_MIN_GAP_MS = 15 * 1000;
 // CSFloat counts each endpoint by itself (X-RateLimit headers, 2026-12-23):
-// /listings 200 an hour or so, /listings/{id}/similar and .../buy-orders 20 a
-// minute each. So those two get a gate of their own with this gap.
+// /listings 200 an hour or so, /listings/{id}/buy-orders 20 a minute. So the
+// buy orders get a gate of their own with this gap.
 export const WATCH_ITEM_GAP_MS = 4 * 1000;
 
 // The same gap for /history/{name}/graph (500 a day) and /me/trades (100 a

@@ -1,5 +1,5 @@
 // CSFloat Watch (owner only, in the navigation): new CSFloat listings that are
-// cheap against Buff163, the next lowest CSFloat listing or the buy orders.
+// cheap against Buff163 or the CSFloat buy orders.
 // The program on the owner's computer (worker/, `npm run watch`) finds them
 // and sends the Discord messages; this page lists them and holds its filters.
 import React, { useEffect, useMemo, useState } from "react";
@@ -277,7 +277,6 @@ function AlertRow({ alert: a, outcome, theme, now }) {
 const toForm = (s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, typeof v === "number" ? String(v) : v]));
 const RULES = [
   ["buffOn", "buffPct", "Under Buff163", "At least this far under Buff163's lowest listing"],
-  ["nextOn", "nextPct", "Under next lowest", "At least this far under the next cheapest CSFloat listing in the same float range"],
   ["orderOn", "orderPct", "Near buy order", "At most this far over the highest CSFloat buy order"],
 ];
 

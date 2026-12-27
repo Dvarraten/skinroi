@@ -7,7 +7,6 @@ import { getPlatformFee } from './platformFees.js';
 const MARKETS = [
   ['buff163', 'Buff163', 'buffUsd'],
   ['youpin', 'YouPin', 'youpinUsd'],
-  ['csfloat', 'CSFloat', 'nextUsd'],
 ];
 
 // alert → [{ market, label, priceUsd, profitUsd, roi }], best first. Markets
