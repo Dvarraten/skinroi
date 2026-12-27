@@ -118,7 +118,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
   return (
     <div
       onClick={onOpen}
-      className={`relative h-28 px-4 flex justify-center items-center rounded-lg ${onOpen ? 'item-open cursor-pointer' : ''} ${theme.inset}`}
+      className={`item-media relative h-28 px-4 flex justify-center items-center rounded-lg ${onOpen ? 'item-open cursor-pointer' : ''} ${theme.media}`}
     >
       {!item.isTransaction && <RarityLine name={item.itemName} />}
       <ItemThumbnail item={item} />
@@ -129,10 +129,10 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
       )}
       <div className={`absolute top-2 right-2 max-w-[60%] flex flex-col items-end gap-1 ${keepNotesOnHover || hideNotes ? '' : 'beside-card-menu'}`}>
         {countdown && (
-          <span className={`flex transition-transform ${holdShift}`}><HoldChip countdown={countdown} /></span>
+          <span className={`beside-corner flex transition-transform ${holdShift}`}><HoldChip countdown={countdown} /></span>
         )}
         {!hideNotes && ((perCopy && item.listed) || item.inStorage) && (
-          <span className={`flex flex-col items-end gap-1 transition-transform ${countdown ? '' : holdShift}`}>
+          <span className={`beside-corner flex flex-col items-end gap-1 transition-transform ${countdown ? '' : holdShift}`}>
             {perCopy && <ListingChip item={item} prices={prices} />}
             <StorageChip item={item} />
           </span>
@@ -140,7 +140,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
         {item.notes && !hideNotes && (
           <span
             title={item.notes}
-            className={`max-w-full truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/60 text-warn transition-opacity ${
+            className={`beside-corner max-w-full truncate text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-black/60 text-warn transition-opacity ${
               keepNotesOnHover ? '' : 'group-hover:opacity-0 group-focus-within:opacity-0'
             }`}
           >

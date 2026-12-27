@@ -52,7 +52,7 @@ function ItemCard({ theme, group, picked, price, fromCsfloat, onToggle, onPrice 
       tabIndex={0}
       onClick={onToggle}
       onKeyDown={toggleKey}
-      className={`${panelFrame(theme)} flex flex-col cursor-pointer transition-shadow select-none focus-visible:outline-none`}
+      className={`item-card ${panelFrame(theme)} flex flex-col cursor-pointer transition-shadow select-none focus-visible:outline-none`}
       style={picked ? { boxShadow: `0 0 0 1.5px ${theme.pickedColor}` } : undefined}
     >
       <div className="relative" data-import-img={group.key}>
@@ -65,11 +65,11 @@ function ItemCard({ theme, group, picked, price, fromCsfloat, onToggle, onPrice 
           {picked && <Check size={12} strokeWidth={3} style={{ color: theme.pickedTick }} />}
         </span>
       </div>
-      <div className="px-2 pt-3 pb-3 flex-1 min-w-0">
+      <div className="item-facts px-2 pt-3 pb-3 flex-1 min-w-0">
         <CardTitle item={item} baseName={baseName} wear={wear} perCopy={copies === 1} theme={theme} />
         {group.maybeTracked && <p className="mt-1.5 text-[11px] text-warn truncate">You track one with this name</p>}
       </div>
-      <div className="px-0.5 pb-0.5" onClick={(e) => e.stopPropagation()}>
+      <div className="item-facts px-0.5 pb-0.5" onClick={(e) => e.stopPropagation()}>
         <Input
           theme={theme}
           compact
@@ -300,7 +300,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           {visible.length === 0 ? (
             <p className={`py-16 text-center text-sm ${theme.subtext}`}>No items match. Try another search or type.</p>
           ) : (
-            <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
+            <div className="card-grid grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
               {visible.map((g) => (
                 <ItemCard
                   key={g.key}

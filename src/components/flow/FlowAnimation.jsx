@@ -343,7 +343,7 @@ function Import({ theme, wide }) {
               return (
                 <M key={d.itemName} at={[{ o: 0, y: 26, s: 0.95 }, [8000 + i * 55, 700, { o: 1, y: 0, s: 1 }], [FLY_AT + 150 + i * 45, 450, { o: 0.3 }]]} className={`relative ${panelFrame(theme)} ${wide ? 'w-[140px]' : 'w-[112px]'}`}>
                   <M at={appear(picked)} className="absolute inset-0 rounded-xl ring-2 ring-inset" style={{ '--tw-ring-color': theme.pickedColor }} />
-                  <div className={`relative ${panelInset(theme)} ${wide ? 'h-[88px]' : 'h-[72px]'} flex items-center justify-center`}>
+                  <div className={`relative rounded-lg ${theme.media} ${wide ? 'h-[88px]' : 'h-[72px]'} flex items-center justify-center`}>
                     <M k={`import-${i}`} at={vanish(FLY_AT + i * 45, 1)}><img src={d.iconUrl} alt="" className={`${wide ? 'h-[72px]' : 'h-[58px]'} object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.4)]`} /></M>
                     <M at={[{ o: 0, s: 0.5 }, [picked, 350, { o: 1, s: 1 }]]} className="absolute top-1.5 right-1.5 h-[18px] w-[18px] rounded-full flex items-center justify-center" style={{ backgroundColor: theme.pickedColor, color: theme.pickedTick }}>
                       <Check size={11} strokeWidth={3} />
@@ -790,7 +790,7 @@ export default function FlowAnimation({ theme }) {
   return (
     <TimelineProvider value={timeline}>
       <div className={panelFrame(theme)}>
-        <div ref={rootRef} className={`${panelInset(theme)} overflow-hidden`}>
+        <div ref={rootRef} className={`rounded-lg ${theme.media} overflow-hidden`}>
           {width > 0 && (
             <Film
               key={wide ? 'wide' : 'tall'}

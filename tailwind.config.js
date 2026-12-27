@@ -25,6 +25,12 @@ module.exports = {
         loss: '#ef4444',
         warn: '#f59e0b',
       },
+      // Corners and fonts differ per theme: the values are in index.css.
+      borderRadius: {
+        md: 'var(--radius-md)',
+        lg: 'var(--radius-lg)',
+        xl: 'var(--radius-xl)',
+      },
       // Strong ease-out for UI feedback; `transition` without a duration
       // class gets 160ms on this curve instead of Tailwind's softer default.
       transitionTimingFunction: {
@@ -34,8 +40,8 @@ module.exports = {
       },
       transitionDuration: { DEFAULT: '160ms' },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        sans: ['var(--font-ui)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-numbers)', 'monospace'],
       },
     },
   },

@@ -2,6 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 // Fonts are bundled with the site (latin subset) instead of loaded from Google
 // Fonts, so no visitor IP goes to Google (see the privacy policy).
+import "@fontsource-variable/hanken-grotesk";
 import "@fontsource/inter/latin-400.css";
 import "@fontsource/inter/latin-500.css";
 import "@fontsource/inter/latin-600.css";
@@ -43,6 +44,8 @@ const collection = publicCollectionName(window.location.pathname);
 const standalone = isPrivacy || !!collection;
 const savedTheme = (() => { try { return localStorage.getItem("cs2-theme"); } catch { return null; } })();
 const theme = themes[savedTheme] || themes.dark;
+// Fonts, corners and card shape follow it (index.css); App keeps it up to date.
+document.documentElement.dataset.theme = savedTheme === "light" || (!standalone && savedTheme === "system" && window.matchMedia?.("(prefers-color-scheme: light)").matches) ? "light" : "dark";
 if (standalone) document.documentElement.style.colorScheme = savedTheme === "light" ? "light" : "dark";
 
 // Ask for what this address needs before React starts, instead of one thing

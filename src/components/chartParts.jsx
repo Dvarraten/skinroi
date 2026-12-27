@@ -53,7 +53,7 @@ export function PeriodPicker({ theme, value, onChange, label }) {
 export function Headline({ value, tone, note, compact = false }) {
   return (
     <div className={`flex items-baseline gap-2 ${compact ? "mb-2.5 min-h-[20px]" : "mb-4 min-h-[24px]"}`}>
-      <p className={`font-mono font-medium tracking-tight leading-none tabular-nums ${compact ? "text-xl" : "text-2xl"} ${tone}`}>{value}</p>
+      <p className={`headline font-mono font-medium tracking-tight leading-none tabular-nums ${compact ? "text-xl" : "text-2xl"} ${tone}`}>{value}</p>
       {note}
     </div>
   );

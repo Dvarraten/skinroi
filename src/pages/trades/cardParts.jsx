@@ -56,7 +56,7 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
     : null;
   return (
     <article
-      className={`relative group h-full flex flex-col ${panelFrame(theme)}`}
+      className={`item-card relative group h-full flex flex-col ${panelFrame(theme)}`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       <button
@@ -70,8 +70,8 @@ export function TradeCard({ entry, count = 1, hold, onDismiss, theme, children }
       </button>
       <CardMedia item={item} wear={wear} countdown={countdown} count={count} corner="touch" theme={theme} />
       {/* Where Portfolio's card has its accent bar, so both have one height. */}
-      <div className="h-[3px] mt-1" />
-      <div className="flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
+      <div className="item-spacer h-[3px] mt-1" />
+      <div className="item-facts flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
         <CardTitle item={item} baseName={baseName} wear={wear} theme={theme} />
         <div className="mt-auto flex flex-col gap-3">{children}</div>
       </div>

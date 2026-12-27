@@ -2,17 +2,17 @@
 name: SkinROI
 description: Monochrome trading tool for CS2 skins; numbers first, quiet chrome.
 colors:
-  bg-base: "#09090b"
-  bg-panel: "#0d0d0f"
-  bg-card: "#111113"
-  bg-input: "#151518"
-  bg-hover: "#1b1b1f"
-  border: "#1f1f23"
-  border-strong: "#26262b"
-  text: "#ffffff"
-  text-secondary: "#d4d4d8"
-  text-muted: "#a1a1aa"
-  selection: "#fafafa"
+  bg-base: "#0c0c0d"
+  bg-panel: "#151517"
+  bg-card: "#202023"
+  bg-input: "#2a2a2e"
+  bg-hover: "#38383f"
+  border: "#323237"
+  border-strong: "#4a4a52"
+  text: "#f7f7f8"
+  text-secondary: "#d6d6da"
+  text-muted: "#a0a0a8"
+  selection: "#f4f4f5"
   light-bg: "#d3dae3"
   light-sidebar: "#1b2a41"
   light-card: "#e6ebf1"
@@ -121,8 +121,10 @@ the skin images are the only decoration.
 
 ### Neutral
 All chrome is zinc. `tailwind.config.js` maps every `slate-*` class to zinc.
-Dark surfaces step up from `bg-base` to `bg-panel`, `bg-card`, `bg-input`,
-`bg-hover`. Borders are one hairline (`border`); `border-strong` for inputs
+Dark is charcoal in steps: `bg-base` (edge and sidebar), `bg-panel` (the page, a
+sheet with rounded corners), `bg-card` (cards, panels), `bg-input`, `bg-hover`; item pictures sit
+on #111113. Dark uses Hanken Grotesk for text and numbers, corners of 7 / 10 / 16px and, from
+768px, item cards with the picture on the left. Borders are one hairline (`border`); `border-strong` for inputs
 and card hover. Light is blue-grey: a #d3dae3 page, a navy sidebar (#1b2a41) and
 cards that get lighter towards the viewer (frame #e6ebf1, inside #f5f7fa), so text colour follows the
 surface (`tone-dark` / `tone-light`, adjusted by `tone-page` / `tone-frame`, in `index.css`).

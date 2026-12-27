@@ -378,6 +378,7 @@ export default function CS2TradingTracker() {
     // Selection, caret and focus rings in index.css read the theme accent.
     document.documentElement.style.setProperty('--accent', themes[theme].accentColor);
     document.documentElement.style.colorScheme = theme;
+    document.documentElement.dataset.theme = theme;
   }, [theme, themePref]);
 
   useEffect(() => {
@@ -401,7 +402,7 @@ export default function CS2TradingTracker() {
   return (
     <FeedbackContext.Provider value={feedback.api}>
     <SettingsContext.Provider value={settingsApi}>
-    <div className={`flex flex-col md:flex-row h-[100dvh] overflow-hidden ${themeStyles.bg} ${themeStyles.text}`}>
+    <div className={`flex flex-col md:flex-row h-[100dvh] overflow-hidden ${showLanding ? themeStyles.bg : themeStyles.shell} ${themeStyles.text}`}>
       {showLanding && (
         <Suspense fallback={null}>
           <LandingPage
@@ -452,7 +453,7 @@ export default function CS2TradingTracker() {
         }}
       />
 
-      <main className="flex-1 min-w-0 min-h-0 flex flex-col">
+      <main className={`flex-1 min-w-0 min-h-0 flex flex-col ${themeStyles.sheet}`}>
       {demo && (
         <DemoBanner
           theme={themeStyles}
