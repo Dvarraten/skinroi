@@ -80,6 +80,8 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
   }, THEME);
 
   await page.goto(BASE, { waitUntil: 'networkidle' });
+  // The landing page crops the sidebar away, so the page fills its side: no dark edge, no round corners.
+  await page.addStyleTag({ content: 'main { margin: 0 !important; border-radius: 0 !important; }' });
   const nav = page.getByRole('navigation', { name: 'Main' }).first();
 
   const shots = [];
@@ -105,7 +107,7 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
     }
     // Add one incoming trade so Recent activity isn't empty in the shot.
     if (label === 'Trades') {
-      const add = page.getByRole('button', { name: 'Add to portfolio' }).first();
+      const add = page.getByTitle(/^Add to portfolio/).first();
       if (await add.isEnabled().catch(() => false)) {
         await add.click();
         await page.waitForTimeout(1500);

@@ -158,18 +158,18 @@ export const themes = {
     // Ring and tick on picked cards (Import / Update Inventory): softer than accentColor.
     pickedColor: "#1f4b82",
     pickedTick: "#ffffff",
-    // Pale blue-greys that get lighter the closer a surface is: page #d3dae3, card
-    // frame #e6ebf1, inside a card #f5f7fa. The navy sidebar stands apart.
+    // Built like Dark: a navy edge and sidebar (#1b2a41), the page a sheet with rounded
+    // corners on it (#d3dae3), cards and panels lightest (#f5f7fa), pictures on #e6ebf1.
     // Accents (selection, primary button, chart lines) are navy blue. Each surface
     // carries tone classes (index.css) that set the --t-* colours for what is on it.
     bg: "tone-light tone-page bg-[#d3dae3]",
-    shell: "tone-light tone-page bg-[#d3dae3]",
-    sheet: "",
+    shell: "bg-[#1b2a41]",
+    sheet: "tone-light tone-page bg-[#d3dae3] md:my-3 md:mr-3 md:rounded-[20px] md:overflow-hidden",
     inset: "tone-light bg-[#f5f7fa]",
-    media: "tone-light bg-[#f5f7fa]",
+    media: "tone-light bg-[#e6ebf1]",
     sidebar: "tone-dark bg-[#1b2a41]",
-    sidebarBorder: "border-[color:var(--t-line)]",
-    card: "tone-light tone-frame bg-[#e6ebf1]",
+    sidebarBorder: "border-[color:var(--t-line)] md:border-transparent",
+    card: "tone-light bg-[#f5f7fa]",
     cardHover: "hover:border-[#8297b1]",
     cardBorder: "border-[color:var(--t-line)]",
     panel: "tone-light bg-[#f5f7fa]",
@@ -177,20 +177,20 @@ export const themes = {
     input: "bg-[color:var(--t-field)] border-transparent text-[color:var(--t-text)]",
     inputSell: "bg-[color:var(--t-field)] border-transparent text-[color:var(--t-text)]",
     tabActive: "bg-[color:var(--t-primary)] text-[color:var(--t-on-primary)]",
-    tabInactive: "tone-light tone-frame bg-[#e6ebf1] text-[#142033] hover:bg-[#ffffff] border border-[color:var(--t-line)]",
+    tabInactive: "tone-light bg-[#f5f7fa] text-[#142033] hover:bg-[#ffffff] border border-[color:var(--t-line)]",
     accent: "text-[color:var(--t-text)]",
     accentBg: "bg-[#1f4b82] hover:bg-[#2a5d9e]",
     primary: "bg-[color:var(--t-primary)] text-[color:var(--t-on-primary)] hover:bg-[color:var(--t-primary-hover)]",
     soft: "bg-[color:var(--t-soft)] text-[color:var(--t-text)] hover:bg-[color:var(--t-soft-hover)]",
     navActive: "bg-[color:var(--t-active)] text-[color:var(--t-text)]",
-    navCurrent: "bg-[color:var(--t-active)] text-[color:var(--t-text)]",
+    navCurrent: "bg-white/[0.1] text-[color:var(--t-text)]",
     subtext: "text-[color:var(--t-subtext)]",
     text: "text-[color:var(--t-text)]",
     textSecondary: "text-[color:var(--t-text-2)]",
     row: "bg-[color:var(--t-row)] hover:bg-[color:var(--t-hover)]",
     textHover: "hover:text-[color:var(--t-text)]",
     itemHoverBg: "hover:bg-[color:var(--t-hover)]",
-    soldCard: "tone-light tone-frame bg-[#e6ebf1] border-[color:var(--t-line)]",
+    soldCard: "tone-light bg-[#f5f7fa] border-[color:var(--t-line)]",
     sidebarItem: "tone-light bg-[#f5f7fa] hover:bg-[#ffffff] border-[#e6ebf1]",
     header: "tone-light tone-page bg-[#d3dae3] border-b border-[color:var(--t-line)]",
     // Charts always sit on a light inset.

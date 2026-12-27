@@ -11,7 +11,7 @@
 }
 :root.light {
   color-scheme: light;
-  --page: #d3dae3; --frame: #e6ebf1; --inset: #f5f7fa; --line: rgb(27 42 65 / 0.16);
+  --page: #d3dae3; --frame: #f5f7fa; --inset: #e6ebf1; --line: rgb(27 42 65 / 0.16);
   --text: #142033; --sub: #414e61; --row: rgb(31 75 130 / 0.045);
   --soft: #f5f7fa; --soft-hover: #ffffff; --primary: #1f4b82; --on-primary: #ffffff; --profit: #0f6b3a;
 }
