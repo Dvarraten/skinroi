@@ -37,6 +37,7 @@ import {
 } from './pages/lazyPages';
 import { whenIdle } from './utils/lazyPage';
 import { useSettingsSync } from './hooks/useSettingsSync';
+import { leaveDeletedAccount, takeDeletedNotice } from './utils/deleteAccount';
 import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
 import DemoBanner from './components/DemoBanner';
 import { importDone, markImportDone } from './utils/inventoryImport';
@@ -98,6 +99,9 @@ export default function CS2TradingTracker() {
   const [importHidden, setImportHidden] = useState(false);
   const feedback = useFeedbackRoot();
   const { toast } = feedback.api;
+  useEffect(() => {
+    if (takeDeletedNotice()) toast('Your account and its data are deleted');
+  }, [toast]);
 
   const {
     items, setItems, portfolioReady, itemsLoading, formData, setFormData, sellData, setSellData,
@@ -558,6 +562,7 @@ export default function CS2TradingTracker() {
           onImportCSV={handleImportCSV}
           items={items}
           signedIn={!!user}
+          onAccountDeleted={leaveDeletedAccount}
         />
       )}
 

@@ -168,7 +168,8 @@ export default function PrivacyPage({ theme }) {
 
           <H2 theme={theme}>How long we keep it</H2>
           <ul className="mt-3 space-y-2 list-disc pl-5">
-            <Li theme={theme}>Account data: as long as you have an account. A daily backup is kept for 30 days.</Li>
+            <Li theme={theme}>Account data: as long as you have an account. Copies in our daily backup are kept for 30 days.</Li>
+            <Li theme={theme}>After you delete your account: everything tied to your Steam ID is erased from the database at once, and the last backup copies are gone within 30 days. For those 30 days we also keep your Steam ID with the time of the deletion, only so that old sign-ins stop working.</Li>
             <Li theme={theme}>Cached profile, inventory and prices: from 10 minutes to 30 days.</Li>
             <Li theme={theme}>Visitor statistics: daily totals only, as described above, for visitors who aren't signed in. The dates of a new account: 60 days. Visits and opened pages of an account: 180 days after the last visit.</Li>
           </ul>
@@ -177,8 +178,9 @@ export default function PrivacyPage({ theme }) {
           <P theme={theme}>
             You can ask for a copy of your data, have it corrected or deleted, object to the
             statistics, or ask us to stop using it. You can export your portfolio as a file yourself
-            from Settings at any time. To delete your account and everything tied to your
-            Steam ID, write to {contact}; we answer within 30 days. If you think we handle your data
+            from Settings at any time. You can also delete your account there, with everything
+            tied to your Steam ID: Settings, Account, Delete account. For anything else, or if you
+            can't sign in, write to {contact}; we answer within 30 days. If you think we handle your data
             wrongly you can complain to the Swedish Authority for Privacy Protection (IMY,{" "}
             <a href="https://www.imy.se" target="_blank" rel="noreferrer" className={`underline underline-offset-2 ${theme.text}`}>imy.se</a>)
             or the authority where you live.
