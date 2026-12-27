@@ -52,7 +52,7 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 <meta property="og:url" content="${esc(url)}">
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
-<link rel="preload" href="/skin-pages/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/skin-pages/page.css">
 <script src="/skin-pages/page.js"></script>
 ${ld.map(jsonLd).join('\n')}
@@ -110,7 +110,7 @@ function priceCell(market, offer, phase) {
 }
 
 function priceTable(caption, first, offered, markets, label) {
-  return `<section class="panel"><h2>${esc(caption)}</h2><div class="inset scroll"><table>
+  return `<section class="panel"><h2>${esc(caption)}</h2><div class="scroll"><table>
 <thead><tr><th scope="col">${first}</th>${markets.map((m) => `<th scope="col"><img src="/skin-pages/${m}.webp" alt="" width="16" height="16">${MARKET[m].label}</th>`).join('')}</tr></thead>
 <tbody>${offered.map((o) => `<tr><th scope="row">${esc(label(o))}</th>${markets.map((m) => priceCell(m, o, o.phase)).join('')}</tr>`).join('\n')}</tbody>
 </table></div></section>`;
@@ -177,7 +177,7 @@ export function skinPage(skin, prices, base) {
   const image = skin.image ? steamImage(skin, '512fx384f') : null;
 
   const body = `<div class="top">
-<section class="panel"><div class="inset hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i></section>
+<section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i></section>
 <div class="lead"><h1>${esc(skin.title)}<small>CS2 skin prices</small></h1>
 <p>${answer}${skin.name.includes('Doppler') && phases.length ? ' Each phase has its own price, listed below.' : ''}</p>
 <p>${rarity ? `${esc(plain)} is a ${skin.tier === 7 ? 'rare special item, the gold tier' : `${rarity} skin`}. ` : ''}${esc(wearText(skin))}${extras.length ? ` It also comes as ${list(extras)}.` : ''}</p>
