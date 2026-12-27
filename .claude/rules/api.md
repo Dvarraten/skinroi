@@ -13,7 +13,10 @@ Every per-user key comes from the session or the extension
 secret, never from the request. `withSentry` adds an in-memory per-IP limit
 (120/min per route, no Redis cost); claim (10/min), login (20/min) and the
 visit beacon (10/min, own Origin only) have tighter ones, and production also
-has a Vercel Firewall rate-limit rule on `/api/`. Error answers use
+has a Vercel Firewall rate-limit rule on `/api/`. What one account could use up
+for everyone has a limit per account too (`accountLimit`, `dataLeft` / `countData`
+in `rate-limit.js`): a handler that reads or saves a whole portfolio or state asks
+`dataLeft` first, except for the owner. Error answers use
 `serverErrorText` (category only, never the raw message; `err.expose = true`
 keeps a message). Security headers and the CSP live in `vercel.json`; the CSP
 allows scripts from 'self' only, which is why `npm run build` runs
