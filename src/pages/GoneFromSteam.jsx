@@ -124,19 +124,19 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
 
   const storedNote = stored.length > 0 && (
     <p className={`text-xs ${theme.subtext}`}>
-      {stored.length} item{stored.length === 1 ? " is" : "s are"} marked as in a storage unit.{" "}
+      {stored.length} in a storage unit.{" "}
       <button
         onClick={() => onStorage(stored.map((it) => it.id), false)}
         className={`underline underline-offset-2 ${theme.textHover}`}
       >
-        List {stored.length === 1 ? "it" : "them"} again
+        Show again
       </button>
     </p>
   );
 
   const skippedNote = skipped > 0 && (
     <p className={`text-xs ${theme.subtext}`}>
-      {skipped} item{skipped === 1 ? "" : "s"} bought in the last {RECENT_DAYS} days or still on trade hold {skipped === 1 ? "isn't" : "aren't"} listed: Steam hides items under trade protection.
+      {skipped} hidden: on trade hold or bought in the last {RECENT_DAYS} days.
     </p>
   );
 
@@ -147,8 +147,8 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
         icon={AlertTriangle}
         title={tooBig ? "Your inventory is too big to check" : "Only part of your inventory was read"}
         text={tooBig
-          ? "Only the first 6000 items of your Steam inventory are read, so items past that would look gone. Nothing is listed here to be safe."
-          : "Steam stopped answering halfway, so items in the rest would look gone. Nothing is listed here to be safe. Try Reload in a few minutes."}
+          ? "Only inventories up to 6000 items can be compared."
+          : "Steam stopped answering. Try Reload in a few minutes."}
       />
     );
   }
@@ -160,7 +160,7 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
           theme={theme}
           icon={PackageCheck}
           title="Portfolio matches Steam"
-          text={stored.length ? "Every item you hold is still in your Steam inventory, apart from the ones in a storage unit." : "Every item you hold in your portfolio is still in your Steam inventory."}
+          text="Nothing to update."
         />
         {(skippedNote || storedNote) && <div className="text-center space-y-1">{skippedNote}{storedNote}</div>}
       </>
