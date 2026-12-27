@@ -14,9 +14,9 @@ const RIGHT = RECAP_WIDTH - PAD;
 
 const sans = (weight, size) => `${weight} ${size}px Inter, sans-serif`;
 const mono = (weight, size) => `${weight} ${size}px "JetBrains Mono", monospace`;
-const sign = (v) => (v >= 0 ? '+' : '−');
-const usd = (v) => `${sign(v)}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const percent = (v) => `${sign(v)}${Math.abs(v).toFixed(1)}%`;
+export const sign = (v) => (v >= 0 ? '+' : '−');
+export const usd = (v) => `${sign(v)}$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const percent = (v) => `${sign(v)}${Math.abs(v).toFixed(1)}%`;
 
 // Steam's image server doesn't allow its pictures on a canvas that is saved
 // as a file, so they come through our own address (rewrite in vercel.json).
@@ -41,7 +41,7 @@ export function loadRecapFonts() {
   return Promise.all([sans(500, 30), sans(600, 30), mono(500, 30)].map((f) => document.fonts.load(f, 'S0$+'))).catch(() => {});
 }
 
-function text(ctx, value, x, y, { font, color, align = 'left', maxWidth } = {}) {
+export function text(ctx, value, x, y, { font, color, align = 'left', maxWidth } = {}) {
   ctx.font = font;
   ctx.fillStyle = color;
   ctx.textAlign = align;
@@ -54,7 +54,7 @@ function text(ctx, value, x, y, { font, color, align = 'left', maxWidth } = {}) 
 }
 
 // The biggest size (down to `min`) at which the text fits.
-function fitted(ctx, value, make, size, min, maxWidth) {
+export function fitted(ctx, value, make, size, min, maxWidth) {
   let s = size;
   for (; s > min; s -= 4) {
     ctx.font = make(s);
@@ -63,7 +63,10 @@ function fitted(ctx, value, make, size, min, maxWidth) {
   return make(s);
 }
 
-function logo(ctx, x, y, size) {
+// The S from components/Logo.jsx, in its 48 x 48 box.
+export const LOGO_S = 'M32.5 15.5H21.25a5.25 5.25 0 0 0 0 10.5h5.5a5.25 5.25 0 0 1 0 10.5H15.5';
+
+export function logo(ctx, x, y, size, font = sans) {
   const k = size / 48;
   ctx.save();
   ctx.translate(x, y);
@@ -75,12 +78,11 @@ function logo(ctx, x, y, size) {
   ctx.strokeStyle = C.bg;
   ctx.lineWidth = 4.6;
   ctx.lineCap = 'round';
-  // The S from components/Logo.jsx.
-  ctx.stroke(new Path2D('M32.5 15.5H21.25a5.25 5.25 0 0 0 0 10.5h5.5a5.25 5.25 0 0 1 0 10.5H15.5'));
+  ctx.stroke(new Path2D(LOGO_S));
   ctx.restore();
-  text(ctx, 'skin', x + size + 14, y + size * 0.7, { font: sans(600, size * 0.74), color: C.text });
+  text(ctx, 'skin', x + size + 14, y + size * 0.7, { font: font(600, size * 0.74), color: C.text });
   const w = ctx.measureText('skin').width;
-  text(ctx, 'roi', x + size + 14 + w, y + size * 0.7, { font: sans(500, size * 0.74), color: C.subtext });
+  text(ctx, 'roi', x + size + 14 + w, y + size * 0.7, { font: font(500, size * 0.74), color: C.subtext });
 }
 
 function curve(ctx, values, days, box, color) {

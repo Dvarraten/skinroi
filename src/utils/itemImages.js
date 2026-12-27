@@ -105,6 +105,25 @@ function fuzzyLookup(data, name) {
   return url;
 }
 
+function lookupImage(data, name) {
+  // 1) exact match
+  if (data[name]?.image) return data[name].image;
+  // 1b) a Doppler phase name ("… | Doppler Phase 2 (FN)") uses the
+  // picture of the plain Doppler entry
+  const plain = name.replace(/\b((?:Gamma )?Doppler) (?:Phase [1-4]|Ruby|Sapphire|Black Pearl|Emerald)\b/, "$1");
+  if (plain !== name && data[plain]?.image) return data[plain].image;
+  // 2) fuzzy fallback (cached after the first hit per name)
+  return fuzzyLookup(data, name);
+}
+
+// The same lookup outside a component, for pictures drawn on a canvas.
+export async function findItemImage({ iconUrl, itemName }) {
+  const direct = normalize(iconUrl);
+  if (direct || !itemName) return steamSized(direct);
+  const data = await loadItems();
+  return data ? steamSized(lookupImage(data, itemName)) : null;
+}
+
 // Returns an absolute URL for the icon image, or null if we couldn't find
 // one. Steam-sync items pass their saved iconUrl as `directIconUrl`. The
 // `name` is the market_hash_name to look up if no direct URL is available.
@@ -128,21 +147,7 @@ export function useItemImage({ directIconUrl, name }) {
         setResolved(null);
         return;
       }
-      // 1) exact match
-      const entry = data[name];
-      if (entry && entry.image) {
-        setResolved(entry.image);
-        return;
-      }
-      // 1b) a Doppler phase name ("… | Doppler Phase 2 (FN)") uses the
-      // picture of the plain Doppler entry
-      const plain = name.replace(/\b((?:Gamma )?Doppler) (?:Phase [1-4]|Ruby|Sapphire|Black Pearl|Emerald)\b/, "$1");
-      if (plain !== name && data[plain]?.image) {
-        setResolved(data[plain].image);
-        return;
-      }
-      // 2) fuzzy fallback (cached after the first hit per name)
-      setResolved(fuzzyLookup(data, name));
+      setResolved(lookupImage(data, name));
     });
     return () => {
       cancelled = true;

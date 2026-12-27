@@ -96,9 +96,9 @@ Add to portfolio on Trades and Import, Add item, Record, Import Inventory /
 Import from Steam), and Update Inventory's "Update N items", uses that same `theme.soft`; `theme.primary` (white) is
 left for other actions. About opens from the ⓘ button, Connections from the
 account menu ("Marketplace Connections"). The owner's private pages (CSFloat
-watch, Forum Post, Site Statistics; `PRIVATE_ITEMS` in `Sidebar.jsx`) are an
+watch, Daily Recap, Forum Post, Site Statistics; `PRIVATE_ITEMS` in `Sidebar.jsx`) are an
 "Only you" group above the sidebar's tool buttons; on phones CSFloat Watch is a
-tab and the other two are in the account menu.
+tab and the others are in the account menu.
 Settings (`pages/SettingsPage.jsx`, account menu) holds switches kept in
 localStorage `skinroi-settings` (`hooks/useSettings.js`, shared through
 `SettingsContext` with the live rates; App reads them early via
@@ -815,6 +815,15 @@ numbers from `utils/monthRecap.js` (counted like Overview), drawn on a canvas by
 image CDN sends no CORS header, so the canvas loads pictures through our own
 `/steam-image/…` rewrite in `vercel.json`; `npm start` has no rewrite, so the
 picture is missing there.
+
+**Daily Recap** (owner-only, "Only you" → Daily Recap, `/daily-recap`,
+`pages/DailyRecapPage.jsx`): a day's trading as a picture to post on X, wide (16:9)
+or tall (4:5). Numbers and the post text are in `utils/dayRecap.js` (skins only: no
+deposit fees, no plain swaps), the drawing in `utils/dayRecapImage.js` (helpers and
+colours shared with the monthly recap, the page's own typeface, always Dark). The
+button copies the picture and opens X with the text filled in; the owner pastes and
+posts. `hooks/useCanvasActions.js` has Copy / Download / Share for both recaps.
+Pictures need `/steam-image` too, so they are missing under `npm start`.
 
 **Public Collection** (account menu, `pages/CollectionPage.jsx`): the user picks
 held items to show at `/u/{name}` (`pages/PublicCollectionPage.jsx`, rendered
