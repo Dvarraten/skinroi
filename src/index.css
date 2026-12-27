@@ -131,7 +131,7 @@
 /* The action under the market buttons, or beside them when there is room. */
 .trade-actions { display: flex; flex-direction: column; gap: 6px; }
 @container (min-width: 385px) {
-  .trade-card .trade-cost { display: inline; }
+  .trade-card .trade-cost { display: inline-flex; }
   .trade-actions { flex-direction: row; align-items: center; }
   .trade-actions > :last-child { flex: 1; min-width: 0; }
 }
