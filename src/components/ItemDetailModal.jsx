@@ -32,7 +32,7 @@ function Picture({ item, theme }) {
   const [failed, setFailed] = useState(null);
   const large = largeImage(url);
   return (
-    <div className={`relative h-52 sm:h-64 flex items-center justify-center ${panelInset(theme)}`}>
+    <div className={`relative h-52 sm:h-64 flex items-center justify-center rounded-lg ${theme.media}`}>
       <RarityLine name={item.itemName} />
       {large && failed !== large && (
         <img

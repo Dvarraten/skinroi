@@ -4,7 +4,12 @@
 
 /* --accent is set on <html> from the active theme (App.js). */
 :root {
-  --accent: #fafafa;
+  --accent: #f4f4f5;
+  --font-ui: 'Inter';
+  --font-numbers: 'JetBrains Mono';
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -12,9 +17,9 @@
   * { box-sizing: border-box; }
 
   body {
-    background-color: #111114;
+    background-color: #0c0c0d;
     color: #f4f4f5;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: var(--font-ui), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
@@ -66,6 +71,34 @@
   ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: #26262b; border-radius: 3px; }
   ::-webkit-scrollbar-thumb:hover { background: #34343b; }
+}
+
+/* Dark (data-theme on <html>, App.js and index.js): one typeface for text and
+   numbers, rounder corners, clearer green and red on charcoal, and item cards on
+   their side: picture left, facts right. */
+[data-theme='dark'] {
+  --font-ui: 'Hanken Grotesk Variable';
+  --font-numbers: 'Hanken Grotesk Variable';
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --t-profit: #3ddc84; --t-loss: #ff7070; --t-warn: #ffb547;
+}
+[data-theme='dark'] .headline { font-size: 28px; font-weight: 600; }
+/* Item grids (.card-grid) hold .item-card: .item-media, then one or two .item-facts.
+   On phones the cards stand up, two to a row, as in Light. */
+@media (min-width: 768px) {
+  [data-theme='dark'] .card-grid { gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(332px, 100%), 1fr)) !important; }
+  [data-theme='dark'] .card-grid .item-card { display: grid; grid-template-columns: 140px minmax(0, 1fr); grid-template-rows: 1fr auto; padding: 8px; overflow: visible; }
+  /* These cards are lower than their ⋯ menu, which hangs out over the next ones. */
+  [data-theme='dark'] .card-grid .item-card:has([role='menu']) { z-index: 30; }
+  [data-theme='dark'] .card-grid .item-media { height: 100%; min-height: 150px; padding-inline: 8px; }
+  [data-theme='dark'] .card-grid .item-card > .item-media,
+  [data-theme='dark'] .card-grid .item-card > :has(> .item-media) { grid-column: 1; grid-row: 1 / -1; }
+  [data-theme='dark'] .card-grid .item-facts { grid-column: 2; padding: 6px 6px 4px 14px; }
+  [data-theme='dark'] .card-grid .item-spacer { display: none; }
+  /* The corner button is over the facts here, so the picture's chips stay put. */
+  [data-theme='dark'] .card-grid .beside-corner { transform: none !important; opacity: 1 !important; }
 }
 
 /* A card picture that opens the detail view lifts a little under the pointer. */
@@ -288,4 +321,4 @@
 }
 
 /* The letters on the accent dots in ConnectDrawings.jsx. */
-.connect-letter { fill: var(--t-on-primary, #111114); }
+.connect-letter { fill: var(--t-on-primary, #111113); }

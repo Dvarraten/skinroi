@@ -156,14 +156,23 @@ steps Undo can't reverse (disconnect extension, remove an API key) use
 
 Surfaces: page `theme.bg`, card / panel frame `theme.card`, the area inside a card
 (item picture, panel body) `theme.inset`, and the sidebar / tab bar `theme.sidebar`,
-so cards stand apart from the page (Dark: page #111114, card #1a1a1e, inset #0e0e11,
-sidebar #0c0c0f; Light: page #d3dae3, card frame #e6ebf1, inset and popover #f5f7fa,
+so cards stand apart from the page (Dark: page #151517, card and inset #202023,
+sidebar #0c0c0d; Light: page #d3dae3, card frame #e6ebf1, inset and popover #f5f7fa,
 sidebar #1b2a41). In Light the page is darkest, then the frame, then the inside, and only the
 sidebar has light text. Its surface tokens carry `tone-dark` / `tone-light` (plus `tone-page` /
 `tone-frame`, `index.css`), which set the `--t-*`
 colours that `theme.text`, `theme.subtext`, borders, fields and `text-profit` /
 `text-loss` read. So put text in theme tokens, never in a fixed grey, and use
 `var(--accent)` (not `theme.accentColor`) for a line that can sit on the page.
+Dark ("Kol") also has its own shape: the page is a sheet with rounded corners on a darker
+edge (`theme.shell` on the app's root, `theme.sheet` on `<main>`), panels are one surface, and
+picture areas are darker (`theme.media`). `data-theme` on `<html>` (`index.js`, then `App.js`)
+switches what `index.css` holds per theme: font (Hanken Grotesk for text and numbers in Dark,
+Inter + JetBrains Mono in Light), corner sizes (`--radius-*`, read by `tailwind.config.js`) and,
+from 768px in Dark, item cards on their side (picture left, facts right). An item grid therefore
+needs `card-grid`, its cards `item-card`, and what is beside the picture `item-facts`
+(`CardMedia` has `item-media`). The sidebar's open page is `theme.navCurrent`; `theme.navActive`
+is for every other selection.
 The look is calm: neutral greys in Dark, blue-greys in Light, white (Dark) or navy blue (Light) for
 selection and the one primary button (`theme.primary`), and colour only for
 data (profit, loss, warnings) and the skins. `tailwind.config.js` maps every

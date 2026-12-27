@@ -36,13 +36,13 @@ export const RARITY_COLORS = [
 // The monthly recap image (utils/recapImage.js): always dark, whatever theme
 // the user has, so shared pictures look the same.
 export const RECAP_COLORS = {
-  bg: '#111114', inset: '#0a0a0c', text: '#ffffff', subtext: '#a1a1aa', line: '#2e2e34', shadow: 'rgba(0,0,0,0.6)',
+  bg: '#151517', inset: '#202023', text: '#f7f7f8', subtext: '#a0a0a8', line: '#323237', shadow: 'rgba(0,0,0,0.6)',
 };
 
 // The item card in the CSFloat Watch's Discord messages (worker/src/card.js):
 // the Dark theme's card, picture area and text.
 export const CARD_COLORS = {
-  card: '#1a1a1e', inset: '#0e0e11', chip: 'rgba(0,0,0,0.6)', text: '#f4f4f4', subtext: '#a1a1aa',
+  card: '#202023', inset: '#111113', chip: 'rgba(0,0,0,0.6)', text: '#f7f7f8', subtext: '#a0a0a8',
 };
 
 // The exported spreadsheet (utils/exportSheet.js): darker green and red than on
@@ -81,63 +81,71 @@ export const PATTERN_COLORS = {
   blue: { from: '#6fb1ff', via: '#2f6df0', to: '#1a3fb0', text: '#8fc0ff' },
 };
 
-// Two calm themes: neutral greys (Dark), blue-greys with a navy accent (Light). Colour is kept for data (profit, loss, warnings) and
+// Two calm themes: neutral charcoal (Dark), blue-greys with a navy accent (Light). Colour is kept for data (profit, loss, warnings) and
 // for the skins themselves; chrome, selection and primary buttons are neutral.
 export const themes = {
   // ── Dark (default) ───────────────────────────────────────────────────────
   dark: {
     name: "Dark",
-    dot: "bg-[#111114]",
-    dotColor: "#111114",
-    accentColor: "#fafafa",
+    dot: "bg-[#151517]",
+    dotColor: "#151517",
+    accentColor: "#f4f4f5",
     // Ring and tick on picked cards (Import / Update Inventory): softer than accentColor.
-    pickedColor: "#71717a",
+    pickedColor: "#85858f",
     pickedTick: "#ffffff",
-    bg: "bg-[#111114]",
-    // Inside a card or panel frame: darker than the page so cards stand apart.
-    inset: "bg-[#0e0e11]",
-    // Sidebar / phone tab bar: a shade darker than the page so it reads as its own column.
-    sidebar: "bg-[#0c0c0f]",
-    card: "bg-[#1a1a1e]",
-    cardHover: "hover:border-[#3a3a42]",
-    cardBorder: "border-[#27272c]",
-    panel: "bg-[#18181b]",
-    panelBorder: "border-[#27272c]",
+    // Charcoal in three steps: the app's edge and sidebar darkest (#0c0c0d), the page a
+    // sheet with rounded corners on it (#151517), cards and panels lighter (#202023).
+    shell: "bg-[#0c0c0d]",
+    sheet: "bg-[#151517] md:my-3 md:mr-3 md:rounded-[20px] md:overflow-hidden",
+    bg: "bg-[#151517]",
+    // Panels are one surface: the inset has the frame's colour.
+    inset: "bg-[#202023]",
+    // The picture area of an item card: darker, so the skin stands out.
+    media: "bg-[#111113]",
+    sidebar: "bg-[#0c0c0d]",
+    sidebarBorder: "border-[#323237] md:border-transparent",
+    card: "bg-[#202023]",
+    cardHover: "hover:border-[#4a4a52]",
+    cardBorder: "border-[#323237]",
+    panel: "bg-[#2a2a2e]",
+    panelBorder: "border-[#3a3a40]",
     // Fields are filled, without a border of their own; focus draws one (.field).
-    input: "bg-[#202024] border-transparent",
-    inputSell: "bg-[#202024] border-transparent",
-    tabActive: "bg-white text-black",
-    tabInactive: "bg-[#1a1a1e] text-zinc-300 hover:bg-[#222226] border border-[#27272c]",
-    accent: "text-white",
-    accentBg: "bg-[#3f3f46] hover:bg-[#52525b]",
+    input: "bg-[#2a2a2e] border-transparent",
+    inputSell: "bg-[#2a2a2e] border-transparent",
+    tabActive: "bg-[#f4f4f5] text-[#111113]",
+    tabInactive: "bg-[#202023] text-[#d6d6da] hover:bg-[#2a2a2e] border border-[#323237]",
+    accent: "text-[#f7f7f8]",
+    accentBg: "bg-[#414148] hover:bg-[#51515a]",
     // Primary button: the one filled control on a page.
-    primary: "bg-white text-black hover:bg-zinc-200",
+    primary: "bg-[#f4f4f5] text-[#111113] hover:bg-[#dcdce0]",
     // Soft button: a lighter grey that stands out a little without the full
     // contrast of primary (toolbar "+ Add", Trades card actions).
-    soft: "bg-zinc-700/70 text-white hover:bg-zinc-600/80",
-    // The Steam logo is a white PNG: flip it where it sits on a light surface.
-    navActive: "bg-white/[0.07] text-white",
-    subtext: "text-zinc-400",
-    text: "text-white",
-    textSecondary: "text-zinc-300",
-    textHover: "hover:text-white",
-    itemHoverBg: "hover:bg-white/[0.05]",
+    soft: "bg-[#38383f] text-[#f7f7f8] hover:bg-[#45454d]",
+    navActive: "bg-[#36363c] text-white",
+    // The open page in the sidebar: the one white shape there.
+    navCurrent: "bg-[#f4f4f5] text-[#111113]",
+    navItem: "h-10 rounded-xl text-sm",
+    subtext: "text-[#a0a0a8]",
+    text: "text-[#f7f7f8]",
+    textSecondary: "text-[#d6d6da]",
+    textHover: "hover:text-[#f7f7f8]",
+    itemHoverBg: "hover:bg-white/[0.06]",
     // A list row's own faint surface on an inset; rows sit a small gap apart.
     row: "bg-white/[0.03] hover:bg-white/[0.06]",
-    soldCard: "bg-[#1a1a1e] border-[#27272c]",
-    sidebarItem: "bg-[#1c1c20] hover:bg-[#232328] border-[#27272c]",
-    header: "bg-[#111114] border-b border-[#27272c]",
-    chartGrid: "#27272c",
-    chartAxis: "#71717a",
-    chartTooltipBg: "#1a1a1e",
-    chartTooltipBorder: "#34343b",
-    chartLine: "#e4e4e7",
-    chartMuted: "#52525b",
+    soldCard: "bg-[#202023] border-[#323237]",
+    sidebarItem: "bg-[#202023] hover:bg-[#2a2a2e] border-[#323237]",
+    header: "bg-[#151517] border-b border-[#323237]",
+    chartGrid: "#323237",
+    chartAxis: "#a0a0a8",
+    chartTooltipBg: "#2a2a2e",
+    chartTooltipBorder: "#3a3a40",
+    chartLine: "#f4f4f5",
+    chartMuted: "#5c5c65",
     // Crosshair lines, and the text on its pills (pill = chartLine or data colour).
-    chartCrosshair: "#71717a",
-    chartPillText: "#0a0a0c",
+    chartCrosshair: "#85858f",
+    chartPillText: "#111113",
     chartOnData: "#09090b",
-    chartColors: ["#e4e4e7", PROFIT_COLOR, WARN_COLOR, LOSS_COLOR, SAP_CHART_COLORS[5], SAP_CHART_COLORS[6]],
+    chartColors: ["#f4f4f5", PROFIT_COLOR, WARN_COLOR, LOSS_COLOR, SAP_CHART_COLORS[5], SAP_CHART_COLORS[6]],
   },
 
   // ── Light ────────────────────────────────────────────────────────────────
@@ -154,8 +162,12 @@ export const themes = {
     // Accents (selection, primary button, chart lines) are navy blue. Each surface
     // carries tone classes (index.css) that set the --t-* colours for what is on it.
     bg: "tone-light tone-page bg-[#d3dae3]",
+    shell: "tone-light tone-page bg-[#d3dae3]",
+    sheet: "",
     inset: "tone-light bg-[#f5f7fa]",
+    media: "tone-light bg-[#f5f7fa]",
     sidebar: "tone-dark bg-[#1b2a41]",
+    sidebarBorder: "border-[color:var(--t-line)]",
     card: "tone-light tone-frame bg-[#e6ebf1]",
     cardHover: "hover:border-[#8297b1]",
     cardBorder: "border-[color:var(--t-line)]",
@@ -170,6 +182,8 @@ export const themes = {
     primary: "bg-[color:var(--t-primary)] text-[color:var(--t-on-primary)] hover:bg-[color:var(--t-primary-hover)]",
     soft: "bg-[color:var(--t-soft)] text-[color:var(--t-text)] hover:bg-[color:var(--t-soft-hover)]",
     navActive: "bg-[color:var(--t-active)] text-[color:var(--t-text)]",
+    navCurrent: "bg-[color:var(--t-active)] text-[color:var(--t-text)]",
+    navItem: "h-9 rounded-lg text-[13px]",
     subtext: "text-[color:var(--t-subtext)]",
     text: "text-[color:var(--t-text)]",
     textSecondary: "text-[color:var(--t-text-2)]",

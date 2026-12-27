@@ -215,7 +215,7 @@ export default function HandleItemsPage({
     ? { usd: entry.csfloatPrice, from: 'market' }
     : priceReference({ itemName: entry.marketHashName, paintIndex: entry.paintIndex }, { items, prices: sellPrices?.prices, online: signedIn }));
   // The same grid as Portfolio's cards (ItemGrid).
-  const gridProps = { ref: gridRef, className: 'grid gap-x-3 gap-y-4', style: { gridTemplateColumns: CARD_COLUMNS } };
+  const gridProps = { ref: gridRef, className: 'card-grid grid gap-x-3 gap-y-4', style: { gridTemplateColumns: CARD_COLUMNS } };
 
   // Cards glide into place when one leaves (or the list is filtered).
   useFlip(gridRef, [tab, visibleIncomingGroups, visibleOutgoing, visibleSwaps]);

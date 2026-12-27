@@ -86,7 +86,8 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
   for (const [file, label, address] of SHOTS) {
     if (phone || !label) {
       await page.evaluate((to) => {
-        window.history.pushState({}, '', to);
+        // A new `entry` is how the app tells a page change from a closed popup (overlayHistory.js).
+        window.history.pushState({ entry: `shot-${to}` }, '', to);
         window.dispatchEvent(new PopStateEvent('popstate'));
         window.scrollTo(0, 0);
       }, address);

@@ -207,7 +207,7 @@ function ListThumb({ item, onOpen, theme }) {
   return (
     <div
       onClick={onOpen}
-      className={`relative w-[54px] h-[42px] sm:w-[72px] sm:h-[52px] rounded-lg flex items-center justify-center shrink-0 ${onOpen ? 'cursor-pointer' : ''} ${theme.inset}`}
+      className={`relative w-[54px] h-[42px] sm:w-[72px] sm:h-[52px] rounded-lg flex items-center justify-center shrink-0 ${onOpen ? 'cursor-pointer' : ''} ${theme.media}`}
     >
       {!item.isTransaction && <RarityLine name={item.itemName} />}
       {item.isTransaction ? (
@@ -540,7 +540,7 @@ const ItemCard = memo(function ItemCard({
 
   return (
     <div
-      className={`relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl border ${
+      className={`item-card relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl border ${
         selectMode && isSelected ? 'border-red-500 ring-2 ring-red-500/40' : 'border-transparent'
       } transition duration-200 overflow-hidden
         ${exiting ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}
@@ -601,7 +601,7 @@ const ItemCard = memo(function ItemCard({
         prices={sellPrices?.prices}
       />
 
-      <div className="flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
+      <div className="item-facts flex-1 px-2 pt-2.5 pb-2 min-w-0 flex flex-col gap-3.5">
         <CardTitle item={item} baseName={baseName} wear={wear} showWear={selectMode} onOpen={open} theme={theme} />
 
         {/* Cost row — active/pending only, hidden when sell is open. Directly under
@@ -735,7 +735,7 @@ const StackedCard = memo(function StackedCard({ items, theme, rowKey, onExpandGr
 
   return (
     <div
-      className={`relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl overflow-hidden transition-colors`}
+      className={`item-card relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl overflow-hidden transition-colors`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       {menuActions && (
@@ -746,7 +746,7 @@ const StackedCard = memo(function StackedCard({ items, theme, rowKey, onExpandGr
         />
       )}
       <CardMedia item={rep} wear={wear} countdown={countdown} count={items.length} keepNotesOnHover={!menuActions} perCopy={false} onOpen={() => onOpen(rep.id)} theme={theme} />
-      <div className="flex-1 px-2 pt-2.5 pb-2 flex flex-col gap-3">
+      <div className="item-facts flex-1 px-2 pt-2.5 pb-2 flex flex-col gap-3">
         <CardTitle item={rep} baseName={baseName} perCopy={false} onOpen={() => onOpen(rep.id)} theme={theme} />
         <div className={`flex flex-col gap-3 ${menuActions ? 'mt-auto' : ''}`}>
         <div className="flex items-end justify-between gap-2">
@@ -1212,7 +1212,7 @@ export default function ItemGrid({
   // --- Grid view (default) ---
   return (
     <>
-      <div className="grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
+      <div className="card-grid grid gap-x-3 gap-y-4" style={{ gridTemplateColumns: CARD_COLUMNS }}>
         <style>{`
           @keyframes fadeSlideIn {
             from { opacity: 0; transform: translateY(8px); }
