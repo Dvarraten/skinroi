@@ -1,11 +1,11 @@
 // How the alerts turned out: whether each announced listing sold, how fast and
-// for how much, and which ones the watch's own account bought. SkinROI gets the
+// for how much, and which ones were bought from the watch's profile. SkinROI gets the
 // records for the Results and Daily tabs on the CSFloat watch page.
 //
 // Every alert is asked about again for a week, often at first (CHECK_AT). CSFloat
 // says when a listing sold, so a check that comes late (the computer was off)
 // still gives the right time. Purchases are read only after an alert has sold:
-// a trade's contract_id is the listing's id. What the main account bought is
+// a trade's contract_id is the listing's id. Other purchases are
 // matched by the server and the page instead.
 //
 // Like watch.js: no network or clock of its own.

@@ -21,8 +21,8 @@ CSFloat Watch is a program of its own in the same folder.
 
 CSFloat Watch (owner only, in the sidebar's private group / phone tab bar,
 `src/pages/WatchPage.jsx`): `npm run watch` in `worker/` (`src/watch.js`,
-wired up in `watch-main.js`) runs on the owner's PC with a second CSFloat
-account (own profile `.profile-watch`, own gate state, 15 s gap, spread out
+wired up in `watch-main.js`) runs on the owner's PC (own browser
+profile `.profile-watch`, own gate state, 15 s gap, spread out
 after the `X-RateLimit` headers). Every 20 s it reads the newest listings with
 the page's filters and alerts when one is ≥ 5 % under Buff163, ≥ 5 % under the
 next cheapest CSFloat listing in its float range (`floatRange`) or ≤ 3 % over the top buy order
@@ -54,10 +54,10 @@ Every alert has a score 0-100 (`alertScore` in `utils/watchProfit.js`: ROI after
 50, liquidity 30, price trend 20), in the DM's first line at once; the trend
 (`GET /api/v1/history/{name}/graph`, 500 calls a day, kept 24 h per item) is edited in.
 How alerts turned out: `worker/src/followup.js` asks about each one for a week
-(`state`, `sold_at`), reads the watch account's own `/me/trades` after one has sold
+(`state`, `sold_at`), reads `/me/trades` in its own profile after one has sold
 (`contract_id` = listing id) and sends the records with the 5 min status to
-`skinroi:watch:day:*`. `GET ?watch=1&results={days}` adds buys from the main
-account's CSFloat trades; the page also matches portfolio items by name + float
+`skinroi:watch:day:*`. `GET ?watch=1&results={days}` adds buys from the
+server's CSFloat trades; the page also matches portfolio items by name + float
 (`utils/watchResults.js`). The page's Results tab shows how fast alerts sell per score / rule,
 its Daily tab a day's profit, buys, inventory value and best missed (`pages/watch/`).
 Follow-up and trend calls run beside the lookups and must never make the feed or a DM late.
