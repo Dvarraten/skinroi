@@ -93,7 +93,7 @@ npm start       # kör tills du trycker Ctrl+C
 Exempel på utskrift:
 
 ```
-15:21:35 snipes: 50 listings, 3 deals, 2/2 lookups
+15:21:35 snipes: 50 listings, 3 deals
 15:21:53 sell prices: pushed 3
 ```
 

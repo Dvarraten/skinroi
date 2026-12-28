@@ -14,10 +14,9 @@
 //        the user's own IP (see _lib/snipes/csfloat.js for why the server
 //        can't). Authenticated via Authorization: Bearer {ext-secret}.
 //        Body: { market: 'csfloat', listings: [raw /api/v1/listings rows] }
-//        → { ok, checked, matched, csfloatLookups: [names] }
-//        The extension then looks up the cheapest CSFloat listings of those
-//        names (see _lib/snipes/csfloat-lowest.js) and pushes them back:
-//        Body: { market: 'csfloat', lowest: [{ name, rows }] }
+//        → { ok, checked, matched, csfloatLookups: [] }. The empty list tells
+//        extensions there is nothing to look up on CSFloat (the names used to
+//        come here; CSFloat prices now come from CSMarketAPI).
 //
 // ?watch=1 — the owner's CSFloat listing watch (_lib/snipes/watch.js). Only
 //        for ADMIN_STEAM_IDS, 404 for everyone else. With the session cookie:
@@ -31,7 +30,7 @@ import { getSessionSteamId } from '../_lib/auth.js';
 import { extractBearer, resolveSecret } from '../_lib/extension-store.js';
 import { normalizeCsfloatListings } from '../_lib/snipes/csfloat.js';
 import {
-  ensureFresh, ingestCsfloatLowest, ingestListings, loadSnipes, loadSnipesMeta, minPriceCents,
+  ensureFresh, ingestListings, loadSnipes, loadSnipesMeta, minPriceCents,
 } from '../_lib/snipes/scan.js';
 import { isSnipesFeeder } from '../_lib/snipes/feeder.js';
 import { DEMO_DELAY_MS, demoDeals } from '../_lib/snipes/demo.js';
@@ -40,8 +39,6 @@ import { isAdmin } from '../_lib/stats.js';
 import { loadWatch, loadWatchLimits, loadWatchResults, saveWatchSettings, watchCheckIn } from '../_lib/snipes/watch.js';
 
 const MAX_LISTINGS = 200;
-const MAX_LOOKUPS = 10;
-const MAX_LOOKUP_ROWS = 10;
 
 async function handler(req, res) {
   if (req.query?.watch && ['GET', 'POST'].includes(req.method)) return handleWatch(req, res);
@@ -141,18 +138,8 @@ async function handleIngest(req, res) {
   const { market, listings, lowest } = req.body || {};
   if (market !== 'csfloat') return res.status(400).json({ error: 'unsupported market' });
 
-  if (Array.isArray(lowest)) {
-    try {
-      const entries = lowest.slice(0, MAX_LOOKUPS).map((e) => ({
-        name: e?.name,
-        rows: Array.isArray(e?.rows) ? e.rows.slice(0, MAX_LOOKUP_ROWS) : null,
-      }));
-      return res.json({ ok: true, ...(await ingestCsfloatLowest(entries)) });
-    } catch (e) {
-      console.error('[snipes] lowest ingest failed:', e);
-      return res.status(503).json({ error: serverErrorText(e) });
-    }
-  }
+  // Lowest prices an extension was asked for before this stopped: not used.
+  if (Array.isArray(lowest)) return res.json({ ok: true, stored: 0, matched: 0 });
 
   if (!Array.isArray(listings)) return res.status(400).json({ error: 'listings must be an array' });
   try {
@@ -160,7 +147,7 @@ async function handleIngest(req, res) {
       minPriceCents: minPriceCents(),
     });
     const result = await ingestListings('csfloat', normalized);
-    return res.json({ ok: true, ...result });
+    return res.json({ ok: true, ...result, csfloatLookups: [] });
   } catch (e) {
     console.error('[snipes] ingest failed:', e);
     return res.status(503).json({ error: serverErrorText(e) });

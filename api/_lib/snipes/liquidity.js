@@ -1,9 +1,9 @@
 // Liquidity prefilter for Snipes: items that rarely sell are dropped before
-// they are priced, so they never cost a SteamDT batch slot or a CSFloat
-// lookup from the extension. A cheap listing of an item nobody buys is not a
+// they are priced, so they never cost a SteamDT batch slot or CSMarketAPI
+// credits. A cheap listing of an item nobody buys is not a
 // deal anyway.
 //
-// Before pricing (free, cuts SteamDT batch slots and CSFloat lookups):
+// Before pricing (free, cuts SteamDT batch slots and CSMarketAPI credits):
 // - By name, for every source: Souvenir, Well-Worn and Battle-Scarred skins;
 //   stickers, graffiti, patches, music kits and charms; and cases, capsules,
 //   souvenir packages, keys, passes and pins (every name without " | " that
@@ -21,8 +21,6 @@ import { liquidityScore } from '../../../src/shared/liquidity.js';
 
 const DEFAULT_SKIP_WEARS = ['Well-Worn', 'Battle-Scarred'];
 const NON_SKIN = /^(Sticker|Sealed Graffiti|Graffiti|Patch|Music Kit|StatTrak™ Music Kit|Charm) \|/;
-// A market with fewer listings than this counts as thin on SteamDT.
-const MIN_SELL_COUNT = 20;
 const DEFAULT_MIN_STEAM_VOLUME = 10;
 const DEFAULT_MIN_LIQUIDITY = 75;
 
@@ -72,14 +70,6 @@ export function filterLiquid(listings) {
     else kept.push(l);
   }
   return { kept, skipped };
-}
-
-// True when YouPin / Buff163 listing counts are known and all of them are
-// small: the item barely trades there, so it isn't worth a CSFloat lookup.
-// refs: { youpin, buff163 } as built by reference.js (count = listings).
-export function isThinMarket(refs) {
-  const counts = [refs?.youpin?.count, refs?.buff163?.count].filter((c) => typeof c === 'number');
-  return counts.length > 0 && Math.max(...counts) < MIN_SELL_COUNT;
 }
 
 // The 0–100 score is shared with the Snipes page (src/shared/liquidity.js).

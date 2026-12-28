@@ -66,11 +66,10 @@ export const config = {
 // ── CSFloat budget (same as the extension) ──────────────────────────────────
 // One queue for every call, 18 s apart (at most 3 a minute). After a 429 all
 // calls pause until Retry-After / X-RateLimit-Reset, else 10 min doubling to
-// 60 min. Per round: 1 feed + 2 lookups + 3 sell-price calls = 6.
+// 60 min. Per round: 1 feed + 3 sell-price calls = 4.
 export const CSFLOAT_MIN_GAP_MS = 18 * 1000;
 export const CSFLOAT_PAUSE_MIN_MS = 10 * 60 * 1000;
 export const CSFLOAT_PAUSE_MAX_MS = 60 * 60 * 1000;
-export const SNIPE_LOOKUPS_PER_RUN = 2;
 export const SELL_PRICES_CALLS_PER_RUN = 3;
 export const SELL_PRICES_REFRESH_AFTER_MS = 48 * 60 * 60 * 1000;
 export const SELL_PRICES_RETRY_ERROR_MS = 10 * 60 * 1000;

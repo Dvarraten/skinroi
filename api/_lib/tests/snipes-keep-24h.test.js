@@ -63,6 +63,24 @@ test('a kept deal takes the newest cached price and goes when it is no longer a 
   assert.ok(Math.abs(deals[0].refs.youpin.askUsd - 16) < 0.01);
 });
 
+test('CSFloat\'s sell price comes from CSMarketAPI, for new and kept deals', async () => {
+  const redis = freshEnv();
+  const csfloat = { priceUsd: 22, askUsd: 22, count: 300, updatedAt: Date.now() - 1000 };
+  redis.data.set('skinroi:snipes:deals', [deal('kept', 15, HOUR)]);
+  redis.data.set(`skinroi:snipes:csm:${NAME}`, { skinport: null, csfloat, cachedAt: Date.now() });
+  const row = { sell: 106.56, sellCount: 900, bid: 100, bidCount: 50 };
+  redis.data.set(`skinroi:snipes:sdt:${NAME}`, { youpin: row, buff163: row, steam: null, at: Date.now() });
+  // DMarket's 18 is a deal only because CSFloat pays 22; its Steam volume comes from CSFloat's feed.
+  redis.data.set(`skinroi:snipes:csfl:${NAME}`, { listings: [], sales: 40, steamVolume: 200, steamPriceUsd: 25, at: Date.now() });
+  const listing = { id: 'dm', market: 'dmarket', listingId: 'dm', name: NAME, phase: null, priceUsd: 18, marketInfo: {}, stickers: [] };
+  await withEnv({ STEAMDT_API_KEY: 'k', CSMARKETAPI_KEY: 'k', CSPRICEAPI_KEY: null, SNIPES_MIN_DISCOUNT_PCT: null }, () => ingestListings('csfloat', [listing]));
+  const deals = new Map(redis.data.get('skinroi:snipes:deals').map((d) => [d.id, d]));
+  assert.equal(deals.get('dm').refs.csfloat.askUsd, 22);
+  assert.equal(deals.get('dm').refs.csfloat.steamVolume, 200);
+  assert.equal(deals.get('kept').refs.csfloat.askUsd, 22);
+  assert.ok(!redis.writes().some(([, k]) => String(k).includes('csfwant')));
+});
+
 test('stale SteamDT rows are used and fetched again after missing names', async () => {
   const redis = freshEnv();
   const now = Date.now();

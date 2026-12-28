@@ -22,12 +22,9 @@ export function createSkinroiClient({ baseUrl, secret, fetchImpl = fetch }) {
   }
 
   return {
-    // Raw CSFloat listing rows for Snipes → { checked, matched, csfloatLookups }.
+    // Raw CSFloat listing rows for Snipes → { checked, matched }.
     pushSnipeListings: (listings) =>
       request('/api/snipes', { method: 'POST', body: { market: 'csfloat', listings, extVersion: WORKER_VERSION } }),
-    // Cheapest listings for the names the server asked about: [{ name, rows }].
-    pushCsfloatLowest: (lowest) =>
-      request('/api/snipes', { method: 'POST', body: { market: 'csfloat', lowest, extVersion: WORKER_VERSION } }),
     // Listing watch: { items, alerts, status } → { settings, refs, warning }.
     watchCheckIn: (body) => request('/api/snipes?watch=1', { method: 'POST', body }),
     getSellPriceState: () => request('/api/items?sellPrices=1'),

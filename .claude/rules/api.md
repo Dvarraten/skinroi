@@ -152,9 +152,8 @@ the warm instance's copy when `meta.updatedAt` matches. The extension polls ever
 | `skinroi:snipes:sdt:{name}`      | SteamDT YouPin/Buff163 row (fresh 30 min, kept 24 h) |
 | `skinroi:snipes:steamdt:gate`    | SteamDT call gate (75s, longer after a limit answer) |
 | `skinroi:snipes:steamdt:strikes` | SteamDT limit answers in a row (backoff)          |
-| `skinroi:snipes:csfl:{key}`      | Cheapest CSFloat listings per item (24 h TTL, rechecked after 1 h) |
+| `skinroi:snipes:csfl:{key}`      | From CSFloat's feed per item: sales, Steam volume and price, undercutting listings (24 h TTL) |
 | `skinroi:snipes:illiq:{key}`     | Score of an item under the liquidity bar (24 h TTL) |
-| `skinroi:snipes:csfwant`         | Items waiting for an extension CSFloat lookup     |
 | `skinroi:snipes:dmp:{name}`      | DMarket lowest ask + best buy order (fresh 30 min, kept 24 h) |
 | `skinroi:snipes:dmp:gate`        | DMarket price call gate (30 s, 5–15 min after an error) |
 | `skinroi:watch:cfg:{steamId}`    | CSFloat Watch filters (written by the page)       |

@@ -1,10 +1,10 @@
 // Steam Market prices on Snipes: read from CSFloat's feed (item.scm), kept on
-// the cached CSFloat lookup, SteamDT as the fallback; never a deal by itself.
+// the item's feed entry, SteamDT as the fallback; never a deal by itself.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FakeRedis } from './helpers.js';
 import { normalizeCsfloatListings } from '../snipes/csfloat.js';
-import { mergeFeedListings, storeLookups } from '../snipes/csfloat-lowest.js';
+import { csfloatRef, mergeFeed } from '../snipes/csfloat-lowest.js';
 import { steamRef } from '../snipes/scan.js';
 import { demoDeals } from '../snipes/demo.js';
 
@@ -19,22 +19,32 @@ test('the CSFloat feed carries the Steam price in dollars', () => {
   assert.equal(none.marketInfo.steamPriceUsd, null);
 });
 
-test('a CSFloat lookup keeps the Steam price for 24 h', async () => {
+test('the feed keeps Steam numbers per item, and is not written again on every push', async () => {
   const redis = new FakeRedis();
-  await storeLookups(redis, [{ name: NAME, rows: [row('1', 3300, { price: 4300, volume: 90 })] }], 1000);
+  const infos = new Map();
+  const [l] = normalizeCsfloatListings([row('1', 3300, { price: 4300, volume: 90 })]);
+  await mergeFeed(redis, infos, [l], () => null, 1000);
   const stored = redis.data.get(`skinroi:snipes:csfl:${NAME}`);
-  assert.equal(stored.steamPriceUsd, 43);
+  assert.deepEqual([stored.steamPriceUsd, stored.steamVolume, stored.listings], [43, 90, []]);
+  const writes = redis.writes().length;
+  await mergeFeed(redis, infos, [l], () => null, 2000);
+  assert.equal(redis.writes().length, writes);
 });
 
-test('a cheaper feed listing refreshes the Steam price on the cached entry', async () => {
-  const redis = new FakeRedis();
-  const lowest = new Map([[NAME, { listings: [{ id: 'a', priceUsd: 35 }], steamPriceUsd: 40, at: 1 }]]);
-  const [l] = normalizeCsfloatListings([row('b', 3000, { price: 4400, volume: 90 })]);
-  await mergeFeedListings(redis, lowest, [l]);
-  assert.equal(lowest.get(NAME).steamPriceUsd, 44);
+test('the CSFloat price: CSMarketAPI, or a cheaper listing seen after it, never the listing itself', async () => {
+  const price = { priceUsd: 35, askUsd: 35, updatedAt: 1000 };
+  const infos = new Map();
+  const [cheap, dear] = normalizeCsfloatListings([row('b', 3000, null), row('c', 4000, null)]);
+  await mergeFeed(new FakeRedis(), infos, [cheap, dear], () => price, 2000);
+  const info = infos.get(NAME);
+  assert.deepEqual(info.listings.map((x) => x.id), ['b']);
+  assert.equal(csfloatRef(price, info).askUsd, 30);
+  assert.equal(csfloatRef(price, info, 'b').askUsd, 35);
+  assert.equal(csfloatRef({ ...price, updatedAt: 3000 }, info).askUsd, 35, 'the newer price wins');
+  assert.equal(csfloatRef(null, info), null, 'one listing alone does not say what the cheapest is');
 });
 
-test('steamRef: feed first, then the cached lookup, then SteamDT', () => {
+test('steamRef: feed first, then the last known one, then SteamDT', () => {
   const now = 5000;
   const feed = { marketInfo: { steamPriceUsd: 42.5, steamVolume: 120 } };
   assert.deepEqual(steamRef(feed, null, null, now), { priceUsd: 42.5, askUsd: 42.5, volume: 120, updatedAt: now });

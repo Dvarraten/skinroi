@@ -15,6 +15,7 @@ const fetchImpl = async (url) => {
     market_hash_name: name,
     listings: [
       { market: 'SKINPORT', ask_price: 10.5, listings: 12, market_link: 'https://skinport.com/item/x', timestamp: '2026-12-21T00:00:00Z' },
+      { market: 'CSFLOAT', ask_price: 9.8, listings: 200, timestamp: '2026-12-21T00:00:00Z' },
       { market: 'WAXPEER', ask_price: 11, bid_price: 9, listings: 30, timestamp: '2026-12-21T00:00:00Z' },
       { market: 'MARKETCSGO', listings: 0, available: false, timestamp: '2026-12-21T00:00:00Z' },
     ],
@@ -27,6 +28,7 @@ test('markets: default four, env list, off without a key', () => {
   assert.deepEqual(snipeMarkets({}).map((m) => m.id), ['skinport', 'marketcsgo', 'waxpeer', 'whitemarket']);
   assert.deepEqual(snipeMarketIds({}), []);
   assert.deepEqual(snipeMarketIds({ CSMARKETAPI_KEY: 'k', CSMARKETAPI_SNIPES_MARKETS: 'skinport,lisskins' }), ['skinport', 'lisskins']);
+  assert.ok(!snipeMarketIds({ CSMARKETAPI_KEY: 'k', CSMARKETAPI_SNIPES_MARKETS: 'csfloat,skinport' }).includes('csfloat'), 'a price to sell at, not item deals');
 });
 
 test('rowToRef: unavailable or unpriced rows are no sell price', () => {
@@ -44,7 +46,8 @@ test('looks up the highest-priority items only, then serves them from cache', as
   assert.equal(refs.get('F').skinport.priceUsd, 10.5);
   assert.equal(refs.get('F').skinport.url, 'https://skinport.com/item/x');
   assert.equal(refs.get('F').marketcsgo, null);
-  assert.equal(calls[0].searchParams.getAll('markets').length, 4);
+  assert.equal(calls[0].searchParams.getAll('markets').length, 5);
+  assert.equal(refs.get('F').csfloat.askUsd, 9.8);
 
   calls = [];
   const again = await loadCsmarketRefs(redis, items.slice(2), { env, fetchImpl });
@@ -54,7 +57,7 @@ test('looks up the highest-priority items only, then serves them from cache', as
 
 test('stops at the Snipes daily credit cap', async () => {
   const items = ['A', 'B', 'C'].map((name) => ({ name, priority: 1 }));
-  await loadCsmarketRefs(redis, items, { env: { ...env, CSMARKETAPI_SNIPES_DAILY_CREDITS: '8' }, fetchImpl });
+  await loadCsmarketRefs(redis, items, { env: { ...env, CSMARKETAPI_SNIPES_DAILY_CREDITS: '10' }, fetchImpl });
   assert.equal(calls.length, 2);
 });
 

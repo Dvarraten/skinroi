@@ -72,7 +72,7 @@ headers). Every extension call to it goes through `extension/src/lib/csfloat.js`
 one queue, 18 s apart (at most 3 a minute, leaving room for the user's own
 csfloat.com browsing), and after a 429 every CSFloat call pauses
 until `Retry-After`/`X-RateLimit-Reset`, else 10 min doubling to 60 min. Per
-5-min poll that is at most 1 feed + 2 lookups + 3 sell-price calls. CSFloat
+5-min poll that is at most 1 feed + 3 sell-price calls. CSFloat
 inspect (`api.csfloat.com`, `lib/inspect.js`) only looks at items from trades
 since pairing, at most 5 per poll, and caches failures for 24 h. Never add a
 CSFloat call that bypasses `csfloatFetch` (in `worker/`: `gate.fetch`, same
