@@ -20,8 +20,8 @@ export const GUIDE_STEPS = [
   },
   {
     id: 'add', act: true, page: 'import', target: '[data-guide="import-add"]',
-    title: 'Pick your skins',
-    text: 'Choose the skins to track and type what you paid. A few are filled in for you. Click "Add to portfolio".',
+    title: 'Import your whole inventory',
+    text: 'All your skins are picked, and the prices are filled in for this demo. Click a skin to leave it out, or add them all to your portfolio.',
   },
   {
     id: 'portfolio', page: null, target: '.item-card',

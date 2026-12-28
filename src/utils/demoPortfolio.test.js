@@ -78,25 +78,27 @@ test('demo sell prices cover every held demo item', () => {
   }
 });
 
-test('demo inventory: images built in, holds the demo skins, seven picked first', () => {
+test('demo inventory: images built in, holds the demo skins, all priced', () => {
   const now = Date.UTC(2026, 11, 20);
   expect(buildDemoPortfolio(now, { held: false }).every((i) => i.sold)).toBe(true);
   const rows = buildDemoInventory();
   const names = new Set(rows.map((r) => r.name));
   for (const r of rows) expect(r.iconUrl).toBeTruthy();
   for (const i of buildDemoPortfolio(now).filter((x) => !x.sold)) expect(names.has(i.itemName)).toBe(true);
-  expect(rows.slice(0, 7).every((r) => r.demoPrice > 0)).toBe(true);
-  expect(rows.slice(7).some((r) => r.demoPrice)).toBe(false);
+  // The Import page picks the rows with a price: all of them.
+  expect(rows.every((r) => r.demoPrice > 0 && r.acquiredAt < Date.now())).toBe(true);
   // Outgoing demo trades find their item by asset id once imported.
   const ids = new Set(rows.map((r) => r.assetid));
   for (const t of buildDemoTrades(now).filter((x) => x.type === 'outgoing')) expect(ids.has(t.assetid)).toBe(true);
+  // An incoming trade's skin here too would end up in Portfolio twice.
+  for (const t of buildDemoTrades(now).filter((x) => x.type === 'incoming')) expect(ids.has(t.assetid)).toBe(false);
   // The outgoing Ruby is the same copy as the one on the Import page.
   const ruby = rows.find((r) => r.assetid === 'demo-11');
   const sent = buildDemoTrades(now).find((t) => t.assetid === 'demo-11');
   expect([ruby.name, ruby.paintIndex, ruby.floatValue]).toEqual([sent.marketHashName, sent.paintIndex, sent.floatValue]);
-  // Every ruby / emerald has a price under its own phase.
+  // Every item has a sell price, rubies and emeralds under their own phase.
   const { prices } = buildDemoSellPrices(now);
-  for (const r of rows.filter((x) => x.paintIndex)) {
+  for (const r of rows) {
     expect(prices[sellPriceTarget({ itemName: r.name, paintIndex: r.paintIndex }).key]).toBeTruthy();
   }
   expect(itemCategory('★ Specialist Gloves | Fade (Field-Tested)')).toBe('gloves');

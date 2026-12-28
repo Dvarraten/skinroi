@@ -23,8 +23,8 @@ const CHAPTERS = [
     id: "import",
     title: "Import",
     line: "Start with the skins you own",
-    text: "Choose which skins from your Steam inventory you want to track and enter what you paid. Link CSFloat to fill in the price of skins you bought there.",
-    alt: "Import Inventory page: Steam inventory items as cards with a price field, some selected",
+    text: "Bring in your whole Steam inventory at once, or pick the skins you want to track, and enter what you paid. Link CSFloat to fill in the price of skins you bought there.",
+    alt: "Import Inventory page: Steam inventory items as cards with a price field, all selected",
   },
   {
     id: "trades",

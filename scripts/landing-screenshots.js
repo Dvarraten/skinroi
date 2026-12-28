@@ -96,16 +96,6 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
       }, address);
       await page.waitForTimeout(500);
     } else await nav.getByRole('button', { name: label, exact: false }).first().click();
-    // Import: the demo starts with an empty portfolio and some skins already
-    // picked and priced; type the price of the next three, as a new user would.
-    if (label === 'Import Inventory') {
-      const fields = page.locator('input[type=number]');
-      const typed = ['168.25', '412.75', '4.12'];
-      const values = await fields.evaluateAll((els) => els.map((el) => el.value));
-      const first = values.indexOf('');
-      for (let i = 0; i < typed.length; i++) await fields.nth(first + i).fill(typed[i]);
-      await page.mouse.move(0, viewport.height - 1);
-    }
     // Add one incoming trade so Recent activity isn't empty in the shot.
     if (label === 'Trades') {
       const add = page.getByTitle(/^Add to portfolio/).first();
@@ -141,12 +131,14 @@ async function takeShots(browser, { suffix, viewport, phone = false }) {
     }, phone);
     await page.mouse.move(0, viewport.height - 1);
     await waitForImages(page);
-    // Typing prices on a phone scrolls down: back to the top, or for Import to
+    // Back to the top, or for Import on a phone to
     // the first row of skins (its intro fills a phone's screen).
     await page.evaluate((top) => {
       document.activeElement?.blur();
       // The page scrolls inside the app, not the window.
-      document.querySelectorAll('*').forEach((el) => { if (el.scrollTop) el.scrollTo({ top, behavior: 'instant' }); });
+      document.querySelectorAll('*').forEach((el) => {
+        if (el.scrollTop || (top && /auto|scroll/.test(getComputedStyle(el).overflowY))) el.scrollTo({ top, behavior: 'instant' });
+      });
     }, phone && label === 'Import Inventory' ? 318 : 0);
     // Sold: down to the tabs, so the cards fill the picture and not the charts above.
     if (file === 'sold') {
