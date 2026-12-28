@@ -6,7 +6,7 @@ import { DEFAULT_WATCH_SETTINGS, floatRange, watchReasons } from '../../src/shar
 import { alertMessage, createDiscord } from '../src/discord.js';
 import { startupScript } from '../src/autostart.js';
 import { createFollowUp, nextCheckAt } from '../src/followup.js';
-import { CsfloatPausedError, createGate, spreadGapMs } from '../src/gate.js';
+import { CsfloatPausedError, createGate, paceAfterRefusal, spreadGapMs } from '../src/gate.js';
 import { memoryStore } from '../src/state.js';
 import { createWatch, watchFeedPath } from '../src/watch.js';
 
@@ -283,7 +283,7 @@ test('the gate tells about a 429 and about a used-up quota, with the calls befor
   await gate.fetch('/a');
   await assert.rejects(gate.fetch('/b'), CsfloatPausedError);
   await assert.rejects(gate.fetch('/c'), CsfloatPausedError);
-  assert.deepEqual(told, [{ at: T0 + 15_000, until: T0 + 615_000, kind: '429', path: '/b', calls10m: 2, limit: 200 }]);
+  assert.deepEqual(told, [{ at: T0 + 15_000, until: T0 + 620_000, kind: '429', path: '/b', calls10m: 2, limit: 200, left: null }]);
   t += 700_000;
   await gate.fetch('/d');
   assert.equal(told[1].kind, 'quota');
@@ -471,4 +471,46 @@ test('follow-up: later checks are further apart and stop after a week', () => {
   assert.equal(at(4), 6);
   assert.equal(at(30), 48);
   assert.equal(at(24 * 7), Infinity);
+});
+
+// CSFloat with a count shared by everything on the connection. The headers only
+// tell what this account has left.
+test('the feed finds a pace that fits beside the others, and is hardly refused', async () => {
+  const HOUR = 3600_000;
+  let t = T0;
+  let start = T0;
+  let shared = 0;
+  let own = 0;
+  let othersAt = T0;
+  const refusals = [];
+  const doFetch = async () => {
+    while (t >= start + HOUR) { start += HOUR; shared = 0; own = 0; othersAt = Math.max(othersAt, start); }
+    for (; othersAt < t; othersAt += HOUR / 45) shared += 1; // the extension
+    const headers = { 'x-ratelimit-limit': '200', 'x-ratelimit-reset': String((start + HOUR) / 1000) };
+    if (shared >= 200) { refusals.push((t - T0) / HOUR); return new Response('', { status: 429, headers: { ...headers, 'x-ratelimit-remaining': '0' } }); }
+    shared += 1;
+    own += 1;
+    return new Response('[]', { headers: { ...headers, 'x-ratelimit-remaining': String(200 - own) } });
+  };
+  const told = [];
+  const gate = createGate({
+    store: memoryStore(), doFetch, now: () => t, sleep: async (ms) => { t += ms; }, gapMs: 15_000, spread: true, pace: true,
+    onLimit: (e) => told.push(e),
+  });
+  let calls = 0;
+  while (t < T0 + 12 * HOUR) {
+    const began = t;
+    try { await gate.fetch('/api/v1/listings?x'); calls += 1; } catch (err) { t = err.until; }
+    t = Math.max(t, began + 20_000);
+  }
+  assert.ok(refusals[0] < 1, 'refused in the first hour, before it knows');
+  assert.ok(refusals.length <= 6, `refused ${refusals.length} times in 12 h`);
+  assert.ok(calls / 12 > 140 && calls / 12 < 158, `${calls / 12} an hour`);
+  assert.ok(told[0].left > 0, 'the account had calls left');
+});
+
+test('the pace after a refusal', () => {
+  // 160 of ours in 54 min left 40 for others: they need 44 an hour.
+  assert.equal(paceAfterRefusal({ calls: 160, elapsedMs: 54 * 60_000, limit: 200 }), 150);
+  assert.equal(paceAfterRefusal({ calls: 10, elapsedMs: 30 * 60_000, limit: 200 }), 60);
 });

@@ -31,6 +31,10 @@ one read for that item and float range with its age (kept 48 h, never triggers t
 counts each endpoint by itself, so each has its own gate: `/listings` about 200 an
 hour (the feed), `/listings/{id}/buy-orders` 20 a minute, `/listings/{id}` 50000 (a listing that waited must still say `state: 'listed'`;
 buy-orders answers 200 for sold ones too). Only the feed may use `/listings`.
+Each account has its 200, but calls are also refused while an account has some left: a second count
+seems to be shared by the connection (watch + extension + own browsing; not in the headers). So the feed's
+gate has `pace`: after a refusal it works out the calls an hour that fit beside the others and keeps an
+even speed, and tries 4 more an hour after each hour without one. `WATCH_SECONDS` is only the fastest it goes.
 Prices are not compared per float range: the owner dropped that rule since a range often has
 only a few copies. Buy orders per float on Buff163 / YouPin would be better, but need a paid API
 (CSPriceAPI's top plan) or the user's own login. Rules and defaults are

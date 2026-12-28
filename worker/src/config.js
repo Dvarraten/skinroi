@@ -85,6 +85,7 @@ export const csfloatListingsPath = '/api/v1/listings';
 // At most 4 calls a minute. On top of that the gate follows CSFloat's
 // X-RateLimit headers: when few calls are left in the window it spreads them
 // out until the reset, so the watch slows down instead of running into a 429.
+// The feed also learns a pace that leaves room for the extension (gate.js, pace).
 export const WATCH_MIN_GAP_MS = 15 * 1000;
 // CSFloat counts each endpoint by itself (X-RateLimit headers, 2026-12-23):
 // /listings 200 an hour or so, /listings/{id}/buy-orders 20 a minute. So the

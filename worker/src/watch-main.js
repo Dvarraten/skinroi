@@ -57,18 +57,19 @@ await new Promise((resolve) => {
 });
 
 let watch = null;
-const makeGate = (name, gapMs, spread = true) => createGate({
+const makeGate = (name, gapMs, { spread = true, pace = false } = {}) => createGate({
   store: fileStore(name),
   doFetch: (path) => csf.pageFetch(path),
   gapMs,
   spread,
+  pace,
   onLimit: (event) => watch.noteLimit(event),
 });
-const gate = makeGate('csfloat-gate-watch', WATCH_MIN_GAP_MS);
+const gate = makeGate('csfloat-gate-watch', WATCH_MIN_GAP_MS, { pace: true });
 const ordersGate = makeGate('csfloat-gate-watch-orders', WATCH_ITEM_GAP_MS);
 // Not spread out over the day: an alert waits for this one. With the day's calls
 // used up, alerts go out without a trend.
-const trendGate = makeGate('csfloat-gate-watch-trend', WATCH_ITEM_GAP_MS, false);
+const trendGate = makeGate('csfloat-gate-watch-trend', WATCH_ITEM_GAP_MS, { spread: false });
 const tradesGate = makeGate('csfloat-gate-watch-trades', WATCH_ITEM_GAP_MS);
 const checkGate = makeGate('csfloat-gate-watch-check', WATCH_CHECK_GAP_MS);
 csf = createCsfloatPage({ gate, log, profileDir: WATCH_PROFILE_DIR, loginCommand: 'npm run watch:login' });
@@ -133,6 +134,7 @@ for (;;) {
     log(err.message || String(err));
     const pausedUntil = err instanceof CsfloatPausedError ? err.until : null;
     await watch.report({ error: err.message || String(err), pausedUntil }).catch(() => {});
+    if (pausedUntil && gate.perHour()) log(`new listings are read every ${Math.round(gate.gapMs() / 1000)} s from now on, to stay under CSFloat's limit`);
     if (pausedUntil && !has('--once')) await sleep(Math.min(pausedUntil - Date.now(), 5 * 60_000));
     // A crashed browser is reopened next round.
     else if (!pausedUntil) await csf.close();

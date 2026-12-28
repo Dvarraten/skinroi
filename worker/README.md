@@ -212,6 +212,10 @@ och från din Portfolio (samma item och float). Allt syns på **CSFloat watch** 
 
 ### Takt
 
+- Gränsen för nya listings (200 i timmen) verkar delas av allt på din uppkoppling: bevakningen,
+  extensionen och dina egna sökningar på csfloat.com. Blir ett anrop nekat räknar programmet ut
+  hur många som får plats och läser i jämn takt efter det. Går en timme bra ökar det lite igen.
+  `WATCH_SECONDS` (minst 20) är den snabbaste takten.
 - CSFloat räknar varje sorts anrop för sig, så de står inte i vägen för varandra:
   nya listings (ungefär 200 i timmen), buy orders (20 i minuten), prishistorik (500 om dagen) och koll av en enskild listing (50 000).
 - DM:et visar ett kort som ser ut som korten på SkinROI. Programmet ritar det som en bild
