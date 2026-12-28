@@ -11,7 +11,8 @@ paths:
   - "api/_lib/skin-pages/**"
   - "public/skin-pages/**"
   - "public/landing/**"
-  - "scripts/{landing-screenshots,flow-video,build-skin-pages}.js"
+  - "scripts/{landing-screenshots,flow-video,build-skin-pages,share-image}.js"
+  - "public/index.html"
 ---
 
 # Landing, demo and public pages
@@ -53,6 +54,13 @@ Animation per part, all as long as the film), so it follows the theme; a wide an
 phone layout, paused off screen, no autoplay with reduced motion. A change to the
 cards shows there by itself. `npm run landing:video` films it to an MP4. "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
+
+## Link preview
+
+The tags in `public/index.html` are what Discord, X and iMessage show for every address that gets
+`index.html`. Those apps don't run JavaScript, so the tags can't differ per page. `/u/{name}` and
+`/skins` answer with tags of their own. The picture is `public/share-1.png`, made by
+`scripts/share-image.js`; apps cache it by address, so a changed picture needs a new file name.
 
 ## Public skin pages
 
