@@ -41,10 +41,12 @@ Fonts are bundled with `@fontsource` (no Google Fonts request). If you add a
 cookie, a tracker or a service that sees user data, update the policy too:
 the "no cookie banner" promise depends on it.
 
-Site Statistics also has the week before, the owner's notes on days
-(`POST /api/auth/me?stats=1`) and how far accounts of the last 60 days get
-(`readRetention`: paired, first item, back after a week; two sorted sets of
-new accounts only). "Who has signed in" (`api/_lib/accounts.js`,
+Site Statistics also has the week before and the owner's notes on days
+(`POST /api/auth/me?stats=1`). "Where new users stop" (`accountSteps` in `utils/accountList.js`) is
+worked out in the browser from the account list below, so it costs no Redis and can't disagree with
+the list. It shows how things are now, not what once happened: disconnecting the extension moves an
+account back. Join dates are kept 60 days, so older accounts only count under Everyone, and opened
+pages are only known from Dec 26, 2026. "Who has signed in" (`api/_lib/accounts.js`,
 `GET /api/auth/me?stats=1&accounts=1`, same admin check) lists every account with
 a Steam profile link, visits (30 min apart), extension, opened pages
 (`trackPageOpened` → `POST /api/auth/me?opened=1`) and counts from what it has

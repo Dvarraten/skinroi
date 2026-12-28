@@ -13,7 +13,7 @@
 //   skinroi:stats:accounts-cache   the finished list (10 min)
 import { fillProfiles } from './profile.js';
 import { getRedis } from './redis.js';
-import { JOINED, SEEN, USERS, isAdmin, statsEnabled } from './stats.js';
+import { JOINED, SEEN, USERS, dropOldJoined, isAdmin, statsEnabled } from './stats.js';
 
 const VISIT_S = 30 * 60;
 const ACCOUNT_TTL_S = 180 * 24 * 3600;
@@ -101,6 +101,7 @@ export async function readAccounts({ refresh = false } = {}) {
     const cached = await redis.get(ACCOUNTS_CACHE);
     if (Array.isArray(cached)) return cached;
   }
+  await dropOldJoined(redis);
   const [members, joinedRows, seenRows] = await redis.pipeline()
     .smembers(USERS)
     .zrange(JOINED, 0, -1, { withScores: true })

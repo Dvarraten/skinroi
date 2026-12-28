@@ -4,13 +4,13 @@
 // Numbers come from GET /api/auth/me?stats=1 (daily counters, api/_lib/stats.js),
 // the list of who has signed in from ?stats=1&accounts=1.
 import Panel from "../components/Panel";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BarChart, Bar, ReferenceLine, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { ArrowDown, ArrowUp, ExternalLink, RefreshCw, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, ExternalLink, RefreshCw, X } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
-import { Input, Select } from "../components/ui";
+import { Input, Segmented, Select } from "../components/ui";
 import { Spinner, EmptyState, useFeedback } from "../components/feedback";
-import { ACCOUNT_FILTERS, NO_FILTERS, accountView, visitsPerWeek } from "../utils/accountList";
+import { ACCOUNT_FILTERS, NO_FILTERS, accountSteps, accountView, visitsPerWeek } from "../utils/accountList";
 
 const SOURCE_LABELS = {
   direct: "Direct / unknown", x: "X (Twitter)", reddit: "Reddit", google: "Google",
@@ -100,34 +100,66 @@ function Notes({ theme, notes, onChange }) {
   );
 }
 
-// How far the accounts of the last 60 days got.
-function Retention({ theme, data }) {
-  if (!data?.accounts) {
-    return <p className={`text-[13px] py-2 ${theme.subtext}`}>No new accounts yet. Accounts are followed from the day this was added.</p>;
-  }
-  const rows = [
-    ["New accounts", data.accounts, null],
-    ["Paired the extension", data.paired, data.accounts],
-    ["Added a first item", data.withItems, data.accounts],
-    ["Came back after a week", data.back, data.weekOld],
-  ];
+const JOINED_PERIODS = [
+  { value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "any", label: "Everyone" },
+];
+
+// How far accounts get after signing in, and where the rest stop. A stop opens
+// those accounts in "Who has signed in".
+function NewUsers({ theme, accounts, error, joined, onPick }) {
+  const { total, steps, stops } = useMemo(() => accountSteps(accounts || [], joined), [accounts, joined]);
+  if (error && !accounts) return <p className={`text-[13px] ${theme.subtext}`}>Could not load the accounts: {error}</p>;
+  if (!accounts) return <div className={`p-6 flex justify-center ${theme.subtext}`}><Spinner size={16} /></div>;
+  if (!total) return <p className={`text-[13px] py-2 ${theme.subtext}`}>No new accounts in this period.</p>;
+  const pct = (value, of) => Math.round((value / of) * 100);
+  const most = Math.max(...stops.filter((s) => s.value !== "done").map((s) => s.count));
   return (
-    <>
-      <ol>
-        {rows.map(([label, value, of], i) => (
-          <li key={label} className={`flex items-baseline justify-between gap-4 py-2.5 text-[13px] ${i ? `border-t ${theme.cardBorder}` : ""}`}>
-            <span className={theme.textSecondary}>{label}</span>
-            <span className={`font-mono tabular-nums ${theme.text}`}>
-              {fmt(value)}
-              {of != null && <span className={`ml-2 ${theme.subtext}`}>{of ? `${Math.round((value / of) * 100)}% of ${fmt(of)}` : "too early"}</span>}
-            </span>
-          </li>
-        ))}
-      </ol>
-      <p className={`mt-3 text-[11px] leading-relaxed ${theme.subtext}`}>
-        The last row only counts accounts that are at least a week old.
-      </p>
-    </>
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-6">
+      <div>
+        <h3 className={`mb-1 text-xs font-medium ${theme.subtext}`}>How far they get</h3>
+        <ol>
+          {steps.map((s) => (
+            <li key={s.key} className="py-2">
+              <div className="flex items-baseline justify-between gap-3 text-[13px]">
+                <span className={theme.textSecondary}>{s.label}</span>
+                <span className={`font-mono tabular-nums whitespace-nowrap ${theme.text}`}>
+                  {s.of ? fmt(s.value) : ""}
+                  <span className={theme.subtext}>
+                    {!s.of ? "Too early" : s.of === total ? ` · ${pct(s.value, s.of)}%` : ` of ${fmt(s.of)} · ${pct(s.value, s.of)}%`}
+                  </span>
+                </span>
+              </div>
+              <div className="mt-1.5 h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: theme.chartGrid }}>
+                <div className="h-full rounded-full" style={{ width: `${s.of ? pct(s.value, s.of) : 0}%`, backgroundColor: theme.chartLine }} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div>
+        <h3 className={`mb-1 text-xs font-medium ${theme.subtext}`}>Where they are now</h3>
+        <ul className="-mx-2">
+          {stops.map((s) => (
+            <li key={s.value}>
+              <button
+                type="button" disabled={!s.count} onClick={() => onPick(s.value)}
+                aria-label={`${s.label}: ${fmt(s.count)}. Show them in the list`}
+                className={`w-full flex items-center gap-3 px-2 py-2.5 rounded-lg text-left text-[13px] ${s.count ? theme.itemHoverBg : "cursor-default"}`}
+              >
+                <span className={`min-w-0 ${s.count ? theme.textSecondary : theme.subtext}`}>{s.label}</span>
+                {s.value !== "done" && s.count > 0 && s.count === most && (
+                  <span className="shrink-0 text-[11px] font-medium text-warn">Most stop here</span>
+                )}
+                <span className={`ml-auto shrink-0 font-mono tabular-nums ${s.count ? theme.text : theme.subtext}`}>
+                  {fmt(s.count)} <span className={theme.subtext}>· {pct(s.count, total)}%</span>
+                </span>
+                <ChevronRight size={14} className={`shrink-0 ${theme.subtext} ${s.count ? "" : "invisible"}`} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
@@ -157,8 +189,7 @@ const ACCOUNT_COLUMNS = [
 ];
 
 // Everyone who has signed in: Steam profile, visits, extension, what they did.
-function Accounts({ theme, accounts, error }) {
-  const [filters, setFilters] = useState(NO_FILTERS);
+function Accounts({ theme, accounts, error, filters, setFilters }) {
   const [sort, setSort] = useState({ key: "seen", desc: true });
   const shown = useMemo(() => accountView(accounts || [], { filters, sort }), [accounts, filters, sort]);
   if (error && !accounts) return <p className={`text-[13px] p-4 ${theme.subtext}`}>Could not load the list: {error}</p>;
@@ -344,6 +375,13 @@ export default function AdminPage({ theme }) {
   const [accounts, setAccounts] = useState(null);
   const [accountsError, setAccountsError] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [joined, setJoined] = useState("30");
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const listRef = useRef(null);
+  const showStopped = (progress) => {
+    setFilters({ ...NO_FILTERS, joined, progress });
+    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const loadAccounts = useCallback(async (refresh = false) => {
     try {
@@ -481,6 +519,14 @@ export default function AdminPage({ theme }) {
             <Figure theme={theme} label="Extension paired" value={paired?.count} hint={paired && `${paired.share}% of accounts, ${fmt(paired.active7)} active in 7 days`} />
           </div>
 
+          <Panel
+            theme={theme}
+            title="Where new users stop"
+            aside={<Segmented theme={theme} small plain ariaLabel="Joined in" options={JOINED_PERIODS} value={joined} onChange={setJoined} />}
+          >
+            <NewUsers theme={theme} accounts={accounts} error={accountsError} joined={joined} onPick={showStopped} />
+          </Panel>
+
           <Section theme={theme} title="Visitors per day" aside="Last 30 days">
             <div className="h-56">
               <ResponsiveContainer width="100%" height="100%">
@@ -525,10 +571,7 @@ export default function AdminPage({ theme }) {
             </Section>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-10">
-            <Section theme={theme} title="How far new accounts get" aside="60 days">
-              <Retention theme={theme} data={data.retention} />
-            </Section>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
             <Section theme={theme} title="Where new accounts come from" aside="30 days">
               <Breakdown theme={theme} rows={view.signupSources} empty="No new accounts yet" />
               <p className={`mt-3 text-[11px] leading-relaxed ${theme.subtext}`}>
@@ -563,14 +606,16 @@ export default function AdminPage({ theme }) {
             </Section>
           </div>
 
+          <div ref={listRef} className="scroll-mt-4">
           <Section
             theme={theme}
             title="Who has signed in"
             aside={accounts ? `${fmt(accounts.length)} ${accounts.length === 1 ? "account" : "accounts"}` : null}
             bodyClassName="p-0"
           >
-            <Accounts theme={theme} accounts={accounts} error={accountsError} />
+            <Accounts theme={theme} accounts={accounts} error={accountsError} filters={filters} setFilters={setFilters} />
           </Section>
+          </div>
 
           <Section theme={theme} title="Day by day" bodyClassName="p-0">
             <div className="overflow-x-auto">
