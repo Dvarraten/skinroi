@@ -190,7 +190,7 @@ export default function ForumPostPage({ theme, items, prices, pricesLoading = fa
       <PageHeader
         theme={theme}
         title="Forum Post"
-        hint="Your holdings as a ready-made post for the CS2 trading forum. Only you can see this page."
+        hint="Your holdings as a post for the CS2 trading forum."
       >
         <button
           type="button"
@@ -248,7 +248,7 @@ export default function ForumPostPage({ theme, items, prices, pricesLoading = fa
               theme={theme}
               label="Items from"
               hint={settings.source === "steam"
-                ? (inventory.state === "error" ? `Couldn't read it: ${inventory.error}. Showing your portfolio.` : "Follows your inventory while this page is open")
+                ? (inventory.state === "error" ? `Couldn't read it: ${inventory.error}. Showing your portfolio.` : "Updates while this page is open")
                 : "What you track on SkinROI"}
             >
               <Segmented
@@ -276,15 +276,15 @@ export default function ForumPostPage({ theme, items, prices, pricesLoading = fa
                 checked={settings.monospace}
                 onChange={(v) => set({ monospace: v })}
                 label="Code box"
-                hint="Monospace tree in [code]. Emoticons don't show inside it"
+                hint="Emoticons don't show inside it"
               />
             </div>
             <Field
               theme={theme}
               label="Rows too long for the forum"
               hint={settings.longRows === "short"
-                ? "One row each: shorter sticker names, the last ones left out if needed"
-                : "Stickers and charm go on their own row under the item"}
+                ? "Shorter sticker names, the last ones may be left out"
+                : "Stickers and charm get their own row"}
             >
               <Segmented
                 theme={theme}
@@ -316,7 +316,7 @@ export default function ForumPostPage({ theme, items, prices, pricesLoading = fa
                 <Field theme={theme} label="Gloves"><Input theme={theme} value={settings.icons.glove} onChange={(e) => setIcon({ glove: e.target.value })} /></Field>
                 <Field theme={theme} label="Titles"><Input theme={theme} value={settings.icons.titles} onChange={(e) => setIcon({ titles: e.target.value })} /></Field>
               </div>
-              <Field theme={theme} label="Special items" hint="One a line: text in the name = emoticon. Replaces the knife / glove icon on that line">
+              <Field theme={theme} label="Special items" hint="One a line: text in the name = emoticon">
                 <textarea
                   value={settings.icons.rare}
                   onChange={(e) => setIcon({ rare: e.target.value })}
@@ -336,9 +336,7 @@ export default function ForumPostPage({ theme, items, prices, pricesLoading = fa
           <section className="min-w-0 space-y-5">
             {outdated && (
               <p role="status" className="text-[13px] text-warn">
-                Your inventory changed since you last copied the post
-                ({[changes.added && `${changes.added} new`, changes.removed && `${changes.removed} gone`].filter(Boolean).join(", ")}).
-                The list below is up to date, so copy it again.
+                Your inventory changed since you last copied the post ({[changes.added && `${changes.added} new`, changes.removed && `${changes.removed} gone`].filter(Boolean).join(", ")}). Copy it again.
               </p>
             )}
             <Field

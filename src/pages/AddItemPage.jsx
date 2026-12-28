@@ -28,8 +28,7 @@ function ImportNotice({ theme, onImport, onClose }) {
         <div className="min-w-0">
           <p className={`text-[13px] font-semibold ${theme.text}`}>Import your Steam inventory</p>
           <p className={`mt-1 text-xs leading-relaxed ${theme.textSecondary}`}>
-            You haven't imported your inventory yet. Add every skin you own in one go
-            instead of typing them in one by one. Your Steam inventory needs to be public.
+            Add every skin you own in one go. Your inventory needs to be public.
           </p>
           <button
             type="button"
@@ -121,10 +120,10 @@ export default function AddItemPage({
           <Panel theme={theme} title="Have many items already?">
             <p className={`text-xs ${theme.subtext}`}>
               {canImport
-                ? "Pick items from your CS2 inventory and add them all at once. Your inventory needs to be public on Steam."
+                ? "Add them all at once. Your inventory needs to be public."
                 : demo
-                  ? "Not available in the demo. Sign in with Steam to import your own inventory."
-                  : "Sign in with Steam to import your whole CS2 inventory at once."}
+                  ? "Sign in to import your own inventory."
+                  : "Sign in to add your whole inventory at once."}
             </p>
             <button
               onClick={canImport ? onImportSteam : onLogin}
@@ -150,7 +149,7 @@ export default function AddItemPage({
 
         {recent.length === 0 ? (
           <p className={`px-5 py-10 text-center text-[13px] ${theme.subtext}`}>
-            Nothing here yet. Items you add show up in this list.
+            Nothing added yet.
           </p>
         ) : (
           <ul className="overflow-y-auto max-h-[560px]">

@@ -38,7 +38,7 @@ Run what covers your change before you push. All of these are quick, except the 
 
 ```bash
 npm ci                                # a fresh checkout has no node_modules
-npx eslint src/ --max-warnings=0      # Vercel's build fails on warnings
+npx eslint src/ --ext .js,.jsx --max-warnings=0 # Vercel's build fails on warnings
 CI=true npm test                      # site; without CI=true it waits for input
 npm run test:api                      # API, with an in-memory Redis
 npm run build

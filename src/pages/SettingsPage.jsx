@@ -154,13 +154,13 @@ export default function SettingsPage({
   return (
     <Page width="max-w-[720px]">
       <PageHeader theme={theme} title="Settings" hint={signedIn
-        ? "Changes apply right away and follow your account to every device. Theme and Hide amounts are set per device."
-        : "Changes apply right away and are saved in this browser."} />
+        ? "Saved to your account. Theme and Hide amounts are set per device."
+        : "Saved in this browser."} />
 
       {/* Fee and rate numbers here stay readable with Hide amounts on. */}
       <div className="space-y-4" data-amounts-visible>
         <Group theme={theme} title="Appearance">
-          <Row theme={theme} label="Theme" hint="System follows your computer's light or dark mode.">
+          <Row theme={theme} label="Theme">
             <Segmented
               theme={theme}
               ariaLabel="Theme"
@@ -173,7 +173,7 @@ export default function SettingsPage({
               ]}
             />
           </Row>
-          <Row theme={theme} label="Currency" hint="Shown next to USD in price fields and the converter.">
+          <Row theme={theme} label="Currency" hint="Shown next to USD.">
             <div className="w-32">
               <Select
                 theme={theme}
@@ -190,7 +190,7 @@ export default function SettingsPage({
             checked={settings.hideAmounts}
             onChange={(v) => setSetting("hideAmounts", v)}
             label="Hide amounts"
-            hint="Blurs prices, values and profit across the site, for screenshots and streams. Fields you type in stay visible."
+            hint="Blurs prices and profit, but not fields you type in."
           />
         </Group>
 
@@ -202,8 +202,7 @@ export default function SettingsPage({
             label="Type YouPin and Buff163 prices in RMB"
             hint={
               <>
-                Picking YouPin or Buff163 switches the price field to ¥, so you can copy the price as it is.
-                It is saved in USD{cny ? <> at today's rate, <span className="font-mono tabular-nums">$1 = ¥{cny.toFixed(2)}</span></> : null}.
+                Saved in USD{cny ? <> at today's rate, <span className="font-mono tabular-nums">$1 = ¥{cny.toFixed(2)}</span></> : null}.
               </>
             }
           />
@@ -212,7 +211,7 @@ export default function SettingsPage({
         <Group
           theme={theme}
           title="Seller fees"
-          intro="Set your own fee if you pay less than the standard, for example with a VIP level. It counts for new sales, Portfolio sell prices and Snipes; sales you already logged keep their profit."
+          intro="Change it if you pay less than the standard. Sales you already logged keep their profit."
         >
           {[...first, ...(allFees ? rest : [])].map((m) => (
             <FeeRow key={m} theme={theme} market={m} value={fees[m]} onChange={(v) => setFee(m, v)} />
@@ -238,16 +237,16 @@ export default function SettingsPage({
             checked={settings.csfloatAutoSync}
             onChange={(v) => setSetting("csfloatAutoSync", v)}
             label="Handle CSFloat trades automatically"
-            hint="CSFloat trades with a known price are added or marked sold on their own. Off: they wait on Trades for you."
+            hint="Added or marked sold for you when the price is known."
           />
           <SwitchRow
             theme={theme}
             checked={settings.youpinDefaultOnTrades}
             onChange={(v) => setSetting("youpinDefaultOnTrades", v)}
             label="Start incoming and outgoing trades on YouPin"
-            hint="New trade cards pick YouPin instead of CSFloat. Trades with a CSFloat price still pick CSFloat."
+            hint="Trades with a CSFloat price still pick CSFloat."
           />
-          <Row theme={theme} label="Sell on Portfolio starts on" hint="The market Portfolio's sell form picks first.">
+          <Row theme={theme} label="Sell on Portfolio starts on" hint="The market picked first when you sell.">
             <div className="w-40">
               <PlatformPicker
                 theme={theme}
@@ -263,31 +262,31 @@ export default function SettingsPage({
 
         <Group theme={theme} title="Data" open>
           <Row theme={theme} label="Period to export" hint={range
-            ? `${exportItems.length} of ${itemCount} items. Sold items count on the day they were sold, held ones on the day they were bought.`
-            : "Everything, or only the items from certain dates."}>
+            ? `${exportItems.length} of ${itemCount} items, by the day they were sold or bought.`
+            : undefined}>
             <div className="w-full sm:w-[160px]">
               <Select theme={theme} value={period} onChange={setPeriod} options={EXPORT_PERIODS} ariaLabel="Period to export" />
             </div>
           </Row>
           {period === "custom" && (
-            <Row theme={theme} label="From and to" hint="Both days are included. Leave one empty for no limit.">
+            <Row theme={theme} label="From and to" hint="Leave one empty for no limit.">
               <div className="flex items-center gap-2">
                 <Input theme={theme} type="date" className="flex-1 min-w-0 sm:w-[150px]" max={dates.to || undefined} value={dates.from} onChange={(e) => setDates((d) => ({ ...d, from: e.target.value }))} aria-label="From" />
                 <Input theme={theme} type="date" className="flex-1 min-w-0 sm:w-[150px]" min={dates.from || undefined} value={dates.to} onChange={(e) => setDates((d) => ({ ...d, to: e.target.value }))} aria-label="To" />
               </div>
             </Row>
           )}
-          <Row theme={theme} label="Export spreadsheet" hint="A formatted file (.xlsx) for Google Sheets or Excel: summary, holding, sold and transactions.">
+          <Row theme={theme} label="Export spreadsheet" hint="For Google Sheets or Excel.">
             <button type="button" onClick={exportSheet} disabled={nothing} className={`${outlineBtn(theme)} disabled:opacity-40 disabled:pointer-events-none`}>
               <Download size={13} /> Export
             </button>
           </Row>
-          <Row theme={theme} label="Export CSV" hint="A plain backup which Import CSV can read back.">
+          <Row theme={theme} label="Export CSV" hint="A backup you can import again.">
             <button type="button" onClick={exportPeriodCsv} disabled={nothing} className={`${outlineBtn(theme)} disabled:opacity-40 disabled:pointer-events-none`}>
               <Download size={13} /> Export
             </button>
           </Row>
-          <Row theme={theme} label="Import CSV" hint="Adds the items from a SkinROI CSV export to your portfolio.">
+          <Row theme={theme} label="Import CSV" hint="Adds the items from a SkinROI export.">
             <input
               ref={fileRef}
               type="file"
@@ -303,7 +302,7 @@ export default function SettingsPage({
 
         {signedIn && (
           <Group theme={theme} title="Account">
-            <Row theme={theme} label="Delete account" hint="Erases your portfolio and everything else SkinROI has saved about you. It can't be undone.">
+            <Row theme={theme} label="Delete account" hint="Erases everything SkinROI has saved about you. It can't be undone.">
               <button type="button" onClick={() => setDeleting(true)} className={`${outlineBtn(theme)} text-loss`}>
                 <Trash2 size={13} /> Delete account
               </button>

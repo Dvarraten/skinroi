@@ -3,7 +3,7 @@
 // are checked against the marketplace, stored encrypted and never shown again.
 import Panel from "../components/Panel";
 import React, { useState } from "react";
-import { ShieldCheck, ChevronDown, ExternalLink, Check, AlertTriangle, LogIn } from "lucide-react";
+import { ShieldCheck, ChevronDown, ExternalLink, AlertTriangle, LogIn } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import useConnections from "../hooks/useConnections";
 import { Spinner, useFeedback } from "../components/feedback";
@@ -141,7 +141,7 @@ function Steps({ theme, provider }) {
       ))}
     </ol>
     {provider.steps.some((s) => s.drawing) && (
-      <p className={`text-[11px] ${theme.subtext}`}>The pictures are simple drawings. {provider.name} can look a little different.</p>
+      <p className={`text-[11px] ${theme.subtext}`}>{provider.name} can look a little different.</p>
     )}
     </>
   );
@@ -167,9 +167,9 @@ function ConnectedDetails({ theme, provider, status, onConnect, onDisconnect }) 
   };
 
   const { lastFetch } = status;
-  const fetched = provider.importing === false ? "Nothing is imported from here yet"
+  const fetched = provider.importing === false ? "Nothing imported yet"
     : lastFetch ? `${lastFetch.count} trade${lastFetch.count === 1 ? "" : "s"}, ${formatAge(Date.now() - lastFetch.at)}`
-      : "Nothing yet. Trades are read when you open Trades or Portfolio.";
+      : "Nothing yet";
   const facts = status.viaServer
     ? [["Key", "Set on the server"]]
     : [
@@ -245,7 +245,7 @@ function ConnectedDetails({ theme, provider, status, onConnect, onDisconnect }) 
       {error && <p className="text-[12px] text-loss">{error}</p>}
       {!status.viaServer && (
         <p className={`text-[11px] ${theme.subtext}`}>
-          Disconnecting deletes the key here. To revoke it completely, also delete it on {provider.name}.
+          To revoke the key completely, also delete it on {provider.name}.
         </p>
       )}
     </div>
@@ -276,7 +276,7 @@ function ProviderRow({ theme, provider, status, open, onToggle, onConnect, onDis
           <p className={`text-[14px] font-medium ${theme.text}`}>{provider.name}</p>
           <p className={`text-[12px] truncate ${theme.subtext}`}>
             {state === "ok" && status.lastFetch ? `Read ${formatAge(Date.now() - status.lastFetch.at)}, ${status.lastFetch.count} trades`
-              : provider.importing === false && !soon ? "Key saved. Nothing is imported from here yet."
+              : provider.importing === false && !soon ? "Key saved, nothing imported yet"
                 : provider.imports}
           </p>
         </div>
@@ -314,7 +314,7 @@ export default function ConnectionsPage({ theme, signedIn, onLogin }) {
       <PageHeader
         theme={theme}
         title="Connections"
-        hint="Link your marketplace accounts so trades come in with the price you paid or got."
+        hint="Link a marketplace to get your trade prices filled in."
       >
         {connections && (
           <span className={`text-[12px] tabular-nums ${theme.subtext}`}>
@@ -340,8 +340,7 @@ export default function ConnectionsPage({ theme, signedIn, onLogin }) {
           <div className="flex items-start gap-3 mb-4 max-w-2xl">
             <ShieldCheck size={16} className={`shrink-0 mt-0.5 ${theme.subtext}`} />
             <p className={`text-[12px] leading-5 ${theme.subtext}`}>
-              Keys are checked with the marketplace, then stored encrypted on our server and never shown again.
-              SkinROI only reads your history. Where a site lets you limit what a key can do, give it read access only.
+              Keys are stored encrypted and only used to read your history. Give them read access only, where the site lets you choose.
             </p>
           </div>
 
@@ -368,9 +367,6 @@ export default function ConnectionsPage({ theme, signedIn, onLogin }) {
           </ul>
           </Panel>
 
-          <p className={`mt-4 flex items-center gap-1.5 text-[12px] ${theme.subtext}`}>
-            <Check size={13} /> Trades from linked sites still show up under Trades first; only exact matches are filled in for you.
-          </p>
         </>
       )}
     </Page>

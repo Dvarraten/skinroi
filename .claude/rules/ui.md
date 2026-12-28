@@ -36,6 +36,9 @@ on; the menu keeps working.
 ## Building blocks
 
 - `Page` and `PageHeader` (`components/PageHeader.jsx`) give the shared gutters and title row.
+- Help texts (page hints, field hints, empty states) are one short line about what to do. Ludvig finds
+  fine print a bother: how things work behind the scenes belongs on About, if anywhere. Keep what
+  protects people: what can't be undone, what is public, what isn't saved.
 - Form controls come from `components/ui.jsx` (`Field`, `Input`, `Select`, `Segmented`, `Switch`,
   `Chip`) instead of native `<select>` and checkboxes; platform dropdowns use `PlatformPicker`.
 - iPhones zoom in on fields under 16px, so `index.css` gives fields 16px there only.

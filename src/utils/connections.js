@@ -13,7 +13,7 @@ export const CONNECTION_PROVIDERS = [
     name: "CSFloat",
     icon: csfloatIcon,
     available: true,
-    imports: "Prices for your CSFloat trades in Trades, and auto add / sell for exact matches.",
+    imports: "Prices on your CSFloat trades, logged for you.",
     keyUrl: "https://csfloat.com/profile",
     fields: [
       { name: "apiKey", label: "API key", placeholder: "Paste your CSFloat API key" },
@@ -22,7 +22,7 @@ export const CONNECTION_PROVIDERS = [
       { text: "Sign in at csfloat.com with the same Steam account you use here.", image: "csfloat-1.png", drawing: "csfloat-login" },
       { text: "Open your profile and go to the Developers tab.", image: "csfloat-2.png", drawing: "csfloat-developers" },
       { text: "Click New key, name it SkinROI and copy the key.", image: "csfloat-3.png", drawing: "csfloat-newkey" },
-      { text: "Paste it below and click Connect. We check it against your Steam account before saving." },
+      { text: "Paste it below and click Connect." },
     ],
   },
   {

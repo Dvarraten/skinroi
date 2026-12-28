@@ -64,7 +64,7 @@ export default function ResultsTab({ theme, results: all, days, onDays }) {
         </table>
         </div>
         <p className={`mt-2 text-xs ${theme.subtext}`}>
-          Fast sales mean others found the price good too. A row that rarely sells within an hour is a sign to raise that limit.
+          If a row rarely sells within an hour, raise that limit.
         </p>
       </Panel>
 
