@@ -121,6 +121,11 @@ test('waiting trades stop at 5000, the newest are kept', async () => {
   }
   assert.equal(last.body.pending.length, 5000);
   assert.equal(last.body.pending.at(-1).assetid, '2-1999');
+  // Items of one trade say how many they were; a single one doesn't.
+  assert.equal(last.body.pending.at(-1).tradeItems, undefined);
+  const items = ['a', 'b'].map((assetid) => ({ type: 'incoming', assetid, marketHashName: 'AK' }));
+  last = await run(trades, { method: 'POST', headers, body: { offers: [{ tradeofferid: 'two', items }] } });
+  assert.deepEqual(last.body.pending.slice(-2).map((p) => p.tradeItems), [2, 2]);
 });
 
 test('made-up campaign names stop filling the day', async () => {

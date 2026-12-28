@@ -12,6 +12,8 @@ import { useClearHandledTrades } from './hooks/useClearHandledTrades';
 import { useCsfloatAutoSync } from './hooks/useCsfloatAutoSync';
 import { useInventoryDetails } from './hooks/useInventoryDetails';
 import { useCsfloatDetails } from './hooks/useCsfloatDetails';
+import { useTradePrices } from './hooks/useTradePrices';
+import { splitIgnored } from './utils/ignoredTrades';
 import { useSellPrices } from './hooks/useSellPrices';
 import { freshnessRows } from './utils/freshness';
 import { useValueHistory } from './hooks/useValueHistory';
@@ -276,9 +278,24 @@ export default function CS2TradingTracker() {
     toast({ message: 'Balance set', action: { label: 'Undo', onClick: () => settingsState.setSetting('balanceAdjust', balanceAdjust) } });
   };
   const steamSync = useSteamSync({ demo });
+  const {
+    usdAmount, rmbAmount,
+    exchangeRate, sidebarRate, lastUpdated, allRates, handleUsdChange, handleRmbChange,
+    currency1, setCurrency1, currency1Symbol,
+    displayCurrency, setDisplayCurrency, currencySymbol,
+  } = useExchangeRate();
+  const settingsReady = useSettingsSync({ steamId: user?.steamId, remote: remoteSettings, settingsState, currency: displayCurrency, setCurrency: setDisplayCurrency });
+  // Trades under the limit in Settings: not shown, counted or added automatically.
+  const { minTradeUsd, minTradeBy } = settingsState.settings;
+  const tradePrices = useTradePrices({ enabled: !!user && minTradeUsd > 0, demo, pending: steamSync.pending });
+  const trades = useMemo(
+    () => splitIgnored(steamSync.pending, items, { minUsd: minTradeUsd, by: minTradeBy, prices: tradePrices }),
+    [steamSync.pending, items, minTradeUsd, minTradeBy, tradePrices],
+  );
   useCsfloatAutoSync({
-    enabled: portfolioReady && settingsState.settings.csfloatAutoSync,
-    pending: steamSync.pending,
+    // Not before the account's own limit and switch are known.
+    enabled: portfolioReady && settingsReady && settingsState.settings.csfloatAutoSync,
+    pending: trades.settled,
     items,
     addItemDirect,
     sellItemDirect,
@@ -295,13 +312,6 @@ export default function CS2TradingTracker() {
   const { dismissed: importDismissed } = useImportDismissed(user?.steamId, demo);
   const importPending = useImportBadge({ steamId: user?.steamId, demo, enabled: portfolioReady && !demo, items, dismissed: importDismissed });
 
-  const {
-    usdAmount, rmbAmount,
-    exchangeRate, sidebarRate, lastUpdated, allRates, handleUsdChange, handleRmbChange,
-    currency1, setCurrency1, currency1Symbol,
-    displayCurrency, setDisplayCurrency, currencySymbol,
-  } = useExchangeRate();
-  useSettingsSync({ steamId: user?.steamId, remote: remoteSettings, settingsState, currency: displayCurrency, setCurrency: setDisplayCurrency });
   // Shared with every price field and the Settings page.
   const settingsApi = useSettingsValue(settingsState, allRates);
 
@@ -327,8 +337,8 @@ export default function CS2TradingTracker() {
     if (!authLoading && !showLanding && !canOpen) openPage(null, { replace: true });
   }, [authLoading, showLanding, canOpen, openPage]);
   useEffect(() => {
-    document.title = showLanding ? 'SkinROI' : pageTitle(route, steamSync.pendingCount);
-  }, [showLanding, route, steamSync.pendingCount]);
+    document.title = showLanding ? 'SkinROI' : pageTitle(route, trades.kept.length);
+  }, [showLanding, route, trades.kept.length]);
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.
   // 'system' follows the OS (Settings page). (Older saved themes that no
@@ -454,7 +464,7 @@ export default function CS2TradingTracker() {
         theme={themeStyles}
         activePage={activePage}
         onNavigate={openPage}
-        pendingCount={steamSync.pendingCount}
+        pendingCount={trades.kept.length}
         watchWarning={watchLimits.unseen}
         showImport={showImportNav}
         importPending={importPending}
@@ -655,6 +665,10 @@ export default function CS2TradingTracker() {
           handleUsdChange={handleUsdChange}
           handleRmbChange={handleRmbChange}
           {...steamSync}
+          pending={trades.kept}
+          ignored={trades.ignored}
+          ignoredUnder={minTradeUsd}
+          ignoredBy={minTradeBy}
           removeItems={handleBulkDelete}
           restoreItem={restoreItem}
           onAdd={(page) => openPage(page)}
@@ -668,7 +682,7 @@ export default function CS2TradingTracker() {
         theme={themeStyles}
         activePage={activePage}
         onNavigate={openPage}
-        pendingCount={steamSync.pendingCount}
+        pendingCount={trades.kept.length}
         isAdmin={!!user?.isAdmin}
         watchWarning={watchLimits.unseen}
       />

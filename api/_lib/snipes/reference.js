@@ -334,6 +334,13 @@ async function fromCsgoTrader(items) {
   return out;
 }
 
+// { [name]: lowest Buff163 ask in USD, or null }. Dopplers are null: their price
+// depends on the phase.
+export async function csgoTraderAsks(names) {
+  const refs = await fromCsgoTrader(names.map((name) => ({ name, phase: null, key: name })));
+  return Object.fromEntries(names.map((name) => [name, refs.get(name)?.buff163?.askUsd ?? null]));
+}
+
 // ── shared ─────────────────────────────────────────────────────────────────
 
 // priceUsd is the number deals are measured against. When the 7-day average

@@ -32,9 +32,9 @@ async function call(handler, options) {
 }
 
 test('settings are cleaned, saved per account and come with the portfolio', async () => {
-  const settings = { fees: { youpin: '0.5', csfloat: 400, 'bad key!': 1 }, currency: 'SEK', csfloatAutoSync: false, hideAmounts: true, balanceAdjust: -120.5, evil: 1 };
+  const settings = { fees: { youpin: '0.5', csfloat: 400, 'bad key!': 1 }, currency: 'SEK', csfloatAutoSync: false, hideAmounts: true, balanceAdjust: -120.5, minTradeUsd: 1, minTradeBy: 'trade', evil: 1 };
   const saved = await call(items, { method: 'POST', query: { settings: '1' }, headers: headers(OTHER), body: { settings } });
-  const clean = { fees: { youpin: 0.5 }, currency: 'SEK', csfloatAutoSync: false, balanceAdjust: -120.5 };
+  const clean = { fees: { youpin: 0.5 }, currency: 'SEK', csfloatAutoSync: false, balanceAdjust: -120.5, minTradeUsd: 1, minTradeBy: 'trade' };
   assert.deepEqual(saved.body.settings, clean);
   assert.deepEqual((await call(items, { headers: headers(OTHER) })).body.settings, clean);
   assert.equal((await call(items, { headers: headers(OWNER) })).body.settings, null);
@@ -49,6 +49,21 @@ test('settings need a session', async () => {
 test('YouPin reference price: only from the cache', async () => {
   const r = await call(items, { query: { sellPrices: '1', ref: 'AK-47 | Slate (Field-Tested)' }, headers: headers(OTHER) });
   assert.deepEqual(r.body, { usd: null });
+});
+
+test('rough prices for trades: signed in, a few names at a time, null when unknown', async () => {
+  const ask = (names, h = headers(OTHER)) => call(items, { query: { sellPrices: '1', refs: JSON.stringify(names) }, headers: h });
+  let calls = 0;
+  global.fetch = async () => { calls += 1; return { ok: false, status: 500, text: async () => '' }; };
+  assert.equal((await ask(['Case'], {})).statusCode, 401);
+  assert.equal((await ask('Case')).statusCode, 400);
+  assert.equal((await ask(Array(41).fill('Case'))).statusCode, 400);
+  assert.equal(calls, 0);
+  assert.equal((await ask(['Case'])).statusCode, 503);
+  const dump = { Case: { starting_at: { price: 0.42 }, highest_order: { price: 0.4 } } };
+  global.fetch = async () => ({ ok: true, status: 200, json: async () => dump, text: async () => JSON.stringify(dump) });
+  assert.deepEqual((await ask(['Case', 'New'])).body, { usd: { Case: 0.42, New: null } });
+  assert.equal(redis.writes().length, 0);
 });
 
 test('notes: only the owner adds and removes them', async () => {

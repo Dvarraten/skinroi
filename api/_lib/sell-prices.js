@@ -20,6 +20,9 @@
 //   GET &ref={name} — { usd }: YouPin's lowest listing for any skin, only if
 //          SteamDT's row is in the cache (null otherwise, never a fetch). The
 //          site asks when a price is added, to catch typing mistakes.
+//   GET &refs={JSON list of names} — { usd: { [name]: price or null } }: rough
+//          prices (csgotrader's free Buff163 file, no Redis) to tell which
+//          trades are under the user's limit. Dopplers get null.
 //   POST — Bearer secret only. Body: { results: [{ name, market, priceUsd?,
 //          priceCny?, count?, error? }], status?: { [market]: errorText|null } }
 
@@ -28,7 +31,7 @@ import { getRedis } from './redis.js';
 import { getSessionSteamId } from './auth.js';
 import { extractBearer, resolveSecret } from './extension-store.js';
 import { getCnyPerUsd } from './snipes/fx.js';
-import { loadSteamDtRows, steamDtCacheKey } from './snipes/reference.js';
+import { csgoTraderAsks, loadSteamDtRows, steamDtCacheKey } from './snipes/reference.js';
 import { isAdmin } from './stats.js';
 import { sellPriceTarget, needsPhase } from './doppler-phase.js';
 import { csmarketKey } from './market-prices.js';
@@ -39,6 +42,8 @@ const MAX_RESULTS = 1000;
 // Far more different skins than anyone holds; made-up names stop here.
 const MAX_TARGETS = 2000;
 const MAX_NAME = 200;
+// Names in one ?refs= question, so the address stays short enough.
+const MAX_REFS = 40;
 // SteamDT takes one batch call a minute for the whole site. One account may use
 // about half of an hour's, so the others still get theirs.
 const STEAMDT_CALLS_PER_HOUR = 24;
@@ -139,6 +144,20 @@ async function cachedYoupinUsd(redis, name) {
   return Math.round((row.youpin.sell / (await getCnyPerUsd())) * 100) / 100;
 }
 
+async function roughPrices(res, refs) {
+  let names = null;
+  try { names = JSON.parse(refs); } catch { /* answered below */ }
+  if (!Array.isArray(names) || names.length > MAX_REFS || names.some((n) => typeof n !== 'string')) {
+    return res.status(400).json({ error: 'refs must be a short list of names' });
+  }
+  try {
+    return res.json({ usd: await csgoTraderAsks(names) });
+  } catch (err) {
+    console.warn('[sell-prices] csgotrader failed:', err.message);
+    return res.status(503).json({ error: 'no prices right now' });
+  }
+}
+
 export async function handleSellPrices(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   const bearer = extractBearer(req);
@@ -147,6 +166,7 @@ export async function handleSellPrices(req, res) {
 
   const redis = getRedis();
   if (req.method === 'GET' && req.query?.ref) return res.json({ usd: await cachedYoupinUsd(redis, String(req.query.ref)) });
+  if (req.method === 'GET' && req.query?.refs) return roughPrices(res, String(req.query.refs));
   if (!isAdmin(steamId) && !dataLeft(res, steamId)) return undefined;
   const [items, stored] = await redis.mget(itemsKey(steamId), key(steamId));
   countData(steamId, items);

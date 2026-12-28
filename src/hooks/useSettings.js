@@ -27,6 +27,10 @@ export const DEFAULT_SETTINGS = {
   hideAmounts: false,
   // What the user corrected the balance by in USD (utils/balance.js); null = never.
   balanceAdjust: null,
+  // Trades worth less than this in USD are left off Trades (utils/ignoredTrades.js); null = none.
+  minTradeUsd: null,
+  // What the limit is held against: each 'item' or the whole 'trade'.
+  minTradeBy: 'item',
 };
 
 // Markets that list prices in RMB.

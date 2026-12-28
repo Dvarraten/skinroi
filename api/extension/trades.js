@@ -292,6 +292,7 @@ async function handler(req, res) {
       const isNew = !pairThresholdMs || acceptedMs >= pairThresholdMs;
       if (!isNew) continue;
 
+      const from = append.length;
       for (const item of offer.items) {
         if (isTombstoned(dismissed, item)) continue;
         const key = `${item.type}:${item.assetid}`;
@@ -303,6 +304,10 @@ async function handler(req, res) {
         });
         seenPending.add(key);
       }
+      // How many came in together, so the site knows when only a part is left
+      // (src/utils/ignoredTrades.js). Left out for a single item.
+      const added = append.slice(from);
+      if (added.length > 1) for (const item of added) item.tradeItems = added.length;
     }
 
     // Remove any legacy "Unknown CS2 Item (classid)" placeholders written by

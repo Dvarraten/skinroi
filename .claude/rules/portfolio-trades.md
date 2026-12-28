@@ -9,8 +9,8 @@ paths:
   - "src/pages/SettingsPage.jsx"
   - "src/pages/trades/**"
   - "src/components/{ItemGrid,PortfolioHero,PortfolioFilters,OverviewFigures,BalancePanel,EditItemModal,ItemDetailModal,PriceCheck,MonthRecapModal}.jsx"
-  - "src/hooks/{useItems,useSteamSync,useCsfloatAutoSync,usePortfolioView,useSettings,useSettingsSync,useValueHistory,useFlyTo}.js"
-  - "src/utils/{portfolio*,trade*,swaps,balance,listing,priceCheck,recentActivity,export*,import*,xlsx,editItem,itemHistory,monthRecap,recapImage}.js"
+  - "src/hooks/{useItems,useSteamSync,useCsfloatAutoSync,usePortfolioView,useSettings,useSettingsSync,useValueHistory,useFlyTo,useTradePrices}.js"
+  - "src/utils/{portfolio*,trade*,ignoredTrades,swaps,balance,listing,priceCheck,recentActivity,export*,import*,xlsx,editItem,itemHistory,monthRecap,recapImage}.js"
   - "api/items/**"
   - "api/_lib/{settings,value-history}.js"
 ---
@@ -78,6 +78,22 @@ become the new costs and the given skins are closed with that profit or loss.
 Dismissing trades goes through one queue (`utils/dismissQueue.js`): the server rewrites the whole
 pending list, so two dismisses at once bring one side back. `useClearHandledTrades` clears entries
 the portfolio already shows as recorded from that trade.
+
+## Ignored trades
+
+"Ignore trades under" in Settings (`minTradeUsd`, `utils/ignoredTrades.js`) hides what is worth less
+from Trades, its count and `useCsfloatAutoSync`, per item or by the whole trade (`minTradeBy`; the side
+worth the most counts). Nothing is dismissed, so a lower limit brings them back, and a line under the
+cards shows or dismisses them.
+
+The price is always Buff163's lowest, also for CSFloat trades (Ludvig's choice), from csgotrader's free
+file (`?sellPrices=1&refs=`, `hooks/useTradePrices.js`, a day in localStorage). Auto-sync therefore
+waits for that price while a limit is set (`settled`), or it would add items that should be ignored;
+when the file can't be reached those trades wait on the page. No price (all Dopplers) is never ignored,
+nor a sent item the portfolio still holds, which would stay unsold there; a swap goes whole or not at
+all. `tradeItems` on a pending entry is how many came in the same trade, so the rest of a partly
+handled one doesn't fall under the limit. The server stores no price for a trade, so the extension
+popup's waiting count still includes ignored ones.
 
 ## Price check
 
