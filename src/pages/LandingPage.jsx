@@ -328,7 +328,7 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
       <footer className={`px-4 md:px-8 py-8 border-t ${theme.panelBorder}`}>
         <div className={`max-w-7xl mx-auto flex flex-wrap gap-x-6 gap-y-2 text-xs ${theme.subtext}`}>
           <span>© {new Date().getFullYear()} SkinROI</span>
-          <span>Not affiliated with Valve, Steam or any marketplace.</span>
+          <span>Not run or endorsed by Valve, Steam or any marketplace.</span>
           <a href="/skins" className={theme.textHover}>CS2 skin prices</a>
           <a href="/privacy" className={theme.textHover}>Privacy and Cookies</a>
           <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={theme.textHover}>Chrome extension</a>

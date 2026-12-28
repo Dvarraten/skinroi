@@ -262,8 +262,9 @@ export default function AboutPage({ theme, onOpenSettings, signedIn = false, dem
           about you is described in <a href="/privacy" className={link}>Privacy and Cookies</a>.
         </p>
         <p className="mt-3 max-w-[75ch]">
-          SkinROI is an independent project, not affiliated with Valve, Steam or any of the
-          markets. Skin names and images come from{" "}
+          SkinROI is an independent project, not run or endorsed by Valve, Steam or any of the
+          markets. Links marked "Ad" are referral links: the market may share a part of its fee
+          with SkinROI, and the price is the same for you. Skin names and images come from{" "}
           <a href="https://github.com/ByMykel/CSGO-API" target="_blank" rel="noreferrer" className={link}>ByMykel/CSGO-API</a>.
           Nothing here is financial advice.
         </p>

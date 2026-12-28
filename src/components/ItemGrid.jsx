@@ -29,6 +29,8 @@ import RarityLine from "./RarityLine";
 import MarketCompareModal from "./MarketCompareModal";
 import { useMarketRows } from "../hooks/useMarketRows";
 import { compareRows, ownMarketLink } from "../utils/marketCompare";
+import { marketLink } from "../utils/referrals";
+import AdMark, { AdNote } from "./AdMark";
 import { useBackCloses } from "../hooks/useBackCloses";
 
 // Marks the market that pays more after fees.
@@ -94,10 +96,11 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
       <div className="flex flex-col max-h-[60vh] overflow-y-auto">
         {list.map((r) => {
           const Row = r.link ? 'a' : 'div';
+          const to = marketLink(r.link);
           return (
             <Row
               key={r.market}
-              {...(r.link ? { href: r.link, target: '_blank', rel: 'noopener noreferrer' } : {})}
+              {...(r.link ? to.attrs : {})}
               title={[
                 r.link ? `Open on ${r.label}` : null,
                 r.age != null ? `updated ${formatAge(r.age)}` : null,
@@ -112,6 +115,7 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
               <span className={`flex items-center gap-1.5 min-w-0 text-[12px] ${theme.text}`}>
                 <MarketIcon id={r.market} size={14} />
                 <span className="truncate">{r.label}</span>
+                <AdMark show={to.ad} />
                 <BestTag show={best === r.market} />
               </span>
               <span className={`text-right font-mono text-[11px] ${theme.subtext}`}>{shortUsd(r.askUsd)}{r.anyPhase ? '*' : ''}</span>
@@ -138,6 +142,7 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
           <p className={`px-1.5 py-1.5 text-[11px] ${theme.subtext}`}>Other markets: {more.error}</p>
         )}
       </div>
+      <AdNote show={list.some((r) => marketLink(r.link).ad)} className={`px-1.5 pt-1.5 text-[11px] whitespace-normal max-w-[340px] ${theme.subtext}`} />
     </div>
   );
 }
