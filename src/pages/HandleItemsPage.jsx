@@ -81,8 +81,9 @@ const EMPTY = {
 // ─── Main page ──────────────────────────────────────────────────────────────
 export default function HandleItemsPage({
   theme,
-  incoming: allIncoming = NONE,
-  outgoing: allOutgoing = NONE,
+  pending = NONE,
+  ignored = NONE,
+  ignoredUnder,
   dismissWithUndo,
   items = [],
   addItemDirect,
@@ -99,6 +100,12 @@ export default function HandleItemsPage({
   refreshState,
   onAdd,
 }) {
+  // Trades under the limit in Settings are left out until the user asks for them.
+  const [showIgnored, setShowIgnored] = useState(false);
+  const [allIncoming, allOutgoing] = useMemo(() => {
+    const all = showIgnored ? [...pending, ...ignored] : pending;
+    return [all.filter((e) => e.type === 'incoming'), all.filter((e) => e.type === 'outgoing')];
+  }, [pending, ignored, showIgnored]);
   // Trades with skins both ways are shown as one card, on their own tab.
   const { swaps, incoming, outgoing } = useMemo(
     () => groupSwaps(allIncoming, allOutgoing), [allIncoming, allOutgoing],
@@ -235,6 +242,9 @@ export default function HandleItemsPage({
     action: { label: 'Undo', onClick: () => { if (parts.map((p) => p.undo()).some(Boolean)) revert?.(); } },
     onGone: () => parts.forEach((p) => p.commit()),
   });
+  const dismissIgnored = () => settleAll(['incoming', 'outgoing'].map((type) => (
+    dismissWithUndo(ignored.filter((e) => e.type === type).map((e) => e.assetid), type)
+  )), `Dismissed ${ignored.length} ignored item${ignored.length === 1 ? '' : 's'}`);
   // Both sides of a swap leave the list, and come back, together.
   const settleSwap = (swap, message, revert) => settleAll([
     dismissWithUndo(swap.received.map((e) => e.assetid), 'incoming'),
@@ -455,6 +465,19 @@ export default function HandleItemsPage({
               </ExitWrap>
               );
             })}
+          </div>
+        )}
+        {ignored.length > 0 && (
+          <div className={`mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] ${theme.subtext}`}>
+            <span>
+              {ignored.length} item{ignored.length === 1 ? '' : 's'} under <span className="font-mono tabular-nums">{fmtUsd(ignoredUnder)}</span> ignored
+            </span>
+            <button type="button" aria-pressed={showIgnored} onClick={() => setShowIgnored((v) => !v)} className={`py-1 font-medium ${theme.textSecondary} ${theme.textHover}`}>
+              {showIgnored ? 'Hide' : 'Show'}
+            </button>
+            <button type="button" onClick={dismissIgnored} className={`py-1 font-medium ${theme.textSecondary} ${theme.textHover}`}>
+              Dismiss all
+            </button>
           </div>
         )}
         </div>

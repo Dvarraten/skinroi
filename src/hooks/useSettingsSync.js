@@ -2,17 +2,19 @@
 // /api/items) and a change is saved to the server a moment later, so computer
 // and phone match. Theme and Hide amounts belong to the screen in front of you
 // and stay in this browser. Guests and the demo keep everything local.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-const SYNCED = ['cnyForChinaMarkets', 'youpinDefaultOnTrades', 'csfloatAutoSync', 'defaultSellPlatform', 'fees', 'balanceAdjust'];
+const SYNCED = ['cnyForChinaMarkets', 'youpinDefaultOnTrades', 'csfloatAutoSync', 'defaultSellPlatform', 'fees', 'balanceAdjust', 'minTradeUsd'];
 const SAVE_AFTER_MS = 1500;
 
+// Returns true once this browser has the account's settings (always for guests).
 // `remote`: undefined until the account has answered, null when it has none yet.
 export function useSettingsSync({ steamId, remote, settingsState, currency, setCurrency }) {
   const { settings, mergeSettings } = settingsState;
   const local = JSON.stringify({ ...Object.fromEntries(SYNCED.map((k) => [k, settings[k]])), currency });
   const saved = useRef(null); // the settings the server has, as `local`
   const ready = useRef(false);
+  const [appliedFor, setAppliedFor] = useState(null);
 
   useEffect(() => { ready.current = false; saved.current = null; }, [steamId]);
 
@@ -20,6 +22,7 @@ export function useSettingsSync({ steamId, remote, settingsState, currency, setC
   useEffect(() => {
     if (!steamId || remote === undefined) return;
     ready.current = true;
+    setAppliedFor(steamId);
     if (!remote) return; // first time: the effect below saves this browser's
     const { currency: remoteCurrency, ...rest } = remote;
     const known = Object.fromEntries(SYNCED.filter((k) => k in rest).map((k) => [k, rest[k]]));
@@ -44,4 +47,6 @@ export function useSettingsSync({ steamId, remote, settingsState, currency, setC
     }, SAVE_AFTER_MS);
     return () => clearTimeout(timer);
   }, [steamId, remote, local]);
+
+  return !steamId || appliedFor === steamId;
 }

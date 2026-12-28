@@ -3,7 +3,7 @@
 // Stored in this browser (hooks/useSettings.js) and, signed in, with the account
 // (hooks/useSettingsSync.js), so every device has the same. Only Theme and Hide
 // amounts are per device.
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Download, Upload, Moon, Sun, Monitor, Trash2 } from "lucide-react";
 import PageHeader, { Page } from "../components/PageHeader";
 import DeleteAccountDialog from "../components/DeleteAccountDialog";
@@ -16,6 +16,7 @@ import { CURRENCIES } from "../hooks/useExchangeRate";
 import { PLATFORMS, SELL_PLATFORMS } from "../utils/platforms";
 import { PLATFORM_CONFIG } from "../components/PlatformBadge";
 import { EXPORT_PERIODS, itemsInPeriod, periodRange } from "../utils/exportPeriod";
+import { parseLimit } from "../utils/ignoredTrades";
 import { usedMarkets } from "../utils/usedMarkets";
 import { defaultPlatformFee } from "../utils/platformFees";
 
@@ -94,6 +95,35 @@ function FeeRow({ theme, market, value, onChange }) {
         />
       </div>
     </li>
+  );
+}
+
+// Saved when the field is left, not per key: on the way from 10 to 5 the limit
+// would be gone for a moment, and CSFloat trades would be added.
+function TradeLimit({ theme, value, onChange }) {
+  const [text, setText] = useState(value ?? "");
+  useEffect(() => setText(value ?? ""), [value]);
+  const save = () => {
+    const limit = parseLimit(text);
+    setText(limit ?? "");
+    if (limit !== (value ?? null)) onChange(limit);
+  };
+  return (
+    <Input
+      theme={theme}
+      type="number"
+      step="0.1"
+      min="0"
+      inputMode="decimal"
+      prefix="$"
+      compact
+      value={text}
+      placeholder="Off"
+      onChange={(e) => setText(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+      aria-label="Ignore trades under, in US dollars"
+    />
   );
 }
 
@@ -246,6 +276,11 @@ export default function SettingsPage({
             label="Start incoming and outgoing trades on YouPin"
             hint="Trades with a CSFloat price still pick CSFloat."
           />
+          <Row theme={theme} label="Ignore trades under" hint="Cheaper items stay off Trades and aren't added for you. Empty shows all.">
+            <div className="w-24">
+              <TradeLimit theme={theme} value={settings.minTradeUsd} onChange={(v) => setSetting("minTradeUsd", v)} />
+            </div>
+          </Row>
           <Row theme={theme} label="Sell on Portfolio starts on" hint="The market picked first when you sell.">
             <div className="w-40">
               <PlatformPicker

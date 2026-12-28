@@ -34,6 +34,12 @@ const TRADES = [
 ];
 const SWAP = [12, 13];
 
+// What the ones without a CSFloat price are worth, for "Ignore trades under".
+export const DEMO_TRADE_PRICES = {
+  'M4A4 | The Emperor (Field-Tested)': 14.2,
+  'AWP | Atheris (Field-Tested)': 3.1,
+};
+
 export function buildDemoTrades(now = Date.now()) {
   return TRADES.map(([type, marketHashName, minutesAgo, floatValue, paintSeed, csfloatPrice, stickers, paintIndex], i) => ({
     assetid: `demo-${i + 1}`,
