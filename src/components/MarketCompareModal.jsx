@@ -80,7 +80,7 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
           <div className="min-w-0">
             <h2 className={`text-[13px] font-semibold truncate ${theme.text}`}>{item.itemName}{phaseText ? ` · ${phaseText}` : ""}</h2>
             <p className={`text-[12px] mt-0.5 ${theme.subtext}`}>
-              Lowest listing on each market, after fee and profit on your cost of <span className="font-mono">{usd(item.purchasePrice)}</span>.
+              Lowest listing per market. You paid <span className="font-mono">{usd(item.purchasePrice)}</span>.
             </p>
           </div>
           <button onClick={onClose} className={`ml-auto p-1 rounded-md ${theme.subtext} ${theme.textHover}`} aria-label="Close">
@@ -163,7 +163,6 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
         <p className={`px-3 pt-2 pb-1 text-[11px] ${theme.subtext}`}>
           {demo ? "Example prices. " : ""}
           {state.fetchedAt ? `From CSMarketAPI, checked ${formatAge(Date.now() - state.fetchedAt)}.` : "From CSMarketAPI."}
-          {" "}Markets without a known fee show no after-fee price.
         </p>
       </div>
     </div>

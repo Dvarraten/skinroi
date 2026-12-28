@@ -234,7 +234,7 @@ export default function AnalyticsPage({
           <div className="h-48">
             {valueRows.length < 2 ? (
               <ChartEmpty theme={theme}>
-                Market value is recorded once a day while you open Portfolio. The curve starts after two days.
+                Open Portfolio on two different days to start the curve.
               </ChartEmpty>
             ) : (
               <ResponsiveContainer width="100%" height="100%">

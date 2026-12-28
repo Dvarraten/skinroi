@@ -100,12 +100,12 @@ function Editor({ theme, held, saved, suggestedName, save }) {
             checked={showProfile}
             onChange={setShowProfile}
             label="Show my Steam name and picture"
-            hint="Off: only the name in the address is shown."
+            hint="Off shows only the name in the address"
           />
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className={`text-[12px] leading-5 ${error ? "text-loss" : theme.subtext}`} role={error ? "alert" : undefined}>
-            {error || "Anyone with the link sees name, float, pattern and stickers. Never prices, dates, notes or your Steam ID."}
+            {error || "Never shows prices, dates, notes or your Steam ID."}
           </p>
           <button
             type="button"
@@ -170,7 +170,7 @@ export default function CollectionPage({ theme, items, itemsLoading, prices, use
 
   return (
     <Page>
-      <PageHeader theme={theme} title="Public Collection" hint="A page of your own with the skins you want to show, to link on Steam, Discord or a forum." />
+      <PageHeader theme={theme} title="Public Collection" hint="A page with the skins you want to show, to link anywhere." />
       {body}
     </Page>
   );

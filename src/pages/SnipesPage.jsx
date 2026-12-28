@@ -190,11 +190,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 
         {demo && (
           <div className={`mb-5 text-xs flex flex-wrap items-center gap-x-3 gap-y-2 ${theme.subtext}`}>
-            <span>
-              {example
-                ? "These are example deals to show how Snipes works. Signed-in users see real ones within a minute, with buy links."
-                : "These deals were found 15 minutes or more ago and are probably gone. Signed-in users see new ones within a minute, with buy links."}
-            </span>
+            {!example && <span>These deals are at least 15 minutes old and probably gone.</span>}
             <button
               onClick={onLogin}
               className={`shrink-0 font-medium underline underline-offset-4 decoration-zinc-500/50 ${theme.text}`}
@@ -250,10 +246,10 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
                   {!filters.buyMarkets.length || !filters.sellMarkets.length
                     ? "Pick at least one market to buy on and one to sell on."
                     : hiddenCount > 0
-                    ? "You have hidden every deal that matches your filters."
+                    ? "You have hidden every deal that matches."
                     : demo
-                    ? "No delayed deals match these filters right now. Try a lower min ROI or liquidity."
-                    : "No deals match your filters right now. New listings are checked about every 45 seconds."}
+                    ? "No deals match your filters. Try a lower min ROI or liquidity."
+                    : "No deals match your filters right now."}
                 </p>
               )}
               {/* Each deal is its own faint tile: the gap between them parts the rows */}
@@ -610,7 +606,7 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
           theme={theme}
           label="Hide"
           aside={<span className={`text-[11px] ${theme.subtext}`}>{hiddenCount ? `${hiddenCount} hidden` : "Nothing hidden"}</span>}
-          hint="Crossed-out eye = hidden from the list. Click to show or hide."
+          hint="Crossed-out eye = hidden"
         >
           <ToggleGroup
             theme={theme}

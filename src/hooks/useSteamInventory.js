@@ -13,7 +13,7 @@ const BASE = process.env.REACT_APP_STEAM_SYNC_URL || '';
 function errorText(data, status) {
   const text = String(data.error || `Steam answered ${status}`).replace(/\.*$/, '.');
   if (data.code === 'private' || /public/i.test(text) || data.code === 'rate_limited') return text;
-  return `${text} Your inventory has to be public (Steam → Edit profile → Privacy settings → Inventory: Public).`;
+  return `${text} Set Inventory to Public in Steam, under Edit profile, Privacy settings.`;
 }
 
 // `complete`: every page was read. `total`: items Steam says there are.

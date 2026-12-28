@@ -393,7 +393,7 @@ export default function CS2TradingTracker() {
     if (user) markImportDone(user.steamId);
     setImportHidden(true);
     openPage(null);
-    toast('Import Inventory is hidden from the menu. You can still import from the Add page.');
+    toast('Hidden from the menu. You can still import from the Add page.');
   };
 
   const themeStyles = themes[theme];

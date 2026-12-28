@@ -27,7 +27,7 @@ export default function ExtensionPairPanel({ theme = {}, extension = null, onCha
   const disconnect = useCallback(async () => {
     const ok = await confirm({
       title: 'Disconnect the extension?',
-      text: 'Trade sync stops until you pair it again. Trades you already handled stay in your portfolio.',
+      text: 'Trade sync stops until you pair it again. Your portfolio stays as it is.',
       confirmLabel: 'Disconnect',
       danger: true,
     });

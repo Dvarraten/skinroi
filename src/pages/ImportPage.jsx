@@ -250,7 +250,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
       <PageHeader
         theme={theme}
         title="Import Inventory"
-        hint="Pick the skins in your Steam inventory you want to track and type what you paid. Skins you bought on CSFloat get their price from there. Items you already track are left out, and Dismiss hides the ones you don't want to track."
+        hint="Pick the skins you want to track and type what you paid."
       >
         {!demo && (
           <button onClick={inv.reload} disabled={inv.loading} className={btn}>
@@ -258,7 +258,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           </button>
         )}
         {onHide && (
-          <button onClick={onHide} className={btn} title="Remove this page from the menu. Import stays on the Add page.">
+          <button onClick={onHide} className={btn} title="You can still import from the Add page">
             <EyeOff size={13} /> Hide from menu
           </button>
         )}
@@ -283,7 +283,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
             icon={PackageOpen}
             title={inv.rows.length ? "Everything is tracked" : "No marketable CS2 items found"}
             text={inv.rows.length
-              ? (hiddenIds.length ? "Every item in your Steam inventory is in your portfolio or dismissed." : "Every item in your Steam inventory is already in your portfolio.")
+              ? (hiddenIds.length ? "Every item is in your portfolio or dismissed." : "Every item is already in your portfolio.")
               : "Only items you could sell on the Steam market can be imported."}
             action={justAdded > 0 && onOpenPortfolio ? (
               <button onClick={onOpenPortfolio} className={`press inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors ${theme.soft}`}>
@@ -352,7 +352,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
                 <button
                   onClick={dismissPicked}
                   disabled={chosen.length === 0}
-                  title="Hide from this list. Nothing is added to your portfolio."
+                  title="Hide from this list"
                   className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
                 >
                   <EyeOff size={14} /> Dismiss

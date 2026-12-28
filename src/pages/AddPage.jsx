@@ -13,7 +13,7 @@ export default function AddPage({ tab = "add", onTab, theme, items, onAddTransac
       <PageHeader
         theme={theme}
         title="Add"
-        hint="Trades made on Steam show up under Trades by themselves. Use this for everything else."
+        hint="For what doesn't show up under Trades by itself."
       >
         <Segmented theme={theme} value={tab} onChange={onTab} options={ADD_CHOICES} ariaLabel="What to add" />
       </PageHeader>
