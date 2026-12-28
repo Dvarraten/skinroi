@@ -71,6 +71,7 @@ const steps = (value, list) => list.map(([label, from, to]) => ({
 export const GROUPINGS = [
   { value: "score", label: "Score", rows: steps(scoreOf, [["80-100", 80, 101], ["60-79", 60, 80], ["40-59", 40, 60], ["Under 40", 0, 40]]) },
   { value: "buff", label: "Buff163", rows: steps(reasonPct("buff"), [["15% or more under", 15, 101], ["10-15% under", 10, 15], ["7-10% under", 7, 10], ["Up to 7% under", 0, 7]]) },
+  { value: "youpin", label: "YouPin", rows: steps(reasonPct("youpin"), [["15% or more under", 15, 101], ["10-15% under", 10, 15], ["7-10% under", 7, 10], ["Up to 7% under", 0, 7]]) },
   { value: "order", label: "Buy order", rows: steps(reasonPct("order"), [["At or under it", -1000, 0.05], ["Up to 1.5% over", 0.05, 1.5], ["1.5-3% over", 1.5, 3], ["3% or more over", 3, 1000]]) },
 ];
 

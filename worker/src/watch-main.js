@@ -57,16 +57,18 @@ await new Promise((resolve) => {
 });
 
 let watch = null;
-const makeGate = (name, gapMs) => createGate({
+const makeGate = (name, gapMs, spread = true) => createGate({
   store: fileStore(name),
   doFetch: (path) => csf.pageFetch(path),
   gapMs,
-  spread: true,
+  spread,
   onLimit: (event) => watch.noteLimit(event),
 });
 const gate = makeGate('csfloat-gate-watch', WATCH_MIN_GAP_MS);
 const ordersGate = makeGate('csfloat-gate-watch-orders', WATCH_ITEM_GAP_MS);
-const trendGate = makeGate('csfloat-gate-watch-trend', WATCH_ITEM_GAP_MS);
+// Not spread out over the day: an alert waits for this one. With the day's calls
+// used up, alerts go out without a trend.
+const trendGate = makeGate('csfloat-gate-watch-trend', WATCH_ITEM_GAP_MS, false);
 const tradesGate = makeGate('csfloat-gate-watch-trades', WATCH_ITEM_GAP_MS);
 const checkGate = makeGate('csfloat-gate-watch-check', WATCH_CHECK_GAP_MS);
 csf = createCsfloatPage({ gate, log, profileDir: WATCH_PROFILE_DIR, loginCommand: 'npm run watch:login' });

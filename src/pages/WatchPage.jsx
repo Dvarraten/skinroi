@@ -1,5 +1,5 @@
 // CSFloat Watch (owner only, in the navigation): new CSFloat listings that are
-// cheap against Buff163 or the CSFloat buy orders.
+// cheap against Buff163, YouPin or the CSFloat buy orders.
 // The program on the owner's computer (worker/, `npm run watch`) finds them
 // and sends the Discord messages; this page lists them and holds its filters.
 import React, { useEffect, useMemo, useState } from "react";
@@ -13,7 +13,7 @@ import { parseItemName } from "../components/itemCardParts";
 import { Chip, Field, Input, SectionTitle, Segmented, Select, Slider, Switch } from "../components/ui";
 import { useListingWatch } from "../hooks/useListingWatch";
 import { useWatchResults } from "../hooks/useWatchResults";
-import { cleanWatchSettings, reasonText } from "../shared/listingWatch";
+import { cleanWatchSettings, reasonText, risenTooMuch } from "../shared/listingWatch";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 import { useItemImage } from "../utils/itemImages";
 import { scoreOf, sortAlerts, watchProfits, WATCH_SORTS } from "../utils/watchProfit";
@@ -75,9 +75,9 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
   const newestLimit = data?.limits?.[0]?.at;
   useEffect(() => { if (newestLimit) onLimitsSeen(newestLimit); }, [newestLimit, onLimitsSeen]);
 
-  // Earlier alerts under the min liquidity are hidden, not deleted.
+  // Earlier alerts outside the liquidity and price rise filters are hidden, not deleted.
   const minLiquidity = data?.settings.minLiquidity || 0;
-  const liquid = (data?.alerts || []).filter((a) => !minLiquidity || a.liquidity >= minLiquidity);
+  const liquid = (data?.alerts || []).filter((a) => (!minLiquidity || a.liquidity >= minLiquidity) && !risenTooMuch(a.trendPct, data.settings));
   const hidden = (data?.alerts.length || 0) - liquid.length;
   const alerts = sortAlerts(forSale ? liquid.filter((a) => !isOver(outcomes.get(a.id))) : liquid, sortBy);
   const over = liquid.length - alerts.length;
@@ -130,7 +130,7 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
           >
             {alerts.length === 0 ? (
               <p className={`px-3 py-8 text-[13px] ${theme.subtext}`}>
-                {over > 0 ? `All ${over} are sold or taken down.` : hidden > 0 ? "No alerts at this liquidity yet." : data.status
+                {over > 0 ? `All ${over} are sold or taken down.` : hidden > 0 ? "No alerts match your filters yet." : data.status
                   ? "Nothing cheap enough yet."
                   : "The watch has not run yet. Start it with npm run watch in worker/."}
               </p>
@@ -142,7 +142,7 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
             )}
             {hidden > 0 && (
               <p className={`px-3 pb-3 pt-1 text-xs ${theme.subtext}`}>
-                {hidden} earlier {hidden === 1 ? "alert" : "alerts"} under liquidity {minLiquidity} hidden
+                {hidden} earlier {hidden === 1 ? "alert" : "alerts"} outside your filters hidden
               </p>
             )}
           </Panel>
@@ -276,6 +276,7 @@ function AlertRow({ alert: a, outcome, theme, now }) {
 const toForm = (s) => Object.fromEntries(Object.entries(s).map(([k, v]) => [k, typeof v === "number" ? String(v) : v]));
 const RULES = [
   ["buffOn", "buffPct", "Under Buff163", "At least this far under Buff163's lowest listing"],
+  ["youpinOn", "youpinPct", "Under YouPin", "At least this far under YouPin's lowest listing"],
   ["orderOn", "orderPct", "Near buy order", "At most this far over the highest CSFloat buy order"],
 ];
 
@@ -326,12 +327,21 @@ function SettingsPanel({ theme, settings, onSave }) {
           />
           <p className={`mt-1 text-[11px] ${theme.subtext}`}>Items without a score get no alert.</p>
         </div>
+        <div>
+          <Switch theme={theme} checked={form.trendOn} onChange={set("trendOn")} label="Skip sudden price rises" hint="No alert when the last 7 days are more than this above the 3 weeks before" />
+          {form.trendOn && number("trendMax", { suffix: "%", compact: true, className: "w-24 mt-1", "aria-label": "Highest price rise, percent" })}
+        </div>
         <div className="space-y-3">
           <SectionTitle theme={theme}>Alert me when any of these is true</SectionTitle>
           {RULES.map(([on, pct, label, hint]) => (
             <div key={on}>
               <Switch theme={theme} checked={form[on]} onChange={set(on)} label={label} hint={hint} />
               {form[on] && number(pct, { suffix: "%", compact: true, className: "w-24 mt-1", "aria-label": `${label}, percent` })}
+              {on === "youpinOn" && form.buffOn && form.youpinOn && (
+                <div className="mt-3">
+                  <Switch theme={theme} checked={form.bothOn} onChange={set("bothOn")} label="Must be under both" hint="Buff163 and YouPin count as one rule" />
+                </div>
+              )}
             </div>
           ))}
         </div>
