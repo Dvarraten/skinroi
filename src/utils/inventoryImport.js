@@ -8,7 +8,7 @@ import { PAINT_INDEX_PHASES } from '../shared/dopplerPhase';
 // Copies with a known float stay separate, since their prices differ.
 // Items already tracked by assetid are left out; items with the same name as
 // an unsold tracked item are flagged, since they may be the same copy.
-// `keepOrder` keeps the rows' order (the demo lists its picked items first).
+// `keepOrder` keeps the rows' order (the demo lists its best skins first).
 // `dismissed` (Set of asset ids) leaves out copies the user dismissed.
 export function groupInventory(rows, items, { keepOrder = false, dismissed = null } = {}) {
   const tracked = new Set(items.filter((i) => i.assetid).map((i) => String(i.assetid)));
@@ -70,12 +70,14 @@ export const CATEGORY_OPTIONS = [
 ];
 
 // Example inventory for the demo. The demo portfolio starts with no held
-// items (buildDemoPortfolio held: false); its skins are here instead, the
-// first seven already picked with a price so one click adds them. Five carry
-// the asset ids of the demo's outgoing trades (utils/demoTrades.js), so once
-// imported those trades find their item. All images are built in
-// (utils/demoImages.js). Same shape as GET /api/inventory/state?steamInventory=1
-// rows (iconUrl without a size suffix) plus `demoPrice`.
+// items (buildDemoPortfolio held: false); its skins are here instead. Every row
+// has a price, so the page opens with the whole inventory picked and one click
+// imports it. Four carry the asset ids of the demo's outgoing trades
+// (utils/demoTrades.js), so once imported those trades find their item. Skins
+// from the incoming trades stay out: adding the trade would make a second copy.
+// All images are built in (utils/demoImages.js). Same shape as
+// GET /api/inventory/state?steamInventory=1 rows (iconUrl without a size
+// suffix) plus `demoPrice`.
 // [name, float, paint seed, demo price, asset id, days since it was bought,
 //  paint index of a Ruby (415) or Emerald (568, Glock 1119)]
 // (days set acquiredAt, so the imported items keep the demo's history)
@@ -87,22 +89,20 @@ const DEMO_ROWS = [
   ['AWP | Asiimov (Field-Tested)', 0.2861, 318, 104.9, 'demo-6', 9],
   ['AK-47 | Vulcan (Minimal Wear)', 0.1107, 902, 231, 'demo-7', 16],
   ['USP-S | Kill Confirmed (Minimal Wear)', 0.0874, 140, 61.3, 'demo-8', 27],
-  ['M4A1-S | Printstream (Minimal Wear)', 0.0942, 527, null, null, 12],
-  ['Desert Eagle | Blaze (Factory New)', 0.0281, 73, null, null, 21],
-  ['AK-47 | Slate (Field-Tested)', 0.2511, 806, null, null, 2],
-  ['★ M9 Bayonet | Doppler (Factory New)', 0.0176, 93, null, null, null, 415],
-  ['Glock-18 | Gamma Doppler (Factory New)', 0.0312, 701, null, null, null, 1119],
-  ['★ Butterfly Knife | Doppler (Factory New)', 0.0087, 418],
-  ['★ Skeleton Knife | Case Hardened (Field-Tested)', 0.2196, 661, null, 'demo-13'],
-  ['★ Specialist Gloves | Fade (Field-Tested)', 0.2911, 207],
-  ['AK-47 | Asiimov (Field-Tested)', 0.2533, 90],
-  ['AK-47 | Fuel Injector (Field-Tested)', 0.1984, 512],
-  ['AWP | Hyper Beast (Field-Tested)', 0.2304, 33],
-  ['M4A1-S | Player Two (Field-Tested)', 0.1987, 745],
-  ['M4A4 | Neo-Noir (Field-Tested)', 0.2689, 128],
-  ['Desert Eagle | Code Red (Field-Tested)', 0.3012, 871],
-  ['USP-S | Neo-Noir (Field-Tested)', null, null],
-  ['USP-S | Neo-Noir (Field-Tested)', null, null],
+  ['M4A1-S | Printstream (Minimal Wear)', 0.0942, 527, 168.25, null, 12],
+  ['Desert Eagle | Blaze (Factory New)', 0.0281, 73, 412.75, null, 21],
+  ['AK-47 | Slate (Field-Tested)', 0.2511, 806, 4.12, null, 2],
+  ['★ M9 Bayonet | Doppler (Factory New)', 0.0176, 93, 2940, null, 38, 415],
+  ['Glock-18 | Gamma Doppler (Factory New)', 0.0312, 701, 1165, null, 19, 1119],
+  ['★ Butterfly Knife | Doppler (Factory New)', 0.0087, 418, 2080, null, 46],
+  ['★ Specialist Gloves | Fade (Field-Tested)', 0.2911, 207, 497.5, null, 24],
+  ['AK-47 | Asiimov (Field-Tested)', 0.2533, 90, 43.6, null, 14],
+  ['AK-47 | Fuel Injector (Field-Tested)', 0.1984, 512, 44.2, null, 30],
+  ['AWP | Hyper Beast (Field-Tested)', 0.2304, 33, 28.75, null, 18],
+  ['M4A1-S | Player Two (Field-Tested)', 0.1987, 745, 19.9, null, 36],
+  ['M4A4 | Neo-Noir (Field-Tested)', 0.2689, 128, 14.6, null, 42],
+  ['Desert Eagle | Code Red (Field-Tested)', 0.3012, 871, 21.8, null, 25],
+  ['USP-S | Neo-Noir (Field-Tested)', 0.2245, 356, 11.35, null, 29],
 ];
 
 export function buildDemoInventory(now = Date.now()) {

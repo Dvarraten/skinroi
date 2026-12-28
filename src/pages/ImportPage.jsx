@@ -89,8 +89,8 @@ function ItemCard({ theme, group, picked, price, fromCsfloat, onToggle, onPrice 
   );
 }
 
-// The demo opens with its first items already picked and priced
-// (`demoPrice` on the rows), so one click shows the whole import.
+// The demo opens with every item picked and priced (`demoPrice` on the rows),
+// so visitors see that one click imports the whole inventory.
 function demoStart(rows, items) {
   const prices = {};
   const picked = {};
@@ -285,6 +285,11 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
             text={inv.rows.length
               ? (hiddenIds.length ? "Every item in your Steam inventory is in your portfolio or dismissed." : "Every item in your Steam inventory is already in your portfolio.")
               : "Only items you could sell on the Steam market can be imported."}
+            action={justAdded > 0 && onOpenPortfolio ? (
+              <button onClick={onOpenPortfolio} className={`press inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors ${theme.soft}`}>
+                Go to Portfolio <ArrowRight size={14} />
+              </button>
+            ) : null}
           />
           {dismissedNote && <div className="text-center">{dismissedNote}</div>}
         </>

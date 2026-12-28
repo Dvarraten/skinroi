@@ -34,7 +34,10 @@ function useTargetRect(view) {
       const next = r && r.width > 0 ? r : null;
       if (next && !scrolled) {
         scrolled = true;
-        if (next.top < 0 || next.bottom > window.innerHeight - TAB_BAR) el.scrollIntoView({ block: "center" });
+        // Only phones have the tab bar: on a computer the Import page's button bar
+        // is in view as it is, and scrolling to it would hide the first skins.
+        const bar = window.innerWidth < 768 ? TAB_BAR : 0;
+        if (next.top < 0 || next.bottom > window.innerHeight - bar) el.scrollIntoView({ block: "center" });
       }
       const shown = next && next.bottom > 0 && next.top < window.innerHeight ? next : null;
       setRect((prev) => (same(prev, shown) ? prev : shown));
