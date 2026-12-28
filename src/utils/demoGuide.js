@@ -16,28 +16,28 @@ export const GUIDE_STEPS = [
   {
     id: 'import', act: true, dim: true, target: '[data-guide="import"]', to: 'import',
     title: 'Start with Import Inventory',
-    text: 'It reads the skins you already have on Steam, so you don\'t type them in one by one. Click it to try with example skins.',
+    text: 'It adds the skins you already have on Steam. Click it to try with example skins.',
   },
   {
     id: 'add', act: true, page: 'import', target: '[data-guide="import-add"]',
     title: 'Import your whole inventory',
-    text: 'All your skins are picked, and the prices are filled in for this demo. Click a skin to leave it out, or add them all to your portfolio.',
+    text: 'Everything is picked and priced for this demo. Click a skin to leave it out, or add them all.',
   },
   {
     id: 'portfolio', page: null, target: '.item-card',
     title: 'Your skins are now in Portfolio',
-    text: 'Each card shows what you paid, what the skin sells for today and your profit after fees.',
+    text: 'See what you paid, today\'s price and your profit after fees.',
     go: { title: 'Your skins are added', text: 'Click Portfolio to see them.' },
   },
   {
     id: 'incoming', page: 'handleItems', target: '.trade-card', open: '[data-guide="trades-incoming"]',
     title: 'Trades come in by themselves',
-    text: 'The browser extension finds skins you get in Steam trades. CSFloat prices are filled in, for other trades you type the price. Click Add and the skin is in Portfolio.',
+    text: 'The browser extension finds the skins you get in Steam trades. Check the price and click Add.',
   },
   {
     id: 'outgoing', page: 'handleItems', target: '.trade-card', open: '[data-guide="trades-outgoing"]',
     title: 'Sold skins work the same way',
-    text: 'Skins you trade away are under Outgoing, matched to the one you bought. Check the price, click Mark sold and the profit is worked out after fees.',
+    text: 'Skins you trade away are under Outgoing. Check the price and click Mark sold.',
   },
   {
     id: 'snipes', page: 'snipes', target: '.snipe-row',
@@ -52,7 +52,7 @@ export const GUIDE_STEPS = [
   {
     id: 'end', target: '[data-guide="sign-in"]',
     title: 'That\'s SkinROI',
-    text: 'Keep trying things in the demo, or sign in with Steam to start with your own skins.',
+    text: 'Keep exploring, or sign in to start with your own skins.',
   },
 ];
 

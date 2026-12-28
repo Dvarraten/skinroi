@@ -210,10 +210,10 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
               {priced.length < chosen.length && <> · <span className="text-warn">{chosen.length - priced.length} without a price</span></>}
             </p>
             <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-              <button onClick={remove} disabled={chosen.length === 0} title="Take the picked items out of your portfolio. No sale is recorded." className={quiet}>
+              <button onClick={remove} disabled={chosen.length === 0} title="Remove without recording a sale" className={quiet}>
                 <Trash2 size={14} /> Remove{chosen.length > 0 && ` ${chosen.length}`}
               </button>
-              <button onClick={store} disabled={chosen.length === 0} title="Keep in your portfolio. Steam doesn't show what is in a storage unit." className={quiet}>
+              <button onClick={store} disabled={chosen.length === 0} title="Keep in your portfolio" className={quiet}>
                 <Archive size={14} /> In storage unit
               </button>
               {priced.length > 0 && (

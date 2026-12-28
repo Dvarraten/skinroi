@@ -84,7 +84,7 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
 
   return (
     <Page>
-      <PageHeader theme={theme} title="CSFloat Watch" hint="New listings that are cheap right now. Only you can see this page.">
+      <PageHeader theme={theme} title="CSFloat Watch" hint="New listings that are cheap right now.">
         {data && <Status theme={theme} status={data.status} now={now} />}
       </PageHeader>
 
@@ -131,8 +131,8 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
             {alerts.length === 0 ? (
               <p className={`px-3 py-8 text-[13px] ${theme.subtext}`}>
                 {over > 0 ? `All ${over} are sold or taken down.` : hidden > 0 ? "No alerts at this liquidity yet." : data.status
-                  ? "Nothing cheap enough yet. Alerts show up here and on Discord as they are found."
-                  : "The watch has not run yet. Start it on your computer with npm run watch in the worker folder."}
+                  ? "Nothing cheap enough yet."
+                  : "The watch has not run yet. Start it with npm run watch in worker/."}
               </p>
             ) : (
               <ul>{alerts.map((a) => <AlertRow key={a.id} alert={a} outcome={outcomes.get(a.id)} theme={theme} now={now} />)}</ul>
@@ -196,8 +196,7 @@ function RateLimits({ theme, limits, now }) {
       <p className={`flex items-start gap-2 text-[13px] ${theme.text}`}>
         <AlertTriangle size={14} className="mt-[3px] shrink-0 text-warn" />
         <span>
-          CSFloat stopped the watch {recent.length === 1 ? "once" : `${recent.length} times`}. It starts again by itself after each pause.
-          If this keeps happening, set WATCH_SECONDS to a higher number in worker/.env and restart the watch.
+          CSFloat stopped the watch {recent.length === 1 ? "once" : `${recent.length} times`}. It starts again by itself. If this keeps happening, raise WATCH_SECONDS in worker/.env and restart it.
         </span>
       </p>
       <ul className={`mt-2.5 space-y-1 text-xs ${theme.subtext}`}>
@@ -325,7 +324,7 @@ function SettingsPanel({ theme, settings, onSave }) {
             value={Number(form.minLiquidity)}
             onChange={set("minLiquidity")}
           />
-          <p className={`mt-1 text-[11px] ${theme.subtext}`}>Same 0-100 score as on Snipes. Items without a score get no alert.</p>
+          <p className={`mt-1 text-[11px] ${theme.subtext}`}>Items without a score get no alert.</p>
         </div>
         <div className="space-y-3">
           <SectionTitle theme={theme}>Alert me when any of these is true</SectionTitle>

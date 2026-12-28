@@ -34,39 +34,39 @@ const HELP = [
   {
     q: "A trade doesn't show up under Trades",
     steps: [
-      "Chrome has to be open with the extension installed, and it checks every five minutes. Open the extension and press Check now to skip the wait.",
-      "The Steam account in Chrome has to be the one you signed in here with.",
-      "Trades you accepted before you paired the extension are never listed. Add those with Import Inventory or + Add.",
+      "Keep Chrome open with the extension installed. Press Check now in the extension to skip the wait.",
+      "Use the same Steam account in Chrome as here.",
+      "Trades from before you paired the extension are not listed. Add them with Import Inventory or + Add.",
     ],
   },
   {
     q: "A skin has no price",
     steps: [
-      "CSFloat prices are read by the extension, a few skins every five minutes. A big inventory takes a while the first time.",
-      "YouPin prices older than an hour and CSFloat prices older than two days are hidden, not shown as if they were new.",
-      "Some skins have no listing at all right now, so there is nothing to show.",
+      "CSFloat prices come in a few at a time. A big inventory takes a while the first time.",
+      "YouPin prices are hidden after an hour, CSFloat prices after two days.",
+      "Some skins have no listing right now.",
     ],
   },
   {
     q: "The Steam inventory can't be read",
     steps: [
-      "Inventory has to be set to Public in Steam, under Edit profile, Privacy settings.",
-      "Steam often turns our server away for a few minutes. With the extension paired, your browser's own copy is used instead.",
-      "Skins under trade protection are hidden by Steam for a week, and skins in a storage unit are never shown.",
+      "Set Inventory to Public in Steam, under Edit profile, Privacy settings.",
+      "Steam is sometimes busy. Wait a few minutes, or pair the extension.",
+      "Steam hides trade-protected skins for a week, and skins in a storage unit always.",
     ],
   },
 ];
 
 const EXTENSION = [
-  { title: "What it reads", text: "Your accepted Steam trades, your CS2 inventory, and prices on CSFloat. It checks every five minutes while Chrome is open." },
-  { title: "What it never does", text: "It doesn't send, accept or cancel trades, and it doesn't see your Steam password." },
-  { title: "How to stop it", text: "Press Disconnect in the account menu. Its access ends at once and your portfolio stays as it is." },
+  { title: "What it reads", text: "Your accepted Steam trades, your CS2 inventory and prices on CSFloat." },
+  { title: "What it never does", text: "Send, accept or cancel trades, or see your Steam password." },
+  { title: "How to stop it", text: "Press Disconnect in the account menu. Your portfolio stays as it is." },
 ];
 
 const DATA = [
-  { title: "With Steam sign-in", text: "Your portfolio is saved to your account, so it is the same on every device." },
-  { title: "Without an account", text: "Your portfolio is saved only in this browser. Clearing the browser's site data deletes it." },
-  { title: "Take it with you", text: "Export every item as a spreadsheet or CSV file from Settings, whenever you like." },
+  { title: "With Steam sign-in", text: "Saved to your account, the same on every device." },
+  { title: "Without an account", text: "Saved only in this browser. Clearing its site data deletes it." },
+  { title: "Take it with you", text: "Export a spreadsheet or CSV file from Settings." },
 ];
 
 function Section({ theme, title, intro, children }) {
@@ -187,26 +187,24 @@ export default function AboutPage({ theme, onOpenSettings, signedIn = false, dem
     <Page width="max-w-5xl">
       <PageHeader theme={theme} title="About SkinROI" />
       <p className={`-mt-2 max-w-[65ch] text-[15px] leading-relaxed ${theme.textSecondary}`}>
-        SkinROI keeps track of the CS2 skins you buy and sell, and shows what you earned once
-        the market has taken its fee. This page explains where the numbers come from.
+        SkinROI tracks the CS2 skins you buy and sell, and shows what you earned after fees.
       </p>
 
       <Section
         theme={theme}
         title="How profit is counted"
-        intro="Profit is what you sold for, minus the market's seller fee, minus what you paid. Return is that profit as a share of what you paid. Pick a market to see the difference."
+        intro="What you sold for, minus the seller fee and what you paid. Pick a market to see the difference."
       >
         <ProfitExample theme={theme} />
         <p className={`mt-3 max-w-[65ch] text-[13px] leading-relaxed ${theme.subtext}`}>
-          Fees for withdrawing money from a market are not included. If you pay a different
-          seller fee, <button type="button" onClick={onOpenSettings} className={link}>set your own in Settings</button>.
+          Withdrawal fees are not included. If you pay a different seller fee, <button type="button" onClick={onOpenSettings} className={link}>set your own in Settings</button>.
         </p>
       </Section>
 
       <Section
         theme={theme}
         title="How fresh the prices are"
-        intro="Prices are the lowest listing on each market, and they can be older than what the market shows right now. Check the listing before you buy or sell."
+        intro="The lowest listing on each market. Check it before you buy or sell, since prices move."
       >
         <Panel theme={theme} bodyClassName="px-4 py-1">
           <ul>

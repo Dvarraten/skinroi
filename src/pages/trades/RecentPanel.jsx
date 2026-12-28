@@ -141,7 +141,7 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
       <div className={`px-3 ${panelInset(theme)}`}>
       {rows.length === 0 ? (
         <p className={`py-5 text-[12px] leading-relaxed ${theme.subtext}`}>
-          Items you add or mark as sold here, and CSFloat trades SkinROI handles for you, show up in this list.
+          Trades you add or mark sold show up here.
         </p>
       ) : (
         <ul>

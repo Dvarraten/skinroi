@@ -77,7 +77,7 @@ export default function PortfolioHero({ stats, items = [], history = null, snaps
             />
             <div className="flex-1 min-h-[112px] max-h-[136px]">
               {rows.length < 2 ? (
-                <ChartEmpty theme={theme}>Your inventory value over time appears here once you hold items.</ChartEmpty>
+                <ChartEmpty theme={theme}>Your value over time shows up here.</ChartEmpty>
               ) : (
                 <Suspense fallback={null}>
                   <InventoryValueChart theme={theme} rows={rows} onChart={hover.onChart} />

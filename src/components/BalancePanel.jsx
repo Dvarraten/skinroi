@@ -48,8 +48,8 @@ export default function BalancePanel({ theme, items, adjust = null, onAdjust }) 
         </form>
       )}
       <p className={`mt-1.5 text-xs leading-relaxed ${theme.subtext}`}>
-        {draft != null ? "What you have right now on all markets together."
-          : known && balance < 0 && onAdjust ? "Below zero, so some deposits are missing. Set it to what you have now."
+        {draft != null ? "What you have now on all markets together."
+          : known && balance < 0 && onAdjust ? "Some deposits are missing. Set it to what you have now."
           : "Deposits and sales, minus purchases and withdrawals."}
       </p>
     </Panel>

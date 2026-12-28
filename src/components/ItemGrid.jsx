@@ -1121,9 +1121,9 @@ export default function ItemGrid({
   const emptyText =
     filtered ? { title: 'No items match', text: 'Try fewer filters, or clear the search.' }
     : searchTerm ? { title: `Nothing matches "${searchTerm}"`, text: 'Try another name, or clear the search.' }
-    : activeTab === 'active' && onImport ? { title: 'Your portfolio is empty', text: 'Import the skins in your Steam inventory and type what you paid for them.' }
-    : activeTab === 'active' ? { title: 'No items yet', text: 'Add a purchase from the Add page, or import your Steam inventory.' }
-    : activeTab === 'pending' ? { title: 'No pending purchases', text: 'Items on trade hold show up here until they arrive.' }
+    : activeTab === 'active' && onImport ? { title: 'Your portfolio is empty', text: 'Import your Steam inventory to get started.' }
+    : activeTab === 'active' ? { title: 'No items yet', text: 'Add a purchase or import your Steam inventory.' }
+    : activeTab === 'pending' ? { title: 'No pending purchases', text: 'Items on trade hold wait here.' }
     : { title: 'Nothing sold yet', text: 'Items you sell move here with their profit.' };
   const emptyIcon = searchTerm || filtered ? Search : activeTab === 'sold' ? Receipt : Package;
   const emptyAction = !searchTerm && !filtered && activeTab === 'active' && onImport ? (

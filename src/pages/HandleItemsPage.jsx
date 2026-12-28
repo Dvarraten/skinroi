@@ -73,7 +73,7 @@ function NotPairedState({ theme }) {
 
 const NONE = [];
 const EMPTY = {
-  incoming: { icon: ArrowDownLeft, title: 'No new items', text: "Items you receive in Steam trades show up here. You're all caught up." },
+  incoming: { icon: ArrowDownLeft, title: 'No new items', text: "You're all caught up." },
   outgoing: { icon: ArrowUpRight, title: 'Nothing sent', text: 'Items that leave your inventory in a trade show up here.' },
   swaps: { icon: ArrowLeftRight, title: 'No swaps', text: 'Trades with skins both ways show up here.' },
 };
