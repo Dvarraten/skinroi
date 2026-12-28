@@ -81,14 +81,19 @@ the portfolio already shows as recorded from that trade.
 
 ## Ignored trades
 
-"Ignore trades under" in Settings (`minTradeUsd`, `utils/ignoredTrades.js`) hides items worth less from
-Trades, its count and `useCsfloatAutoSync`. Nothing is dismissed, so a lower limit brings them back,
-and a line under the cards shows or dismisses them. The price is the trade's CSFloat price, else
-Buff163's lowest ask from csgotrader's free file (`?sellPrices=1&refs=`, `hooks/useTradePrices.js`,
-a day in localStorage), since SteamDT's cache rarely has cases and stickers. No known price (all
-Dopplers) is never ignored, nor a sent item the portfolio still holds, which would stay unsold
-there; a swap goes whole or not at all. The server stores no price for a trade, so the
-extension popup's waiting count still includes ignored ones.
+"Ignore trades under" in Settings (`minTradeUsd`, `utils/ignoredTrades.js`) hides what is worth less
+from Trades, its count and `useCsfloatAutoSync`, per item or by the whole trade (`minTradeBy`; the side
+worth the most counts). Nothing is dismissed, so a lower limit brings them back, and a line under the
+cards shows or dismisses them.
+
+The price is always Buff163's lowest, also for CSFloat trades (Ludvig's choice), from csgotrader's free
+file (`?sellPrices=1&refs=`, `hooks/useTradePrices.js`, a day in localStorage). Auto-sync therefore
+waits for that price while a limit is set (`settled`), or it would add items that should be ignored;
+when the file can't be reached those trades wait on the page. No price (all Dopplers) is never ignored,
+nor a sent item the portfolio still holds, which would stay unsold there; a swap goes whole or not at
+all. `tradeItems` on a pending entry is how many came in the same trade, so the rest of a partly
+handled one doesn't fall under the limit. The server stores no price for a trade, so the extension
+popup's waiting count still includes ignored ones.
 
 ## Price check
 

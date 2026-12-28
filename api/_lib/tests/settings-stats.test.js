@@ -32,9 +32,9 @@ async function call(handler, options) {
 }
 
 test('settings are cleaned, saved per account and come with the portfolio', async () => {
-  const settings = { fees: { youpin: '0.5', csfloat: 400, 'bad key!': 1 }, currency: 'SEK', csfloatAutoSync: false, hideAmounts: true, balanceAdjust: -120.5, minTradeUsd: 1, evil: 1 };
+  const settings = { fees: { youpin: '0.5', csfloat: 400, 'bad key!': 1 }, currency: 'SEK', csfloatAutoSync: false, hideAmounts: true, balanceAdjust: -120.5, minTradeUsd: 1, minTradeBy: 'trade', evil: 1 };
   const saved = await call(items, { method: 'POST', query: { settings: '1' }, headers: headers(OTHER), body: { settings } });
-  const clean = { fees: { youpin: 0.5 }, currency: 'SEK', csfloatAutoSync: false, balanceAdjust: -120.5, minTradeUsd: 1 };
+  const clean = { fees: { youpin: 0.5 }, currency: 'SEK', csfloatAutoSync: false, balanceAdjust: -120.5, minTradeUsd: 1, minTradeBy: 'trade' };
   assert.deepEqual(saved.body.settings, clean);
   assert.deepEqual((await call(items, { headers: headers(OTHER) })).body.settings, clean);
   assert.equal((await call(items, { headers: headers(OWNER) })).body.settings, null);

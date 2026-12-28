@@ -84,6 +84,7 @@ export default function HandleItemsPage({
   pending = NONE,
   ignored = NONE,
   ignoredUnder,
+  ignoredBy,
   dismissWithUndo,
   items = [],
   addItemDirect,
@@ -470,7 +471,7 @@ export default function HandleItemsPage({
         {ignored.length > 0 && (
           <div className={`mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] ${theme.subtext}`}>
             <span>
-              {ignored.length} item{ignored.length === 1 ? '' : 's'} under <span className="font-mono tabular-nums">{fmtUsd(ignoredUnder)}</span> ignored
+              {ignored.length} item{ignored.length === 1 ? '' : 's'} {ignoredBy === 'trade' ? 'from trades ' : ''}under <span className="font-mono tabular-nums">{fmtUsd(ignoredUnder)}</span> ignored
             </span>
             <button type="button" aria-pressed={showIgnored} onClick={() => setShowIgnored((v) => !v)} className={`py-1 font-medium ${theme.textSecondary} ${theme.textHover}`}>
               {showIgnored ? 'Hide' : 'Show'}

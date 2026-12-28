@@ -286,16 +286,16 @@ export default function CS2TradingTracker() {
   } = useExchangeRate();
   const settingsReady = useSettingsSync({ steamId: user?.steamId, remote: remoteSettings, settingsState, currency: displayCurrency, setCurrency: setDisplayCurrency });
   // Trades under the limit in Settings: not shown, counted or added automatically.
-  const { minTradeUsd } = settingsState.settings;
+  const { minTradeUsd, minTradeBy } = settingsState.settings;
   const tradePrices = useTradePrices({ enabled: !!user && minTradeUsd > 0, demo, pending: steamSync.pending });
   const trades = useMemo(
-    () => splitIgnored(steamSync.pending, items, minTradeUsd, tradePrices),
-    [steamSync.pending, items, minTradeUsd, tradePrices],
+    () => splitIgnored(steamSync.pending, items, { minUsd: minTradeUsd, by: minTradeBy, prices: tradePrices }),
+    [steamSync.pending, items, minTradeUsd, minTradeBy, tradePrices],
   );
   useCsfloatAutoSync({
     // Not before the account's own limit and switch are known.
     enabled: portfolioReady && settingsReady && settingsState.settings.csfloatAutoSync,
-    pending: trades.kept,
+    pending: trades.settled,
     items,
     addItemDirect,
     sellItemDirect,
@@ -668,6 +668,7 @@ export default function CS2TradingTracker() {
           pending={trades.kept}
           ignored={trades.ignored}
           ignoredUnder={minTradeUsd}
+          ignoredBy={minTradeBy}
           removeItems={handleBulkDelete}
           restoreItem={restoreItem}
           onAdd={(page) => openPage(page)}

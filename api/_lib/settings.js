@@ -23,6 +23,7 @@ export function cleanSettings(raw) {
   if (raw?.minTradeUsd === null || (Number.isFinite(raw?.minTradeUsd) && raw.minTradeUsd > 0 && raw.minTradeUsd <= 1e6)) {
     out.minTradeUsd = raw.minTradeUsd;
   }
+  if (['item', 'trade'].includes(raw?.minTradeBy)) out.minTradeBy = raw.minTradeBy;
   if (raw?.fees && typeof raw.fees === 'object') {
     out.fees = Object.fromEntries(Object.entries(raw.fees)
       .filter(([m, v]) => MARKET_RE.test(m) && v !== '' && v != null && Number(v) >= 0 && Number(v) <= 100)

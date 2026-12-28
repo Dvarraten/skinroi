@@ -33,11 +33,23 @@ const TRADES = [
   ['incoming', '★ Skeleton Knife | Case Hardened (Field-Tested)', 210, 0.2196, 661, null, []],
 ];
 const SWAP = [12, 13];
+// Both came in one trade.
+const PAIR = [3, 4];
 
-// What the ones without a CSFloat price are worth, for "Ignore trades under".
+// Buff163's lowest price, made up, for "Ignore trades under".
 export const DEMO_TRADE_PRICES = {
+  '★ M9 Bayonet | Lore (Field-Tested)': 471,
   'M4A4 | The Emperor (Field-Tested)': 14.2,
   'AWP | Atheris (Field-Tested)': 3.1,
+  'AK-47 | Neon Rider (Minimal Wear)': 58.3,
+  'AWP | Asiimov (Field-Tested)': 116,
+  'AK-47 | Vulcan (Minimal Wear)': 338,
+  'USP-S | Kill Confirmed (Minimal Wear)': 61.5,
+  '★ Butterfly Knife | Doppler (Factory New)': null,
+  '★ Karambit | Gamma Doppler (Factory New)': null,
+  '★ Karambit | Doppler (Factory New)': null,
+  '★ Sport Gloves | Vice (Field-Tested)': 905,
+  '★ Skeleton Knife | Case Hardened (Field-Tested)': 212,
 };
 
 export function buildDemoTrades(now = Date.now()) {
@@ -47,7 +59,8 @@ export function buildDemoTrades(now = Date.now()) {
     marketHashName,
     iconUrl: demoIconPath(marketHashName, PAINT_INDEX_PHASES[paintIndex]),
     detectedAt: new Date(now - minutesAgo * MIN).toISOString(),
-    tradeid: SWAP.includes(i + 1) ? 'demo-swap' : `demo-trade-${i + 1}`,
+    tradeid: SWAP.includes(i + 1) ? 'demo-swap' : PAIR.includes(i + 1) ? 'demo-pair' : `demo-trade-${i + 1}`,
+    ...(PAIR.includes(i + 1) ? { tradeItems: PAIR.length } : {}),
     ...(floatValue != null ? { floatValue } : {}),
     ...(paintSeed != null ? { paintSeed } : {}),
     ...(paintIndex != null ? { paintIndex } : {}),

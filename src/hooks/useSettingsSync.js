@@ -4,7 +4,7 @@
 // and stay in this browser. Guests and the demo keep everything local.
 import { useEffect, useRef, useState } from 'react';
 
-const SYNCED = ['cnyForChinaMarkets', 'youpinDefaultOnTrades', 'csfloatAutoSync', 'defaultSellPlatform', 'fees', 'balanceAdjust', 'minTradeUsd'];
+const SYNCED = ['cnyForChinaMarkets', 'youpinDefaultOnTrades', 'csfloatAutoSync', 'defaultSellPlatform', 'fees', 'balanceAdjust', 'minTradeUsd', 'minTradeBy'];
 const SAVE_AFTER_MS = 1500;
 
 // Returns true once this browser has the account's settings (always for guests).

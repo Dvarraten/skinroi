@@ -276,9 +276,19 @@ export default function SettingsPage({
             label="Start incoming and outgoing trades on YouPin"
             hint="Trades with a CSFloat price still pick CSFloat."
           />
-          <Row theme={theme} label="Ignore trades under" hint="Cheaper items stay off Trades and aren't added for you. Empty shows all.">
-            <div className="w-24">
-              <TradeLimit theme={theme} value={settings.minTradeUsd} onChange={(v) => setSetting("minTradeUsd", v)} />
+          <Row theme={theme} label="Ignore trades under" hint="By Buff163's lowest price. They stay off Trades and aren't added for you.">
+            <div className="flex items-center gap-2">
+              <Segmented
+                theme={theme}
+                small
+                ariaLabel="What the limit counts for"
+                value={settings.minTradeBy}
+                onChange={(v) => setSetting("minTradeBy", v)}
+                options={[{ value: "item", label: "Per item" }, { value: "trade", label: "Whole trade" }]}
+              />
+              <div className="w-24">
+                <TradeLimit theme={theme} value={settings.minTradeUsd} onChange={(v) => setSetting("minTradeUsd", v)} />
+              </div>
             </div>
           </Row>
           <Row theme={theme} label="Sell on Portfolio starts on" hint="The market picked first when you sell.">
