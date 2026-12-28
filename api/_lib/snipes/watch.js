@@ -188,7 +188,7 @@ function cleanAlert(a) {
     trendPct: num(a.trendPct),
     score: num(a.score),
     reasons: (Array.isArray(a.reasons) ? a.reasons : [])
-      .filter((r) => ['buff', 'next', 'order'].includes(r?.type) && num(r.pct) != null)
+      .filter((r) => ['buff', 'youpin', 'next', 'order'].includes(r?.type) && num(r.pct) != null)
       .slice(0, 3)
       .map((r) => ({ type: r.type, pct: r.pct, refUsd: num(r.refUsd), range: floatLabel(r.range) })),
   };

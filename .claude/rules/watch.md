@@ -24,7 +24,7 @@ CSFloat Watch (owner only, in the sidebar's private group / phone tab bar,
 wired up in `watch-main.js`) runs on the owner's PC (own browser
 profile `.profile-watch`, own gate state, 15 s gap, spread out
 after the `X-RateLimit` headers). Every 20 s it reads the newest listings with
-the page's filters and alerts when one is ≥ 5 % under Buff163 or ≤ 3 % over the top CSFloat buy order
+the page's filters and alerts when one is ≥ 5 % under Buff163, ≥ 7 % under YouPin (off by default; `bothOn` requires both) or ≤ 3 % over the top CSFloat buy order
 (`GET /api/v1/listings/{id}/buy-orders`, undocumented). The alert goes out the
 moment a rule hits; what is known later (the buy order) is edited in; until then the DM shows the last
 one read for that item and float range with its age (kept 48 h, never triggers the rule). CSFloat
@@ -53,7 +53,9 @@ them. `npm run watch:autostart` puts a launcher in Windows' Startup folder that
 runs `watch-loop.cmd` (restarts after a crash; a second copy stops itself).
 Every alert has a score 0-100 (`alertScore` in `utils/watchProfit.js`: ROI after fees
 50, liquidity 30, price trend 20), in the DM's first line at once; the trend
-(`GET /api/v1/history/{name}/graph`, 500 calls a day, kept 24 h per item) is edited in.
+(`GET /api/v1/history/{name}/graph`, 500 calls a day, kept 24 h per item) is edited in, unless
+`trendOn` (default): then it is read before the message, at most 8 s, and an item up more than
+`trendMax` % (last 7 days against the 3 weeks before) gets no alert. Unknown trend = alerted.
 How alerts turned out: `worker/src/followup.js` asks about each one for a week
 (`state`, `sold_at`), reads `/me/trades` in its own profile after one has sold
 (`contract_id` = listing id) and sends the records with the 5 min status to

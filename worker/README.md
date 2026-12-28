@@ -146,11 +146,15 @@ Ett eget program bredvid workern. Det har en egen inloggning på CSFloat
 läser nya listings ungefär var 20:e sekund. Du får ett Discord-DM när en listing
 
 - ligger minst 5 % under Buff163:s lägsta pris, **eller**
+- ligger minst 7 % under YouPins lägsta pris (avstängd från början), **eller**
 - ligger högst 3 % över den högsta buy ordern på CSFloat (eller under den).
 
 Filtren (från början $100.67 till $2080.54, float högst 0.36, Normal, Buy Now)
 och procenten ändrar du på skinroi.com: **CSFloat watch** i sidebaren. Där väljer du också
-lägsta liquidity: items under den ger inget larm och kostar inga uppslag. Där syns
+lägsta liquidity: items under den ger inget larm och kostar inga uppslag. **Must be under both**
+kräver att priset är under både Buff163 och YouPin. **Skip sudden price rises** (på från början,
+30 %) tar bort items vars pris de senaste 7 dagarna ligger mer än så över de 3 veckorna innan.
+Har ett item för få försäljningar för att räkna ut trenden larmas det ändå. Där syns
 också alla larm och om programmet är igång.
 
 DM:et har köpknapp, liquidity, float, högsta buy order och profit efter avgift
@@ -198,8 +202,8 @@ det hände, vilket anrop det var och hur många anrop som gjordes innan.
 ### Betyg och facit
 
 Varje larm får ett betyg 0-100: ROI efter avgift (50), liquidity (30) och
-pristrend senaste veckan (20). Det står i DM:et direkt. Trenden hämtas efteråt och
-ändrar betyget i samma DM.
+pristrend senaste veckan (20). Det står i DM:et direkt. Är spärren mot prisuppgångar på
+hämtas trenden före DM:et (högst 8 sekunder), annars efteråt.
 
 Programmet kollar varje larm i en vecka och ser när det såldes och för hur mycket.
 Köp hittas automatiskt: från bevakningens inloggning på CSFloat, från CSFloat-köpen i SkinROI

@@ -21,9 +21,9 @@ const row = (id, usd, extra = {}) => ({
 });
 
 // A fake CSFloat + SkinROI. feed / orders can be changed per round.
-function setup({ feed = [], orders = [], buff = null, settings = {}, ordersStatus = 200, states = {}, graph = [] } = {}) {
+function setup({ feed = [], orders = [], buff = null, youpin = null, settings = {}, ordersStatus = 200, states = {}, graph = [] } = {}) {
   let t = T0;
-  const w = { feed, buff, orders, paths: [], sent: [], checkIns: [], ordersStatus };
+  const w = { feed, buff, youpin, orders, paths: [], sent: [], checkIns: [], ordersStatus };
   const csfetch = async (p) => {
     w.paths.push(p);
     if (p.includes('/buy-orders')) return json(w.ordersStatus === 200 ? w.orders : { message: 'Disable your VPN to view buy orders' }, w.ordersStatus);
@@ -36,7 +36,7 @@ function setup({ feed = [], orders = [], buff = null, settings = {}, ordersStatu
       w.checkIns.push(b);
       return {
         settings: { ...DEFAULT_WATCH_SETTINGS, ...settings },
-        refs: Object.fromEntries((b.items || []).map((i) => [i.name, { buff163: w.buff && { askUsd: w.buff, priceUsd: w.buff, bidUsd: w.buff * 0.9, count: 300 }, youpin: null }])),
+        refs: Object.fromEntries((b.items || []).map((i) => [i.name, { buff163: w.buff && { askUsd: w.buff, priceUsd: w.buff, bidUsd: w.buff * 0.9, count: 300 }, youpin: w.youpin ? { askUsd: w.youpin, priceUsd: w.youpin } : null }])),
       };
     },
   };
@@ -58,7 +58,7 @@ test('the feed call uses the filters from the CSFloat search', () => {
   });
 });
 
-test('the two rules, at and around their limits', () => {
+test('the Buff163 and buy order rules, at and around their limits', () => {
   const types = (price, prices) => watchReasons(price, prices, DEFAULT_WATCH_SETTINGS).map((r) => r.type);
   assert.deepEqual(types(190, { buffUsd: 200 }), ['buff']);
   assert.deepEqual(types(190.5, { buffUsd: 200 }), []);
@@ -357,10 +357,48 @@ test('a wrong token says so', async () => {
   assert.equal(createDiscord({ token: '', userId: '' }).enabled, false);
 });
 
-test('the score and the price trend are edited in after the message went out', async () => {
+const graphUp = (pct) => [...Array(28)].map((_, i) => (
+  { day: new Date(T0 - i * 86400000).toISOString(), count: 5, avg_price: i < 8 ? 10000 + pct * 100 : 10000 }));
+
+test('YouPin rule, alone and together with Buff163', () => {
+  const types = (price, prices, s) => watchReasons(price, prices, { ...DEFAULT_WATCH_SETTINGS, orderOn: false, buffPct: 7, youpinOn: true, ...s }).map((r) => r.type);
+  assert.deepEqual(types(93, { youpinUsd: 100 }, { buffOn: false }), ['youpin']);
+  assert.deepEqual(types(93.5, { youpinUsd: 100 }, { buffOn: false }), []);
+  assert.deepEqual(types(93, { youpinUsd: 100, buffUsd: 95 }), ['youpin']);
+  assert.deepEqual(types(93, { youpinUsd: 100, buffUsd: 95 }, { bothOn: true }), []);
+  assert.deepEqual(types(93, { youpinUsd: 100 }, { bothOn: true }), []);
+  assert.deepEqual(types(93, { youpinUsd: 100, buffUsd: 100 }, { bothOn: true }), ['buff', 'youpin']);
+  assert.deepEqual(types(93, { youpinUsd: 100 }, { bothOn: true, buffOn: false }), ['youpin'], 'both needs both rules on');
+});
+
+test('only the YouPin rule on: prices are fetched and it alerts', async () => {
+  const w = setup({ feed: [row(1, 180)], youpin: 200, settings: { buffOn: false, orderOn: false, youpinOn: true } });
+  await w.watch.runRound();
+  assert.deepEqual(w.sent[0].reasons.map((r) => r.type), ['youpin']);
+});
+
+test('an item that shot up gets no alert, and its next copy costs no calls', async () => {
+  const w = setup({ feed: [row(1, 180)], buff: 200, graph: graphUp(134) });
+  assert.match(await w.watch.runRound(), /1 risen too much/);
+  w.feed = [row(2, 178)];
+  const calls = w.paths.length;
+  await w.watch.runRound();
+  assert.equal(w.sent.length, 0);
+  assert.deepEqual(w.paths.slice(calls).filter((p) => !p.includes('/listings?')), []);
+});
+
+test('a rise within the limit, too few sales, or the filter off: alerted', async () => {
+  for (const o of [{ graph: graphUp(30) }, { graph: [] }, { graph: graphUp(134), settings: { trendOn: false } }]) {
+    const w = setup({ feed: [row(1, 180)], buff: 200, ...o });
+    await w.watch.runRound();
+    assert.equal(w.sent.length, 1);
+  }
+});
+
+test('with the rise filter off, the score and the price trend are edited in after the message went out', async () => {
   const day = (n, avg) => ({ day: new Date(T0 - n * 86400000).toISOString(), count: 5, avg_price: avg });
   const graph = [...Array(28)].map((_, i) => day(i, i < 8 ? 10500 : 10000));
-  const w = setup({ feed: [row(1, 180)], buff: 200, graph });
+  const w = setup({ feed: [row(1, 180)], buff: 200, graph, settings: { trendOn: false } });
   await w.watch.runRound();
   assert.equal(w.sent[0].trendPct, null);
   assert.ok(w.sent[0].score > 0);

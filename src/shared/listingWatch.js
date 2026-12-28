@@ -14,9 +14,18 @@ export const DEFAULT_WATCH_SETTINGS = {
   // Alert when the listing is at least this far under Buff163's lowest ask.
   buffOn: true,
   buffPct: 5,
+  // ... this far under YouPin's lowest ask.
+  youpinOn: false,
+  youpinPct: 7,
+  // With both on: only when it is under both, not just one of them.
+  bothOn: false,
   // ... at most this far over the highest CSFloat buy order.
   orderOn: true,
   orderPct: 3,
+  // No alert for an item whose price rose more than this in a week (priceTrend
+  // in src/utils/watchProfit.js): a sudden jump is often manipulation.
+  trendOn: true,
+  trendMax: 30,
 };
 
 const LIMITS = {
@@ -25,7 +34,9 @@ const LIMITS = {
   maxFloat: [0.01, 1],
   minLiquidity: [0, 100],
   buffPct: [0, 90],
+  youpinPct: [0, 90],
   orderPct: [0, 50],
+  trendMax: [1, 500],
 };
 
 // Any input → complete, in-range settings (bad or missing values fall back).
@@ -64,20 +75,30 @@ export function floatRange(float) {
 }
 
 const pctUnder = (price, ref) => (1 - price / ref) * 100;
+// Whether the item's price rose too much to be trusted. An unknown trend (too
+// few sales) never counts as too high.
+export const risenTooMuch = (trendPct, settings) =>
+  settings.trendOn && trendPct != null && trendPct > settings.trendMax;
+
 const round1 = (n) => Math.round(n * 10) / 10;
 
 // Why a listing deserves an alert: [{ type, pct, refUsd }], empty when it
 // doesn't. A price that isn't known yet (null) never triggers its rule.
 // pct = how far under the reference; for 'order' how far over the buy order
 // (negative when the listing is cheaper than the order).
-export function watchReasons(priceUsd, { buffUsd = null, orderUsd = null }, settings) {
+export function watchReasons(priceUsd, { buffUsd = null, youpinUsd = null, orderUsd = null }, settings) {
   const out = [];
   if (!(priceUsd > 0)) return out;
   // A hair of tolerance, so exactly 5 % isn't lost to floating point.
   const EPS = 1e-9;
-  if (settings.buffOn && buffUsd > 0 && pctUnder(priceUsd, buffUsd) + EPS >= settings.buffPct) {
-    out.push({ type: 'buff', pct: round1(pctUnder(priceUsd, buffUsd)), refUsd: buffUsd });
-  }
+  const under = (type, on, refUsd, pct) => (on && refUsd > 0 && pctUnder(priceUsd, refUsd) + EPS >= pct
+    ? [{ type, pct: round1(pctUnder(priceUsd, refUsd)), refUsd }] : []);
+  const markets = [
+    ...under('buff', settings.buffOn, buffUsd, settings.buffPct),
+    ...under('youpin', settings.youpinOn, youpinUsd, settings.youpinPct),
+  ];
+  const needsBoth = settings.bothOn && settings.buffOn && settings.youpinOn;
+  if (!needsBoth || markets.length === 2) out.push(...markets);
   if (settings.orderOn && orderUsd > 0 && -pctUnder(priceUsd, orderUsd) - EPS <= settings.orderPct) {
     out.push({ type: 'order', pct: round1(-pctUnder(priceUsd, orderUsd)), refUsd: orderUsd });
   }
@@ -87,6 +108,7 @@ export function watchReasons(priceUsd, { buffUsd = null, orderUsd = null }, sett
 // "7.2% under Buff163", for the Discord message and the page.
 export function reasonText({ type, pct, range }) {
   if (type === 'buff') return `${pct}% under Buff163`;
+  if (type === 'youpin') return `${pct}% under YouPin`;
   // No longer a rule, but alerts from before still have it.
   if (type === 'next') return `${pct}% under next lowest${range ? ` in float ${range}` : ''}`;
   if (pct <= 0) return 'At or under the top buy order';

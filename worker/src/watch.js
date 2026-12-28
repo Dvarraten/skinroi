@@ -1,18 +1,20 @@
 // The listing watch: reads the newest CSFloat listings with the owner's
-// filters and alerts when one is cheap against Buff163 or close to the top
-// CSFloat buy order
+// filters and alerts when one is cheap against Buff163 or YouPin, or close to
+// the top CSFloat buy order
 // (src/shared/listingWatch.js has the rules and the default filters).
 //
 // A message goes out the moment a rule hits, with what is known by then. What
 // comes in later (the buy order, usually seconds after) is edited into it,
 // never sent as a second one. Per round:
 //   1. one call for the 50 newest listings;
-//   2. new ones are checked against Buff163 at once (prices come from SkinROI
+//   2. new ones are checked against Buff163 and YouPin at once (prices come from SkinROI
 //      and are cached here, no CSFloat call). With a min liquidity set, items
 //      under it are dropped here, before they cost a lookup;
 //   3. side by side, as each has its own CSFloat budget: the buy
 //      orders, the price history of announced items (their trend, part of the
 //      score) and how earlier alerts turned out (followup.js).
+// Only the price trend is asked for before a message (once a day per item), so
+// items that shot up can be left out. It gets a few seconds, no more.
 // A listing that has waited is checked again before it is announced: it may
 // have sold (one more budget, a very big one).
 //
@@ -22,7 +24,7 @@
 import { STEAM_IMG, normalizeCsfloatListings } from '../../api/_lib/snipes/csfloat.js';
 import { itemKey } from '../../api/_lib/snipes/normalize.js';
 import { liquidityScore } from '../../src/shared/liquidity.js';
-import { DEFAULT_WATCH_SETTINGS, cleanWatchSettings, floatRange, watchReasons } from '../../src/shared/listingWatch.js';
+import { DEFAULT_WATCH_SETTINGS, cleanWatchSettings, floatRange, risenTooMuch, watchReasons } from '../../src/shared/listingWatch.js';
 import { csfloatListingsPath } from './config.js';
 import { createFollowUp } from './followup.js';
 import { CsfloatPausedError } from './gate.js';
@@ -55,6 +57,8 @@ const ORDER_KEEP_MS = 48 * 60 * MIN;
 const CHECK_IN_MS = 5 * MIN;
 // An item's price trend, read once a day at most.
 const TREND_KEEP_MS = 24 * 60 * MIN;
+// How long an alert waits for it.
+const TREND_WAIT_MS = 8 * 1000;
 const ORDERS_OFF_MS = 60 * MIN;
 // A check that a listing is still for sale counts for this long.
 const CHECK_USE_MS = 15 * 1000;
@@ -139,6 +143,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
   let ordersOffUntil = 0;
   let ordersError = null;
   let gone = 0; // sold before they were announced, this round
+  let risen = 0; // left out for their price trend, this round
 
   const save = () => store.write({
     settings,
@@ -165,12 +170,12 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
   const rangeKey = (l) => `${l.key}|${floatRange(l.float)?.label || ''}`;
   // Price over the best known value: the lower, the sooner it is looked up.
   const ratio = (l) => {
-    const values = [l.appraisalUsd, buffRef(l)?.buff163?.askUsd].filter((v) => v > 0);
+    const values = [l.appraisalUsd, buffRef(l)?.buff163?.askUsd, buffRef(l)?.youpin?.askUsd].filter((v) => v > 0);
     return values.length ? l.priceUsd / Math.max(...values) : 1;
   };
 
-  // Dearer than everything it is compared with: not worth a call.
-  const promising = (l) => (l.alertedAt || liquidEnough(l)) && ratio(l) <= 1;
+  // Dearer than everything it is compared with, or risen too much: not worth a call.
+  const promising = (l) => (l.alertedAt || (liquidEnough(l) && !risenTooMuch(trendOf(l)?.pct, settings))) && ratio(l) <= 1;
   const wantsOrders = (l) => {
     if (l.ordersTried || now() < ordersOffUntil) return false;
     // For the message.
@@ -181,7 +186,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
     const e = trends.get(l.key);
     return e && now() - e.at < TREND_KEEP_MS ? e : null;
   };
-  // Only for the message and its score, so never before it is sent.
+  // For the message and its score, when it wasn't read before the message went out.
   const wantsTrend = (l) => l.alertedAt && !l.trendTried && now() >= trendOffUntil && !trendOf(l);
   const best = (wants) => [...waiting.values()].filter(wants)
     .sort((a, b) => !!b.alertedAt - !!a.alertedAt || ratio(a) - ratio(b))[0];
@@ -197,11 +202,12 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
     // One already announced keeps its message up to date.
     if (!l.alertedAt && !liquidEnough(l)) return;
     const r = buffRef(l);
-    const prices = { buffUsd: r?.buff163?.askUsd ?? null, orderUsd: l.orderUsd ?? null };
+    const prices = { buffUsd: r?.buff163?.askUsd ?? null, youpinUsd: r?.youpin?.askUsd ?? null, orderUsd: l.orderUsd ?? null };
     let reasons = watchReasons(l.priceUsd, prices, settings);
     if (!reasons.length) return;
     const first = !l.alertedAt;
     if (first) {
+      if (settings.trendOn && !(await trendAllows(l))) return;
       if (!(await stillListed(l))) return;
       // The seller may have changed the price meanwhile.
       reasons = watchReasons(l.priceUsd, prices, settings);
@@ -215,7 +221,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
     }
     // Nothing new since the last time it was sent.
     const trendPct = trendOf(l)?.pct ?? null;
-    const facts = JSON.stringify([prices, r?.youpin?.askUsd, trendPct]);
+    const facts = JSON.stringify([prices, trendPct]);
     if (!first && facts === l.sentFacts) return;
     l.sentFacts = facts;
     l.alertedAt = l.alertedAt || now();
@@ -223,7 +229,6 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
       id: l.id, name: l.name, phase: l.phase, priceUsd: l.priceUsd, float: l.float, paintSeed: l.paintSeed,
       stickers: l.stickers, image: l.image, listedAt: l.listedAt, foundAt: l.alertedAt,
       ...prices,
-      youpinUsd: r?.youpin?.askUsd ?? null,
       liquidity: score(l, r),
       trendPct,
       reasons,
@@ -250,7 +255,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
   async function checkIn() {
     const t = now();
     const due = new Map();
-    if ((settings.buffOn || settings.minLiquidity) && t - lastRefCall >= REF_CALL_GAP_MS) {
+    if ((settings.buffOn || settings.youpinOn || settings.minLiquidity) && t - lastRefCall >= REF_CALL_GAP_MS) {
       for (const l of waiting.values()) {
         const r = refs.get(l.key);
         const maxAge = r?.buff163 || r?.youpin ? REF_REFRESH_MS
@@ -360,6 +365,25 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
     }
   }
 
+  // Reads the trend of a listing about to be announced. Risen too much: it is
+  // dropped, → false. No answer in time, or too few sales to tell: announced.
+  async function trendAllows(l) {
+    if (!trendOf(l) && !l.trendTried && now() >= trendOffUntil) {
+      let timer;
+      await Promise.race([
+        readTrend(l),
+        new Promise((resolve) => { timer = setTimeout(resolve, TREND_WAIT_MS); }),
+      ]);
+      clearTimeout(timer);
+    }
+    const pct = trendOf(l)?.pct;
+    if (!risenTooMuch(pct, settings)) return true;
+    risen += 1;
+    waiting.delete(l.id);
+    log(`left out, up ${pct}% in a week: ${l.name}`);
+    return false;
+  }
+
   // Looks up the most promising listings of those that want it. → how many.
   async function pass(wants, read) {
     let n = 0;
@@ -397,6 +421,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
   async function runRound() {
     round += 1;
     gone = 0;
+    risen = 0;
     const fresh = await readFeed();
     await checkIn();
     for (const l of [...waiting.values()]) await judge(l);
@@ -410,7 +435,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
 
     // Done with, or waited too long.
     for (const l of [...waiting.values()]) {
-      const needsPrice = (settings.buffOn && !buffRef(l)) || (!l.alertedAt && liquidEnough(l) === null);
+      const needsPrice = ((settings.buffOn || settings.youpinOn) && !buffRef(l)) || (!l.alertedAt && liquidEnough(l) === null);
       // A short pause is worth waiting for.
       const soon = (until) => until > now() && until - now() < WAIT_MAX_MS && promising(l);
       const lookup = wantsOrders(l) || wantsTrend(l) ||
@@ -424,7 +449,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
     if (outbox.size) await checkIn();
     save();
     followUp.save();
-    return `${fresh} new, ${orderReads} buy orders, ${waiting.size} waiting${gone ? `, ${gone} already sold` : ''}`;
+    return `${fresh} new, ${orderReads} buy orders, ${waiting.size} waiting${gone ? `, ${gone} already sold` : ''}${risen ? `, ${risen} risen too much` : ''}`;
   }
 
   return {
