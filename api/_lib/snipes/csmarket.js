@@ -1,6 +1,7 @@
 // Extra Snipes markets from CSMarketAPI: an item's lowest ask (and best buy
 // order, listings, 24 h sales) on Skinport, Market.CSGO, Waxpeer and
-// White.market by default (CSMARKETAPI_SNIPES_MARKETS, their codes). They
+// White.market by default (CSMARKETAPI_SNIPES_MARKETS, their codes), and always
+// CSFloat's lowest ask, only as a price to sell at (csfloat-lowest.js). They
 // work like DMarket's aggregated prices: one more market to sell on, and an
 // item deal when buying there at the lowest ask and selling elsewhere pays.
 //
@@ -30,9 +31,13 @@ export function snipeMarkets(env = process.env) {
   return codes.map((code) => ({ code, id: MARKET_INFO[code]?.id || code.toLowerCase() }));
 }
 
+// What a lookup asks for: those and CSFloat, whose listings to buy come from
+// the extension's feed instead.
+const lookupMarkets = (env) => [...snipeMarkets(env).filter((m) => m.code !== 'CSFLOAT'), { code: 'CSFLOAT', id: 'csfloat' }];
+
 // Our market ids, for scan.js's list of sell markets.
 export function snipeMarketIds(env = process.env) {
-  return csmarketKey(env) ? snipeMarkets(env).map((m) => m.id) : [];
+  return csmarketKey(env) ? snipeMarkets(env).map((m) => m.id).filter((id) => id !== 'csfloat') : [];
 }
 
 const intEnv = (v, d) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d);
@@ -57,7 +62,7 @@ export function rowToRef(row, at) {
 export async function loadCsmarketRefs(redis, items, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
   const refs = new Map();
   if (!csmarketKey(env) || !items.length) return { refs, warning: null };
-  const markets = snipeMarkets(env);
+  const markets = lookupMarkets(env);
   const names = [...new Set(items.map((i) => i.name))];
   const cached = await redis.mget(...names.map(key));
   const fresh = new Set();

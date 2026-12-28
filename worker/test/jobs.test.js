@@ -10,18 +10,15 @@ test('parseEnv handles comments, quotes and CRLF', () => {
   assert.deepEqual(parseEnv('# c\r\nA=1\r\nB="x y"\r\n\r\nC = z\n'), { A: '1', B: 'x y', C: 'z' });
 });
 
-test('snipes pushes the feed, then at most 2 lookups', async () => {
+test('snipes pushes the feed and asks CSFloat for nothing else', async () => {
   const paths = [];
   const pushes = [];
-  const csfetch = async (p) => { paths.push(p); return json({ data: [{ id: p }] }); };
-  const skinroi = {
-    pushSnipeListings: async (rows) => { pushes.push(['listings', rows.length]); return { matched: 1, csfloatLookups: ['A', 'B', 'C'] }; },
-    pushCsfloatLowest: async (lowest) => { pushes.push(['lowest', lowest.map((l) => l.name)]); },
-  };
-  const out = await runSnipes({ csfetch, skinroi });
-  assert.equal(paths.length, 3);
-  assert.match(paths[1], /market_hash_name=A/);
-  assert.deepEqual(pushes, [['listings', 1], ['lowest', ['A', 'B']]]);
+  const out = await runSnipes({
+    csfetch: async (p) => { paths.push(p); return json({ data: [{ id: p }] }); },
+    skinroi: { pushSnipeListings: async (rows) => { pushes.push(rows.length); return { matched: 1, csfloatLookups: ['A'] }; } },
+  });
+  assert.equal(paths.length, 1);
+  assert.deepEqual(pushes, [1]);
   assert.equal(out.error, null);
 });
 

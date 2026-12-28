@@ -1,9 +1,8 @@
-// The 24 h memory of items under the liquidity bar, and CSFloat rechecks.
+// The 24 h memory of items under the liquidity bar.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FakeRedis } from './helpers.js';
 import { hasBookData, loadIlliquid, markIlliquid } from '../snipes/liquidity.js';
-import { needsRecheck } from '../snipes/csfloat-lowest.js';
 
 test('an item under the bar is remembered 24 h with its score', async () => {
   const redis = new FakeRedis();
@@ -41,11 +40,4 @@ test('a verdict needs real listing counts', () => {
   // csgotrader fallback only: no counts, so the low score is lack of data.
   assert.equal(hasBookData({ buff163: { priceUsd: 10 } }), false);
   assert.equal(hasBookData({}), false);
-});
-
-test('CSFloat cheapest is rechecked after an hour', () => {
-  const now = 10 * 60 * 60 * 1000;
-  assert.equal(needsRecheck({ at: now - 30 * 60 * 1000 }, now), false);
-  assert.equal(needsRecheck({ at: now - 61 * 60 * 1000 }, now), true);
-  assert.equal(needsRecheck(null, now), true);
 });

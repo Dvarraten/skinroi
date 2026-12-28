@@ -72,8 +72,8 @@ test('rate limits are cleaned, counted once and served on their own', async () =
   await push([{ at: 10, until: 20, kind: '429', call: 'orders', calls10m: 40 }, { at: 30, until: 40, kind: 'quota', call: '<b>' }]);
   const r = await call({ headers: session(OWNER), query: { limits: '1' } });
   assert.deepEqual(r.body, { limits: [
-    { at: 30, until: 40, kind: 'quota', call: null, calls10m: null, limit: null },
-    { at: 10, until: 20, kind: '429', call: 'orders', calls10m: 40, limit: null },
+    { at: 30, until: 40, kind: 'quota', call: null, calls10m: null, limit: null, left: null },
+    { at: 10, until: 20, kind: '429', call: 'orders', calls10m: 40, limit: null, left: null },
   ] });
   assert.equal((await call({ headers: session(OWNER) })).body.limits.length, 2);
   assert.equal((await call({ headers: session(OTHER), query: { limits: '1' } })).statusCode, 404);

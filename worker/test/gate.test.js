@@ -25,8 +25,8 @@ test('a 429 with Retry-After pauses every later call', async () => {
   await assert.rejects(gate.fetch('a'), CsfloatPausedError);
   await assert.rejects(gate.fetch('b'), CsfloatPausedError);
   assert.equal(calls, 1);
-  assert.equal(gate.pausedUntil(), store.read().lastCallAt + 120_000);
-  c.advance(121_000);
+  assert.equal(gate.pausedUntil(), store.read().lastCallAt + 125_000);
+  c.advance(126_000);
   assert.equal(gate.pausedUntil(), 0);
 });
 

@@ -196,7 +196,7 @@ function RateLimits({ theme, limits, now }) {
       <p className={`flex items-start gap-2 text-[13px] ${theme.text}`}>
         <AlertTriangle size={14} className="mt-[3px] shrink-0 text-warn" />
         <span>
-          CSFloat stopped the watch {recent.length === 1 ? "once" : `${recent.length} times`}. It starts again by itself. If this keeps happening, raise WATCH_SECONDS in worker/.env and restart it.
+          CSFloat stopped the watch {recent.length === 1 ? "once" : `${recent.length} times`}. It starts again by itself, a little slower. The limit seems to be shared by everything on your connection, so the extension and your own searches on CSFloat count too.
         </span>
       </p>
       <ul className={`mt-2.5 space-y-1 text-xs ${theme.subtext}`}>
@@ -209,6 +209,7 @@ function RateLimits({ theme, limits, now }) {
             {l.until > l.at && `, paused ${Math.max(1, Math.round((l.until - l.at) / 60000))} min`}
             {l.calls10m > 0 && `, ${l.calls10m} calls in the 10 min before`}
             {l.limit > 0 && `, CSFloat's limit ${l.limit}`}
+            {l.left > 0 && `, the account itself had ${l.left} left`}
           </li>
         ))}
       </ul>

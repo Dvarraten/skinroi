@@ -25,7 +25,7 @@ when nothing changed (the deal list is several hundred KB; see the Redis budget 
 Only extensions paired to `SNIPES_FEEDER_STEAM_IDS` (default `ADMIN_STEAM_IDS`)
 may push Snipes data; other pushes are answered `{ skipped: true }` and write
 nothing. The trades push answers `snipesFeeder` (`snipes/feeder.js`), and only an
-extension that got `true` fetches listings and lookups for Snipes at all. `?demo=1` with any other query param gets 400 (CDN cache busting).
+extension that got `true` fetches listings for Snipes at all. `?demo=1` with any other query param gets 400 (CDN cache busting).
 CSFloat listings come from the extension instead: every poll (5 min) it fetches
 `csfloat.com/api/v1/listings?sort_by=most_recent` with the browser session (no
 API key) and POSTs the raw rows to `POST /api/snipes`. CSFloat answers 429
@@ -38,14 +38,12 @@ that bar; a listing seen again is updated. The price caches (SteamDT, DMarket
 aggregated prices, CSMarketAPI) keep entries 24 h: past their fresh window
 (30 min, 30 min, 1 h) they are still used and fetched again, after names
 with no entry, whenever that source's gate or credits allow. CSFloat's price is
-its cheapest listing of the same item (never CSFloat's appraisal), excluding
-the listing being priced (`snipes/csfloat-lowest.js`). The server can't look
-it up, so each listings push answers with up to 2 `csfloatLookups` (items with
-no known price, ranked by appraisal or YouPin/Buff price over the buy price);
-the extension (`lib/snipelookups.js`) fetches each one's 3 cheapest listings and POSTs `{ market: 'csfloat', lowest: [{ name, rows }] }`. Results
-are cached 24 h (an item seen again in a feed is looked up anew once its
-entry is an hour old, in case the cheapest sold), the listings that waited on them are priced again, and a
-cheaper listing in the feed updates the cache straight away. DMarket is a sell
+its cheapest listing of the same item (never CSFloat's appraisal) from CSMarketAPI (below), or
+a cheaper one the CSFloat feed has shown since, excluding the listing being priced
+(`snipes/csfloat-lowest.js`). The extension looked these up on CSFloat until 2026-12-28; the owner
+dropped it since CSFloat's hourly limit is shared with CSFloat Watch. The push answer's
+`csfloatLookups` is therefore always empty, and `lib/snipelookups.js` can go in the next extension
+release. The feed also keeps an item's sales, Steam volume and Steam price (`skinroi:snipes:csfl:*`). DMarket is a sell
 market too: its lowest ask and best buy order per item come from
 `POST /marketplace-api/v1/aggregated-prices` (`loadDmarketRefs` in
 `snipes/dmarket.js`, 100 titles a call, at most every 30 s, fresh 30 min
@@ -67,7 +65,7 @@ with neither, the free csgotrader.app Buff163 dump is used) and
 `SNIPES_MIN_PRICE_CENTS` (default 200). A source that answers 429 pauses 15 min. Dopplers without a known phase
 are skipped so phases never get mixed.
 Every deal also carries the Steam Community Market price (`refs.steam`):
-from CSFloat's feed (`item.scm.price`, kept on the `csfl:` lookup entry),
+from CSFloat's feed (`item.scm.price`, kept on the `csfl:` entry),
 else SteamDT's `STEAM` platform row. It is only an optional sell market on
 the page to compare with (off by default, fee
 `1 - 1/1.15`, Steam funds can't be cashed out), but the server never makes a
@@ -89,17 +87,14 @@ Souvenir, Well-Worn and Battle-Scarred skins, stickers/graffiti/patches/music
 kits/charms, containers (cases, capsules, packages, keys, pins: any name
 without " | " that isn't a ★ item) and items with a Steam daily volume under
 10 (from CSFloat's feed) are dropped, so they never cost a SteamDT batch slot
-or a CSFloat lookup. After pricing, an item must score at least 75 on the
+or CSMarketAPI credits. After pricing, an item must score at least 75 on the
 page's 0–100 liquidity score (`liquidityScore` in `src/shared/liquidity.js`,
-used by both the page and the server), or it is dropped and
-never looked up; items with no liquidity data are dropped too. An item that
+used by both the page and the server), or it is dropped; items with no liquidity data are dropped too. An item that
 scores under the bar (with real listing counts) is remembered 24 h
 (`skinroi:snipes:illiq:{key}`, stores the score so a lower env bar lets it
 back in) and skips SteamDT and CSFloat until then. The page's
 "Min liquidity" defaults to 40, so the server's bar decides (lower
-`SNIPES_MIN_LIQUIDITY` to see more). CSFloat lookups also skip items with
-under 20 YouPin/Buff163 listings and items that can't sell above their buy
-price. Tune with `SNIPES_MIN_LIQUIDITY`, `SNIPES_SKIP_WEARS` (comma list),
+`SNIPES_MIN_LIQUIDITY` to see more). Tune with `SNIPES_MIN_LIQUIDITY`, `SNIPES_SKIP_WEARS` (comma list),
 `SNIPES_KEEP_SOUVENIRS=1` and `SNIPES_MIN_STEAM_VOLUME`.
 SteamDT batch calls are 75 s apart (a connection that fails outright is retried
 once after 2 s, then paused 5 min; `fetchJson` names the cause instead of
@@ -113,7 +108,7 @@ CSMarketAPI markets in Snipes (`api/_lib/snipes/csmarket.js`, key in
 `CSMARKETAPI_KEY` or `CSMARKET_API_KEY`): Skinport, Market.CSGO, Waxpeer and
 White.market (`CSMARKETAPI_SNIPES_MARKETS`, their codes) are extra buy and sell
 markets, like DMarket's aggregated prices: a sell price for every deal and an
-item deal when buying at their lowest ask pays. 1 credit per market per item
+item deal when buying at their lowest ask pays. CSFloat's lowest ask is asked for with them (5 credits an item), only as a price to sell at. 1 credit per market per item
 and no bulk call, so each push/scan looks up at most
 `CSMARKETAPI_SNIPES_PER_ROUND` (default 4) uncached (then stale) items, the ones whose
 cheapest listing is closest under what they sell for, keeps them 24 h (fresh 1 h)
