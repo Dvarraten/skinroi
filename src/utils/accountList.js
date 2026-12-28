@@ -11,11 +11,33 @@ export function visitsPerWeek(account, now = Date.now()) {
   return account.visits / Math.max(1, (now - start) / (7 * DAY));
 }
 
+// Where an account has got to with the two things that make SkinROI useful: items
+// in the portfolio and the extension. Every account is in exactly one group. It is
+// how things are now, so someone who disconnects goes back a step.
+const hasItems = (a) => (a.held || 0) + (a.sold || 0) > 0;
+const openedImport = (a) => !!a.pages?.import || a.imported > 0;
+export function progressOf(a) {
+  if (hasItems(a)) return a.extension ? "done" : "noExtension";
+  if (a.extension) return "noItems";
+  return openedImport(a) ? "importOnly" : "nothing";
+}
+export const PROGRESS = [
+  { value: "nothing", label: "Signed in, did nothing more" },
+  { value: "importOnly", label: "Opened Import, added nothing" },
+  { value: "noExtension", label: "Added items, no extension" },
+  { value: "noItems", label: "Connected extension, no items" },
+  { value: "done", label: "Has items and extension" },
+];
+
 const any = { value: "any", test: () => true };
 const within = (ts, days, now) => !!ts && now - ts <= days * DAY;
 
 // One menu each; the first choice shows everyone. test(account, now)
 export const ACCOUNT_FILTERS = {
+  progress: [
+    { ...any, label: "Any progress" },
+    ...PROGRESS.map((p) => ({ ...p, test: (a) => progressOf(a) === p.value })),
+  ],
   visits: [
     { ...any, label: "Any visits" },
     { value: "none", label: "No visits yet", test: (a) => !a.visits },
@@ -73,4 +95,25 @@ export function accountView(accounts, { filters = NO_FILTERS, sort = { key: "see
       return order || (b.seenAt || 0) - (a.seenAt || 0);
     })
     .map(([a]) => a);
+}
+
+// "Where new users stop": how many reach each step, and how many are in each
+// group of PROGRESS. `joined` is a value of the join date filter. Coming back
+// needs a join date at least a week old, so that step has its own base (`of`).
+export function accountSteps(accounts, joined = "any", now = Date.now()) {
+  const list = accountView(accounts, { filters: { ...NO_FILTERS, joined } }, now);
+  const count = (test) => list.filter(test).length;
+  const weekOld = list.filter((a) => a.joinedAt && now - a.joinedAt >= 7 * DAY);
+  const total = list.length;
+  return {
+    total,
+    steps: [
+      { key: "signedIn", label: "Signed in", value: total, of: total },
+      { key: "openedImport", label: "Opened Import Inventory", value: count(openedImport), of: total },
+      { key: "items", label: "Added items", value: count(hasItems), of: total },
+      { key: "extension", label: "Connected the extension", value: count((a) => !!a.extension), of: total },
+      { key: "back", label: "Came back after a week", value: weekOld.filter((a) => a.seenAt - a.joinedAt >= 7 * DAY).length, of: weekOld.length },
+    ],
+    stops: PROGRESS.map((p) => ({ ...p, count: count((a) => progressOf(a) === p.value) })),
+  };
 }

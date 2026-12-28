@@ -246,34 +246,11 @@ function addInto(target, prefix, hash) {
   }
 }
 
-// How far the accounts of the last 60 days got: paired the extension, has
-// something in the portfolio, and opened the site a week or more after joining
-// (out of those old enough). Older accounts are dropped from both sets here.
-async function readRetention(redis, now = Date.now()) {
-  const since = now - RETENTION_DAYS * DAY_MS;
-  const old = (await redis.zrange(JOINED, 0, since, { byScore: true })).map(String);
+// Join dates are kept for 60 days (the privacy policy says so): older accounts are
+// dropped from both sets. Runs when the owner's account list is read.
+export async function dropOldJoined(redis, now = Date.now()) {
+  const old = (await redis.zrange(JOINED, 0, now - RETENTION_DAYS * DAY_MS, { byScore: true })).map(String);
   if (old.length) await redis.pipeline().zrem(JOINED, ...old).zrem(SEEN, ...old).exec();
-  const flat = await redis.zrange(JOINED, 0, -1, { withScores: true });
-  const accounts = [];
-  for (let i = 0; i < flat.length; i += 2) accounts.push({ id: String(flat[i]), joined: Number(flat[i + 1]) });
-  const out = { days: RETENTION_DAYS, accounts: accounts.length, paired: 0, withItems: 0, weekOld: 0, back: 0 };
-  if (!accounts.length) return out;
-  const p = redis.pipeline();
-  for (const a of accounts) {
-    p.exists(`skinroi:ext-info:${a.id}`);
-    p.strlen(`skinroi:items:${a.id}`); // an empty list is "[]"
-  }
-  p.zmscore(SEEN, accounts.map((a) => a.id));
-  const r = await p.exec();
-  const seen = r[r.length - 1] || [];
-  accounts.forEach((a, i) => {
-    if (Number(r[2 * i])) out.paired += 1;
-    if (Number(r[2 * i + 1]) > 2) out.withItems += 1;
-    if (now - a.joined < 7 * DAY_MS) return;
-    out.weekOld += 1;
-    if (Number(seen[i]) - a.joined >= 7 * DAY_MS) out.back += 1;
-  });
-  return out;
 }
 
 // The owner's notes: what was posted on which day, shown in the visitor chart.
@@ -366,7 +343,6 @@ export async function readSummary({ refresh = false } = {}) {
     daily,
     sources, countries, devices,
     signupSources, campaigns, signupCampaigns,
-    retention: await readRetention(redis),
     enabled: statsEnabled(),
   };
   await redis.set('skinroi:stats:cache', JSON.stringify(summary), { ex: CACHE_TTL_S });

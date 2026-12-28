@@ -1,4 +1,4 @@
-import { ACCOUNT_FILTERS, NO_FILTERS, VISITS_COUNTED_FROM, accountView, visitsPerWeek } from "./accountList";
+import { ACCOUNT_FILTERS, NO_FILTERS, VISITS_COUNTED_FROM, accountSteps, accountView, progressOf, visitsPerWeek } from "./accountList";
 
 const DAY = 86400000;
 const now = VISITS_COUNTED_FROM + 28 * DAY;
@@ -37,4 +37,21 @@ test("filters, one and several", () => {
   expect(only("frequency", "less")).toBe("b");
   expect(ids({ filters: { ...NO_FILTERS, visits: "1", extension: "no" } })).toBe("db");
   Object.keys(ACCOUNT_FILTERS).forEach((k) => expect(only(k, "any")).toHaveLength(4));
+});
+
+test("where new users stop: every account in one group, steps counted on their own", () => {
+  const ext = { lastSeen: now };
+  const people = [
+    { steamId: "1", joinedAt: now - DAY, seenAt: now },
+    { steamId: "2", joinedAt: now - DAY, seenAt: now, pages: { import: 1 } },
+    { steamId: "3", joinedAt: now - 10 * DAY, seenAt: now, held: 4, imported: 4 },
+    { steamId: "4", joinedAt: now - 10 * DAY, seenAt: now - 9 * DAY, extension: ext, cash: 1 },
+    { steamId: "5", joinedAt: null, seenAt: now, sold: 1, extension: ext },
+  ];
+  expect(people.map(progressOf)).toEqual(["nothing", "importOnly", "noExtension", "noItems", "done"]);
+  const all = accountSteps(people, "any", now);
+  expect(all.steps.map((s) => [s.value, s.of])).toEqual([[5, 5], [2, 5], [2, 5], [2, 5], [1, 2]]);
+  expect(all.stops.map((s) => s.count)).toEqual([1, 1, 1, 1, 1]);
+  const week = accountSteps(people, "7", now);
+  expect([week.total, week.steps[4].of]).toEqual([2, 0]);
 });

@@ -1,9 +1,9 @@
-// Settings that follow the account, the owner's notes, and how far new accounts get.
+// Settings that follow the account, the owner's notes and list of accounts.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshEnv, req, res } from './helpers.js';
 import { signSession } from '../auth.js';
-import { trackActive, trackLogin, readSummary } from '../stats.js';
+import { trackActive, trackLogin } from '../stats.js';
 import items from '../../items/index.js';
 import me from '../../auth/me.js';
 
@@ -60,25 +60,6 @@ test('notes: only the owner adds and removes them', async () => {
   assert.deepEqual((await add(OWNER, { remove: notes[0].id })).body.notes, []);
 });
 
-test('retention counts paired, first item and back after a week', async () => {
-  redis.data.set('skinroi:stats:users', new Set(['0']));
-  await trackLogin(OTHER);
-  await trackLogin('76561198000000003');
-  const joined = redis.data.get('skinroi:stats:joined');
-  joined.set(OTHER, Date.now() - 9 * DAY);
-  redis.data.set(`skinroi:items:${OTHER}`, [{ id: 1 }]);
-  redis.data.set('skinroi:items:76561198000000003', []);
-  redis.data.set(`skinroi:ext-info:${OTHER}`, {});
-  await trackActive(OTHER);
-  await trackActive('76561198000000008'); // an older account is not recorded
-  assert.equal(redis.data.get('skinroi:stats:seen').size, 2);
-  const { retention } = await readSummary({ refresh: true });
-  assert.deepEqual(retention, { days: 60, accounts: 2, paired: 1, withItems: 1, weekOld: 1, back: 1 });
-  joined.set(OTHER, Date.now() - 61 * DAY);
-  assert.equal((await readSummary({ refresh: true })).retention.accounts, 1);
-  assert.equal(redis.data.get('skinroi:stats:seen').has(OTHER), false);
-});
-
 const page = (id, name, origin = 'https://www.skinroi.com') =>
   call(me, { method: 'POST', query: { opened: '1' }, headers: { ...(id ? headers(id) : {}), origin }, body: { page: name } });
 const list = (id, q = {}) => call(me, { query: { stats: '1', accounts: '1', ...q }, headers: id ? headers(id) : {} });
@@ -128,6 +109,21 @@ test('the list of accounts: visits, pages, extension and counts, no secrets', as
   redis.data.set(`skinroi:items-ver:${OTHER}`, 1);
   redis.data.set(`skinroi:items:${OTHER}`, []);
   assert.equal((await list(OWNER, { refresh: '1' })).body.accounts[0].held, 0);
+});
+
+test('the list of accounts: join and last visit dates, forgotten after 60 days', async () => {
+  redis.data.set('skinroi:stats:users', new Set(['0']));
+  await trackLogin(OTHER);
+  await trackActive(OTHER);
+  await trackActive('76561198000000008'); // an older account gets no dates
+  assert.equal(redis.data.get('skinroi:stats:seen').size, 1);
+  const joined = redis.data.get('skinroi:stats:joined');
+  joined.set(OTHER, Date.now() - 9 * DAY);
+  const [a] = (await list(OWNER)).body.accounts;
+  assert.ok(a.seenAt - a.joinedAt >= 7 * DAY);
+  joined.set(OTHER, Date.now() - 61 * DAY);
+  assert.equal((await list(OWNER, { refresh: '1' })).body.accounts[0].joinedAt, null);
+  assert.equal(redis.data.get('skinroi:stats:seen').has(OTHER), false);
 });
 
 test('the list of accounts: a missing name and avatar is read from Steam, and is no visit', async () => {
