@@ -39,3 +39,27 @@ export function matchOutgoing(entry, items = []) {
   fuzzy.sort((a, b) => b.matchScore - a.matchScore);
   return { exact: null, candidates: fuzzy.slice(0, 10) };
 }
+
+// Asset ids of waiting entries that were already recorded from this very trade:
+// { incoming, outgoing }. Incoming: the portfolio has the item from the same trade.
+// Outgoing: that copy was sold or swapped on Trades or by auto-sync after the trade.
+// One sold by hand elsewhere keeps its card, which says so.
+export function handledTrades(pending = [], items = []) {
+  const byAsset = new Map();
+  for (const it of items) {
+    if (it?.assetid == null) continue;
+    const key = String(it.assetid);
+    byAsset.set(key, [...(byAsset.get(key) || []), it]);
+  }
+  const done = { incoming: [], outgoing: [] };
+  for (const entry of pending) {
+    const copies = byAsset.get(String(entry.assetid)) || [];
+    const handled = entry.type === 'incoming'
+      ? entry.tradeid && copies.some((it) => String(it.tradeid) === String(entry.tradeid))
+      : !copies.some(isActive) && copies.some((it) => (
+        ['trades', 'csfloat-auto'].includes(it.soldVia) && it.soldAt >= new Date(entry.detectedAt).getTime()
+      ));
+    if (handled) done[entry.type]?.push(entry.assetid);
+  }
+  return done;
+}

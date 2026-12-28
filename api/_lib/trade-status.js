@@ -57,6 +57,7 @@ function soldFields(item) {
     profitPercent: num(item.profitPercent) != null ? Math.round(item.profitPercent * 10) / 10 : null,
     platform: item.soldPlatform || item.platform || null,
     auto: item.soldVia === 'csfloat-auto' || undefined,
+    swap: item.swap || undefined,
     at: num(item.soldAt),
   };
 }
@@ -74,6 +75,8 @@ function heldFields(item, sellPrices, now, detectedAt) {
     unrealized: value != null && cost != null ? round2(value - cost) : null,
     platform: item.platform || null,
     auto: item.addedVia === 'csfloat-auto' || undefined,
+    // Received in a swap (src/utils/swaps.js).
+    swap: item.addedVia === 'swap' || item.swapCash != null || undefined,
     holdEndsAt: holdEndsAt && holdEndsAt > now ? holdEndsAt : null,
   };
 }
@@ -129,6 +132,7 @@ export function tradeStatuses({ keys, state, items, sellPrices, now = Date.now()
   let sold = 0;
   for (const it of portfolio) {
     if (!it.sold || !(num(it.soldAt) > since) || num(it.profit) == null) continue;
+    if (it.swap && !it.profit) continue; // the cost moved over, nothing was sold
     profit += it.profit;
     sold += 1;
   }

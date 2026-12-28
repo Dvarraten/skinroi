@@ -1,4 +1,4 @@
-import { matchOutgoing } from './tradeMatch';
+import { handledTrades, matchOutgoing } from './tradeMatch';
 
 const item = (id, itemName, extra = {}) => ({ id, itemName, purchasePrice: 10, sold: false, datePurchased: '2026-11-01', ...extra });
 
@@ -35,4 +35,22 @@ test('falls back to near names when no name matches', () => {
   const r = matchOutgoing({ assetid: '42', marketHashName: 'StatTrak™ AK-47 | Slate (Field-Tested)' }, items);
   expect(r.candidates.every((c) => c.matchType === 'fuzzy')).toBe(true);
   expect(r.candidates.map((c) => c.id)).not.toContain(2);
+});
+
+test('trades already recorded in the portfolio are found, others stay', () => {
+  const at = '2026-12-27T21:43:24.000Z';
+  const later = Date.parse(at) + 1000;
+  const items = [
+    item(1, 'Given', { assetid: '1', sold: true, swap: true, soldVia: 'trades', soldAt: later }),
+    item(2, 'Received', { assetid: '2', tradeid: 't' }),
+    item(3, 'Sold by hand', { assetid: '3', sold: true, soldAt: later }),
+    item(4, 'Held', { assetid: '4' }),
+    item(5, 'An earlier trade', { assetid: '5', sold: true, soldVia: 'trades', soldAt: later - 9e6 }),
+  ];
+  const pending = [
+    ...['1', '3', '4', '5'].map((assetid) => ({ type: 'outgoing', assetid, tradeid: 't', detectedAt: at })),
+    { type: 'incoming', assetid: '2', tradeid: 't', detectedAt: at },
+    { type: 'incoming', assetid: '4', tradeid: 'other', detectedAt: at },
+  ];
+  expect(handledTrades(pending, items)).toEqual({ incoming: ['2'], outgoing: ['1'] });
 });

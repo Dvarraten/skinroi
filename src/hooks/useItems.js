@@ -339,7 +339,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
     // Steam trade offer it came in with, ties it to its CSFloat trade
     // (utils/csfloatDetails.js).
     tradeid = null,
-    // Who added it: 'trades' (a Trades card), 'csfloat-auto'
+    // Who added it: 'trades' (a Trades card), 'swap' (a swap there), 'csfloat-auto'
     // (useCsfloatAutoSync) or 'steam-import' (ImportPage). Trades' Recent activity reads it from the item,
     // so the list is the same in every browser.
     addedVia = null,

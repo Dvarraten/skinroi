@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildDemoTrades } from '../utils/demoTrades';
+import { createDismissQueue } from '../utils/dismissQueue';
 
 // Frontend adapter for the extension-based sync.
 //
@@ -105,14 +106,8 @@ export function useSteamSync({ demo = false } = {}) {
     return ids;
   }, []);
 
-  // Tells the server to drop the entries for good.
-  const send = useCallback(async (ids, type) => {
-    if (demo) return;
-
-    // Batch into one request — collapses N Redis load-modify-save races
-    // into a single atomic write, and keeps the network round-trip count
-    // constant no matter how many items the user marks in one action.
-    const items = [...ids].map((assetid) => ({ assetid, type: type || null }));
+  // One request to the server; only the queue below calls it.
+  const post = useCallback(async (items) => {
     let attempt = 0;
     const maxAttempts = 3;
     while (attempt < maxAttempts) {
@@ -141,7 +136,13 @@ export function useSteamSync({ demo = false } = {}) {
     }
     // All retries failed — refetch to reconcile state with the server.
     fetchState();
-  }, [fetchState, demo]);
+  }, [fetchState]);
+
+  const queue = useMemo(() => createDismissQueue(post), [post]);
+  // Tells the server to drop the entries for good.
+  const send = useCallback((ids, type) => {
+    if (!demo) queue.add([...ids].map((assetid) => ({ assetid, type: type || null })));
+  }, [queue, demo]);
 
   const dismiss = useCallback((assetidOrIds, type) => send(hide(assetidOrIds, type), type), [hide, send]);
 
@@ -171,10 +172,13 @@ export function useSteamSync({ demo = false } = {}) {
   }, [hide, send]);
 
   useEffect(() => {
-    const flush = () => { for (const commit of [...waitingRef.current]) commit(); };
+    const flush = () => {
+      for (const commit of [...waitingRef.current]) commit();
+      queue.flush();
+    };
     window.addEventListener('pagehide', flush);
     return () => window.removeEventListener('pagehide', flush);
-  }, []);
+  }, [queue]);
 
   useEffect(() => {
     aliveRef.current = true;

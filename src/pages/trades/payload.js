@@ -6,13 +6,13 @@ import { STEAM_IMG_BASE, detectedMs } from './cardParts';
 
 export const entryIcon = (entry) => (entry.iconUrl ? `${STEAM_IMG_BASE}${entry.iconUrl}/96fx96f` : null);
 
-export function incomingPayload(entry, { purchasePrice, platform, notes = '', swapCash = null }) {
+export function incomingPayload(entry, { purchasePrice, platform, notes = '', swapCash = null, addedVia = 'trades' }) {
   const hold = tradeHoldStatus(entry.detectedAt);
   return {
     itemName: entry.marketHashName,
     purchasePrice,
     acquiredAt: detectedMs(entry) || null,
-    addedVia: 'trades',
+    addedVia,
     platform,
     pending: hold.onHold,
     expectedDelivery: hold.onHold ? tradeHoldEndsAt(entry.detectedAt) : null,

@@ -75,6 +75,10 @@ gives no profit and is left out of sales figures (`isPlainSwap`). Each received 
 an optional Value field: with every value typed the card shows the profit (`swapProfit`), the values
 become the new costs and the given skins are closed with that profit or loss.
 
+Dismissing trades goes through one queue (`utils/dismissQueue.js`): the server rewrites the whole
+pending list, so two dismisses at once bring one side back. `useClearHandledTrades` clears entries
+the portfolio already shows as recorded from that trade.
+
 ## Price check
 
 Price check (`utils/priceCheck.js`, `components/PriceCheck.jsx`): only on the
