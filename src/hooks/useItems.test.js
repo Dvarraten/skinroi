@@ -53,3 +53,18 @@ test("this browser's items move to a new account", async () => {
   await later();
   expect(JSON.parse(saves()[0][1].body).items).toEqual([ITEM]);
 });
+
+test('leaving the page warns while a change is not saved yet', async () => {
+  answer = () => json({ items: [ITEM], version: 4 });
+  const { result } = await load();
+  const leave = () => {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect(leave()).toBe(false);
+  act(() => result.current.setItems([]));
+  expect(leave()).toBe(true);
+  await later();
+  expect(leave()).toBe(false);
+});

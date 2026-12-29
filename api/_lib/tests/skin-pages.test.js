@@ -2,6 +2,7 @@
 // that crawlers never reach Redis or the markets.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
 import { rewardValue } from '../skin-pages/armory.js';
@@ -231,9 +232,12 @@ test('the Armory page has every reward, with prices for its case, charms and sti
   assert.ok(body.includes('<link rel="canonical" href="https://www.skinroi.com/armory">'));
   for (const reward of ARMORY) assert.ok(body.includes(`<section id="${reward.slug}">`), reward.slug);
   assert.ok(body.includes('<strong>$0.46</strong>'), 'the case: $1.00 less 8%, for 2 credits');
-  assert.ok(!body.includes('best average return'), 'one priced reward is not a comparison');
+  assert.ok(body.includes('Not enough listings to compare right now.'), 'one priced reward is not a comparison');
   assert.ok(body.includes('from $0.50'));
   assert.ok(body.includes('Too few prices'));
+  // One sticker of many for sale: a minimum, marked as one, with no median.
+  assert.ok(body.includes('<span class="none">min.</span> $'));
+  assert.ok(body.includes(`1/${ARMORY.find((r) => r.kind === 'stickers').pool.length} for sale`));
 });
 
 test('each reward in the table shows its most expensive item', async () => {
@@ -245,6 +249,16 @@ test('each reward in the table shows its most expensive item', async () => {
   assert.ok(link.slice(0, link.indexOf('</a>')).includes(dear.image));
 });
 
+test('the public pages\' styles and scripts are asked for again after a deploy', () => {
+  const rules = JSON.parse(fs.readFileSync(new URL('../../../vercel.json', import.meta.url))).headers;
+  const cacheOf = (path) => rules.filter((r) => r.source !== '/(.*)' && new RegExp(`^${r.source}$`).test(path))
+    .flatMap((r) => r.headers).filter((h) => h.key === 'Cache-Control').map((h) => h.value);
+  for (const path of ['/skin-pages/page.css', '/skin-pages/page.js', '/pattern-tools/tools.css', '/pattern-tools/lib/blueTable.js']) {
+    assert.deepEqual(cacheOf(path), ['public, max-age=0, must-revalidate'], path);
+  }
+  assert.match(cacheOf('/skin-pages/hanken-grotesk.woff2')[0], /max-age=86400/);
+});
+
 test('a reward is worth its items weighed by rarity and wear', () => {
   // One of each of two rarities: 5 in 6 and 1 in 6.
   const reward = { credits: 1, pool: [{ name: 'a', tier: 2 }, { name: 'b', tier: 3 }] };
@@ -253,9 +267,11 @@ test('a reward is worth its items weighed by rarity and wear', () => {
   assert.equal(value.average, 200);
   assert.equal(value.median, 100);
   assert.ok(Math.abs(value.net - 184) < 1e-9);
-  // Without a price for one of the rarities there is no honest average.
+  // Without a price for one of the rarities there is only a minimum.
   delete prices.prices.b;
-  assert.equal(rewardValue(reward, prices).average, null);
+  const least = rewardValue(reward, prices);
+  assert.deepEqual([least.partial, least.average, least.median], [true, 83, null]);
+  assert.equal(rewardValue(reward, { prices: {} }).average, null);
 });
 
 test('every Armory skin has a skin page and every item a price is asked for', () => {
@@ -265,4 +281,22 @@ test('every Armory skin has a skin page and every item a price is asked for', ()
       else assert.ok(knownMarketNames().has(item.name), item.name);
     }
   }
+});
+
+test('a minimum is never named the best reward', async () => {
+  const [small, big] = ARMORY.filter((r) => r.kind === 'stickers');
+  const boom = ARMORY.find((r) => r.slug === 'dr-boom-charms');
+  const list = (names, price) => names.map((name) => ({ market_hash_name: name, min_price: price, quantity: 1 }));
+  answers['api.skinport.com'] = JSON.stringify([
+    ...list(['Fever Case'], 1), ...list(boom.pool.map((i) => i.name), 1),
+    // The rarest of one capsule alone is worth a fortune: a high minimum.
+    ...list([small.pool.find((i) => i.tier === Math.max(...small.pool.map((x) => x.tier))).name], 100000),
+    ...list(big.pool.map((i) => i.name), 0.1),
+  ]);
+  const { body } = await call({ skinPage: 'armory' });
+  const headline = body.slice(body.indexOf('Best with enough listings'), body.indexOf('per credit. A credit'));
+  assert.ok(headline.length > 0 && !headline.includes(`#${small.slug}`), headline);
+  // Nor is it ranked above a full figure, however high it is.
+  const row = (r) => body.indexOf(`class="reward" href="#${r.slug}"`);
+  assert.ok(row(boom) < row(small) && row(big) < row(small));
 });
