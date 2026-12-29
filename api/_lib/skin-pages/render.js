@@ -62,8 +62,8 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=4">
-<script src="/skin-pages/page.js?v=4"></script>
+<link rel="stylesheet" href="/skin-pages/page.css?v=5">
+<script src="/skin-pages/page.js?v=5"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
 <body>
@@ -326,7 +326,7 @@ export function weaponPage(weapon, prices, base) {
     path: `/skins/${weapon.slug}`,
     name: weapon.name,
     heading: `All ${weapon.name} skins in CS2`,
-    title: fitTitle(`All ${weapon.name} Skins in CS2 - Cheapest to Most Expensive`, `All ${weapon.name} Skins in CS2 - Prices and Wear`, `${weapon.name} Skins in CS2 - Prices`),
+    title: fitTitle(`All ${weapon.name} Skins in CS2 - Prices and Wear`, `${weapon.name} Skins in CS2 - Prices`),
     skins: weapon.skins,
     prices,
     crumbs: [{ name: weapon.name, path: `/skins/${weapon.slug}` }],
@@ -358,6 +358,7 @@ ${GROUPS.map((group) => `<section><h2>${group}</h2><div class="weapons">${WEAPON
     const face = w.skins.reduce((a, b) => ((fromPrice(b, prices) || 0) > (fromPrice(a, prices) || 0) ? b : a));
     return `<a class="weapon" href="/skins/${w.slug}"><span class="pic"><img src="${steamImage(face, '128fx96f')}" alt="" width="128" height="96" loading="lazy"></span><span>${esc(w.name)}<small>${plural(w.skins.length, 'skin')}</small></span></a>`;
   }).join('\n')}</div></section>`).join('\n')}
+<section><h2>Lists</h2><p><a href="/best">Cheapest and most expensive skins</a> · <a href="/loadouts">Loadouts by color</a></p></section>
 <section><h2>Finishes</h2><p>${FINISHES.map((f) => `<a href="/finishes/${f.slug}">${esc(f.name)}</a>`).join(' · ')}</p></section>
 ${TRACK}`,
   });
@@ -379,7 +380,7 @@ export function missingPage(base) {
 export const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every((m) => prices.at[m]);
 
 // Skins nobody sells are noindex (skinPage), so they are left out here too.
-export function sitemap(base, prices, itemPrices) {
+export function sitemap(base, prices, itemPrices, more = []) {
   const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
   const paths = [
     '/', '/skins', '/armory', '/markets', '/tools/fee-calculator', '/tools/trade-up-calculator',
@@ -389,6 +390,7 @@ export function sitemap(base, prices, itemPrices) {
     ...WEAPONS.map((w) => `/skins/${w.slug}`),
     ...FINISHES.map((f) => `/finishes/${f.slug}`),
     ...listed.map((s) => `/skins/${s.slug}`),
+    ...more,
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `<url><loc>${esc(base + p)}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
