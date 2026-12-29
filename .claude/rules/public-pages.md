@@ -100,6 +100,12 @@ prices gets no column. `npm start` has no rewrites: use `vercel dev`.
 `armory-data.js`: when Valve changes the Armory, run `node scripts/build-armory.js` and update the
 heading, notice and stale date in that script. Valve publishes no Armory odds, so the value per credit assumes each
 rarity is 5 times rarer than the one below; say so wherever the figure is shown.
+When too little of a reward is for sale (common for its stickers) the figure is a minimum, with
+unlisted items as $0: always marked "min.", and never ranked among or named as a full value.
+
+The pages' CSS and JS (`public/skin-pages/`, `public/pattern-tools/`) are sent with
+`must-revalidate` (`vercel.json`). With a day's browser cache, new page HTML met old styles after a
+deploy and the Armory table fell apart.
 
 ## Price history
 
