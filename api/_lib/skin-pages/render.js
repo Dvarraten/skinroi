@@ -343,6 +343,7 @@ ${GROUPS.map((group) => `<section><h2>${group}</h2><div class="weapons">${WEAPON
     const face = w.skins.reduce((a, b) => ((fromPrice(b, prices) || 0) > (fromPrice(a, prices) || 0) ? b : a));
     return `<a class="weapon" href="/skins/${w.slug}"><span class="pic"><img src="${steamImage(face, '128fx96f')}" alt="" width="128" height="96" loading="lazy"></span><span>${esc(w.name)}<small>${plural(w.skins.length, 'skin')}</small></span></a>`;
   }).join('\n')}</div></section>`).join('\n')}
+<section><h2>Lists</h2><p><a href="/best">Cheapest and most expensive skins</a> · <a href="/loadouts">Loadouts by colour</a></p></section>
 <section><h2>Finishes</h2><p>${FINISHES.map((f) => `<a href="/finishes/${f.slug}">${esc(f.name)}</a>`).join(' · ')}</p></section>
 ${TRACK}`,
   });
@@ -361,10 +362,10 @@ export function missingPage(base) {
 
 // A skin counts as unsold only when every market's prices are there: one that is
 // down would otherwise drop the skins only it lists.
-const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every((m) => prices.at[m]);
+export const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every((m) => prices.at[m]);
 
 // Skins nobody sells are noindex (skinPage), so they are left out here too.
-export function sitemap(base, prices) {
+export function sitemap(base, prices, more = []) {
   const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
   const paths = [
     '/', '/skins', '/armory',
@@ -372,6 +373,7 @@ export function sitemap(base, prices) {
     ...WEAPONS.map((w) => `/skins/${w.slug}`),
     ...FINISHES.map((f) => `/finishes/${f.slug}`),
     ...listed.map((s) => `/skins/${s.slug}`),
+    ...more,
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `<url><loc>${esc(base + p)}</loc></url>`).join('\n')}\n</urlset>\n`;
 }

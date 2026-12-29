@@ -107,6 +107,11 @@ The pages' CSS and JS (`public/skin-pages/`, `public/pattern-tools/`) are sent w
 `must-revalidate` (`vercel.json`). With a day's browser cache, new page HTML met old styles after a
 deploy and the Armory table fell apart.
 
+`/best…` and `/loadouts…` (`skin-pages/lists.js`) are built from the same prices: an item's price is
+its cheapest wear, never StatTrak™ or Souvenir, and pages say so. The data has no colours, so
+`colors.js` is our own pick. One page per colour holds all its budgets, since separate pages per
+budget would be near copies. A list under 3 items, or a loadout missing a slot, is noindex.
+
 ## Price history
 
 Three Vercel crons a day call `/api/items?savePrices=1` (`api/_lib/price-history.js`), which saves every
