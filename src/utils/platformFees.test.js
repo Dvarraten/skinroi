@@ -21,6 +21,16 @@ test('SkinBaron charges 2% on expensive items', () => {
   expect(getPlatformFee('skinbaron', undefined, 1500)).toBe(0.02);
 });
 
+test('Skinport charges 6% from $1000', () => {
+  expect(getPlatformFee('skinport')).toBe(0.08);
+  expect(getPlatformFee('skinport', undefined, 999.99)).toBe(0.08);
+  expect(getPlatformFee('skinport', undefined, 1000)).toBe(0.06);
+  expect(getPlatformFee('skinport', undefined, '1500')).toBe(0.06);
+  setFeeOverrides({ skinport: '2' });
+  expect(getPlatformFee('skinport', undefined, 1500)).toBe(0.02);
+  setFeeOverrides({});
+});
+
 test('custom fee only for other', () => {
   expect(getPlatformFee('other', '4')).toBe(0.04);
   expect(getPlatformFee('other')).toBe(0);
