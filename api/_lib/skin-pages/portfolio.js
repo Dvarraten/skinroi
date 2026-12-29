@@ -48,12 +48,12 @@ export function inventoryPage(base) {
 <p data-link aria-live="polite"></p>
 <p class="note">Can't find it? Your Steam ID is shown at the top of <a href="https://store.steampowered.com/account/" rel="noopener" target="_blank">your account page</a>.</p></section>
 <section class="panel tool"><h2>2. Paste it here</h2>
-<p class="note">On that page, select all and copy. A computer is easiest.</p>
+<p class="note">On that page, select all and copy (in Firefox, press Copy at the top). A computer is easiest.</p>
 <label class="sr" for="paste">Inventory data</label><textarea id="paste" rows="3" spellcheck="false" placeholder="Paste here"></textarea>
 <div class="row"><label class="button file">Choose a saved file<input type="file" accept=".json,.txt,application/json,text/plain"></label><button type="button" class="button" data-clear hidden>Start over</button></div>
 <p data-status role="status"></p></section>
 <div data-result></div>
-<p class="note">Skinport and White.market only. Float, pattern and stickers add nothing to the price. Storage unit contents aren't included.</p>
+<p class="note">Skinport and White.market only. Float, pattern and stickers add nothing to the price. Items in storage units or under trade protection may be missing.</p>
 <section class="panel track"><div><h2>Want your profit too?</h2><p>Save what you paid and follow it over time. Free.</p></div><a class="button strong" href="/?utm_source=inventory-value">Track your skins</a></section>
 <script type="module" src="/skin-pages/inventory.js"></script>`,
   });

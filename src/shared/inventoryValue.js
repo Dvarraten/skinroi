@@ -58,7 +58,7 @@ export function valueInventory(items, feed, icons = {}) {
   const list = [...rows.values()].map((row) => {
     let cents = 0;
     let market = null;
-    (feed.prices[row.key] || []).forEach((price, i) => {
+    (Object.hasOwn(feed.prices, row.key) ? feed.prices[row.key] : []).forEach((price, i) => {
       if (price > 0 && (!cents || price < cents)) { cents = price; market = feed.markets[i]; }
     });
     if (!cents) { unpriced += row.count; return { ...row, cents: null, market }; }

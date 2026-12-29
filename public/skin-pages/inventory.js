@@ -4,10 +4,11 @@
 import { DOPPLER_ICON_PAINT_INDEX } from '/pattern-tools/lib/doppler-icons.js';
 import { inventoryUrl, parseInventory, steamIdIn, valueInventory } from '/pattern-tools/lib/inventoryValue.js';
 
+const FIREFOX = 'In Firefox, use Copy at the top of the page.';
 const PROBLEMS = {
   empty: 'Nothing to read.',
-  broken: 'That isn\'t the whole page. Select all, copy and paste again.',
-  private: 'Steam showed no inventory. Set it to public in your privacy settings.',
+  broken: `That isn't the whole page. Select all, copy and paste again. ${FIREFOX}`,
+  private: 'Steam showed no inventory. Set it to public in your privacy settings, or try again in a few minutes.',
   none: 'That inventory has no CS2 items.',
   other: 'That isn\'t Steam inventory data. Use the link in step 1.',
 };
@@ -51,6 +52,8 @@ idForm.addEventListener('submit', (e) => {
     out.textContent = 'That has no Steam ID in it (17 digits). A /id/name link doesn\'t: see below.';
     return;
   }
+  // Another account's inventory starts from nothing.
+  if (steamId && steamId !== id) startOver();
   steamId = id;
   out.append(link(inventoryUrl(id), 'Open my inventory data'));
 });
@@ -58,7 +61,7 @@ idForm.addEventListener('submit', (e) => {
 function row({ name, phase, icon, count, cents, market }) {
   const picture = element('div', '', { class: 'pic' }, icon
     ? [element('img', '', { src: `https://community.akamai.steamstatic.com/economy/image/${icon}/96fx72f`, alt: '', width: '96', height: '72', loading: 'lazy' })] : []);
-  const label = element('span', `${name}${phase ? ` (${phase})` : ''}`, {}, [
+  const label = element('span', `${name}${phase ? ` (${phase})` : /\bDoppler\b/.test(name) ? ' (unknown phase, cheapest price)' : ''}`, {}, [
     element('small', cents === null ? `${count} ×, no listing` : `${count} × ${usd(cents)} on ${MARKETS[market] || market}`),
   ]);
   return element('li', '', {}, [picture, label, element('strong', cents === null ? '–' : usd(cents * count))]);
@@ -93,7 +96,9 @@ async function show(next) {
   ]));
   if (value.rows.length) result.append(element('section', '', { class: 'panel' }, [element('ul', '', { class: 'items' }, value.rows.map(row))]));
   const read = new Date(Math.min(...Object.values(prices.at))).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  result.append(element('p', `Lowest listings, read ${read} UTC.${value.skipped ? ` ${plural(value.skipped, 'item')} that can't be sold left out.` : ''}`, { class: 'note' }));
+  const down = prices.markets.filter((m) => !prices.at[m]).map((m) => MARKETS[m] || m);
+  if (down.length) result.append(element('p', `${down.join(' and ')} prices are missing right now.`, { class: 'note' }));
+  result.append(element('p', `Lowest listings, read ${read} UTC.${value.skipped ? ` ${plural(value.skipped, 'item')} that can't be sold right now left out.` : ''}`, { class: 'note' }));
 }
 
 function read(text) {
@@ -128,10 +133,12 @@ $('input[type=file]').addEventListener('change', async (e) => {
   if (file) read(await file.text());
   e.target.value = '';
 });
-clear.addEventListener('click', () => {
+function startOver() {
   items.clear();
+  steamId = null;
   box.value = '';
   status.textContent = '';
   result.textContent = '';
   clear.hidden = true;
-});
+}
+clear.addEventListener('click', startOver);

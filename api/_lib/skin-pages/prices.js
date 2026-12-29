@@ -133,8 +133,12 @@ export async function handleSkinPrices(req, res) {
   if (Object.keys(req.query).length > 1 || (!every && req.query.skinPrices !== '1')) return res.status(400).json({ error: 'unknown parameter' });
   const key = every ? ALL_KEY : KEY;
 
-  const redis = getRedis();
   const now = Date.now();
+  // A request can get past the CDN, and the list of every item is large: the
+  // answer is kept here too, so it isn't read from Redis each time.
+  const held = answers.get(key);
+  if (held && held.until > now) return send(res, held.body, held.until - now);
+  const redis = getRedis();
   const saved = await redis.get(key);
   let data = saved ? unpack(saved) : null;
   if (!data || freshFor(data, now) <= 0) {
@@ -147,9 +151,18 @@ export async function handleSkinPrices(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(503).json({ error: 'no prices right now' });
   }
-  const seconds = Math.max(120, Math.round(freshFor(data, now) / 1000));
+  const body = every ? compact(data) : { at: data.at, prices: data.prices };
+  const left = freshFor(data, now);
+  if (left > 0) answers.set(key, { until: now + left, body });
+  return send(res, body, left);
+}
+
+const answers = new Map(); // per server instance
+
+function send(res, body, left) {
+  const seconds = Math.max(120, Math.round(left / 1000));
   res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=86400`);
-  return res.json(every ? compact(data) : { at: data.at, prices: data.prices });
+  return res.json(body);
 }
 
 // 25,000 items as { name: [cents per market] }, with the seller fees to go with them.
@@ -178,4 +191,5 @@ export async function loadSkinPrices() {
 
 export function resetSkinPricesForTests() {
   warm = null;
+  answers.clear();
 }
