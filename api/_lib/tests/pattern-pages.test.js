@@ -89,4 +89,9 @@ test('the checker\'s skin list names every skin with a pattern page', () => {
   const rows = JSON.parse(readFileSync(new URL('../../../public/pattern-tools/skins.json', import.meta.url)));
   const slugs = new Set(rows.map((r) => r[3]));
   for (const s of PATTERN_SKINS) assert.ok(slugs.has(s.slug), s.slug);
+  // And there is a picture for each of them.
+  for (const [defIndex, paintIndex, , slug] of rows.filter((r) => PATTERN_SKINS.some((s) => s.slug === r[3]))) {
+    const images = JSON.parse(readFileSync(new URL(`../../../public/pattern-tools/images/${defIndex}.json`, import.meta.url)));
+    assert.ok(images[paintIndex], slug);
+  }
 });

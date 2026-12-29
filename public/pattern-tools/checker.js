@@ -17,6 +17,20 @@ const loadSkins = () => (skins ||= fetch('/pattern-tools/skins.json').then((r) =
 const loadBlue = () => (blue ||= import('./lib/blueTable.js').then((m) => m.BLUE_TABLE)
   .catch((err) => { blue = null; throw err; }));
 
+// The finish's picture from Steam. It shows the skin, not this copy's own
+// pattern or wear, and the text under it says so. No picture is not an error.
+async function preview(defIndex, paintIndex, name) {
+  const res = await fetch(`/pattern-tools/images/${defIndex}.json`).catch(() => null);
+  const hash = res?.ok ? (await res.json())[paintIndex] : null;
+  if (!hash) return [];
+  const figure = element('figure', '');
+  figure.append(
+    element('img', '', { src: `https://community.akamai.steamstatic.com/economy/image/${hash}/512fx384f`, alt: name, width: '512', height: '384' }),
+    element('figcaption', 'Standard picture. Your copy\'s pattern and wear can look different.'),
+  );
+  return [figure];
+}
+
 async function pattern(name, seed) {
   return patternPercent(name, seed, patternKind(name) === 'blue' ? await loadBlue() : null);
 }
@@ -65,12 +79,16 @@ async function checkLink(input, box) {
     links.append(element('a', 'See prices', { href: `/skins/${skin[3]}` }));
     if (found) links.append(' · ', element('a', 'All patterns of this skin', { href: `/patterns/${skin[3]}` }));
   }
-  return show(box, [title, list, links]);
+  const picture = skin ? await preview(item.defIndex, item.paintIndex, name) : [];
+  return show(box, [title, ...picture, list, links]);
 }
 
 async function checkSeed(name, seed, box) {
   const found = await pattern(name, seed);
-  show(box, [found ? element('strong', `Pattern ${seed}: ${found.detail}`) : 'Enter a whole number from 0 to 1000.']);
+  // The pattern pages have the picture already; only the checker's list needs one.
+  const skin = found && !seedForm.dataset.name ? (await loadSkins()).find((r) => r[2] === name) : null;
+  const picture = skin ? await preview(skin[0], skin[1], name) : [];
+  show(box, [found ? element('strong', `Pattern ${seed}: ${found.detail}`) : 'Enter a whole number from 0 to 1000.', ...picture]);
 }
 
 function onSubmit(form, box, run) {
