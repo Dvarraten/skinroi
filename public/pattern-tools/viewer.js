@@ -1,0 +1,62 @@
+// The 3D view of one exact item (pattern, float, stickers, charm), in a frame
+// run by someone else. ChainSkins' viewer speaks the same messages: to switch,
+// change the three values here (their embed path is /embed and needs a key),
+// frame-src in vercel.json, the caption below and the privacy policy.
+const ORIGIN = 'https://skins.cstema.lt';
+const EMBED = `${ORIGIN}/embed/`;
+const KEY = '';
+const WAIT_MS = 20000;
+
+// target: { inspect: link } or { def, paint }. `fallback` makes what to show
+// instead when the viewer doesn't answer or can't show the item.
+export function viewer(target, options, fallback) {
+  const figure = document.createElement('figure');
+  const frame = document.createElement('iframe');
+  frame.title = '3D view of the item';
+  frame.allow = 'fullscreen';
+  frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+  frame.src = KEY ? `${EMBED}?key=${KEY}` : EMBED;
+  const caption = document.createElement('figcaption');
+  caption.textContent = `3D view by cstema.lt${target.inspect ? ', which gets your link' : ''}. Close to the game, not exact.`;
+  const save = document.createElement('button');
+  save.type = 'button';
+  save.className = 'button strong';
+  save.textContent = 'Save picture';
+  save.disabled = true;
+  figure.append(frame, caption, save);
+
+  // The link is sent as a message, so it isn't part of any address.
+  const send = (message) => frame.contentWindow?.postMessage(message, ORIGIN);
+  let timer = null;
+  const giveUp = async () => {
+    stop();
+    figure.replaceWith(...await fallback());
+  };
+  function onMessage(event) {
+    // Another check has replaced this one.
+    if (!figure.isConnected) return stop();
+    if (event.origin !== ORIGIN || event.source !== frame.contentWindow) return undefined;
+    const { type, dataUrl } = event.data || {};
+    if (type === 'cs3d:ready') send({ type: 'cs3d:load', target, options });
+    if (type === 'cs3d:loaded') {
+      clearTimeout(timer);
+      save.disabled = false;
+    }
+    if (type === 'cs3d:error') giveUp();
+    if (type === 'cs3d:screenshot' && dataUrl?.startsWith('data:image/png')) {
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = 'skinroi-item.png';
+      link.click();
+    }
+    return undefined;
+  }
+  function stop() {
+    clearTimeout(timer);
+    window.removeEventListener('message', onMessage);
+  }
+  save.addEventListener('click', () => send({ type: 'cs3d:screenshot' }));
+  window.addEventListener('message', onMessage);
+  timer = setTimeout(giveUp, WAIT_MS);
+  return figure;
+}

@@ -95,3 +95,9 @@ test('the checker\'s skin list names every skin with a pattern page', () => {
     assert.ok(images[paintIndex], slug);
   }
 });
+
+test('the 3D view\'s site may be framed', () => {
+  const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
+  const [, origin] = read('public/pattern-tools/viewer.js').match(/const ORIGIN = '(.+)';/);
+  assert.ok(read('vercel.json').includes(`frame-src ${origin};`));
+});

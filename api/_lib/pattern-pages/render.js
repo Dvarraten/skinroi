@@ -108,12 +108,12 @@ export function checkerPage(base) {
     base,
     path: '/tools/pattern-checker',
     title: 'CS2 float and pattern checker',
-    description: 'Paste a CS2 inspect link to see the float, pattern number, fade %, blue gem % and Doppler phase. It is read in your browser, without Steam sign-in.',
+    description: 'Paste a CS2 inspect link to see the float, pattern number, fade %, blue gem % and Doppler phase. See your item in 3D, without Steam sign-in.',
     data: [trailData(base, ...trail)],
     body: `${ASSETS}
 ${crumbs(['Patterns', '/patterns'], ['Pattern checker'])}
 <h1>CS2 float and pattern checker</h1>
-<p class="sub">Float, pattern, fade/blue % and Doppler phase. Your link stays in your browser.</p>
+<p class="sub">Float, pattern, fade/blue % and your item in 3D.</p>
 <noscript><p class="sub">The checker needs JavaScript. The <a href="/patterns">pattern tables</a> work without it.</p></noscript>
 <section class="panel tool"><h2>Inspect link</h2><form data-link-form><label class="sr" for="link">Inspect link</label><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="steam://…csgo_econ_action_preview…"><button class="button strong" disabled>Check</button></form>
 <div class="result" data-link-result aria-live="polite"></div></section>

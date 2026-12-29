@@ -1,10 +1,11 @@
-// The pattern checker on the pattern pages. Everything happens here in the
-// browser; the inspect link is never sent. The code in lib/ is a copy of
-// src/shared (scripts/copy-pattern-lib.js).
+// The pattern checker on the pattern pages. The inspect link is read here in the
+// browser; only the 3D view (viewer.js), run by another site, is given it. The
+// code in lib/ is a copy of src/shared (scripts/copy-pattern-lib.js).
 import { PAINT_INDEX_PHASES } from './lib/dopplerPhase.js';
 import { LINK_PROBLEMS, decodeInspectLink } from './lib/inspectLink.js';
 import { patternKind, patternPercent } from './lib/patternPercent.js';
 import { floatStep } from './lib/skinFacts.js';
+import { viewer } from './viewer.js';
 
 const WEARS = { FN: 'Factory New', MW: 'Minimal Wear', FT: 'Field-Tested', WW: 'Well-Worn', BS: 'Battle-Scarred' };
 let skins = null;
@@ -18,7 +19,8 @@ const loadBlue = () => (blue ||= import('./lib/blueTable.js').then((m) => m.BLUE
   .catch((err) => { blue = null; throw err; }));
 
 // The finish's picture from Steam. It shows the skin, not this copy's own
-// pattern or wear, and the text under it says so. No picture is not an error.
+// pattern or wear, and the text under it says so. Shown when the 3D view can't.
+// No picture is not an error.
 async function preview(defIndex, paintIndex, name) {
   const res = await fetch(`/pattern-tools/images/${defIndex}.json`).catch(() => null);
   const hash = res?.ok ? (await res.json())[paintIndex] : null;
@@ -79,15 +81,17 @@ async function checkLink(input, box) {
     links.append(element('a', 'See prices', { href: `/skins/${skin[3]}` }));
     if (found) links.append(' · ', element('a', 'All patterns of this skin', { href: `/patterns/${skin[3]}` }));
   }
-  const picture = skin ? await preview(item.defIndex, item.paintIndex, name) : [];
-  return show(box, [title, ...picture, list, links]);
+  const picture = viewer({ inspect: input.trim() }, undefined, () => (skin ? preview(item.defIndex, item.paintIndex, name) : []));
+  return show(box, [title, picture, list, links]);
 }
 
 async function checkSeed(name, seed, box) {
   const found = await pattern(name, seed);
   // The pattern pages have the picture already; only the checker's list needs one.
   const skin = found && !seedForm.dataset.name ? (await loadSkins()).find((r) => r[2] === name) : null;
-  const picture = skin ? await preview(skin[0], skin[1], name) : [];
+  const picture = skin
+    ? [viewer({ def: skin[0], paint: skin[1] }, seed ? { seed } : undefined, () => preview(skin[0], skin[1], name))]
+    : [];
   show(box, [found ? element('strong', `Pattern ${seed}: ${found.detail}`) : 'Enter a whole number from 0 to 1000.', ...picture]);
 }
 

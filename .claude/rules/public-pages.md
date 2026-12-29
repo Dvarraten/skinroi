@@ -119,6 +119,9 @@ the history must read it through the CDN, one weapon at a time, never per page v
 `/tools/pattern-checker`, `/patterns` and `/patterns/{skin}` (`api/_lib/pattern-pages/`,
 `/api/items?patternPage=`) reuse the skin pages' shell. Only fade and blue gem skins get a page:
 Doppler phases are on the skin pages, and a page without a number of its own is thin to Google.
+The 3D view after a check is cstema.lt's free embed (`public/pattern-tools/viewer.js`): it gets the
+link by message, so the privacy policy names it. It shows the standard picture if the embed fails.
+Rendering it ourselves would mean hosting about 12 GB of Valve's game files.
 The checker reads the inspect link in the browser (`src/shared/inspectLink.js`), so Steam is never
 asked; old S…A…D links can't be read at all. The link's checksum is not compared, since real links
 don't all match the published formula. Fade skins with identical rankings share one canonical page.
