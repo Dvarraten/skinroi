@@ -15,6 +15,8 @@ export const SITE_MENUS = [
     { href: '/charms', label: 'Charms', headerOnly: true },
     { href: '/agents', label: 'Agents', headerOnly: true },
     { href: '/patterns', label: 'Patterns' },
+    { href: '/best', label: 'Cheapest Skins' },
+    { href: '/loadouts', label: 'Loadouts' },
     { href: '/armory', label: 'Armory' },
   ] },
 ];

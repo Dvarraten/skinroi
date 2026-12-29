@@ -128,6 +128,12 @@ h1 ~ .tiles { margin: 24px 0 16px; }
 .panel > .verdict { margin: 0; padding: 0 12px 8px; font-size: 14px; color: var(--sub); }
 .guide td, .guide thead th { white-space: nowrap; }
 .guide tbody th { width: auto; }
+abbr { text-decoration: none; }
+.loadout > h2 small { font-weight: 400; font-size: 13px; color: var(--sub); }
+.loadout .tiles { gap: 6px; }
+.loadout .tile { background: none; }
+.loadout a.tile:hover { background: var(--card-hover); }
+@media (min-width: 800px) { .loadout .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .weapons { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .weapon { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; }
 .weapon .pic { width: 76px; padding: 6px; flex: none; }
