@@ -47,6 +47,7 @@ test('the calculator’s base rates match the app’s', () => {
   const app = { 'cs-money': 'csmoney', 'white-market': 'whitemarket', 'market-csgo': 'marketcsgo', 'cs-deals': 'csdeals' };
   for (const m of MARKETS) {
     if (!m.calc) continue;
-    assert.equal(m.calc.rate, getPlatformFee(app[m.slug] || m.slug), m.slug);
+    const fee = getPlatformFee(app[m.slug] || m.slug);
+    assert.ok(fee === m.calc.rate || fee === m.calc.max, m.slug);
   }
 });

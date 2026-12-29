@@ -11,6 +11,8 @@ const MARKETS_CRUMB = { name: 'Marketplaces', path: '/markets' };
 
 // What a sale at `price` USD leaves, in cents.
 export const afterFee = ({ rate, high, from }, price) => Math.round(price * 100 * (1 - (from && price >= from ? high : rate)));
+// The worst case of a fee that is a range.
+const afterMaxFee = (calc, price) => (calc.max ? afterFee({ rate: calc.max }, price) : afterFee(calc, price));
 
 export function marketsPage(base) {
   return layout({
@@ -41,7 +43,9 @@ export function marketPage(market, base) {
     ['Payout fee', text(market.payoutFee)],
   ];
   if (market.calc) {
-    rows.push([`A $${EXAMPLE_USD} sale`, `${usd(afterFee(market.calc, EXAMPLE_USD))} after the seller fee`]);
+    const most = usd(afterFee(market.calc, EXAMPLE_USD));
+    const amount = market.calc.max ? `${usd(afterMaxFee(market.calc, EXAMPLE_USD))} to ${most}` : most;
+    rows.push([`A $${EXAMPLE_USD} sale`, `${amount} after the seller fee`]);
   }
   const short = market.name === 'Steam Community Market' ? 'Steam Market' : market.name;
   return layout({
@@ -62,8 +66,8 @@ ${TRACK}`,
 
 export function feeCalculatorPage(base) {
   const rows = MARKETS.filter((m) => m.calc)
-    .map((market) => ({ market, cents: afterFee(market.calc, EXAMPLE_USD) }))
-    .sort((a, b) => b.cents - a.cents);
+    .map((market) => ({ market, cents: afterFee(market.calc, EXAMPLE_USD), least: afterMaxFee(market.calc, EXAMPLE_USD) }))
+    .sort((a, b) => b.least - a.least || b.cents - a.cents);
   const percent = (rate) => `${Math.round(rate * 1000) / 10}%`;
   return layout({
     base,
@@ -82,7 +86,7 @@ export function feeCalculatorPage(base) {
 </form>
 <section class="panel"><table class="calc">
 <thead><tr><th scope="col">Marketplace</th><th scope="col">Fee</th><th scope="col">You get</th><th scope="col" class="profit" hidden>Profit</th></tr></thead>
-<tbody>${rows.map(({ market: m, cents }) => `<tr data-rate="${m.calc.rate}"${m.calc.from ? ` data-high="${m.calc.high}" data-from="${m.calc.from}"` : ''}><th scope="row"><a href="/markets/${m.slug}">${esc(m.name)}</a>${m.calc.note ? `<small>${esc(m.calc.note)}</small>` : ''}</th><td class="fee">${percent(m.calc.rate)}</td><td><strong class="get">${usd(cents)}</strong></td><td class="profit" hidden></td></tr>`).join('\n')}
+<tbody>${rows.map(({ market: m, cents, least }) => `<tr data-rate="${m.calc.rate}"${m.calc.from ? ` data-high="${m.calc.high}" data-from="${m.calc.from}"` : ''}${m.calc.max ? ` data-max="${m.calc.max}"` : ''}><th scope="row"><a href="/markets/${m.slug}">${esc(m.name)}</a>${m.calc.note ? `<small>${esc(m.calc.note)}</small>` : ''}</th><td class="fee">${percent(m.calc.rate)}${m.calc.max ? `<small>up to ${percent(m.calc.max)}</small>` : ''}</td><td><strong class="get">${usd(cents)}</strong>${m.calc.max ? `<small class="least">down to ${usd(least)}</small>` : ''}</td><td class="profit" hidden></td></tr>`).join('\n')}
 <tr class="own" hidden><th scope="row">Your fee</th><td class="fee"></td><td><strong class="get"></strong></td><td class="profit" hidden></td></tr></tbody>
 </table></section>
 <p class="note">Payout and minimum fees are not included. Fee dates and other sites: <a href="/markets">Marketplaces</a>.</p>

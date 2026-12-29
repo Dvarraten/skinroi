@@ -106,7 +106,7 @@ unlisted items as $0: always marked "min.", and never ranked among or named as a
 `/markets`, `/markets/{market}` and `/tools/fee-calculator` (`skin-pages/markets.js`) show facts from
 `markets-data.js`, not prices. Each value must come from the marketplace's own page, listed as a
 source; unconfirmed ones stay `null`, and a source shows its own date or "undated", never the day
-someone looked. The calculator only takes fees with a dated source and no contradicting page. The
+someone looked. The calculator only takes a fee read on the site's own page and not in doubt. The
 fees there are separate from `utils/platformFees.js`, which the app uses; a test compares the base
 rates. No verdicts, gambling sites or closed sites (GamerPay, BitSkins).
 

@@ -23,11 +23,26 @@
       var from = parseFloat(row.dataset.from);
       var rate = parseFloat(price >= from ? row.dataset.high : row.dataset.rate);
       row.cents = price === null ? null : Math.round(price * 100 * (1 - rate));
-      row.querySelector('.fee').textContent = Math.round(rate * 1000) / 10 + '%';
+      // A fee that is a range gets a second line, and is sorted by the worse end.
+      var max = parseFloat(row.dataset.max);
+      var least = price === null || !max ? null : Math.round(price * 100 * (1 - max));
+      row.sortBy = least === null ? row.cents : least;
+      var percent = function (r) { return Math.round(r * 1000) / 10 + '%'; };
+      var result = function (cents) { return cents === null || cost === null ? '–' : money(cents - Math.round(cost * 100)); };
+      var fill = function (cell, first, second) {
+        cell.textContent = first;
+        if (!second) return;
+        var line = document.createElement('small');
+        line.textContent = second;
+        cell.appendChild(line);
+      };
+      fill(row.querySelector('.fee'), percent(rate), max && 'up to ' + percent(max));
       row.querySelector('.get').textContent = row.cents === null ? '–' : money(row.cents);
-      row.querySelector('td.profit').textContent = row.cents === null || cost === null ? '–' : money(row.cents - Math.round(cost * 100));
+      var low = row.querySelector('.least');
+      if (low) low.textContent = least === null ? '' : 'down to ' + money(least);
+      fill(row.querySelector('td.profit'), result(row.cents), least !== null && cost !== null && 'down to ' + result(least));
     });
-    rows.slice().sort(function (a, b) { return b.cents - a.cents; }).forEach(function (row) { body.appendChild(row); });
+    rows.slice().sort(function (a, b) { return b.sortBy - a.sortBy || b.cents - a.cents; }).forEach(function (row) { body.appendChild(row); });
   };
   form.addEventListener('input', apply);
   form.addEventListener('submit', function (e) { e.preventDefault(); });

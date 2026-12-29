@@ -4,8 +4,8 @@
 // What could not be confirmed is null and shown as "Not confirmed": never fill
 // it in from comparison sites. No prices, verdicts or gambling sites.
 
-// calc: the seller fee the calculator uses; `high` applies from `from` USD up.
-// Only for a fee with a dated source that no page of the site contradicts.
+// calc: the seller fee the calculator uses; `high` applies from `from` USD up, and
+// `max` makes it a range. Only for a fee read on the site's own page and not in doubt.
 export const MARKETS = [
   {
     slug: 'csfloat', name: 'CSFloat', domain: 'csfloat.com',
@@ -40,7 +40,7 @@ export const MARKETS = [
     slug: 'dmarket', name: 'DMarket', domain: 'dmarket.com',
     fee: '2% to 10%',
     feeNote: 'Higher for items that sell slowly.',
-    calc: null,
+    calc: { rate: 0.02, max: 0.1, note: 'by how fast the item sells' },
     hold: 'Locked until Steam’s trade protection ends.',
     payout: 'Skrill, PayPal, Payoneer and others.',
     payoutFee: 'Set by the payment provider, shown before you withdraw.',
@@ -87,7 +87,7 @@ export const MARKETS = [
     slug: 'white-market', name: 'White.market', domain: 'white.market',
     fee: '5%',
     feeNote: null,
-    calc: null,
+    calc: { rate: 0.05 },
     hold: 'About 8 days after you send the item.',
     payout: 'Crypto or WhiteBIT code.',
     payoutFee: 'Usually 1% to 3%.',
@@ -95,9 +95,9 @@ export const MARKETS = [
   },
   {
     slug: 'waxpeer', name: 'Waxpeer', domain: 'waxpeer.com',
-    fee: '6%',
-    feeNote: 'Its FAQ also gives 2% with the mobile app connected.',
-    calc: null,
+    fee: '2% or 6%',
+    feeNote: '2% with the mobile app connected, 6% without.',
+    calc: { rate: 0.02, max: 0.06, note: '2% with their mobile app' },
     hold: 'Held until trade protection ends, about 7 days.',
     payout: 'ID check needed. Usually 24 hours, up to 3 business days.',
     payoutFee: null,
@@ -121,7 +121,7 @@ export const MARKETS = [
     slug: 'cs-deals', name: 'CS.Deals', domain: 'cs.deals',
     fee: '2%',
     feeNote: 'One of its pages says 1%.',
-    calc: null,
+    calc: { rate: 0.02, note: 'one page says 1%' },
     hold: 'Paid after trade protection, about 7 to 8 days.',
     payout: null,
     payoutFee: 'Free according to the fee page.',

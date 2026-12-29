@@ -20,3 +20,17 @@ table.calc td, table.calc thead th:not(:first-child) { text-align: right; white-
 .fees label { display: grid; gap: 4px; align-content: end; font-size: 12px; color: var(--sub); }
 .fees input { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: 14px; }
 .calc tr[hidden] { display: none; }
+@media (max-width: 600px) {
+  /* The name gets a row of its own, so long amounts never push a column off. */
+  table.calc, table.calc tbody { display: block; }
+  table.calc thead { display: none; }
+  table.calc tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 10px 6px; }
+  table.calc tbody th { grid-column: 1 / -1; padding: 0 4px 6px; }
+  table.calc td { padding: 0 4px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  table.calc td::before { display: block; font-size: 12px; color: var(--sub); }
+  table.calc td.fee::before { content: "Fee"; }
+  table.calc td:nth-child(3)::before { content: "You get"; }
+  table.calc td.profit::before { content: "Profit"; }
+  table.calc td[hidden] { display: none; }
+  table.calc tbody tr[hidden] { display: none; }
+}
