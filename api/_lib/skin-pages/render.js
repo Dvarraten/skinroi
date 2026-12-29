@@ -6,8 +6,9 @@ import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { FINISHES, GROUPS, SKINS, WEAPONS, WEARS, finishOf, marketName, weaponBySlug } from './skins.js';
 import { patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
+import { itemPaths, skinSources } from './item-index.js';
 
-const MARKET = {
+export const MARKET = {
   skinport: {
     label: 'Skinport',
     home: 'https://skinport.com',
@@ -61,7 +62,7 @@ ${ld.map(jsonLd).join('\n')}
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/" aria-label="SkinROI home">${LOGO}<span>skin<b>roi</b></span></a>
-<nav><a href="/skins">Skin prices</a><a href="/armory">Armory</a><a href="/patterns">Patterns</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
+<nav><a href="/skins">Skin prices</a><a href="/cases">Cases</a><a href="/collections">Collections</a><a href="/stickers">Stickers</a><a href="/armory">Armory</a><a href="/patterns">Patterns</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
 </div></header>
 <main class="wrap">
 ${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb">${trail.map((c, i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join('<i>/</i>')}</nav>` : ''}
@@ -84,14 +85,14 @@ export const rowsOf = (prices, key) => Object.entries(prices?.prices[key] || {})
 export const cheapest = (rows) => rows.reduce((a, b) => (!a || b.cents < a.cents ? b : a), null);
 
 // Every version of a skin with a price: [{ variant, wear, name, rows, best }].
-function offers(skin, prices, variants = skin.variants) {
+export function offers(skin, prices, variants = skin.variants) {
   return variants.flatMap(({ variant, wears }) => wears.map((wear) => {
     const name = marketName(skin.name, variant, wear);
     const rows = rowsOf(prices, name);
     return { variant, wear, name, rows, best: cheapest(rows) };
   }));
 }
-const lowest = (all) => all.filter((o) => o.best).reduce((a, b) => (!a || b.best.cents < a.best.cents ? b : a), null);
+export const lowest = (all) => all.filter((o) => o.best).reduce((a, b) => (!a || b.best.cents < a.best.cents ? b : a), null);
 const fromPrice = (skin, prices) => lowest(offers(skin, prices, skin.variants.slice(0, 1)))?.best.cents ?? null;
 
 export function readAt(prices) {
@@ -110,7 +111,7 @@ function priceCell(market, offer, phase) {
   return `<td${best ? ' class="best"' : ''}>${link ? `<a href="${esc(link)}" rel="nofollow noopener" target="_blank">${price}</a>` : price}${best ? '<em>Lowest</em>' : ''}<small>${hit.listings ? `${plural(hit.listings, 'listing')}, ` : ''}${usd(net)} to the seller</small></td>`;
 }
 
-function priceTable(caption, first, offered, markets, label) {
+export function priceTable(caption, first, offered, markets, label) {
   return `<section class="panel"><h2>${esc(caption)}</h2><div class="scroll"><table>
 <thead><tr><th scope="col">${first}</th>${markets.map((m) => `<th scope="col"><img src="/skin-pages/${m}.webp" alt="" width="16" height="16">${MARKET[m].label}</th>`).join('')}</tr></thead>
 <tbody>${offered.map((o) => `<tr><th scope="row">${esc(label(o))}</th>${markets.map((m) => priceCell(m, o, o.phase)).join('')}</tr>`).join('\n')}</tbody>
@@ -178,7 +179,7 @@ function floatBar(skin) {
   return `<div class="float" aria-hidden="true"><div><span style="left:${pct(skin.minFloat)};width:${pct(skin.maxFloat - skin.minFloat)}"></span></div>${WEAR_BANDS.map((b) => `<b style="left:${pct((b.from + b.to) / 2)}">${b.short}</b>`).join('')}</div>`;
 }
 
-const tile = (skin, prices) => {
+export const tile = (skin, prices) => {
   const from = fromPrice(skin, prices);
   const statTrak = skin.variants.some((v) => v.variant === 'StatTrak™');
   return `<a class="tile" href="/skins/${skin.slug}" data-name="${esc(skin.title.toLowerCase().replace(' | ', ' '))}" data-price="${from ? from / 100 : ''}" data-tier="${skin.tier ?? ''}"${statTrak ? ' data-stattrak' : ''}><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.title.split(' | ')[0])}</small>${esc(skin.title.split(' | ')[1])}</span><span class="from">${from ? `from ${usd(from)}` : 'No listing'}</span></a>`;
@@ -227,6 +228,12 @@ ${TRACK}`,
   });
 }
 
+// The case and collection a skin comes from.
+function sourceLinks(skin) {
+  const links = skinSources(skin.name).map((s) => `<a href="${s.path}">${esc(s.title)}</a>`);
+  return links.length ? `<p>From ${list(links)}.</p>` : '';
+}
+
 export function skinPage(skin, prices, base) {
   const all = offers(skin, prices);
   const best = lowest(all);
@@ -252,6 +259,7 @@ export function skinPage(skin, prices, base) {
 <p>${rarity ? `${rarity}. ` : ''}${esc(wearText(skin))}</p>
 ${floatBar(skin)}
 ${prices ? `<p class="note">Read ${readAt(prices)}. "To the seller" is after fees.</p>` : ''}
+${sourceLinks(skin)}
 ${finish ? `<p><a href="/finishes/${finish.slug}">All ${esc(finish.name)} skins and prices</a></p>` : ''}
 ${patternPageUrl(skin) ? `<p><a href="${patternPageUrl(skin)}">${esc(plain)} patterns</a></p>` : ''}</div>
 </div>
@@ -361,13 +369,14 @@ export function missingPage(base) {
 
 // A skin counts as unsold only when every market's prices are there: one that is
 // down would otherwise drop the skins only it lists.
-const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every((m) => prices.at[m]);
+export const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every((m) => prices.at[m]);
 
 // Skins nobody sells are noindex (skinPage), so they are left out here too.
-export function sitemap(base, prices) {
+export function sitemap(base, prices, itemPrices) {
   const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
   const paths = [
     '/', '/skins', '/armory',
+    ...itemPaths(allRead(itemPrices) ? itemPrices : null),
     ...patternPaths(),
     ...WEAPONS.map((w) => `/skins/${w.slug}`),
     ...FINISHES.map((f) => `/finishes/${f.slug}`),

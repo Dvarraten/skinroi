@@ -10,6 +10,9 @@ import { knownMarketNames } from '../skin-pages/skins.js';
 import { readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
 import { FINISHES, SKINS, WEAPONS } from '../skin-pages/skins.js';
 import { patternPaths } from '../pattern-pages/pages.js';
+import { caseValue } from '../skin-pages/items.js';
+import { itemPaths } from '../skin-pages/item-index.js';
+import { CASES, STICKER_ROWS, STICKER_SETS } from '../skin-pages/items-data.js';
 
 const REDLINE = 'AK-47 | Redline (Field-Tested)';
 const KARAMBIT = '★ Karambit | Doppler (Factory New)';
@@ -47,7 +50,7 @@ beforeEach(() => {
     const { host } = new URL(url);
     asked.push(host);
     if (host === 'www.skinroi.com') {
-      const r = await call({ skinPrices: '1' });
+      const r = await call({ skinPrices: new URL(url).searchParams.get('skinPrices') });
       return new Response(JSON.stringify(r.body), { status: r.statusCode });
     }
     return answers[host] ? new Response(answers[host]) : new Response('no', { status: 500 });
@@ -185,9 +188,9 @@ test('the sitemap has every page once, all with plain addresses', async () => {
   answers = {}; // no prices: every skin is listed
   const { body } = await call({ skinSitemap: '1' });
   const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 3 + patternPaths().length + WEAPONS.length + FINISHES.length + SKINS.length);
+  assert.equal(urls.length, 3 + itemPaths(null).length + patternPaths().length + WEAPONS.length + FINISHES.length + SKINS.length);
   assert.equal(new Set(urls).size, urls.length);
-  assert.ok(urls.slice(3 + patternPaths().length).every((u) => /^https:\/\/www\.skinroi\.com\/(skins|finishes)\/[a-z0-9-]+$/.test(u)));
+  assert.ok(urls.slice(3 + itemPaths(null).length + patternPaths().length).every((u) => /^https:\/\/www\.skinroi\.com\/(skins|finishes)\/[a-z0-9-]+$/.test(u)));
 });
 
 test('the sitemap leaves out skins nobody sells', async () => {
@@ -265,4 +268,73 @@ test('every Armory skin has a skin page and every item a price is asked for', ()
       else assert.ok(knownMarketNames().has(item.name), item.name);
     }
   }
+});
+
+const STICKER = STICKER_ROWS[0][0];
+const ITEMS = [
+  { market_hash_name: 'Fracture Case', min_price: 0.5, quantity: 100 },
+  { market_hash_name: STICKER, min_price: 3, quantity: 1 },
+  { market_hash_name: 'Charm | Lil\' Ava', min_price: 1.5, quantity: 2 },
+];
+
+test('every case, collection and sticker set page answers, with its own address and a short title', async () => {
+  const paths = itemPaths(null);
+  assert.equal(new Set(paths).size, paths.length);
+  for (const path of paths) {
+    const [, kind, slug] = path.split('/');
+    const single = { cases: 'case', collections: 'collection', stickers: 'stickers' };
+    const page = slug ? `${single[kind]}/${slug}` : kind;
+    const r = await call({ skinPage: page });
+    assert.equal(r.statusCode, 200, page);
+    assert.ok(r.body.match(/<title>(.*?)<\/title>/)[1].length <= 60, page);
+  }
+});
+
+test('an unknown case or set is a 404', async () => {
+  for (const page of ['case/nope', 'collection/nope', 'stickers/nope', 'case/fracture-case/x', 'case/__proto__', 'constructor/a']) {
+    assert.equal((await call({ skinPage: page })).statusCode, 404, page);
+  }
+});
+
+test('cases, stickers and charms have their own price answer, without sticker links', async () => {
+  answers['api.skinport.com'] = JSON.stringify([...SKINPORT, ...ITEMS]);
+  answers['export.white.market'] = JSON.stringify([{ market_hash_name: STICKER, price: '2.00', market_product_count: 1, market_product_link: 'https://white.market/item/9' }]);
+  const r = await call({ skinPrices: 'items' });
+  assert.equal(r.statusCode, 200);
+  assert.deepEqual(r.body.prices[STICKER], { skinport: [300, 1], whitemarket: [200, 1] });
+  assert.equal(r.body.prices[REDLINE], undefined);
+  assert.equal((await call({ skinPrices: '1' })).body.prices[STICKER], undefined);
+  assert.equal((await call({ skinPrices: 'constructor' })).statusCode, 400);
+});
+
+test('a case page shows its price and links its collection', async () => {
+  answers['api.skinport.com'] = JSON.stringify([...SKINPORT, ...ITEMS]);
+  const { body } = await call({ skinPage: 'case/fracture-case' });
+  assert.ok(body.includes('From <strong>$0.50</strong> on Skinport'));
+  assert.ok(body.includes('href="/collections/fracture-collection"'));
+  assert.ok(body.includes('79.92%'));
+});
+
+test('a case is not estimated when too few of its skins have a price', () => {
+  const box = CASES[0];
+  assert.equal(caseValue(box, { prices: { [box.title]: { skinport: [100, 1] } } }), null);
+});
+
+test('what a case gives back adds up', () => {
+  const box = CASES.find((c) => c.title === 'Fracture Case');
+  // Every version of everything in it at $1, the case too.
+  const prices = { prices: new Proxy({}, { get: () => ({ skinport: [100, 1] }) }) };
+  const value = caseValue(box, prices);
+  assert.equal(value.cost, 349);
+  assert.ok(value.average > 80 && value.average < 100);
+  assert.equal(value.average, value.typical);
+  assert.equal(value.back, 0);
+});
+
+test('a sticker set shows its most expensive sticker, and leads to the market', async () => {
+  answers['api.skinport.com'] = JSON.stringify(ITEMS);
+  const set = STICKER_SETS.find((s) => s.items.some((i) => STICKER_ROWS[i][0] === STICKER));
+  const { body } = await call({ skinPage: `stickers/${set.slug}` });
+  assert.ok(body.includes('from $3.00'));
+  assert.ok(body.includes('href="https://skinport.com/item/sticker-'));
 });

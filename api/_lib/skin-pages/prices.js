@@ -4,26 +4,34 @@
 // partner export (api.white.market/docs_partner). Never CSFloat, YouPin,
 // Buff163, SteamDT or CSMarketAPI prices.
 //
-//   GET /api/items?skinPrices=1   every skin's lowest price per market
+//   GET /api/items?skinPrices=1       every skin's lowest price per market
+//   GET /api/items?skinPrices=items   the same for cases, stickers, charms and agents
+//
+// Two answers, since one with everything would pass Vercel's 4.5 MB limit.
 //
 // Both sources are one file for all items. The answer is kept 6 h by Vercel's
 // CDN, which the pages read it through, and in one Redis key that is only read
 // when the CDN has none, so crawlers never reach Redis or the markets.
 //
 //   skinroi:skinprices:2     gzipped { checkedAt, at: { market: ms }, prices }
-//   skinroi:skinprices:2:lock  one fetch at a time (60 s TTL)
+//   skinroi:itemprices:1     the same for ?skinPrices=items
+//   …:lock                   one fetch at a time (60 s TTL)
 //
 // prices: { [market name, or name|phase]: { [market]: [cents, listings, link?] } }
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { sellPriceTarget } from '../../../src/shared/dopplerPhase.js';
 import { appBaseUrl } from '../auth.js';
 import { getRedis } from '../redis.js';
+import { itemMarketNames } from './item-index.js';
 import { knownMarketNames } from './skins.js';
 
 // The number goes up when the list of names grows, so a saved copy without
 // them isn't served.
-const KEY = 'skinroi:skinprices:2';
-const LOCK = 'skinroi:skinprices:2:lock';
+const SETS = {
+  1: { key: 'skinroi:skinprices:2', known: knownMarketNames },
+  // Without White.market's links to single stickers, which would double the size.
+  items: { key: 'skinroi:itemprices:1', known: itemMarketNames, noLink: (name) => name.startsWith('Sticker |') },
+};
 const FRESH_MS = 6 * 3600_000;
 const RETRY_MS = 30 * 60_000; // a market didn't answer
 const DROP_MS = 48 * 3600_000; // too old to show
@@ -93,13 +101,13 @@ const unpack = (text) => {
 };
 
 // Asks every market. One that fails keeps its last prices for up to two days.
-async function refresh(before, now) {
+async function refresh(before, now, { known, noLink }) {
   const at = {};
   const prices = {};
   await Promise.all(MARKETS.map(async (market) => {
     let rows = null;
     try {
-      rows = await SOURCES[market]();
+      rows = await SOURCES[market](known());
       if (!Object.keys(rows).length) throw new Error('no prices in the answer');
       at[market] = now;
     } catch (err) {
@@ -108,7 +116,7 @@ async function refresh(before, now) {
       at[market] = before.at[market];
       rows = Object.fromEntries(Object.entries(before.prices).filter(([, p]) => p[market]).map(([name, p]) => [name, p[market]]));
     }
-    for (const [name, row] of Object.entries(rows)) (prices[name] ||= {})[market] = row;
+    for (const [name, row] of Object.entries(rows)) (prices[name] ||= {})[market] = noLink?.(name) ? row.slice(0, 2) : row;
   }));
   return { checkedAt: now, at, prices };
 }
@@ -124,16 +132,17 @@ export async function handleSkinPrices(req, res) {
     return res.status(405).json({ error: 'method not allowed' });
   }
   // Other parameters would each get their own copy in the CDN's cache.
-  if (Object.keys(req.query).length > 1 || req.query.skinPrices !== '1') return res.status(400).json({ error: 'unknown parameter' });
+  const set = Object.hasOwn(SETS, req.query.skinPrices) ? SETS[req.query.skinPrices] : null;
+  if (Object.keys(req.query).length > 1 || !set) return res.status(400).json({ error: 'unknown parameter' });
 
   const redis = getRedis();
   const now = Date.now();
-  const saved = await redis.get(KEY);
+  const saved = await redis.get(set.key);
   let data = saved ? unpack(saved) : null;
   if (!data || freshFor(data, now) <= 0) {
-    if (await redis.set(LOCK, 1, { nx: true, ex: 60 })) {
-      data = await refresh(data, now);
-      await redis.set(KEY, pack(data), { ex: KEEP_S });
+    if (await redis.set(`${set.key}:lock`, 1, { nx: true, ex: 60 })) {
+      data = await refresh(data, now, set);
+      await redis.set(set.key, pack(data), { ex: KEEP_S });
     }
   }
   if (!data || !Object.keys(data.at).length) {
@@ -145,20 +154,33 @@ export async function handleSkinPrices(req, res) {
   return res.json({ at: data.at, prices: data.prices });
 }
 
-let warm = null; // { at, data }, per server instance
+const warm = new Map(); // set -> { at, data }, per server instance
 const WARM_MS = 30 * 60_000;
 
 // The prices for a page, through the CDN; null when there are none.
-export async function loadSkinPrices() {
-  if (warm && Date.now() - warm.at < WARM_MS) return warm.data;
+export async function loadSkinPrices(set = '1') {
+  const held = warm.get(set);
+  if (held && Date.now() - held.at < WARM_MS) return held.data;
   try {
-    warm = { at: Date.now(), data: JSON.parse(await get(`${appBaseUrl()}/api/items?skinPrices=1`)) };
+    const data = JSON.parse(await get(`${appBaseUrl()}/api/items?skinPrices=${set}`));
+    warm.set(set, { at: Date.now(), data });
+    return data;
   } catch (err) {
     console.error('[skin-pages] prices unavailable:', err?.message);
   }
-  return warm?.data || null;
+  return held?.data || null;
+}
+
+// Both answers as one, for pages that show skins beside cases. Null unless both
+// are there.
+export async function loadAllPrices() {
+  const [skins, items] = await Promise.all([loadSkinPrices(), loadSkinPrices('items')]);
+  if (!skins || !items) return null;
+  // The older of the two reads, per market; a market missing from either is missing.
+  const at = Object.fromEntries(Object.keys(skins.at).filter((m) => items.at[m]).map((m) => [m, Math.min(skins.at[m], items.at[m])]));
+  return { at, prices: { ...items.prices, ...skins.prices } };
 }
 
 export function resetSkinPricesForTests() {
-  warm = null;
+  warm.clear();
 }

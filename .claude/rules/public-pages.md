@@ -14,7 +14,7 @@ paths:
   - "public/pattern-tools/**"
   - "src/shared/inspectLink.js"
   - "public/landing/**"
-  - "scripts/{landing-screenshots,flow-video,build-skin-pages,share-image}.js"
+  - "scripts/{landing-screenshots,flow-video,build-skin-pages,build-item-pages,share-image}.js"
   - "public/index.html"
 ---
 
@@ -100,6 +100,14 @@ prices gets no column. `npm start` has no rewrites: use `vercel dev`.
 `armory-data.js`: when Valve changes the Armory, run `node scripts/build-armory.js` and update the
 heading, notice and stale date in that script. Valve publishes no Armory odds, so the value per credit assumes each
 rarity is 5 times rarer than the one below; say so wherever the figure is shown.
+
+`/cases`, `/collections`, `/stickers` (with a page each) and `/charms`, `/agents` are these pages too
+(`skin-pages/items.js`). Their names are a snapshot in `items-data.js`: run
+`node scripts/build-item-pages.js` when Valve adds a case, collection, sticker or charm. Cases, stickers,
+charms and agents have their own price answer (`?skinPrices=items`, `skinroi:itemprices:1`): the skins'
+answer alone was 3.4 MB in Dec 2026 and Vercel stops a response at 4.5 MB. A link to a case, collection
+or sticker set shows its most expensive item (the owner's wish). The case return is an estimate
+(Valve's odds published for China, even floats), said on the page. No case opening or gambling features.
 
 ## Price history
 
