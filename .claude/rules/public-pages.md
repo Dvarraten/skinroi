@@ -106,8 +106,8 @@ unlisted items as $0: always marked "min.", and never ranked among or named as a
 `/markets`, `/markets/{market}` and `/tools/fee-calculator` (`skin-pages/markets.js`) show facts from
 `markets-data.js`, not prices. Each value must come from the marketplace's own page, listed as a
 source; unconfirmed ones stay `null`. Update `MARKETS_CHECKED` only after checking them all. The
-fees there are separate from `utils/platformFees.js`, which the app uses; a test names where the two
-differ. No verdicts, gambling sites or closed sites (GamerPay, BitSkins).
+fees there are separate from `utils/platformFees.js`, which the app uses; a test compares the base
+rates. YouPin and Market.CSGO are left out of the calculator: their fee pages are undated. No verdicts, gambling sites or closed sites (GamerPay, BitSkins).
 
 The pages' CSS and JS (`public/skin-pages/`, `public/pattern-tools/`) are sent with
 `must-revalidate` (`vercel.json`). With a day's browser cache, new page HTML met old styles after a

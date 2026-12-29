@@ -43,10 +43,10 @@ test('a fee that changes with the price is applied from its limit', () => {
   assert.equal(afterFee(calc, 1000), 94000);
 });
 
-test('the fees match the app, except YouPin (its page lists 0% to sell)', () => {
+test('the calculator’s base rates match the app’s', () => {
   const app = { 'cs-money': 'csmoney', 'white-market': 'whitemarket', 'market-csgo': 'marketcsgo', 'cs-deals': 'csdeals' };
   for (const m of MARKETS) {
-    if (!m.calc || m.slug === 'youpin') continue;
+    if (!m.calc) continue;
     assert.equal(m.calc.rate, getPlatformFee(app[m.slug] || m.slug), m.slug);
   }
 });
