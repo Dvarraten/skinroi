@@ -5,6 +5,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { FINISHES, GROUPS, SKINS, WEAPONS, WEARS, finishOf, marketName, weaponBySlug } from './skins.js';
+import { patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
 
 const MARKET = {
   skinport: {
@@ -29,8 +30,8 @@ const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(da
 
 const LOGO = '<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><mask id="s"><rect width="48" height="48" fill="white"/><path d="M32.5 15.5H21.25a5.25 5.25 0 0 0 0 10.5h5.5a5.25 5.25 0 0 1 0 10.5H15.5" fill="none" stroke="black" stroke-width="4.6" stroke-linecap="round"/></mask><rect x="3" y="3" width="42" height="42" rx="11" fill="currentColor" mask="url(#s)"/></svg>';
 
-export function layout({ base, path, title, description, image, crumbs = [], data = [], body, index = true }) {
-  const url = `${base}${path}`;
+export function layout({ base, path, canonical = path, title, description, image, crumbs = [], data = [], body, index = true }) {
+  const url = `${base}${canonical}`;
   const trail = [{ name: 'Skin prices', path: '/skins' }, ...crumbs];
   const ld = crumbs.length ? [{
     '@context': 'https://schema.org',
@@ -60,7 +61,7 @@ ${ld.map(jsonLd).join('\n')}
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/" aria-label="SkinROI home">${LOGO}<span>skin<b>roi</b></span></a>
-<nav><a href="/skins">Skin prices</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
+<nav><a href="/skins">Skin prices</a><a href="/patterns">Patterns</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
 </div></header>
 <main class="wrap">
 ${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb">${trail.map((c, i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join('<i>/</i>')}</nav>` : ''}
@@ -251,7 +252,8 @@ export function skinPage(skin, prices, base) {
 <p>${rarity ? `${rarity}. ` : ''}${esc(wearText(skin))}</p>
 ${floatBar(skin)}
 ${prices ? `<p class="note">Read ${readAt(prices)}. "To the seller" is after fees.</p>` : ''}
-${finish ? `<p><a href="/finishes/${finish.slug}">All ${esc(finish.name)} skins and prices</a></p>` : ''}</div>
+${finish ? `<p><a href="/finishes/${finish.slug}">All ${esc(finish.name)} skins and prices</a></p>` : ''}
+${patternPageUrl(skin) ? `<p><a href="${patternPageUrl(skin)}">${esc(plain)} patterns</a></p>` : ''}</div>
 </div>
 ${phases.length ? priceTable(`${plain} price by phase`, 'Phase', phases, phaseMarkets, (o) => `${o.phase} (${o.wear})`) : ''}
 ${markets.length ? skin.variants.filter(({ variant }) => all.some((o) => o.variant === variant && o.best)).map(({ variant }) => priceTable(
@@ -366,6 +368,7 @@ export function sitemap(base, prices) {
   const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
   const paths = [
     '/', '/skins',
+    ...patternPaths(),
     ...WEAPONS.map((w) => `/skins/${w.slug}`),
     ...FINISHES.map((f) => `/finishes/${f.slug}`),
     ...listed.map((s) => `/skins/${s.slug}`),

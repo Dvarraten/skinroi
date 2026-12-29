@@ -6,6 +6,7 @@ import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
 import { readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
 import { FINISHES, SKINS, WEAPONS } from '../skin-pages/skins.js';
+import { patternPaths } from '../pattern-pages/pages.js';
 
 const REDLINE = 'AK-47 | Redline (Field-Tested)';
 const KARAMBIT = '★ Karambit | Doppler (Factory New)';
@@ -181,15 +182,20 @@ test('the sitemap has every page once, all with plain addresses', async () => {
   answers = {}; // no prices: every skin is listed
   const { body } = await call({ skinSitemap: '1' });
   const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 2 + WEAPONS.length + FINISHES.length + SKINS.length);
+  assert.equal(urls.length, 2 + patternPaths().length + WEAPONS.length + FINISHES.length + SKINS.length);
   assert.equal(new Set(urls).size, urls.length);
-  assert.ok(urls.slice(2).every((u) => /^https:\/\/www\.skinroi\.com\/(skins|finishes)\/[a-z0-9-]+$/.test(u)));
+  assert.ok(urls.slice(2 + patternPaths().length).every((u) => /^https:\/\/www\.skinroi\.com\/(skins|finishes)\/[a-z0-9-]+$/.test(u)));
 });
 
 test('the sitemap leaves out skins nobody sells', async () => {
   const { body } = await call({ skinSitemap: '1' });
   assert.ok(body.includes('/skins/ak-47-redline<'));
   assert.ok(!body.includes('/skins/awp-asiimov<'));
+});
+
+test('a skin with a pattern page links to it', async () => {
+  assert.ok((await call({ skinPage: 'karambit-fade' })).body.includes('href="/patterns/karambit-fade"'));
+  assert.ok(!(await call({ skinPage: 'ak-47-redline' })).body.includes('href="/patterns/'));
 });
 
 test('the Genuine copy of a skin gets no page of its own', () => {

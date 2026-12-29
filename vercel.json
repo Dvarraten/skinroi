@@ -33,6 +33,18 @@
       "destination": "/api/items?skinPage=:slug"
     },
     {
+      "source": "/tools/pattern-checker",
+      "destination": "/api/items?patternPage=checker"
+    },
+    {
+      "source": "/patterns",
+      "destination": "/api/items?patternPage=all"
+    },
+    {
+      "source": "/patterns/:slug",
+      "destination": "/api/items?patternPage=:slug"
+    },
+    {
       "source": "/privacy",
       "destination": "/index.html"
     },
@@ -135,7 +147,7 @@
       ]
     },
     {
-      "source": "/(stickers|skin-pages)/(.*)",
+      "source": "/(stickers|skin-pages|pattern-tools)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
