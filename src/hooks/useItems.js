@@ -133,9 +133,13 @@ export const useItems = (steamId, { demo = false } = {}) => {
   // Sends the latest list to the API. On failure it marks the save failed and
   // schedules a retry; any new change replaces that timer with its own save.
   const saveNowRef = useRef(null);
+  // Changes queued and changes the server has answered for; unequal means unsaved.
+  const queuedRef = useRef(0);
+  const savedRef = useRef(0);
   saveNowRef.current = () => {
     clearTimeout(saveTimerRef.current);
     const savingFor = steamId;
+    const sending = queuedRef.current;
     fetch('/api/items', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -151,6 +155,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
       .then((result) => {
         if (savingFor !== steamIdRef.current) return;
         saveAttemptsRef.current = 0;
+        savedRef.current = sending;
         if (result === 'conflict') {
           // Another tab saved first: take its list instead of overwriting it.
           // This tab's last change is dropped, and the chip says so.
@@ -184,6 +189,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
         if (settings) setRemoteSettings(settings);
         clearTimeout(saveTimerRef.current);
         versionRef.current = Number.isInteger(version) ? version : null;
+        savedRef.current = queuedRef.current;
         skipSaveRef.current = true;
         setItems(stored);
       })
@@ -209,17 +215,23 @@ export const useItems = (steamId, { demo = false } = {}) => {
 
   // A new user (or logging out) drops any pending retry for the old one.
   useEffect(() => {
+    savedRef.current = queuedRef.current;
     saveAttemptsRef.current = 0;
     setSaveStatus('saved');
   }, [steamId]);
 
-  // Warn before closing the tab while changes aren't saved.
+  // Warn before leaving the page while changes aren't saved, also in the short
+  // wait before a save: the sidebar links to pages outside the app.
   useEffect(() => {
-    if (saveStatus !== 'failed') return undefined;
-    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    if (!steamId) return undefined;
+    const warn = (e) => {
+      if (queuedRef.current === savedRef.current) return;
+      e.preventDefault();
+      e.returnValue = '';
+    };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [saveStatus]);
+  }, [steamId]);
 
   // Save items — API (debounced) when logged in, localStorage otherwise.
   // Only once the list on screen belongs to the current source: right after a
@@ -233,6 +245,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
       if (loadedFor !== steamId) return;
       if (skipSaveRef.current) { skipSaveRef.current = false; return; }
       clearTimeout(saveTimerRef.current);
+      queuedRef.current += 1;
       saveTimerRef.current = setTimeout(() => saveNowRef.current(), 1500);
       return () => clearTimeout(saveTimerRef.current);
     } else {

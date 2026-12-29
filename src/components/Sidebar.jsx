@@ -176,11 +176,11 @@ export default function Sidebar({
         className="flex items-center h-9 md:px-1.5 md:mb-5 hover:opacity-80 transition-opacity"
       >
         {/* Only the mark on the narrowest phones: the top bar's buttons need the room. */}
-        <Logo theme={theme} nameClass="max-[359px]:hidden" />
+        <Logo theme={theme} nameClass="max-[374px]:hidden" />
       </button>
 
       {/* Scrolls on a low screen, so the account row stays in view. */}
-      <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-y-auto">
+      <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-y-auto -mx-1 px-1 -mt-1 pt-1">
       <nav aria-label="Main" className="flex flex-col gap-0.5 shrink-0">
         {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
           const active = (activePage || null) === key;
@@ -408,7 +408,7 @@ export default function Sidebar({
       ) : (
         <button
           onClick={onLogin}
-          className={`flex items-center justify-center gap-2 h-9 px-3 rounded-lg border text-[13px] font-medium transition-colors ${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}
+          className={`flex items-center justify-center gap-2 h-9 px-3 shrink-0 whitespace-nowrap rounded-lg border text-[13px] font-medium transition-colors ${theme.cardBorder} ${theme.text} ${theme.itemHoverBg}`}
         >
           <SteamIcon />
           <span>Sign in<span className="hidden md:inline"> with Steam</span></span>
