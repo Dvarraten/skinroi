@@ -4,6 +4,7 @@
 import { aheadChance, contractToHash, evaluate, openCatalog, priceOf, wearsOf, WEAR_NAMES, COVERT } from '../../../src/shared/tradeUp.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { TRACK, esc, layout, readAt, usd } from '../skin-pages/render.js';
+import { skinBySlug } from '../skin-pages/skins.js';
 import { tradeUpData } from './data.js';
 
 const PATH = '/tools/trade-up-calculator';
@@ -26,6 +27,7 @@ function cheapestContract(set) {
 
 export function caseRows(prices) {
   const { sets } = openCatalog(tradeUpData(prices));
+  // face: the most expensive result, which is the row's picture.
   return sets.filter((set) => set.rare.length).flatMap((set) => {
     const best = cheapestContract(set);
     if (!best) return [];
@@ -37,6 +39,7 @@ export function caseRows(prices) {
       skin: best.skin,
       wear: best.wear,
       hash: contractToHash(inputs, false),
+      face: result.outcomes.reduce((a, b) => ((b.price ?? 0) > (a.price ?? 0) ? b : a)).skin,
       cost: result.cost,
       net: result.net,
       share: result.net / result.cost,
@@ -52,7 +55,7 @@ function caseTable(prices) {
   const min = (row) => (row.minimum ? 'min. ' : '');
   return `<section class="panel"><h2>Knife and glove trade ups</h2><table class="cases">
 <thead><tr><th scope="col">Case and contract</th><th scope="col">Cost</th><th scope="col">Average after fees</th><th scope="col">Of cost</th><th scope="col">Ahead</th></tr></thead>
-<tbody>${rows.map((r) => `<tr><th scope="row"><a href="${esc(r.hash)}" data-contract><strong>${esc(r.crate)}</strong><small>5 × ${esc(r.skin.name)} (${WEAR_NAMES[r.wear]})</small></a></th><td data-label="Cost">${usd(r.cost)}</td><td data-label="Average after fees">${min(r)}${usd(r.net)}</td><td data-label="Of cost">${min(r)}${Math.round(r.share * 100)}%</td><td data-label="Ahead">${min(r)}${Math.round(r.ahead * 100)}%</td></tr>`).join('\n')}</tbody>
+<tbody>${rows.map((r) => `<tr><th scope="row"><a href="${esc(r.hash)}" data-contract><img src="https://community.akamai.steamstatic.com/economy/image/${skinBySlug(r.face.slug).image}/128fx96f" alt="" width="64" height="48" loading="lazy"><span><strong>${esc(r.crate)}</strong><small>5 × ${esc(r.skin.name)} (${WEAR_NAMES[r.wear]})</small></span></a></th><td data-label="Cost">${usd(r.cost)}</td><td data-label="Average after fees">${min(r)}${usd(r.net)}</td><td data-label="Of cost">${min(r)}${Math.round(r.share * 100)}%</td><td data-label="Ahead">${min(r)}${Math.round(r.ahead * 100)}%</td></tr>`).join('\n')}</tbody>
 </table></section>
 <p class="note">Lowest listings on Skinport and White.market, read ${readAt(prices)}. The averages are over many contracts; one contract gives one item. Five copies can cost more than the lowest listing.</p>`;
 }
@@ -95,8 +98,8 @@ export function tradeUpPage(prices, base) {
       '@type': 'BreadcrumbList',
       itemListElement: trail.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${base}${path}` })),
     }],
-    body: `<link rel="stylesheet" href="/trade-up/trade-up.css?v=1">
-<script type="module" src="/trade-up/trade-up.js?v=1"></script>
+    body: `<link rel="stylesheet" href="/trade-up/trade-up.css?v=2">
+<script type="module" src="/trade-up/trade-up.js?v=2"></script>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/skins">Skin prices</a><i>/</i><span aria-current="page">Trade-up calculator</span></nav>
 <h1>CS2 trade up calculator</h1>
 <p class="sub">Odds, float and value of a contract, at the lowest listings.</p>
