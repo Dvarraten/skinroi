@@ -219,12 +219,16 @@ export async function fetchAcceptedTradeOffers(token, { maxPagesPerMode = 30 } =
 // up here. Outgoing items were in the inventory before they left; caching
 // this map across syncs covers them.
 //
-// Also returns the ctx 2 pages, slimmed (slimInventoryPage), as `inventory`
-// ({ pages, complete }, null when Steam refused): SkinROI's server is mostly
-// rate limited by Steam, so Import / Update inventory use this copy.
+// Also returns the pages, slimmed (slimInventoryPage), as `inventory`
+// ({ pages, complete, protected }, null when Steam refused): SkinROI's server is
+// mostly rate limited by Steam, so Import / Update inventory use this copy.
+// `protected` is ctx 16, the items on trade hold, which only the owner's own
+// browser can read. It costs no extra request: both are read here anyway.
 export async function fetchInventoryDescriptions(steamId) {
   const out = new Map();
   let inventory = null;
+  const held = [];
+  let heldComplete = false;
   for (const ctx of [2, 16]) {
     const pages = [];
     let complete = false;
@@ -244,15 +248,21 @@ export async function fetchInventoryDescriptions(steamId) {
           const key = `${classid}_${instanceid}`;
           if (!out.has(key)) out.set(key, d);
         }
-        if (ctx === 2) pages.push(slimInventoryPage(body));
+        (ctx === 2 ? pages : held).push(slimInventoryPage(body));
         if (!body.more_items || !body.last_assetid) { complete = true; break; }
         start = String(body.last_assetid);
       }
     } catch {
       // move on to next ctx on failure
     }
+    if (ctx === 16) heldComplete = complete;
     // The server reads at most 3 pages; more means "not the whole inventory".
     if (ctx === 2 && pages.length) inventory = { pages: pages.slice(0, 3), complete: complete && pages.length <= 3 };
+  }
+  // Only a whole read, so a refused one doesn't empty the list on the site, and
+  // not when it would take the push over Vercel's 4.5 MB.
+  if (inventory && heldComplete && JSON.stringify({ ...inventory, protected: held }).length < 4_000_000) {
+    inventory.protected = held.slice(0, 3);
   }
   return { descByKey: out, inventory };
 }
@@ -287,7 +297,7 @@ export function slimInventoryPage(body) {
 // Cheap fingerprint of an inventory's asset ids (order-independent), so the
 // extension only pushes it again when something came or went.
 export function inventoryFingerprint(inventory) {
-  const ids = (inventory?.pages || []).flatMap((p) => p.assets.map((a) => a.assetid)).sort();
+  const ids = [...(inventory?.pages || []), ...(inventory?.protected || [])].flatMap((p) => p.assets.map((a) => a.assetid)).sort();
   let h = 5381;
   for (const ch of ids.join(',')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
   return `${ids.length}:${h.toString(36)}`;

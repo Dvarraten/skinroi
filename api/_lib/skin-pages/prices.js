@@ -6,8 +6,10 @@
 //
 //   GET /api/items?skinPrices=1       every skin's lowest price per market
 //   GET /api/items?skinPrices=items   the same for cases, stickers, charms and agents
+//   GET /api/items?skinPrices=all     every item's, compact, for Import Inventory
 //
-// Two answers, since one with everything would pass Vercel's 4.5 MB limit.
+// Skins and items are two answers, since one with everything and its links
+// would pass Vercel's 4.5 MB limit.
 //
 // Both sources are one file for all items. The answer is kept 6 h by Vercel's
 // CDN, which the pages read it through, and in one Redis key that is only read
@@ -16,6 +18,8 @@
 //   skinroi:skinprices:2     gzipped { checkedAt, at: { market: ms }, prices }
 //   skinroi:itemprices:1     the same for ?skinPrices=items
 //   …:lock                   one fetch at a time (60 s TTL)
+//   skinroi:skinprices:all:1 the same for ?skinPrices=all, only fetched when
+//                            someone opens Import Inventory
 //
 // prices: { [market name, or name|phase]: { [market]: [cents, listings, link?] } }
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -27,10 +31,12 @@ import { knownMarketNames } from './skins.js';
 
 // The number goes up when the list of names grows, so a saved copy without
 // them isn't served.
+const EVERY_NAME = { has: (name) => typeof name === 'string' && name.length > 0 && name.length < 200 };
 const SETS = {
   1: { key: 'skinroi:skinprices:2', known: knownMarketNames },
   // Without White.market's links to single stickers, which would double the size.
   items: { key: 'skinroi:itemprices:1', known: itemMarketNames, noLink: (name) => name.startsWith('Sticker |') },
+  all: { key: 'skinroi:skinprices:all:1', known: () => EVERY_NAME, noLink: () => true, compact: true },
 };
 const FRESH_MS = 6 * 3600_000;
 const RETRY_MS = 30 * 60_000; // a market didn't answer
@@ -135,8 +141,12 @@ export async function handleSkinPrices(req, res) {
   const set = Object.hasOwn(SETS, req.query.skinPrices) ? SETS[req.query.skinPrices] : null;
   if (Object.keys(req.query).length > 1 || !set) return res.status(400).json({ error: 'unknown parameter' });
 
-  const redis = getRedis();
   const now = Date.now();
+  // A request can get past the CDN, and the list of every item is large: the
+  // answer is kept here too, so it isn't read from Redis each time.
+  const held = answers.get(set.key);
+  if (held && held.until > now) return send(res, held.body, held.until - now);
+  const redis = getRedis();
   const saved = await redis.get(set.key);
   let data = saved ? unpack(saved) : null;
   if (!data || freshFor(data, now) <= 0) {
@@ -149,9 +159,27 @@ export async function handleSkinPrices(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(503).json({ error: 'no prices right now' });
   }
-  const seconds = Math.max(120, Math.round(freshFor(data, now) / 1000));
+  const body = set.compact ? compact(data) : { at: data.at, prices: data.prices };
+  const left = freshFor(data, now);
+  if (left > 0) answers.set(set.key, { until: now + left, body });
+  return send(res, body, left);
+}
+
+const answers = new Map(); // per server instance
+
+function send(res, body, left) {
+  const seconds = Math.max(120, Math.round(left / 1000));
   res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=86400`);
-  return res.json({ at: data.at, prices: data.prices });
+  return res.json(body);
+}
+
+// 25,000 items as { name: [cents per market] }.
+function compact({ at, prices }) {
+  return {
+    at,
+    markets: MARKETS,
+    prices: Object.fromEntries(Object.entries(prices).map(([name, rows]) => [name, MARKETS.map((m) => rows[m]?.[0] || 0)])),
+  };
 }
 
 const warm = new Map(); // set -> { at, data }, per server instance
@@ -183,4 +211,5 @@ export async function loadAllPrices() {
 
 export function resetSkinPricesForTests() {
   warm.clear();
+  answers.clear();
 }

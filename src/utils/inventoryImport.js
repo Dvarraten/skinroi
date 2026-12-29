@@ -4,6 +4,43 @@ import { demoImage } from './demoImages';
 import { demoApplied } from './demoPortfolio';
 import { PAINT_INDEX_PHASES } from '../shared/dopplerPhase';
 
+// A tracked item's assetid can be gone from the inventory and the same copy be
+// there under another: a trade hold ended, or it was added from a Trades entry,
+// which can carry the sender's id. It claims the copy with its name and float,
+// so that one isn't offered again. Without floats to compare, only an item
+// imported while locked claims by name, and one from a trade a locked copy.
+function releasedCopies(rows, items, tracked) {
+  const there = new Set(rows.map((r) => String(r.assetid)));
+  const claimed = new Set();
+  for (const it of items) {
+    if (it.sold || it.isTransaction || (!it.assetid && !it.importedOnHold) || there.has(String(it.assetid))) continue;
+    const row = rows.find((r) => {
+      if (tracked.has(r.assetid) || claimed.has(r.assetid) || r.name !== it.itemName) return false;
+      if (it.floatValue != null && r.floatValue != null) return Math.abs(r.floatValue - it.floatValue) < 1e-6;
+      return Boolean(it.importedOnHold || (it.tradeid && r.tradeHold));
+    });
+    if (row) claimed.add(row.assetid);
+  }
+  return claimed;
+}
+
+const sameCopy = (name, float, row) => row.name === name
+  && (float == null || row.floatValue == null || Math.abs(row.floatValue - float) < 1e-6);
+
+// Locked items minus those waiting on Trades, which are added there. A Trades
+// entry can carry the sender's assetid, so name and float count too.
+export function notWaiting(held, incoming = []) {
+  const left = [...held];
+  const take = (match) => {
+    const i = left.findIndex(match);
+    if (i >= 0) left.splice(i, 1);
+    return i >= 0;
+  };
+  incoming.filter((e) => !take((r) => String(r.assetid) === String(e.assetid)))
+    .forEach((e) => take((r) => sameCopy(e.marketHashName, e.floatValue, r)));
+  return left;
+}
+
 // Same-name copies become one row, so 40 cases are one price, not 40.
 // Copies with a known float stay separate, since their prices differ.
 // Items already tracked by assetid are left out; items with the same name as
@@ -12,10 +49,11 @@ import { PAINT_INDEX_PHASES } from '../shared/dopplerPhase';
 // `dismissed` (Set of asset ids) leaves out copies the user dismissed.
 export function groupInventory(rows, items, { keepOrder = false, dismissed = null } = {}) {
   const tracked = new Set(items.filter((i) => i.assetid).map((i) => String(i.assetid)));
+  const moved = releasedCopies(rows, items, tracked);
   const unsoldNames = new Set(items.filter((i) => !i.sold && !i.isTransaction).map((i) => i.itemName));
   const groups = new Map();
   for (const r of rows) {
-    if (tracked.has(r.assetid)) continue;
+    if (tracked.has(r.assetid) || moved.has(r.assetid)) continue;
     if (dismissed && dismissed.has(String(r.assetid))) continue;
     const key = r.floatValue != null ? `${r.name}#${r.assetid}` : r.name;
     const g = groups.get(key);

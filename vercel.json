@@ -69,6 +69,10 @@
       "destination": "/api/items?skinPage=armory"
     },
     {
+      "source": "/portfolio-tracker",
+      "destination": "/api/items?skinPage=portfolio-tracker"
+    },
+    {
       "source": "/markets",
       "destination": "/api/items?skinPage=markets"
     },

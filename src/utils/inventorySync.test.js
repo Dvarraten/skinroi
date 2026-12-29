@@ -89,3 +89,23 @@ test('with an older inventory copy, items it could not have shown are skipped', 
   expect(ids(r)).toEqual([3]);
   expect(r.skipped).toBe(2);
 });
+
+test('an item still on trade hold is skipped, however long ago it was bought', () => {
+  const item = (id, itemName, extra) => ({ id, itemName, sold: false, datePurchased: '2026-01-01', ...extra });
+  const held = [
+    { assetid: '900', name: 'AK', floatValue: 0.25 },
+    { assetid: '901', name: 'Case' },
+    { assetid: '902', name: 'Gloves' },
+  ];
+  const items = [
+    item(1, 'AK', { assetid: '1', floatValue: 0.25 }),
+    item(2, 'Case', { assetid: '2', tradeid: 't' }),
+    item(3, 'Gloves', { assetid: '902' }),
+    // Another float, and a case that never was locked: both really gone.
+    item(4, 'AK', { assetid: '3', floatValue: 0.5 }),
+    item(5, 'Case', { assetid: '4' }),
+  ];
+  const plan = planMissing(items, [], { held });
+  expect(plan.missing.map((i) => i.id)).toEqual([4, 5]);
+  expect(plan.skipped).toBe(3);
+});

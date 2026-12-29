@@ -17,7 +17,8 @@ SkinROI portfolio's Handle Items queue.
 - **Description resolution**: Steam's trade-offer API rarely ships
   descriptions, so the worker also fetches the user's inventory (ctx 2 +
   ctx 16) and maintains a persistent classid → name cache in
-  `chrome.storage.local`. Outgoing items still get real names.
+  `chrome.storage.local`. Outgoing items still get real names. Both contexts
+  go to SkinROI for Import Inventory; ctx 16 is the items on trade hold.
 
 Auth to SkinROI is a per-user secret from a one-time pairing flow (see below).
 No Steam credentials leave your browser — the extension uses your existing

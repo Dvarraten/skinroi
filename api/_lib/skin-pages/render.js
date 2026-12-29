@@ -75,7 +75,7 @@ ${ld.map(jsonLd).join('\n')}
 ${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb">${trail.map((c, i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join('<i>/</i>')}</nav>` : ''}
 ${body}
 </main>
-<footer><div class="wrap"><span>© ${new Date().getUTCFullYear()} SkinROI</span><span>Not affiliated with Valve, Steam or any marketplace.</span><a href="/privacy">Privacy and Cookies</a></div></footer>
+<footer><div class="wrap"><span>© ${new Date().getUTCFullYear()} SkinROI</span><span>Not affiliated with Valve, Steam or any marketplace.</span><a href="/portfolio-tracker">Portfolio tracker</a><a href="/privacy">Privacy and Cookies</a></div></footer>
 </body>
 </html>
 `;
@@ -383,7 +383,7 @@ export const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every(
 export function sitemap(base, prices, itemPrices, more = []) {
   const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
   const paths = [
-    '/', '/skins', '/armory', '/markets', '/tools/fee-calculator', '/tools/trade-up-calculator',
+    '/', '/skins', '/armory', '/portfolio-tracker', '/markets', '/tools/fee-calculator', '/tools/trade-up-calculator',
     ...MARKETS.map((m) => `/markets/${m.slug}`),
     ...itemPaths(allRead(itemPrices) ? itemPrices : null),
     ...patternPaths(),

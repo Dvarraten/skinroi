@@ -192,7 +192,7 @@ test('the sitemap has every page once, all with plain addresses', async () => {
   answers = {}; // no prices: every skin is listed
   const { body } = await call({ skinSitemap: '1' });
   const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  const fixed = 6 + MARKETS.length; // home, /skins, /armory, /markets, the two calculators
+  const fixed = 7 + MARKETS.length; // home, /skins, /armory, /portfolio-tracker, /markets, the two calculators
   const before = fixed + itemPaths(null).length + patternPaths().length;
   assert.equal(urls.length, before + WEAPONS.length + FINISHES.length + SKINS.length + listPaths(null).length);
   assert.equal(new Set(urls).size, urls.length);

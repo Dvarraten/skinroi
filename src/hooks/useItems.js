@@ -359,6 +359,9 @@ export const useItems = (steamId, { demo = false } = {}) => {
     // Came in a swap: the cash paid on top of the skins given for it
     // (utils/swaps.js), 0 when none.
     swapCash = null,
+    // Imported while on trade hold: its assetid changes when the hold ends
+    // (utils/inventoryImport.js).
+    importedOnHold = false,
   }) => {
     if (!itemName || !purchasePrice) return null;
     const newItem = {
@@ -376,6 +379,7 @@ export const useItems = (steamId, { demo = false } = {}) => {
       expectedDelivery,
       iconUrl,
     };
+    if (importedOnHold) newItem.importedOnHold = true;
     if (typeof floatValue === 'number' && Number.isFinite(floatValue)) {
       newItem.floatValue = floatValue;
     }

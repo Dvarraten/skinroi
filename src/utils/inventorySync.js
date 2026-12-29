@@ -38,7 +38,7 @@ const sameFloat = (a, b) => Math.abs(a - b) < 1e-6;
 
 // Returns { missing, stored: [item], skipped: number } where
 // skipped counts held items not found but too new (or pending) to call gone.
-export function planMissing(items = [], rows = [], { now = Date.now() } = {}) {
+export function planMissing(items = [], rows = [], { now = Date.now(), held: locked = [] } = {}) {
   const inStorage = (it) => !!(it.inStorage || it.syncDismissed);
   // Stored items come first out of the comparison, so they never claim a copy
   // that belongs to one still in the inventory.
@@ -69,6 +69,19 @@ export function planMissing(items = [], rows = [], { now = Date.now() } = {}) {
   // Same name + same float first, so a float match isn't taken by a guess.
   const hasFloat = (x) => typeof x === 'number' && Number.isFinite(x);
   open = open.filter((it) => !(hasFloat(it.floatValue) && take(it, (r) => hasFloat(r.floatValue) && sameFloat(r.floatValue, it.floatValue))));
+  // Items still on trade hold (`held`, from the extension) are there, not gone:
+  // the 8 days count from the purchase, which can be before the delivery.
+  let skipped = 0;
+  const lockedLeft = [...locked];
+  const takeLocked = (test) => {
+    const i = lockedLeft.findIndex(test);
+    if (i < 0) return false;
+    lockedLeft.splice(i, 1);
+    skipped++;
+    return true;
+  };
+  open = open.filter((it) => !takeLocked((r) => (it.assetid != null && String(r.assetid) === String(it.assetid))
+    || (r.name === it.itemName && hasFloat(it.floatValue) && hasFloat(r.floatValue) && sameFloat(r.floatValue, it.floatValue))));
   // Then any copy with the name. Pairs with the closest floats go first, so
   // when Steam has fewer copies than the portfolio, the one whose float isn't
   // there is the one left over. Items without a float take what remains.
@@ -90,8 +103,11 @@ export function planMissing(items = [], rows = [], { now = Date.now() } = {}) {
   for (const [name, list] of free) free.set(name, list.filter((r) => !used.has(r)));
   open = open.filter((it) => !found.has(it) && !take(it, () => true));
 
+  // Without floats to compare, only an item that came locked is matched by name.
+  open = open.filter((it) => !((it.tradeid || it.importedOnHold)
+    && takeLocked((r) => r.name === it.itemName && !(hasFloat(it.floatValue) && hasFloat(r.floatValue)))));
+
   const missing = [];
-  let skipped = 0;
   for (const it of open) {
     const at = boughtAt(it);
     if (it.pending || (at != null && now - at < RECENT_DAYS * DAY_MS)) skipped++;

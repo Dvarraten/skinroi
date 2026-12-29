@@ -88,3 +88,50 @@ test('networkError names the cause behind "fetch failed"', () => {
   assert.equal(out.message, 'could not reach open.steamdt.com (ECONNRESET socket hang up)');
   assert.equal(out.network, true);
 });
+
+const heldPage = {
+  assets: [{ assetid: '222', classid: '2', instanceid: '0' }],
+  descriptions: [{ classid: '2', instanceid: '0', market_hash_name: 'Fracture Case', marketable: 0, tradable: 0 }],
+};
+
+test('items on trade hold are answered apart, also beside a server read', async () => {
+  const redis = new FakeRedis();
+  setRedisForTests(redis);
+  const key = `skinroi:steaminv-ext:${STEAM_ID}`;
+  assert.equal(await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true, protected: [heldPage] }), 1);
+  const stored = redis.data.get(key);
+  assert.deepEqual(stored.held.map((i) => [i.assetid, i.tradeHold]), [['222', true]]);
+  // Steam didn't answer for the held ones: the list stays.
+  await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true });
+  assert.equal(redis.data.get(key).held.length, 1);
+  // 20 minutes old: Steam is asked again, and it never lists held items.
+  redis.data.get(key).fetchedAt = Date.now() - 20 * 60 * 1000;
+  const server = async () => new Response(JSON.stringify(slimPage), { status: 200 });
+  const out = await withFetch(() => loadSteamInventory(STEAM_ID, { fresh: true }), server);
+  assert.deepEqual([out.items, out.held].map((list) => list.map((i) => i.assetid)), [['111'], ['222']]);
+  redis.data.get(key).heldAt = Date.now() - 2 * 60 * 60 * 1000;
+  const later = await withFetch(() => loadSteamInventory(STEAM_ID, { fresh: true }), server);
+  assert.equal(later.held, undefined);
+});
+
+test('a carried held list keeps its own age and drops what is listed again', async () => {
+  const redis = new FakeRedis();
+  setRedisForTests(redis);
+  const key = `skinroi:steaminv-ext:${STEAM_ID}`;
+  const locked = {
+    assets: [{ assetid: '999', classid: '1', instanceid: '0' }],
+    descriptions: slimPage.descriptions,
+    asset_properties: [{ assetid: '999', asset_properties: [{ propertyid: 2, float_value: '0.25' }] }],
+  };
+  // The same name and float under another id is the released copy.
+  await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true, protected: [locked, heldPage] });
+  assert.deepEqual(redis.data.get(key).held.map((i) => i.assetid), ['222']);
+  redis.data.get(key).heldAt = Date.now() - 60 * 60 * 1000;
+  const { heldAt } = redis.data.get(key);
+  await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true });
+  assert.equal(redis.data.get(key).heldAt, heldAt);
+  redis.data.get(key).heldAt = Date.now() - 71 * 60 * 1000;
+  const out = await loadSteamInventory(STEAM_ID);
+  assert.equal(out.source, 'extension');
+  assert.equal(out.held, undefined);
+});

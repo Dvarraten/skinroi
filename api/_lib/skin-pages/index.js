@@ -4,6 +4,7 @@
 //   /skins/ak-47         one weapon       /api/items?skinPage=ak-47
 //   /skins/ak-47-redline one skin         /api/items?skinPage=ak-47-redline
 //   /armory              the Armory   /api/items?skinPage=armory
+//   /portfolio-tracker   the tracker  /api/items?skinPage=portfolio-tracker
 //   /markets, /markets/{market}        markets, market/{market}
 //   /tools/fee-calculator              fee-calculator
 //   /finishes/fade       one finish       /api/items?skinPage=finish/fade
@@ -24,6 +25,7 @@ import { itemPage } from './items.js';
 import { feeCalculatorPage, marketPage, marketsPage } from './markets.js';
 import { marketBySlug } from './markets-data.js';
 import { bestPage, listBySlug, listPageFor, listPaths, loadoutBySlug, loadoutPage, loadoutsPage } from './lists.js';
+import { trackerPage } from './portfolio.js';
 import { handleSkinPrices, loadAllPrices, loadSkinPrices } from './prices.js';
 import { finishPage, missingPage, sitemap, skinPage, startPage, weaponPage } from './render.js';
 import { finishBySlug, skinBySlug, weaponBySlug } from './skins.js';
@@ -34,6 +36,7 @@ const finishOfSlug = (slug) => (slug.startsWith('finish/') ? finishBySlug(slug.s
 
 // Pages without prices: they only change with a deploy.
 function fixedPage(slug) {
+  if (slug === 'portfolio-tracker') return trackerPage;
   if (slug === 'markets') return marketsPage;
   if (slug === 'fee-calculator') return feeCalculatorPage;
   const market = slug.startsWith('market/') && marketBySlug(slug.slice(7));

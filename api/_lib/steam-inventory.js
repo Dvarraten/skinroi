@@ -92,7 +92,9 @@ const listOf = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'obj
 // Turns one or more raw inventory pages into slim, importable rows. Only
 // marketable items are kept: medals, graffiti in use, service coins and the
 // like can't be priced or sold, so they don't belong in a portfolio.
-export function normalizeInventory(pages) {
+// `held`: the pages are the items on trade hold. Those are all tradeable things,
+// whatever Steam says while they are locked, and are marked `tradeHold`.
+export function normalizeInventory(pages, { held = false } = {}) {
   const descs = new Map();
   const props = new Map();
   for (const page of pages) {
@@ -103,7 +105,7 @@ export function normalizeInventory(pages) {
   for (const page of pages) {
     for (const a of listOf(page?.assets)) {
       const d = descs.get(`${a.classid}_${a.instanceid}`);
-      if (!d || !d.marketable || !d.market_hash_name) continue;
+      if (!d || !(d.marketable || held) || !d.market_hash_name) continue;
       const p = props.get(String(a.assetid)) || {};
       const row = {
         assetid: String(a.assetid),
@@ -112,6 +114,7 @@ export function normalizeInventory(pages) {
         tradable: !!d.tradable,
         type: d.type || '',
       };
+      if (held) row.tradeHold = true;
       if (Number.isFinite(p.floatValue)) row.floatValue = p.floatValue;
       if (Number.isFinite(p.paintSeed)) row.paintSeed = p.paintSeed;
       // Doppler phase: Steam names all phases alike, but each has its own icon.
@@ -156,13 +159,34 @@ async function fetchPage(steamId, startAssetId) {
   return data;
 }
 
+// Items on trade hold are answered apart, as `held`: only Import lists them, so
+// `items` means what it always has. Steam never shows them to the server, so a
+// server read borrows the extension's, for this long at most.
+const HELD_MAX_AGE_MS = 70 * 60 * 1000;
+
+// One released since the list was read is already in `items`, under a new asset id.
+function notListed(held, items) {
+  const ids = new Set(items.map((i) => i.assetid));
+  const floats = new Set(items.filter((i) => i.floatValue != null).map((i) => `${i.name}#${i.floatValue}`));
+  return held.filter((i) => !ids.has(i.assetid) && !floats.has(`${i.name}#${i.floatValue}`));
+}
+
+function withHeld(result, ext) {
+  const copy = fromExtension(ext, EXT_MAX_AGE_MS);
+  const held = notListed(copy?.held || [], result.items);
+  return held.length ? { ...result, held } : result;
+}
+
 // The extension's copy as an answer, or null when there is none or it is too
 // old for the use.
 function fromExtension(stored, maxAgeMs) {
   if (!stored || !Array.isArray(stored.items) || !stored.fetchedAt) return null;
   const age = Date.now() - stored.fetchedAt;
   if (age > maxAgeMs) return null;
-  return { ...stored, complete: !!stored.complete, source: 'extension' };
+  const { held, heldAt, ...copy } = stored;
+  // The held list has its own age: it can be carried over from an earlier push.
+  const current = held && Date.now() - (heldAt || 0) <= HELD_MAX_AGE_MS;
+  return { ...copy, ...(current ? { held, heldAt } : {}), complete: !!stored.complete, source: 'extension' };
 }
 
 export async function loadSteamInventory(steamId, { fresh = false } = {}) {
@@ -174,7 +198,7 @@ export async function loadSteamInventory(steamId, { fresh = false } = {}) {
   const recentExt = fromExtension(ext, EXT_FRESH_MS);
   // A fresh extension copy wins over an older server read.
   if (recentExt && !(cached?.fetchedAt > recentExt.fetchedAt)) return recentExt;
-  if (cached && Array.isArray(cached.items)) return { ...cached, cached: true };
+  if (cached && Array.isArray(cached.items)) return withHeld({ ...cached, cached: true }, ext);
 
   const pages = [];
   let start = null;
@@ -210,25 +234,39 @@ export async function loadSteamInventory(steamId, { fresh = false } = {}) {
     complete,
   };
   await redis.set(cacheKey(steamId), result, { ex: CACHE_TTL_S });
-  return result;
+  return withHeld(result, ext);
 }
 
 // Inventory pages the extension read from the user's browser
 // ({ pages: [{ assets, descriptions, asset_properties, total_inventory_count }],
-// complete }). Normalized like a server read and kept 7 days. Returns the
+// complete, protected }). Normalized like a server read and kept 7 days. Returns the
 // number of rows.
 export async function saveExtensionInventory(steamId, payload) {
   const pages = (Array.isArray(payload?.pages) ? payload.pages : [])
     .slice(0, MAX_PAGES)
     .filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
   if (!pages.length) return 0;
+  const items = normalizeInventory(pages);
   const result = {
-    items: normalizeInventory(pages),
+    items,
     total: Number(pages[0].total_inventory_count) || null,
     fetchedAt: Date.now(),
     complete: payload.complete === true && pages.length <= MAX_PAGES,
   };
   const redis = getRedis();
+  // Extensions before 0.9.4 send no `protected`, and 0.9.4 leaves it out when
+  // Steam didn't answer: then the list saved last stays, while it is recent.
+  if (Array.isArray(payload.protected)) {
+    const pagesHeld = payload.protected.slice(0, MAX_PAGES).filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
+    result.held = notListed(normalizeInventory(pagesHeld, { held: true }), items);
+    result.heldAt = result.fetchedAt;
+  } else {
+    const before = fromExtension(await redis.get(extKey(steamId)), EXT_MAX_AGE_MS);
+    if (before?.held) {
+      result.held = notListed(before.held, items);
+      result.heldAt = before.heldAt;
+    }
+  }
   // A read Steam cut short (fewer pages than the total needs) must not replace
   // a whole copy. A truly bigger inventory is always partial, so it is saved.
   if (!result.complete && result.total != null && result.total <= PAGE_SIZE * MAX_PAGES) {

@@ -137,6 +137,16 @@ or sticker set shows its most expensive item (the owner's wish). The case return
 The header's Tools and Explore menus and the sidebar's links are one list, `src/shared/siteMenus.js`.
 Changing `page.css` or `page.js` means a higher `?v=` in `render.js`.
 
+## Portfolio tracker and inventory value
+
+`/portfolio-tracker` (`skin-pages/portfolio.js`) is what Google can read about the app. Its button signs
+in through Steam and lands on Import Inventory, which shows what the inventory is worth
+(`utils/marketValue.js`). A paste-your-inventory tool without sign-in was tried and dropped: copying a
+Steam ID and JSON was too much work (the owner). The values come from `?skinPrices=all`: every item, not
+only the skins with a page, so cases and stickers count too. It has its own Redis key and is only
+fetched when someone opens Import. They are Skinport and White.market listings, so they differ from
+Portfolio's sell prices.
+
 ## Price history
 
 Three Vercel crons a day call `/api/items?savePrices=1` (`api/_lib/price-history.js`), which saves every
