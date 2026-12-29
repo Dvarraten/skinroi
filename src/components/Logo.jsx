@@ -25,7 +25,7 @@ export const LogoMark = ({ size = 26, className = "" }) => (
   </svg>
 );
 
-const Logo = ({ theme, size = 26, className = "" }) => (
+const Logo = ({ theme, size = 26, className = "", nameClass = "" }) => (
   <span
     role="img"
     aria-label="SkinROI"
@@ -34,7 +34,7 @@ const Logo = ({ theme, size = 26, className = "" }) => (
     <LogoMark size={size} />
     <span
       aria-hidden="true"
-      className="font-semibold leading-none tracking-[-0.03em]"
+      className={`font-semibold leading-none tracking-[-0.03em] ${nameClass}`}
       style={{ fontSize: Math.round(size * 0.74) }}
     >
       skin<span className={`font-medium ${theme.subtext}`}>roi</span>

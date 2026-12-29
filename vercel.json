@@ -171,7 +171,16 @@
       ]
     },
     {
-      "source": "/(stickers|skin-pages|pattern-tools)/(.*)",
+      "source": "/(skin-pages|pattern-tools)/(.*)\\.(css|js)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(stickers|skin-pages|pattern-tools)/(.*)\\.(json|webp|woff2|txt)",
       "headers": [
         {
           "key": "Cache-Control",
