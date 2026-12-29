@@ -14,6 +14,10 @@
   var apply = function () {
     var price = read('price');
     var cost = read('cost');
+    var own = read('own');
+    var ownRow = body.querySelector('tr.own');
+    ownRow.hidden = own === null || own > 100;
+    ownRow.dataset.rate = ownRow.hidden ? 0 : own / 100;
     Array.prototype.forEach.call(document.querySelectorAll('table.calc .profit'), function (cell) { cell.hidden = cost === null; });
     rows.forEach(function (row) {
       var from = parseFloat(row.dataset.from);

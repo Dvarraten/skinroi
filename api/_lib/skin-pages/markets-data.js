@@ -1,18 +1,17 @@
 // What /markets and /tools/fee-calculator say about each marketplace. Every value
-// comes from the marketplace's own pages (`sources`), read on MARKETS_CHECKED
-// through web search excerpts; several of those pages are old or undated. What
-// could not be confirmed is null and shown as "Not confirmed": never fill it in
-// from comparison sites. No prices, verdicts or gambling sites.
-export const MARKETS_CHECKED = '2026-12-29';
+// comes from the marketplace's own pages (`sources`), seen only as web search
+// excerpts. A source is [name, address, the page's own date if it has one].
+// What could not be confirmed is null and shown as "Not confirmed": never fill
+// it in from comparison sites. No prices, verdicts or gambling sites.
 
 // calc: the seller fee the calculator uses; `high` applies from `from` USD up.
-// null when the fee is unknown or built into an offer.
+// Only for a fee with a dated source that no page of the site contradicts.
 export const MARKETS = [
   {
     slug: 'csfloat', name: 'CSFloat', domain: 'csfloat.com',
     fee: '2%',
     feeNote: 'From an older post. The terms allow up to 5%.',
-    calc: { rate: 0.02, note: 'terms allow up to 5%' },
+    calc: null,
     hold: 'About 8 days.',
     payout: 'Bank, debit card or USDC through Stripe. Only money from sales.',
     payoutFee: null,
@@ -32,15 +31,16 @@ export const MARKETS = [
     payoutFee: 'Free',
     sources: [
       ['Sales fee', 'https://skinport.com/faq/sales-fee'],
+      ['Lower fees announcement', 'https://skinport.com/blog/lower-fees-for-everybody', 'July 2025'],
       ['FAQ', 'https://skinport.com/faq'],
-      ['Trade protection', 'https://skinport.com/faq/trade-protection-skin-trading'],
+      ['Trade protection', 'https://skinport.com/faq/trade-protection-skin-trading', 'November 2026'],
     ],
   },
   {
     slug: 'dmarket', name: 'DMarket', domain: 'dmarket.com',
     fee: '2% to 10%',
     feeNote: 'Higher for items that sell slowly.',
-    calc: { rate: 0.02, note: '2% to 10%, lowest used' },
+    calc: null,
     hold: 'Locked until Steam’s trade protection ends.',
     payout: 'Skrill, PayPal, Payoneer and others.',
     payoutFee: 'Set by the payment provider, shown before you withdraw.',
@@ -59,7 +59,7 @@ export const MARKETS = [
     payout: 'Card or PayPal, depending on country. $10 to $1,000 a day, ID check needed.',
     payoutFee: 'No fee from CS.MONEY. Your payment provider may charge one.',
     sources: [
-      ['Terms of use', 'https://cs.money/tos/'],
+      ['Terms of use', 'https://cs.money/tos/', '25 November 2026'],
       ['Withdrawal FAQ', 'https://cs.money/faq/how-to-withdraw-balance/'],
     ],
   },
@@ -71,7 +71,7 @@ export const MARKETS = [
     hold: null,
     payout: null,
     payoutFee: '1%',
-    sources: [['Fee announcement (Chinese)', 'https://buff.163.com/news/87397']],
+    sources: [['Fee announcement (Chinese)', 'https://buff.163.com/news/87397', 'April 2026']],
   },
   {
     slug: 'youpin', name: 'YouPin', domain: 'youpin898.com',
@@ -87,7 +87,7 @@ export const MARKETS = [
     slug: 'white-market', name: 'White.market', domain: 'white.market',
     fee: '5%',
     feeNote: null,
-    calc: { rate: 0.05 },
+    calc: null,
     hold: 'About 8 days after you send the item.',
     payout: 'Crypto or WhiteBIT code.',
     payoutFee: 'Usually 1% to 3%.',
@@ -97,7 +97,7 @@ export const MARKETS = [
     slug: 'waxpeer', name: 'Waxpeer', domain: 'waxpeer.com',
     fee: '6%',
     feeNote: 'Its FAQ also gives 2% with the mobile app connected.',
-    calc: { rate: 0.06, note: '2% with their mobile app' },
+    calc: null,
     hold: 'Held until trade protection ends, about 7 days.',
     payout: 'ID check needed. Usually 24 hours, up to 3 business days.',
     payoutFee: null,
@@ -121,7 +121,7 @@ export const MARKETS = [
     slug: 'cs-deals', name: 'CS.Deals', domain: 'cs.deals',
     fee: '2%',
     feeNote: 'One of its pages says 1%.',
-    calc: { rate: 0.02, note: 'one page says 1%' },
+    calc: null,
     hold: 'Paid after trade protection, about 7 to 8 days.',
     payout: null,
     payoutFee: 'Free according to the fee page.',
@@ -134,8 +134,7 @@ export const MARKETS = [
     slug: 'skinbaron', name: 'SkinBaron', domain: 'skinbaron.de',
     fee: '15%',
     feeNote: '2% from €999. Half on private sales.',
-    // The limit is in euros; a round dollar amount a bit above it.
-    calc: { rate: 0.15, high: 0.02, from: 1200, note: '2% from €999, used here from $1,200' },
+    calc: null,
     hold: null,
     payout: null,
     payoutFee: null,
@@ -178,7 +177,7 @@ export const MARKETS = [
     slug: 'steam', name: 'Steam Community Market', domain: 'steamcommunity.com',
     fee: '15%',
     feeNote: '5% to Steam and 10% to CS2, added to the seller’s price. That is 13% of what the buyer pays.',
-    calc: { rate: 1 - 1 / 1.15, note: 'Steam wallet' },
+    calc: null,
     hold: 'A traded item is trade protected for 7 days.',
     payout: 'Steam wallet, not cash.',
     payoutFee: null,
