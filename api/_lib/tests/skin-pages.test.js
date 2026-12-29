@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
 import { readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
-import { SKINS, WEAPONS } from '../skin-pages/skins.js';
+import { FINISHES, SKINS, WEAPONS } from '../skin-pages/skins.js';
 
 const REDLINE = 'AK-47 | Redline (Field-Tested)';
 const KARAMBIT = '★ Karambit | Doppler (Factory New)';
@@ -81,8 +81,48 @@ test('a version nobody sells gets no table of its own', async () => {
 
 test('titles fit in a search result', async () => {
   const { body } = await call({ skinPage: 'ak-47-redline' });
-  assert.ok(body.includes('<title>AK-47 | Redline price in CS2</title>'));
-  for (const s of SKINS) assert.ok(`${s.title} price in CS2`.length <= 60, s.title);
+  assert.ok(body.includes('<title>AK-47 Redline - CS2 Prices by Wear and StatTrak</title>'));
+  for (const s of SKINS) {
+    const [, title] = (await call({ skinPage: s.slug })).body.match(/<title>(.*?)<\/title>/);
+    assert.ok(title.replace(/&#\d+;/g, '_').length <= 60, title);
+  }
+});
+
+const WEAR_ROWS = (prices) => Object.entries(prices).map(([wear, price]) => ({ market_hash_name: `AK-47 | Redline (${wear})`, min_price: price, quantity: 1 }));
+
+test('the wear guide says what each step up costs', async () => {
+  answers['api.skinport.com'] = JSON.stringify(WEAR_ROWS({ 'Minimal Wear': 60, 'Field-Tested': 40, 'Battle-Scarred': 20 }));
+  delete answers['api.white.market'];
+  const { body } = await call({ skinPage: 'ak-47-redline' });
+  assert.ok(body.includes('The smallest step up is from Field-Tested to Minimal Wear: $20.00 more (50%).'));
+  assert.ok(body.includes('+$20.00 (100%)'));
+});
+
+test('the wear guide points out a less worn skin that costs less', async () => {
+  answers['api.skinport.com'] = JSON.stringify(WEAR_ROWS({ 'Minimal Wear': 30, 'Field-Tested': 40 }));
+  delete answers['api.white.market'];
+  const { body } = await call({ skinPage: 'ak-47-redline' });
+  assert.ok(body.includes('Minimal Wear costs $10.00 less than Field-Tested'));
+});
+
+test('a skin nobody sells is noindex, unless the prices are missing', async () => {
+  const { body } = await call({ skinPage: 'awp-asiimov' });
+  assert.ok(body.includes('<meta name="robots" content="noindex, follow">'));
+  resetSkinPricesForTests();
+  redis.data.clear();
+  answers = {};
+  assert.ok(!(await call({ skinPage: 'awp-asiimov' })).body.includes('noindex'));
+});
+
+test('a finish has a page listing it across weapons', async () => {
+  const r = await call({ skinPage: 'finish/doppler' });
+  assert.equal(r.statusCode, 200);
+  assert.ok(r.body.includes('<title>All Doppler Skins in CS2 - Prices by Weapon</title>'));
+  assert.ok(r.body.includes('href="/skins/karambit-doppler"'));
+  assert.ok(!r.body.includes('href="/skins/karambit-gamma-doppler"'));
+  assert.ok(r.body.includes('<link rel="canonical" href="https://www.skinroi.com/finishes/doppler">'));
+  assert.equal((await call({ skinPage: 'finish/nothing' })).statusCode, 404);
+  assert.ok(FINISHES.every((f) => f.skins.length > 1));
 });
 
 test('Doppler phases get their own prices and links', async () => {
@@ -138,11 +178,18 @@ test('unknown addresses are 404 without a price lookup, and text is escaped', as
 });
 
 test('the sitemap has every page once, all with plain addresses', async () => {
+  answers = {}; // no prices: every skin is listed
   const { body } = await call({ skinSitemap: '1' });
   const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 2 + WEAPONS.length + SKINS.length);
+  assert.equal(urls.length, 2 + WEAPONS.length + FINISHES.length + SKINS.length);
   assert.equal(new Set(urls).size, urls.length);
-  assert.ok(urls.slice(2).every((u) => /^https:\/\/www\.skinroi\.com\/skins\/[a-z0-9-]+$/.test(u)));
+  assert.ok(urls.slice(2).every((u) => /^https:\/\/www\.skinroi\.com\/(skins|finishes)\/[a-z0-9-]+$/.test(u)));
+});
+
+test('the sitemap leaves out skins nobody sells', async () => {
+  const { body } = await call({ skinSitemap: '1' });
+  assert.ok(body.includes('/skins/ak-47-redline<'));
+  assert.ok(!body.includes('/skins/awp-asiimov<'));
 });
 
 test('the Genuine copy of a skin gets no page of its own', () => {
