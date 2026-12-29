@@ -10,6 +10,8 @@
 //                           preview (see _lib/collection.js)
 // /api/items?skinPage={slug}, ?skinSitemap=1, ?skinPrices=1 — the public price pages
 //                           at /skins and /armory (see _lib/skin-pages/index.js)
+// /api/items?patternPage={slug} — the public pattern pages at /patterns and
+//                           /tools/pattern-checker (see _lib/pattern-pages/index.js)
 // GET /api/items?v=1 — only the portfolio's version number (cheap check)
 //
 // Versioning: every save bumps skinroi:items-ver:{steamId}. GET returns
@@ -65,6 +67,11 @@ async function handler(req, res) {
     // Loaded only for these pages: their list of skins is half a megabyte.
     const { handleSkinPages } = await import('../_lib/skin-pages/index.js');
     return handleSkinPages(req, res);
+  }
+
+  if (req.query?.patternPage) {
+    const { handlePatternPages } = await import('../_lib/pattern-pages/index.js');
+    return handlePatternPages(req, res);
   }
 
   const steamId = await getSessionSteamId(req);

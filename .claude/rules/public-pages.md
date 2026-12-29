@@ -10,6 +10,9 @@ paths:
   - "api/_lib/collection.js"
   - "api/_lib/skin-pages/**"
   - "public/skin-pages/**"
+  - "api/_lib/pattern-pages/**"
+  - "public/pattern-tools/**"
+  - "src/shared/inspectLink.js"
   - "public/landing/**"
   - "scripts/{landing-screenshots,flow-video,build-skin-pages,share-image}.js"
   - "public/index.html"
@@ -88,6 +91,18 @@ prices gets no column. `npm start` has no rewrites: use `vercel dev`.
 `armory-data.js`: when Valve changes the Armory, run `node scripts/build-armory.js` and update the
 heading, notice and stale date in that script. Valve publishes no Armory odds, so the value per credit assumes each
 rarity is 5 times rarer than the one below; say so wherever the figure is shown.
+
+## Public pattern pages
+
+`/tools/pattern-checker`, `/patterns` and `/patterns/{skin}` (`api/_lib/pattern-pages/`,
+`/api/items?patternPage=`) reuse the skin pages' shell. Only fade and blue gem skins get a page:
+Doppler phases are on the skin pages, and a page without a number of its own is thin to Google.
+The checker reads the inspect link in the browser (`src/shared/inspectLink.js`), so Steam is never
+asked; old S…A…D links can't be read at all. The link's checksum is not compared, since real links
+don't all match the published formula. Fade skins with identical rankings share one canonical page.
+Anything `scripts/build.js` requires needs its own exception in `.vercelignore`. The browser runs a copy of `src/shared` made before
+`npm start` / `npm run build` (`scripts/copy-pattern-lib.js`, not committed). No prices there: no
+allowed source prices single patterns.
 
 ## Public Collection
 

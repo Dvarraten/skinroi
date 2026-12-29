@@ -20,6 +20,7 @@
     "recharts": "^3.7.0"
   },
   "scripts": {
+    "prestart": "node scripts/copy-pattern-lib.js",
     "start": "react-scripts start",
     "build": "node scripts/build.js",
     "test": "react-scripts test",

@@ -120,7 +120,12 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .top { grid-template-columns: 420px 1fr; gap: 36px; }
 }
 @media (max-width: 480px) {
-  .bar nav > a:first-child { display: none; }
+  /* The links get a row of their own under the logo, however many there are. */
+  .bar { height: auto; flex-wrap: wrap; justify-content: flex-start; row-gap: 0; padding-top: 10px; padding-bottom: 4px; }
+  .bar nav { display: contents; }
+  .bar .button { margin-left: auto; }
+  .bar::after { content: ""; flex-basis: 100%; }
+  .bar nav > a:not(.button) { order: 1; padding: 8px 0; font-size: 13px; }
   th, td { padding: 10px; }
   .tiles { grid-template-columns: 1fr 1fr; }
 }

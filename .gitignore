@@ -11,6 +11,7 @@
 # production
 /build
 /build-extension
+/public/pattern-tools/lib
 
 # misc
 .DS_Store
