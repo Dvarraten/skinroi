@@ -166,7 +166,7 @@ function wearGuide(skin, plain, all) {
 <thead><tr><th scope="col">Wear</th><th scope="col">Float</th><th scope="col">Lowest price</th><th scope="col">Step up</th></tr></thead>
 <tbody>${rows.map((r, i) => {
     const step = steps[i];
-    return `<tr><th scope="row">${r.wear}</th><td>${float(Math.max(r.band.from, skin.minFloat))} to ${float(Math.min(r.band.to, skin.maxFloat))}</td><td>${usd(r.cents)}</td><td>${step ? `${step.more < 0 ? '-' : '+'}${usd(Math.abs(step.more))} (${percent(step)})` : ''}</td></tr>`;
+    return `<tr><th scope="row">${r.wear}</th><td>${float(Math.max(r.band.from, skin.minFloat))}–${float(Math.min(r.band.to, skin.maxFloat))}</td><td>${usd(r.cents)}</td><td>${step ? `${step.more < 0 ? '-' : '+'}${usd(Math.abs(step.more))}<small>${percent(step)}</small>` : ''}</td></tr>`;
   }).join('\n')}</tbody>
 </table></div></section>`;
 }

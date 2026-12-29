@@ -112,7 +112,29 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .top { grid-template-columns: 420px 1fr; gap: 36px; }
 }
 @media (max-width: 480px) {
-  .bar nav > a:first-child { display: none; }
-  th, td { padding: 10px; }
+  /* The links get a row of their own under the logo, however many there are. */
+  .bar { height: auto; flex-wrap: wrap; justify-content: flex-start; row-gap: 0; padding-top: 10px; padding-bottom: 4px; }
+  .bar nav { display: contents; }
+  .bar .button { margin-left: auto; }
+  .bar::after { content: ""; flex-basis: 100%; }
+  .bar nav > a:not(.button) { order: 1; padding: 8px 0; font-size: 13px; }
+  th, td { padding: 10px 6px; }
+  tbody th { width: auto; }
+  td em { display: block; margin-left: 0; }
+  .filters:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; }
+  .filters label:first-child, .filters p { grid-column: 1 / -1; }
+  .filters input:not([type=checkbox]), .filters select { width: 100%; }
+  .filters p:empty { display: none; }
+  .guide th, .guide td { padding: 9px 5px; font-size: 13px; }
+  .guide thead th { font-size: 12px; }
+  .guide tbody th { padding-left: 8px; }
   .tiles { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 380px) {
+  table { font-size: 13px; }
+  th, td { padding-left: 4px; padding-right: 4px; }
+  thead img { display: none; }
+  .guide th, .guide td { padding: 9px 3px; font-size: 12px; }
+  .guide thead th { font-size: 11px; white-space: normal; }
+  .guide tbody th { padding-left: 4px; }
 }

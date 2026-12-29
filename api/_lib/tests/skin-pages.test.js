@@ -95,7 +95,7 @@ test('the wear guide says what each step up costs', async () => {
   delete answers['export.white.market'];
   const { body } = await call({ skinPage: 'ak-47-redline' });
   assert.ok(body.includes('Smallest step up: Field-Tested to Minimal Wear, +$20.00 (50%).'));
-  assert.ok(body.includes('+$20.00 (100%)'));
+  assert.ok(body.includes('+$20.00<small>100%</small>'));
 });
 
 test('the wear guide points out a less worn skin that costs less', async () => {
