@@ -40,7 +40,10 @@ async function checkLink(input, box) {
   // Vanilla knives have paint 0.
   const skin = rows.find((r) => r[0] === item.defIndex && r[1] === item.paintIndex);
   const name = skin ? skin[2] : null;
-  const found = name ? await pattern(name, item.seed) : null;
+  // Paint 1482 is Case Hardened on the newer knife models. The blue table was
+  // counted on the older one (paint 44), so no percentage for it.
+  const newModel = item.paintIndex === 1482;
+  const found = name && !newModel ? await pattern(name, item.seed) : null;
   const phase = PAINT_INDEX_PHASES[item.paintIndex];
 
   const facts = [
@@ -48,12 +51,15 @@ async function checkLink(input, box) {
     ['Wear', WEARS[floatStep(item.float).band]],
     ['Pattern number', String(item.seed)],
     ...(phase && name?.includes('Doppler') ? [['Doppler phase', phase]] : []),
+    ...(newModel ? [['Blue', 'Not known for this newer version of the finish']] : []),
     ...(found ? [[found.kind === 'fade' ? 'Fade' : 'Blue', found.detail]] : []),
     ...(skin && skin[4] != null ? [['Float range of this skin', `${skin[4]} to ${skin[5]}`]] : []),
   ];
   const list = element('dl', '');
   facts.forEach(([term, value]) => list.append(element('dt', term), element('dd', value)));
-  const title = element('h3', name ? `${item.statTrak ? 'StatTrak™ ' : ''}${name}` : 'A skin we don\'t know yet');
+  // "★ StatTrak™ Karambit | Fade", as the markets write it.
+  const fullName = item.statTrak && name ? (name.startsWith('★ ') ? `★ StatTrak™ ${name.slice(2)}` : `StatTrak™ ${name}`) : name;
+  const title = element('h3', fullName || 'A skin we don\'t know yet');
   const links = element('p', '');
   if (skin) {
     links.append(element('a', 'See prices', { href: `/skins/${skin[3]}` }));
@@ -77,7 +83,8 @@ function onSubmit(form, box, run) {
 const linkForm = document.querySelector('[data-link-form]');
 if (linkForm) {
   const box = document.querySelector('[data-link-result]');
-  onSubmit(linkForm, box, (data) => checkLink(data.get('link'), box));
+  onSubmit(linkForm, box, () => checkLink(linkForm.querySelector('input').value, box));
+  linkForm.querySelector('button').disabled = false;
 }
 const seedForm = document.querySelector('[data-seed-form]');
 if (seedForm) {

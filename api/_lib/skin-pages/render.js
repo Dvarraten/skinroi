@@ -30,8 +30,8 @@ const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(da
 
 const LOGO = '<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><mask id="s"><rect width="48" height="48" fill="white"/><path d="M32.5 15.5H21.25a5.25 5.25 0 0 0 0 10.5h5.5a5.25 5.25 0 0 1 0 10.5H15.5" fill="none" stroke="black" stroke-width="4.6" stroke-linecap="round"/></mask><rect x="3" y="3" width="42" height="42" rx="11" fill="currentColor" mask="url(#s)"/></svg>';
 
-export function layout({ base, path, title, description, image, crumbs = [], data = [], body, index = true }) {
-  const url = `${base}${path}`;
+export function layout({ base, path, canonical = path, title, description, image, crumbs = [], data = [], body, index = true }) {
+  const url = `${base}${canonical}`;
   const trail = [{ name: 'Skin prices', path: '/skins' }, ...crumbs];
   const ld = crumbs.length ? [{
     '@context': 'https://schema.org',
@@ -61,7 +61,7 @@ ${ld.map(jsonLd).join('\n')}
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/" aria-label="SkinROI home">${LOGO}<span>skin<b>roi</b></span></a>
-<nav><a href="/skins">Skin prices</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
+<nav><a href="/skins">Skin prices</a><a href="/patterns">Patterns</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
 </div></header>
 <main class="wrap">
 ${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb">${trail.map((c, i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join('<i>/</i>')}</nav>` : ''}

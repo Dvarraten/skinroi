@@ -23,7 +23,9 @@ function payloadOf(input) {
   const payload = (action ? action[1] : text).trim();
   // S…A…D<data>: the newer links some markets write, with the data after the D.
   const hybrid = payload.match(/^[SM]\d+A\d+D([0-9a-f]+)$/i);
-  return hybrid && /[a-f]/i.test(hybrid[1]) ? hybrid[1] : payload;
+  if (hybrid && /[a-f]/i.test(hybrid[1])) return hybrid[1];
+  // Some links put an A before the data.
+  return /^A[0-9a-f]+$/i.test(payload) && payload.length % 2 ? payload.slice(1) : payload;
 }
 
 // Protobuf fields as { field number: number }; text and nested messages are skipped.

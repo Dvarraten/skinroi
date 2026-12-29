@@ -63,6 +63,7 @@ export function patternPage(skin, base) {
   return layout({
     base,
     path,
+    canonical: `/patterns/${skin.main}`,
     title: `${skin.title} pattern list by ${fade ? 'fade' : 'blue'} %`,
     description: `The ${word} of every ${plain} pattern number from 0 to 1000, with the best ${TOP} ranked. Check your own pattern.`,
     image,
@@ -79,7 +80,8 @@ ${crumbs(['Patterns', '/patterns'], [skin.title])}
 </div>
 <section class="panel"><h2>Best ${TOP} ${esc(plain)} patterns</h2>${table(sorted.slice(0, TOP), 'Pattern', columns, ranks)}</section>
 <section class="panel"><details><summary>All 1,001 patterns</summary>${table(rows, 'Pattern', columns, ranks)}</details></section>
-<section><h2>How the number is worked out</h2><p>${method} A higher percentage does not come with a fixed price: what a pattern sells for is up to buyer and seller, and we don't have a reliable price per pattern.</p></section>
+<section><h2>How the number is worked out</h2><p>${method} A higher percentage does not come with a fixed price: what a pattern sells for is up to buyer and seller, and we don't have a reliable price per pattern.</p>
+${skin.sameAs.length ? `<p>The same pattern numbers give the same percentages on ${skin.sameAs.map((s) => `<a href="/patterns/${s.slug}">${esc(s.title.replace(' | ', ' '))}</a>`).join(', ')}.</p>` : ''}</section>
 ${TRACK}`,
   });
 }
@@ -113,9 +115,9 @@ export function checkerPage(base) {
     body: `${ASSETS}
 ${crumbs(['Patterns', '/patterns'], ['Pattern checker'])}
 <h1>CS2 float and pattern checker</h1>
-<p class="sub">Paste an inspect link to see the float, pattern number, fade or blue percentage and Doppler phase. The link is read in your browser: nothing is sent anywhere and you don't sign in.</p>
+<p class="sub">Paste an inspect link to see the float, pattern number, fade or blue percentage and Doppler phase. The link is read in your browser: it is not sent anywhere and you don't sign in.</p>
 <noscript><p class="sub">The checker needs JavaScript. The <a href="/patterns">pattern tables</a> work without it.</p></noscript>
-<section class="panel tool"><h2>Inspect link</h2><form data-link-form><label class="sr" for="link">Inspect link</label><input id="link" name="link" type="text" autocomplete="off" spellcheck="false" placeholder="steam://…csgo_econ_action_preview…"><button class="button strong">Check</button></form>
+<section class="panel tool"><h2>Inspect link</h2><form data-link-form><label class="sr" for="link">Inspect link</label><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="steam://…csgo_econ_action_preview…"><button class="button strong" disabled>Check</button></form>
 <div class="result" data-link-result aria-live="polite"></div></section>
 <section class="panel tool"><h2>Or pick a skin and pattern number</h2><form data-seed-form><label>Skin<select name="skin" required>${PATTERN_SKINS.map((s) => `<option value="${esc(s.name)}">${esc(s.title)}</option>`).join('')}</select></label><label>Pattern<input name="seed" type="number" min="0" max="1000" inputmode="numeric" required></label><button class="button">Check</button></form>
 <p class="result" data-result aria-live="polite"></p></section>

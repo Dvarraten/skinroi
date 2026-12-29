@@ -94,7 +94,8 @@ prices gets no column. `npm start` has no rewrites: use `vercel dev`.
 Doppler phases are on the skin pages, and a page without a number of its own is thin to Google.
 The checker reads the inspect link in the browser (`src/shared/inspectLink.js`), so Steam is never
 asked; old S…A…D links can't be read at all. The link's checksum is not compared, since real links
-don't all match the published formula. The browser runs a copy of `src/shared` made before
+don't all match the published formula. Fade skins with identical rankings share one canonical page.
+Anything `scripts/build.js` requires needs its own exception in `.vercelignore`. The browser runs a copy of `src/shared` made before
 `npm start` / `npm run build` (`scripts/copy-pattern-lib.js`, not committed). No prices there: no
 allowed source prices single patterns.
 

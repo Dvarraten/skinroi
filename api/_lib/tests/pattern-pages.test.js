@@ -28,6 +28,7 @@ test('an inspect link is read with or without the steam:// part', () => {
     assert.deepEqual([item.defIndex, item.paintIndex, item.seed], [60, 440, 353]);
     assert.ok(Math.abs(item.float - 0.005411) < 1e-5);
   }
+  assert.equal(decodeInspectLink(`+csgo_econ_action_preview%20A${PLAIN}`).seed, 353);
   const keyed = decodeInspectLink(`steam://run/730//+csgo_econ_action_preview%20${KEYED}`);
   assert.deepEqual([keyed.defIndex, keyed.paintIndex, keyed.seed], [5031, 1399, 359]);
 });
@@ -70,6 +71,18 @@ test('every page is in the sitemap, and only skins with a page get an address', 
   for (const path of patternPaths()) assert.ok(body.includes(`https://www.skinroi.com${path}</loc>`), path);
   assert.equal(patternPageUrl(SKINS.find((s) => s.slug === 'ak-47-redline')), null);
   assert.equal(patternPageUrl(SKINS.find((s) => s.slug === 'karambit-fade')), '/patterns/karambit-fade');
+});
+
+test('skins with the same ranking point to one page', async () => {
+  const { body } = await call({ patternPage: 'bayonet-fade' });
+  assert.ok(body.includes('<link rel="canonical" href="https://www.skinroi.com/patterns/butterfly-knife-fade">'));
+  assert.ok(!patternPaths().includes('/patterns/bayonet-fade'));
+  assert.ok(patternPaths().includes('/patterns/butterfly-knife-fade'));
+});
+
+test('the files the build requires are deployed', () => {
+  const ignore = readFileSync(new URL('../../../.vercelignore', import.meta.url), 'utf8');
+  assert.ok(ignore.includes('!scripts/copy-pattern-lib.js'));
 });
 
 test('the checker\'s skin list names every skin with a pattern page', () => {
