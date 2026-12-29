@@ -38,7 +38,7 @@ extra Steam request). Only the owner's own browser can read those. The server an
 `held` (added to a server read while the copy is under 70 min old), and only Import lists them, so Update
 Inventory, the badge, the forum post and the detail backfill see what they always did. Their asset id
 changes when the hold ends: items imported while locked are marked `importedOnHold` and claim the released
-copy by name and float. Import leaves out locked items that are waiting on Trades. Imported ones carry no
+copy by name and float. The same claim covers items added from Trades, whose entry can carry the sender's asset id. Import leaves out locked items that are waiting on Trades. Imported ones carry no
 hold date, since Steam's isn't read. The extension's copy is used first
 while under 15 min old, else as the fallback when Steam refuses (Update
 inventory then says how old the copy is and counts "bought in the last 8 days"

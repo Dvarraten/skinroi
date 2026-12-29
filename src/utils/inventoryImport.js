@@ -4,15 +4,21 @@ import { demoImage } from './demoImages';
 import { demoApplied } from './demoPortfolio';
 import { PAINT_INDEX_PHASES } from '../shared/dopplerPhase';
 
-// An item gets a new assetid when its trade hold ends, so one imported while
-// locked (`importedOnHold`) would be offered again: it claims the copy with the
-// same name and float, or just the name when it has no float.
+// A tracked item's assetid can be gone from the inventory and the same copy be
+// there under another: a trade hold ended, or it was added from a Trades entry,
+// which can carry the sender's id. It claims the copy with its name and float,
+// so that one isn't offered again. Without floats to compare, only an item
+// imported while locked claims by name, and one from a trade a locked copy.
 function releasedCopies(rows, items, tracked) {
   const there = new Set(rows.map((r) => String(r.assetid)));
   const claimed = new Set();
   for (const it of items) {
-    if (!it.importedOnHold || it.sold || there.has(String(it.assetid))) continue;
-    const row = rows.find((r) => !tracked.has(r.assetid) && !claimed.has(r.assetid) && sameCopy(it.itemName, it.floatValue, r));
+    if (it.sold || it.isTransaction || (!it.assetid && !it.importedOnHold) || there.has(String(it.assetid))) continue;
+    const row = rows.find((r) => {
+      if (tracked.has(r.assetid) || claimed.has(r.assetid) || r.name !== it.itemName) return false;
+      if (it.floatValue != null && r.floatValue != null) return Math.abs(r.floatValue - it.floatValue) < 1e-6;
+      return Boolean(it.importedOnHold || (it.tradeid && r.tradeHold));
+    });
     if (row) claimed.add(row.assetid);
   }
   return claimed;

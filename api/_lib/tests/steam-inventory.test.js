@@ -109,7 +109,29 @@ test('items on trade hold are answered apart, also beside a server read', async 
   const server = async () => new Response(JSON.stringify(slimPage), { status: 200 });
   const out = await withFetch(() => loadSteamInventory(STEAM_ID, { fresh: true }), server);
   assert.deepEqual([out.items, out.held].map((list) => list.map((i) => i.assetid)), [['111'], ['222']]);
-  redis.data.get(key).fetchedAt = Date.now() - 2 * 60 * 60 * 1000;
+  redis.data.get(key).heldAt = Date.now() - 2 * 60 * 60 * 1000;
   const later = await withFetch(() => loadSteamInventory(STEAM_ID, { fresh: true }), server);
   assert.equal(later.held, undefined);
+});
+
+test('a carried held list keeps its own age and drops what is listed again', async () => {
+  const redis = new FakeRedis();
+  setRedisForTests(redis);
+  const key = `skinroi:steaminv-ext:${STEAM_ID}`;
+  const locked = {
+    assets: [{ assetid: '999', classid: '1', instanceid: '0' }],
+    descriptions: slimPage.descriptions,
+    asset_properties: [{ assetid: '999', asset_properties: [{ propertyid: 2, float_value: '0.25' }] }],
+  };
+  // The same name and float under another id is the released copy.
+  await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true, protected: [locked, heldPage] });
+  assert.deepEqual(redis.data.get(key).held.map((i) => i.assetid), ['222']);
+  redis.data.get(key).heldAt = Date.now() - 60 * 60 * 1000;
+  const { heldAt } = redis.data.get(key);
+  await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true });
+  assert.equal(redis.data.get(key).heldAt, heldAt);
+  redis.data.get(key).heldAt = Date.now() - 71 * 60 * 1000;
+  const out = await loadSteamInventory(STEAM_ID);
+  assert.equal(out.source, 'extension');
+  assert.equal(out.held, undefined);
 });

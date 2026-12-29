@@ -164,11 +164,16 @@ async function fetchPage(steamId, startAssetId) {
 // server read borrows the extension's, for this long at most.
 const HELD_MAX_AGE_MS = 70 * 60 * 1000;
 
+// One released since the list was read is already in `items`, under a new asset id.
+function notListed(held, items) {
+  const ids = new Set(items.map((i) => i.assetid));
+  const floats = new Set(items.filter((i) => i.floatValue != null).map((i) => `${i.name}#${i.floatValue}`));
+  return held.filter((i) => !ids.has(i.assetid) && !floats.has(`${i.name}#${i.floatValue}`));
+}
+
 function withHeld(result, ext) {
-  const copy = fromExtension(ext, HELD_MAX_AGE_MS);
-  // One released since then is already in `items`, under a new asset id.
-  const there = new Set(result.items.flatMap((i) => [i.assetid, i.floatValue != null ? `${i.name}#${i.floatValue}` : i.assetid]));
-  const held = (copy?.held || []).filter((i) => !there.has(i.assetid) && !there.has(`${i.name}#${i.floatValue}`));
+  const copy = fromExtension(ext, EXT_MAX_AGE_MS);
+  const held = notListed(copy?.held || [], result.items);
   return held.length ? { ...result, held } : result;
 }
 
@@ -178,7 +183,10 @@ function fromExtension(stored, maxAgeMs) {
   if (!stored || !Array.isArray(stored.items) || !stored.fetchedAt) return null;
   const age = Date.now() - stored.fetchedAt;
   if (age > maxAgeMs) return null;
-  return { ...stored, complete: !!stored.complete, source: 'extension' };
+  const { held, heldAt, ...copy } = stored;
+  // The held list has its own age: it can be carried over from an earlier push.
+  const current = held && Date.now() - (heldAt || 0) <= HELD_MAX_AGE_MS;
+  return { ...copy, ...(current ? { held, heldAt } : {}), complete: !!stored.complete, source: 'extension' };
 }
 
 export async function loadSteamInventory(steamId, { fresh = false } = {}) {
@@ -249,12 +257,15 @@ export async function saveExtensionInventory(steamId, payload) {
   // Extensions before 0.9.4 send no `protected`, and 0.9.4 leaves it out when
   // Steam didn't answer: then the list saved last stays, while it is recent.
   if (Array.isArray(payload.protected)) {
-    const ids = new Set(items.map((i) => i.assetid));
-    const held = payload.protected.slice(0, MAX_PAGES).filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
-    result.held = normalizeInventory(held, { held: true }).filter((i) => !ids.has(i.assetid));
+    const pagesHeld = payload.protected.slice(0, MAX_PAGES).filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
+    result.held = notListed(normalizeInventory(pagesHeld, { held: true }), items);
+    result.heldAt = result.fetchedAt;
   } else {
-    const before = fromExtension(await redis.get(extKey(steamId)), HELD_MAX_AGE_MS);
-    if (before?.held) result.held = before.held;
+    const before = fromExtension(await redis.get(extKey(steamId)), EXT_MAX_AGE_MS);
+    if (before?.held) {
+      result.held = notListed(before.held, items);
+      result.heldAt = before.heldAt;
+    }
   }
   // A read Steam cut short (fewer pages than the total needs) must not replace
   // a whole copy. A truly bigger inventory is always partial, so it is saved.

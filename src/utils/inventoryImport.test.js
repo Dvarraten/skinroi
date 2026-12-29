@@ -36,8 +36,17 @@ test('an item imported while on trade hold is not offered again under its new as
   const onHold = { importedOnHold: true };
   const left = groupInventory(rows, [item('AK', 0.25, onHold), item('Case', undefined, onHold)]);
   expect(left.flatMap((g) => g.copies.map((c) => c.assetid))).toEqual(['new-2']);
-  // Any other item with a lost assetid claims nothing, as before.
-  expect(groupInventory(rows, [item('AK', 0.25), item('Case')])).toHaveLength(3);
+});
+
+test('a tracked copy under another assetid is not offered again', () => {
+  const rows = [row('900', 'AK', { floatValue: 0.25, tradeHold: true }), row('901', 'AK', { floatValue: 0.25000001 + 0.1 }), row('902', 'Case', { tradeHold: true })];
+  const item = (itemName, extra) => ({ itemName, assetid: '500', sold: false, ...extra });
+  const ids = (items) => groupInventory(rows, items).flatMap((g) => g.copies.map((c) => c.assetid));
+  // Added from a Trades entry: by float, and without one only a locked copy.
+  expect(ids([item('AK', { floatValue: 0.25 })])).toEqual(['901', '902']);
+  expect(ids([item('Case', { tradeid: 't1' })])).toEqual(['900', '901']);
+  // No float and not from a trade, or sold: nothing is claimed.
+  expect(ids([item('Case'), item('AK', { floatValue: 0.25, sold: true })])).toHaveLength(3);
 });
 
 test('locked items waiting on Trades are left to Trades', () => {
