@@ -6,7 +6,7 @@ afterEach(() => setFeeOverrides({}));
 
 test('after-fee price and profit only where the fee is known; best by net', () => {
   const rows = [
-    { market: 'gamerpay', label: 'GamerPay', askUsd: 100, available: true },
+    { market: 'othermarket', label: 'Other market', askUsd: 100, available: true },
     { market: 'csfloat', label: 'CSFloat', askUsd: 99, available: true },
     { market: 'youpin', label: 'Youpin', askUsd: 98.5, available: true },
     { market: 'skinbaron', label: 'SkinBaron', askUsd: null, available: true },
@@ -22,10 +22,10 @@ test('after-fee price and profit only where the fee is known; best by net', () =
 });
 
 test('an own fee from Settings makes a market comparable', () => {
-  expect(compareRows([{ market: 'gamerpay', label: 'GamerPay', askUsd: 100 }], 50, 'x').best).toBeNull();
-  setFeeOverrides({ gamerpay: '6' });
-  const { best } = compareRows([{ market: 'gamerpay', label: 'GamerPay', askUsd: 100 }], 50, 'x');
-  expect(best).toBe('gamerpay');
+  expect(compareRows([{ market: 'othermarket', label: 'Other market', askUsd: 100 }], 50, 'x').best).toBeNull();
+  setFeeOverrides({ othermarket: '6' });
+  const { best } = compareRows([{ market: 'othermarket', label: 'Other market', askUsd: 100 }], 50, 'x');
+  expect(best).toBe('othermarket');
 });
 
 test('own links are encoded and missing for unknown markets', () => {
