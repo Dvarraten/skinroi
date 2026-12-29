@@ -12,7 +12,7 @@ paths:
   - "public/skin-pages/**"
   - "api/_lib/pattern-pages/**"
   - "public/pattern-tools/**"
-  - "src/shared/inspectLink.js"
+  - "src/shared/{inspectLink,inventoryValue}.js"
   - "public/landing/**"
   - "scripts/{landing-screenshots,flow-video,build-skin-pages,share-image}.js"
   - "public/index.html"
@@ -106,6 +106,16 @@ unlisted items as $0: always marked "min.", and never ranked among or named as a
 The pages' CSS and JS (`public/skin-pages/`, `public/pattern-tools/`) are sent with
 `must-revalidate` (`vercel.json`). With a day's browser cache, new page HTML met old styles after a
 deploy and the Armory table fell apart.
+
+## Portfolio tracker and inventory value
+
+`/portfolio-tracker` (the app is all JavaScript, so this is what Google can read) and
+`/tools/inventory-value` (`skin-pages/portfolio.js`). On the tool the visitor copies Steam's inventory
+JSON from their own browser and pastes it: neither the server nor the page asks Steam, and the paste
+never leaves the browser. Keep it that way, the page says so (`public/skin-pages/inventory.js`,
+`src/shared/inventoryValue.js`). Prices come from `?skinPrices=all`: every item, not only the skins
+with a page, so cases and stickers count too. It has its own Redis key and is only fetched once
+someone pastes.
 
 ## Price history
 
