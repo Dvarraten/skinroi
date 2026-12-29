@@ -1,4 +1,5 @@
 // The skins that have a public price page, from the generated catalog.js.
+import { ARMORY } from './armory-data.js';
 import { SKIN_ROWS } from './catalog.js';
 
 export const WEARS = ['Factory New', 'Minimal Wear', 'Field-Tested', 'Well-Worn', 'Battle-Scarred'];
@@ -54,9 +55,20 @@ export const WEAPONS = [...SKINS.reduce((map, skin) => {
 const weaponsBySlug = new Map(WEAPONS.map((w) => [w.slug, w]));
 export const weaponBySlug = (slug) => weaponsBySlug.get(slug) || null;
 
+// Finishes people search for by name, that exist on several weapons: each gets a
+// page at /finishes/{slug}. A finish on one weapon only is the skin's own page.
+export const FINISHES = ['Fade', 'Doppler', 'Gamma Doppler', 'Case Hardened', 'Marble Fade', 'Tiger Tooth', 'Slaughter', 'Crimson Web', 'Lore']
+  .map((name) => ({ name, slug: name.toLowerCase().replace(/ /g, '-'), skins: SKINS.filter((s) => s.title.split(' | ')[1] === name) }));
+export const finishBySlug = (slug) => FINISHES.find((f) => f.slug === slug) || null;
+export const finishOf = (skin) => FINISHES.find((f) => f.skins.includes(skin)) || null;
+
 let names = null;
-// Every market name that has a page, so prices for cases and stickers are dropped.
+// Every market name a page shows (skins, and the Armory's case, charms and
+// stickers), so the prices of everything else are dropped.
 export function knownMarketNames() {
-  names ||= new Set(SKINS.flatMap((s) => s.variants.flatMap(({ variant, wears }) => wears.map((w) => marketName(s.name, variant, w)))));
+  names ||= new Set([
+    ...SKINS.flatMap((s) => s.variants.flatMap(({ variant, wears }) => wears.map((w) => marketName(s.name, variant, w)))),
+    ...ARMORY.filter((r) => r.kind !== 'collection').flatMap((r) => r.pool.map((i) => i.name)),
+  ]);
   return names;
 }
