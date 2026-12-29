@@ -1,17 +1,21 @@
-// The public pages the app links to, in the sidebar and in the phone menu. They are made by
-// api/ and need their rewrite in vercel.json (siteLinks.test.js), so add a link only
-// once its page is on main.
-import { Banknote, Package, Palette, Percent, ScanSearch, Store } from "lucide-react";
+// The public pages the app links to, in the sidebar and in the phone menu. The list is in
+// shared/siteMenus.js; a new page gets its icon here.
+import { Banknote, Box, FileText, Layers, Package, Palette, Percent, ScanSearch, Sticker, Store } from "lucide-react";
+import { SITE_MENUS } from "../shared/siteMenus";
 
-export const SITE_LINKS = [
-  { heading: "Tools", links: [
-    { href: "/tools/pattern-checker", label: "Pattern Checker", icon: ScanSearch },
-    { href: "/tools/fee-calculator", label: "Fee Calculator", icon: Percent },
-  ] },
-  { heading: "Explore", links: [
-    { href: "/skins", label: "Skin Prices", icon: Banknote },
-    { href: "/markets", label: "Marketplaces", icon: Store },
-    { href: "/patterns", label: "Patterns", icon: Palette },
-    { href: "/armory", label: "Armory", icon: Package },
-  ] },
-];
+const ICONS = {
+  "/tools/pattern-checker": ScanSearch,
+  "/tools/fee-calculator": Percent,
+  "/skins": Banknote,
+  "/markets": Store,
+  "/cases": Box,
+  "/collections": Layers,
+  "/stickers": Sticker,
+  "/patterns": Palette,
+  "/armory": Package,
+};
+
+export const SITE_LINKS = SITE_MENUS.map(({ heading, links }) => ({
+  heading,
+  links: links.filter((l) => !l.headerOnly).map((l) => ({ ...l, icon: ICONS[l.href] || FileText })),
+}));
