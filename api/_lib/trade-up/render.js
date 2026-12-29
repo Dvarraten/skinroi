@@ -9,8 +9,6 @@ import { tradeUpData } from './data.js';
 const PATH = '/tools/trade-up-calculator';
 const TITLE = 'CS2 Trade-Up Calculator - Odds, Float and Expected Value';
 const DESCRIPTION = 'CS2 trade up calculator: odds for every result, output float, cost and average value at current lowest listings. Knives and gloves too.';
-// With more of the results unlisted than this, a row's figures are only minimums.
-const UNPRICED_OK = 0.02;
 
 // The cheapest way into a case's knives or gloves: five of one Covert skin, in
 // the middle of the wear where it is cheapest.
@@ -43,7 +41,7 @@ export function caseRows(prices) {
       net: result.net,
       share: result.net / result.cost,
       ahead: aheadChance(result),
-      minimum: result.unpriced > UNPRICED_OK,
+      minimum: result.unpriced > 0,
     }];
   }).sort((a, b) => a.minimum - b.minimum || b.share - a.share);
 }
@@ -80,7 +78,7 @@ const TOOL = `<section class="panel tu-tool" aria-label="Your contract" data-too
 <section class="panel"><h2>Result</h2>
 <dl class="tu-stats"><div><dt>Cost</dt><dd data-cost></dd></div><div><dt>Average result</dt><dd data-value></dd></div><div><dt>Difference</dt><dd data-diff></dd></div><div><dt>Chance to come out ahead</dt><dd data-ahead></dd></div></dl>
 <div class="tu-notes"><label class="tu-check"><input type="checkbox" data-fees checked>After seller fees</label>
-<p data-need></p><p data-unpriced></p><p data-average></p></div></section>
+<p data-need></p><p data-low></p><p data-unpriced></p><p data-average></p></div></section>
 <section class="panel"><h2>Outcomes</h2><ul class="tu-outcomes" data-outcomes></ul><button type="button" class="button tu-more" data-more hidden></button></section>
 </div>
 <div class="tu-actions" data-actions hidden><button type="button" class="button strong" data-copy>Copy link</button><button type="button" class="button" data-clear>Clear</button><input type="text" readonly aria-label="Address of this contract" data-address hidden></div>`;

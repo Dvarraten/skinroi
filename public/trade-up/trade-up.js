@@ -1,11 +1,20 @@
 // The trade up calculator. The sums are done by lib/tradeUp.js, a copy of
 // src/shared (scripts/copy-pattern-lib.js). A contract lives in the address
 // after the #, so nothing is sent anywhere when it changes.
-import { RARITIES } from '/pattern-tools/lib/skinFacts.js';
-import {
-  COVERT, WEAR_NAMES, aheadChance, averageFor, contractFromHash, contractSize, contractToHash, evaluate,
-  inputKind, inputProblem, openCatalog, priceOf, resultsOf, wearOf, wearsOf,
-} from '/pattern-tools/lib/tradeUp.js';
+// Loaded in load(), so that a file that doesn't come is a message and not a page
+// that says "Loading" for ever.
+let RARITIES;
+let COVERT, WEAR_NAMES, aheadChance, averageFor, contractFromHash, contractSize, contractToHash, evaluate;
+let inputKind, inputProblem, openCatalog, priceOf, resultsOf, wearOf, wearsOf;
+
+async function loadMaths() {
+  const [facts, maths] = await Promise.all([import('/pattern-tools/lib/skinFacts.js'), import('/pattern-tools/lib/tradeUp.js')]);
+  ({ RARITIES } = facts);
+  ({
+    COVERT, WEAR_NAMES, aheadChance, averageFor, contractFromHash, contractSize, contractToHash, evaluate,
+    inputKind, inputProblem, openCatalog, priceOf, resultsOf, wearOf, wearsOf,
+  } = maths);
+}
 
 const MAX_ROWS = 10;
 const MAX_HITS = 30;
@@ -63,18 +72,21 @@ function cheapestWear(skin) {
   return listed[0];
 }
 
+// "ak47" and "queens gambit" find AK-47 and Queen's Gambit.
+const squeeze = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
 function find(query) {
-  const words = query.toLowerCase().split(/[\s|]+/).filter(Boolean);
+  const words = query.split(/[\s|]+/).map(squeeze).filter(Boolean);
   if (!words.length) return null;
   const tier = rows[0]?.skin.tier;
   const found = catalog.skins.filter((skin) => {
     if (tier != null && skin.tier !== tier) return false;
     if (!resultsOf(skin, statTrak).length) return false;
-    const text = `${skin.name} ${skin.set.name} ${RARITIES[skin.tier]}`.toLowerCase();
+    const text = squeeze(`${skin.name} ${skin.set.name} ${RARITIES[skin.tier]}`);
     return words.every((w) => text.includes(w));
   });
   // Matches in the skin's own name before those in a collection or rarity.
-  const own = (skin) => (words.every((w) => skin.name.toLowerCase().includes(w)) ? 0 : 1);
+  const own = (skin) => (words.every((w) => squeeze(skin.name).includes(w)) ? 0 : 1);
   return found.sort((a, b) => own(a) - own(b) || a.name.localeCompare(b.name));
 }
 
@@ -163,12 +175,14 @@ function add(skin) {
   return update();
 }
 
-// "1,234.50", "$12" or "12,5" in cents; null when empty, NaN when not a price.
+// "1,234.50", "1.234,50", "$12" or "12,5" in cents; null when empty, NaN when it
+// isn't a price or could be two of them ("1.234").
 function readPrice(text) {
-  let value = text.replace(/[$\s]/g, '');
+  const value = text.replace(/[$\s]/g, '');
   if (!value) return null;
-  value = !value.includes('.') && /,\d{1,2}$/.test(value) ? value.replace(',', '.') : value.replace(/,/g, '');
-  const cents = /^(\d+\.?\d*|\.\d+)$/.test(value) ? Math.round(Number(value) * 100) : NaN;
+  const parts = value.match(/^(\d*|\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+)(?:[.,](\d{1,2})?)?$/);
+  if (!parts || !/\d/.test(value) || /^\d+\.\d{3}$/.test(value)) return NaN;
+  const cents = Number(parts[1].replace(/[.,]/g, '') || 0) * 100 + Number((parts[2] || '').padEnd(2, '0'));
   return cents < 1e9 ? cents : NaN;
 }
 
@@ -231,7 +245,7 @@ function rowNode(row) {
     notice('');
     renderRows();
     update();
-    search.focus({ preventScroll: true });
+    if (!matchMedia('(pointer: coarse)').matches) search.focus({ preventScroll: true });
   });
 
   if (skin.prices.souvenir && !statTrak) {
@@ -305,6 +319,9 @@ function showResult() {
   $('ahead').textContent = ahead == null ? '–' : percent(ahead);
   const missing = rows.filter((r) => r.price == null && priceOf(r.skin, inputKind(r, statTrak), r.float).price == null);
   $('need').textContent = missing.length ? `No listing: type a price for ${missing.map((r) => `${r.skin.name} (${WEAR_NAMES[wearOf(r.float, r.skin)]})`).join(', ')}.` : '';
+  // The listing is the cheapest copy of the wear, seldom one with a low float.
+  const low = rows.some((r) => r.price == null && r.float < middle(wearsOf(r.skin).find((w) => w.wear === wearOf(r.float, r.skin))));
+  $('low').textContent = low ? 'Cost is the cheapest copy of each wear. Low floats cost more: type your price.' : '';
   $('unpriced').textContent = unpriced > 0 ? `${percent(unpriced)} of the results have no listing and count as $0.` : '';
   $('average').textContent = `Average wear: ${percent(result.average, 2)} of each skin's float range.`;
 
@@ -319,6 +336,8 @@ function update() {
   typeButtons.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.st === '1') === statTrak)));
   $('status').textContent = status();
   $('actions').hidden = !rows.length;
+  // A link leaves out what can't be used, so there is none to copy until that is put right.
+  $('copy').disabled = rows.length > 0 && (total() > contractSize(rows[0].skin.tier) || rows.some((r) => inputProblem(r, rows[0].skin.tier, statTrak)));
   $('address').hidden = true;
   showResult();
   // Only what can be read back goes in the address.
@@ -407,7 +426,7 @@ async function load() {
   $('status').textContent = 'Loading skins…';
   let data;
   try {
-    data = await getJson('/api/items?tradeUp=data');
+    [data] = await Promise.all([getJson('/api/items?tradeUp=data'), loadMaths()]);
     catalog = openCatalog(data);
   } catch {
     $('status').textContent = '';
