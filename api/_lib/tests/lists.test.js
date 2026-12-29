@@ -75,6 +75,9 @@ test('every page renders, with short titles', () => {
     assert.doesNotMatch(html, /undefined|NaN/);
   }
   assert.equal(new Set(LISTS.map((l) => l.slug)).size, LISTS.length);
+  const titles = pages.map((html) => html.match(/<title>(.*?)<\/title>/)[1]);
+  assert.equal(new Set(titles).size, titles.length);
+  for (const title of titles) assert.match(title, /CS2/);
 });
 
 test('without prices nothing is marked noindex; with none for sale, lists are', () => {

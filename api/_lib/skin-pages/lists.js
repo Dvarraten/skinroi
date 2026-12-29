@@ -75,7 +75,7 @@ export const LISTS = [
   under('gloves-under-200', 'Gloves', 'CS2 gloves under $200', isGlove, 200),
   list('most-expensive-gloves', 'Gloves', 'Most expensive CS2 gloves', (o) => isGlove(o.skin), { sort: high, note: 'Ranked by the lowest asking price, not by sales.' }),
   // A list needs a few gloves to be one.
-  ...COLORS.filter((c) => GLOVE_COLORS[c].length >= MIN_ROWS).map((c) => { const has = hasColor(c); return list(`cheapest-${c}-gloves`, 'Gloves', `Cheapest ${c} gloves in CS2`, (o) => has.glove(o.skin), { note: 'Colours are our own pick.' }); }),
+  ...COLORS.filter((c) => GLOVE_COLORS[c].length >= MIN_ROWS).map((c) => { const has = hasColor(c); return list(`cheapest-${c}-gloves`, 'Gloves', `Cheapest ${c} gloves in CS2`, (o) => has.glove(o.skin), { note: 'Colors are our own pick.' }); }),
 
   list('cheapest-covert-skins', 'Weapon skins', 'Cheapest Covert (red) skins in CS2', (o) => isGun(o.skin) && o.skin.tier === 5),
   under('skins-under-1', 'Weapon skins', 'CS2 skins under $1', isGun, 1),
@@ -83,7 +83,7 @@ export const LISTS = [
   under('skins-under-10', 'Weapon skins', 'CS2 skins under $10', isGun, 10),
   list('most-expensive-skins', 'Weapon skins', 'Most expensive CS2 weapon skins', (o) => isGun(o.skin), { sort: high, note: 'Ranked by the lowest asking price, not by sales.' }),
   ...TOP_GUNS.map((slug) => WEAPONS.find((w) => w.slug === slug)).map((w) => ofWeapon(w, 'Weapon skins', `cheapest-${w.slug}-skins`, `Cheapest ${w.name} skins in CS2`)),
-  ...COLORS.map((c) => { const has = hasColor(c); return list(`cheapest-${c}-skins`, 'Weapon skins', `Cheap ${c} skins for your main guns`, (o) => has.gun(o.skin), { note: 'Only AK-47, M4, AWP, Desert Eagle, USP-S and Glock-18. Colours are our own pick.' }); }),
+  ...COLORS.map((c) => { const has = hasColor(c); return list(`cheapest-${c}-skins`, 'Weapon skins', `Cheap ${c} skins for your main guns`, (o) => has.gun(o.skin), { title: `Cheap ${cap(c)} CS2 Skins - ${GUN_COLORS[c].AWP ? 'AK-47, M4, AWP and More' : 'AK-47, M4 and Glock-18'}`, note: 'Only AK-47, M4, AWP, Desert Eagle, USP-S and Glock-18. Colors are our own pick.' }); }),
 ];
 const bySlug = new Map(LISTS.map((l) => [l.slug, l]));
 export const listBySlug = (slug) => bySlug.get(slug) || null;
@@ -121,7 +121,7 @@ function byWear(weapon, prices) {
 </table></div></section>`;
 }
 
-const listTitle = (entry) => (entry.weapon ? [`${entry.name} - ${entry.rows} Lowest Prices`, `${entry.name} - Lowest Prices`, entry.name] : [`${entry.name} - Ranked by Price`, `${entry.name} - Price List`, entry.name]).find((t) => t.length <= 60) || entry.name;
+const listTitle = (entry) => entry.title || (entry.weapon ? [`${entry.name} - ${entry.rows} Lowest Prices`, `${entry.name} - Lowest Prices`, entry.name] : [`${entry.name} - Ranked by Price`, `${entry.name} - Price List`, entry.name]).find((t) => t.length <= 60) || entry.name;
 
 export function listPageFor(entry, prices, base) {
   const offers = offersFor(prices);
@@ -283,7 +283,7 @@ export function loadoutPage(loadout, prices, base) {
 <p class="sub">${first ? `Knife, gloves and ${gunCount(first.names)}${complete(first) ? ` from <strong>${usd(first.total)}</strong>` : ''}.` : ''}</p>
 ${prices ? '' : unavailable}
 ${sets.map(loadoutTable).join('\n')}
-<p class="note">${BASIS}${loadout.color ? ' Colours are our own pick.' : ''}${stamp(prices)}</p>
+<p class="note">${BASIS}${loadout.color ? ' Colors are our own pick.' : ''}${stamp(prices)}</p>
 <section><h2>Other loadouts</h2><p>${LOADOUTS.filter((l) => l !== loadout).map((l) => `<a href="/loadouts/${l.slug}">${esc(l.color ? cap(l.color) : 'Cheapest')}</a>`).join(' · ')}</p></section>
 ${TRACK}`,
   });
@@ -294,11 +294,11 @@ export function loadoutsPage(prices, base) {
   return layout({
     base,
     path: '/loadouts',
-    title: 'CS2 Loadouts by Colour and Budget - With Total Price',
-    description: 'Complete CS2 loadouts by colour: knife, gloves and guns with a real total from current prices.',
+    title: 'CS2 Loadouts by Color and Budget - With Total Price',
+    description: 'Complete CS2 loadouts by color: knife, gloves and guns with a real total from current prices.',
     crumbs: [{ name: 'Loadouts', path: '/loadouts' }],
     body: `<h1>CS2 loadouts</h1>
-<p class="sub">Knife, gloves and guns, by colour and budget. <a href="/best">Price lists</a></p>
+<p class="sub">Knife, gloves and guns, by color and budget. <a href="/best">Price lists</a></p>
 <div class="weapons">${LOADOUTS.map((l) => {
     const sets = loadoutSets(l, offers);
     const best = face(sets.flatMap((s) => s.picks.filter(Boolean)));
