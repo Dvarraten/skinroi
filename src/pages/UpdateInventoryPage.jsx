@@ -27,7 +27,7 @@ const OLD_COPY_MS = 2 * 60 * 60 * 1000;
 export default function UpdateInventoryPage({ theme, user, demo = false, items, outgoing = [], extension, onResolveMissing, onStorage, onOpenImport }) {
   const inv = useSteamInventory(demo);
   const { dismissed: importDismissed } = useImportDismissed(user?.steamId, demo);
-  const gone = useMemo(() => planMissing(items, inv.rows, { now: inv.fetchedAt || Date.now() }), [items, inv.rows, inv.fetchedAt]);
+  const gone = useMemo(() => planMissing(items, inv.rows, { now: inv.fetchedAt || Date.now(), held: inv.held }), [items, inv.rows, inv.held, inv.fetchedAt]);
   // The extension's last copy, when Steam refused the server.
   const oldCopy = inv.source === "extension" && Date.now() - inv.fetchedAt > OLD_COPY_MS;
   const noExtension = !demo && extensionMissingHere();
