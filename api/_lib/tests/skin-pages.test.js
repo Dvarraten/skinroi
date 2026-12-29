@@ -60,8 +60,15 @@ test('a skin page has both markets, the lowest price and a canonical address', a
     'The cheapest AK-47 Redline costs <strong>$24.10</strong> on White.market (Field-Tested)',
     '$25.24', '$23.22 to the seller', 'https://skinport.com/item/ak-47-redline-field-tested',
     'https://skinport.com/item/stattrak-ak-47-redline-field-tested',
-    'there is no Factory New version', '"lowPrice":"24.10"', '"highPrice":"54.11"',
+    'there is no Factory New version',
   ]) assert.ok(r.body.includes(part), part);
+  // The product data is the cheapest version alone, never a range across versions.
+  const product = [...r.body.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)]
+    .map((m) => JSON.parse(m[1])).find((d) => d['@type'] === 'Product');
+  assert.equal(product.name, REDLINE);
+  assert.deepEqual(product.offers, {
+    '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: '24.10', highPrice: '25.24', offerCount: 417,
+  });
 });
 
 test('Doppler phases get their own prices and links', async () => {

@@ -68,6 +68,9 @@ Public skin pages (`api/_lib/skin-pages/`, made for Google): `/skins`, `/skins/{
 and `/skins/{skin}` are finished HTML from `/api/items?skinPage=` (rewrites in `vercel.json`),
 not React; look and the only script are in `public/skin-pages/` (copies of the site's
 surface colours, so change them with the themes). `/sitemap.xml` lists them all.
+The `Product` data for Google is the cheapest version only (one wear, one StatTrak™ kind), with
+a price range across the markets: Google does not allow `AggregateOffer` across variants, and its variant
+markup (`ProductGroup`) needs an address per variant, which the pages don't have.
 The skins are in `catalog.js`, written by `npm run items:update`
 (`scripts/build-skin-pages.js`, stops if two pages would share an address).
 Prices are public there, so only sources that hand them out for other sites may be

@@ -173,7 +173,6 @@ export function skinPage(skin, prices, base) {
     : prices ? `No ${esc(plain)} is for sale on the markets we check right now.` : 'The prices could not be loaded just now. Try again in a few minutes.';
   const phases = phaseOffers(skin, prices);
   const phaseMarkets = markets.filter((m) => phases.some((o) => o.rows.some((r) => r.market === m)));
-  const priced = all.filter((o) => o.best);
   const image = skin.image ? steamImage(skin, '512fx384f') : null;
 
   const body = `<div class="top">
@@ -201,10 +200,12 @@ ${TRACK}
       : `${plain} in CS2: rarity, float range, wears and prices.`,
     image,
     crumbs: [{ name: skin.weapon, path: `/skins/${skin.weaponSlug}` }, { name: skin.title, path: `/skins/${skin.slug}` }],
+    // One product: the cheapest version, priced across the markets. Google does
+    // not allow a price range across wears or StatTrak™ (public-pages.md).
     data: best && image ? [{
       '@context': 'https://schema.org',
       '@type': 'Product',
-      name: skin.title,
+      name: best.name,
       image,
       category: `Counter-Strike 2 ${skin.weapon} skin`,
       description: `${plain}${rarity ? `, ${rarity}` : ''}. ${wearText(skin)}`,
@@ -212,8 +213,8 @@ ${TRACK}
         '@type': 'AggregateOffer',
         priceCurrency: 'USD',
         lowPrice: (best.best.cents / 100).toFixed(2),
-        highPrice: (Math.max(...priced.flatMap((o) => o.rows.map((r) => r.cents))) / 100).toFixed(2),
-        offerCount: Math.max(1, priced.reduce((n, o) => n + o.rows.reduce((m, r) => m + r.listings, 0), 0)),
+        highPrice: (Math.max(...best.rows.map((r) => r.cents)) / 100).toFixed(2),
+        offerCount: Math.max(1, best.rows.reduce((n, r) => n + r.listings, 0)),
       },
     }] : [],
     body,
