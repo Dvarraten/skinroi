@@ -5,7 +5,7 @@ import { RARITIES } from '/pattern-tools/lib/skinFacts.js';
 import {
   COVERT, WEAR_NAMES, aheadChance, averageFor, contractFromHash, contractSize, contractToHash, evaluate,
   inputKind, inputProblem, openCatalog, priceOf, resultsOf, wearOf, wearsOf,
-} from '/pattern-tools/lib/tradeUp.js?v=1';
+} from '/pattern-tools/lib/tradeUp.js';
 
 const MAX_ROWS = 10;
 const MAX_HITS = 30;
@@ -194,7 +194,7 @@ function rowNode(row) {
   // Brings everything that follows from the row's values up to date.
   row.refresh = () => {
     const inRange = row.float >= skin.min && row.float <= skin.max;
-    wear.value = inRange ? String(wearOf(row.float)) : '';
+    wear.value = inRange ? String(wearOf(row.float, skin)) : '';
     count.textContent = String(row.count);
     fewer.disabled = row.count <= 1;
     more.disabled = row.count >= contractSize(skin.tier);
@@ -304,7 +304,7 @@ function showResult() {
   $('diff').className = difference > 0 ? 'tu-gain' : '';
   $('ahead').textContent = ahead == null ? '–' : percent(ahead);
   const missing = rows.filter((r) => r.price == null && priceOf(r.skin, inputKind(r, statTrak), r.float).price == null);
-  $('need').textContent = missing.length ? `No listing: type a price for ${missing.map((r) => `${r.skin.name} (${WEAR_NAMES[wearOf(r.float)]})`).join(', ')}.` : '';
+  $('need').textContent = missing.length ? `No listing: type a price for ${missing.map((r) => `${r.skin.name} (${WEAR_NAMES[wearOf(r.float, r.skin)]})`).join(', ')}.` : '';
   $('unpriced').textContent = unpriced > 0 ? `${percent(unpriced)} of the results have no listing and count as $0.` : '';
   $('average').textContent = `Average wear: ${percent(result.average, 2)} of each skin's float range.`;
 
@@ -353,7 +353,8 @@ typeButtons.forEach((button) => button.addEventListener('click', () => {
   const kept = rows.filter((r) => resultsOf(r.skin, next).length);
   const removed = rows.length - kept.length;
   const souvenirs = next && kept.some((r) => r.souvenir);
-  if (next) kept.forEach((r) => { r.souvenir = false; });
+  // A price typed for the one kind says nothing about the other.
+  kept.forEach((r) => { r.price = null; if (next) r.souvenir = false; });
   rows = kept;
   statTrak = next;
   notice([

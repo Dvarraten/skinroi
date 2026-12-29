@@ -22,10 +22,12 @@ const WEAR_STARTS = [0, ...WEAR_ENDS.slice(0, -1)];
 export const COVERT = 5;
 export const RARE = 7;
 
-export const wearOf = (float) => {
+// A skin's highest float belongs to its last wear, also where the next one would start.
+export function wearOf(float, skin) {
+  if (skin && float >= skin.max) return wearsOf(skin).at(-1).wear;
   const i = WEAR_ENDS.findIndex((end) => float < end);
   return i < 0 ? WEAR_ENDS.length - 1 : i;
-};
+}
 export const contractSize = (tier) => (tier === COVERT ? 5 : 10);
 
 // The wears a skin can have, best first: [{ wear, from, to }].
@@ -65,7 +67,7 @@ export function resultsOf(skin, statTrak = false) {
 // { price, net } in cents; null where nothing is for sale.
 export function priceOf(skin, kind, float) {
   const row = skin.prices[kind];
-  const at = skin.min == null ? 0 : wearOf(float) * 2;
+  const at = skin.min == null ? 0 : wearOf(float, skin) * 2;
   return row && row[at] ? { price: row[at], net: row[at + 1] } : { price: null, net: null };
 }
 
@@ -102,7 +104,7 @@ export function evaluate(inputs, statTrak = false) {
   }
   const outcomes = [...chances].map(([skin, chance]) => {
     const float = skin.min == null ? null : skin.min + average * (skin.max - skin.min);
-    return { skin, chance, float, wear: float == null ? null : wearOf(float), ...priceOf(skin, statTrak ? 'statTrak' : 'normal', float) };
+    return { skin, chance, float, wear: float == null ? null : wearOf(float, skin), ...priceOf(skin, statTrak ? 'statTrak' : 'normal', float) };
   });
 
   const total = (pick) => outcomes.reduce((sum, o) => sum + o.chance * pick(o), 0);

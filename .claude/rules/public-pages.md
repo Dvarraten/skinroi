@@ -149,8 +149,6 @@ The page says so; keep it saying so.
 The contract is after the `#` in the address, so a shared one is no new page for the CDN or
 Google. An outcome nobody sells counts as $0 and the average is then marked "min.": a guessed
 price could promise a profit that isn't there. Prices are the skin pages' two sources.
-The browser's copy of the maths is under `/pattern-tools/`, which browsers keep for a day or more:
-when `src/shared/tradeUp.js` changes, raise the `?v=` where `trade-up.js` imports it.
 
 ## Public Collection
 

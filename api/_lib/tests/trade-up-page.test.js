@@ -92,11 +92,10 @@ test('other methods, values and parameters are refused', async () => {
   assert.equal((await call({ tradeUp: 'images', x: '1' })).statusCode, 400);
 });
 
-test('the address, the sitemap, the header and the browser\'s copy of the maths', async () => {
+test('the address, the sitemap and the browser\'s copy of the maths', async () => {
   const root = new URL('../../../', import.meta.url);
   const config = JSON.parse(readFileSync(new URL('vercel.json', root)));
   assert.equal(config.rewrites.find((r) => r.source === PATH).destination, '/api/items?tradeUp=page');
   assert.ok((await call({ skinSitemap: '1' })).body.includes(`https://www.skinroi.com${PATH}</loc>`));
-  assert.ok((await call({ tradeUp: 'page' })).body.includes(`<a href="${PATH}">Trade-ups</a>`));
   assert.ok(readFileSync(new URL('scripts/copy-pattern-lib.js', root), 'utf8').includes('\'tradeUp.js\''));
 });

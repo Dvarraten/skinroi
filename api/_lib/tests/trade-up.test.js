@@ -133,11 +133,12 @@ test('what can\'t go together', () => {
 });
 
 test('wears and their limits', () => {
-  assert.deepEqual([0, 0.0699, 0.07, 0.15, 0.38, 0.45, 1].map(wearOf), [0, 0, 1, 2, 3, 4, 4]);
+  assert.deepEqual([0, 0.0699, 0.07, 0.15, 0.38, 0.45, 1].map((f) => wearOf(f)), [0, 0, 1, 2, 3, 4, 4]);
   assert.deepEqual(wearsOf(small.bySlug.get('b1')).map((w) => [w.wear, w.from, w.to]),
     [[0, 0.06, 0.07], [1, 0.07, 0.15], [2, 0.15, 0.38], [3, 0.38, 0.45], [4, 0.45, 0.8]]);
   // A range that ends where a wear starts doesn't have that wear.
   assert.deepEqual(wearsOf({ min: 0, max: 0.07 }).map((w) => w.wear), [0]);
+  assert.equal(wearOf(0.07, { min: 0, max: 0.07 }), 0);
   assert.equal(averageFor({ min: 0.06, max: 0.08 }, 2), null);
 });
 

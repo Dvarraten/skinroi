@@ -167,7 +167,7 @@
       ]
     },
     {
-      "source": "/(skin-pages|pattern-tools)/(.*)\\.(css|js)",
+      "source": "/(skin-pages|pattern-tools|trade-up)/(.*)\\.(css|js)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -181,15 +181,6 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=86400, stale-while-revalidate=604800"
-        }
-      ]
-    },
-    {
-      "source": "/trade-up/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=0, must-revalidate"
         }
       ]
     },
