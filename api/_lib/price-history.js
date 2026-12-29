@@ -15,7 +15,7 @@
 //
 // It lives in the backup database: a full free database refuses writes, and the main
 // one holds the portfolios. Without a backup database the main one is used, so no
-// days are lost, and MAX_BYTES keeps it from filling up. Nothing here is read when a
+// days are lost, with a much lower limit. Nothing here is read when a
 // day is saved, except which markets are done.
 import { brotliCompressSync, brotliDecompressSync } from 'node:zlib';
 import { backupClient, isCron } from './backup.js';
@@ -23,13 +23,18 @@ import { getRedis } from './redis.js';
 import { reportError } from './sentry.js';
 
 const SAVED = 'skinroi:pricehist:saved';
-export const MAX_BYTES = 150e6; // the free plan holds 256 MB
+// A free database holds 256 MB. The main one gets far less, since filling it would stop
+// the site from saving portfolios.
+export const MAX_BYTES = 200e6;
+export const MAX_BYTES_MAIN = 60e6;
+const WARN_AT = 0.7; // of the limit: reported every day from here on
 const MIN_ITEMS = 500; // fewer means a broken answer, which must not count as the day's prices
 
 const historyKey = (market, group, year) => `skinroi:pricehist:${market}:${group}:${year}`;
 const EVERY_NAME = { has: (name) => typeof name === 'string' && name.length > 0 && name.length < 200 };
 
-const WEAR = /\((?:Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/;
+// A Doppler phase can follow the wear: "Glock-18 | Gamma Doppler (Factory New)|Emerald".
+const WEAR = /\((?:Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)(?:\|[^|]+)?$/;
 const KINDS = {
   Sticker: 'stickers',
   'Sticker Slab': 'sticker-slabs',
@@ -84,12 +89,13 @@ async function saveMarket(db, market, day, rows) {
   return { items: names.length, bytes };
 }
 
-export async function savePrices(now = new Date(), db = historyDb()) {
+export async function savePrices(now = new Date(), db = historyDb(), limit = db === getRedis() ? MAX_BYTES_MAIN : MAX_BYTES) {
   const { SOURCES } = await import('./skin-pages/prices.js'); // brings half a megabyte of skins
   const day = now.toISOString().slice(0, 10);
   const markets = Object.keys(SOURCES);
   const before = (await db.hmget(SAVED, 'bytes', ...markets.map((m) => `${day}|${m}`))) || {};
-  if (Number(before.bytes) > MAX_BYTES) throw new Error('price history is full: raise MAX_BYTES or move it to a bigger database');
+  const used = Number(before.bytes) || 0;
+  if (used > limit) throw new Error('price history is full, days are being lost: move it to a bigger database');
 
   const result = {};
   await Promise.all(markets.map(async (market) => {
@@ -105,7 +111,12 @@ export async function savePrices(now = new Date(), db = historyDb()) {
       result[market] = 'failed';
     }
   }));
-  return { ok: !Object.values(result).includes('failed'), day, markets: result };
+  if (used > limit * WARN_AT && Object.values(result).some((r) => r.items)) {
+    const text = `price history has used ${Math.round((used / limit) * 100)}% of its space, then days are lost`;
+    console.error(`[price-history] ${text}`);
+    await reportError(new Error(text), { where: 'price-history space' });
+  }
+  return { ok: !Object.values(result).includes('failed'), day, usedBytes: used, markets: result };
 }
 
 export async function handleSavePrices(req, res) {

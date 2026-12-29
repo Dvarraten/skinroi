@@ -91,8 +91,9 @@ item's lowest price and number of listings on Skinport and White.market, cases a
 only the skins with a page: a day that was missed can't be fetched afterwards. The first run that gets a
 market saves it, the later ones only ask for markets still missing that UTC day. Needs `CRON_SECRET`.
 It is kept in the backup database, since a full free database refuses writes and the main one holds
-the portfolios; only without a backup database does it go to the main one. If a backup database is
-added later, move `skinroi:pricehist:*` there. Saving stops at `MAX_BYTES`.
+the portfolios; only without a backup database does it go to the main one, with a much lower limit. If a backup database is
+added later, move `skinroi:pricehist:*` there. Saving stops at the
+limit, and from 70% of it every run logs an error (and tells Sentry).
 Keys are per market so one market's prices can be removed if it says no. Pages that show
 the history must read it through the CDN, one weapon at a time, never per page view.
 

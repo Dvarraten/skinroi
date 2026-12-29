@@ -3,7 +3,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
-import { groupOf, MAX_BYTES, readDay, savePrices } from '../price-history.js';
+import { groupOf, MAX_BYTES_MAIN, readDay, savePrices } from '../price-history.js';
 import { marketName, SKINS } from '../skin-pages/skins.js';
 
 const REDLINE = 'AK-47 | Redline (Field-Tested)';
@@ -94,7 +94,7 @@ test('a cut-off answer does not count as the day', async () => {
 });
 
 test('stops before the database is full', async () => {
-  redis.data.set(SAVED, { bytes: MAX_BYTES + 1 });
+  redis.data.set(SAVED, { bytes: MAX_BYTES_MAIN + 1 });
   await assert.rejects(savePrices(at('04')), /full/);
   assert.deepEqual(asked, []);
 });
@@ -118,6 +118,20 @@ test('every skin is saved under the weapon its page uses', () => {
       for (const wear of wears) assert.equal(groupOf(marketName(s.name, variant, wear)), s.weaponSlug, `${s.name} ${variant} ${wear}`);
     }
   }
+});
+
+test('a phase stays with its weapon', () => {
+  assert.equal(groupOf('Glock-18 | Gamma Doppler (Factory New)|Emerald'), 'glock-18');
+  assert.equal(groupOf('StatTrak™ Glock-18 | Gamma Doppler (Minimal Wear)|Phase 2'), 'glock-18');
+  assert.equal(groupOf('★ StatTrak™ Karambit | Doppler (Factory New)|Ruby'), 'karambit');
+});
+
+test('warns while there is still space', async () => {
+  const errors = [];
+  console.error = (text) => errors.push(text);
+  redis.data.set(SAVED, { bytes: MAX_BYTES_MAIN * 0.8 });
+  assert.equal((await savePrices(at('04'))).ok, true);
+  assert.match(errors.join(), /80%/);
 });
 
 test('other items by kind', () => {
