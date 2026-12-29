@@ -76,6 +76,11 @@ a price range across the markets: Google does not allow `AggregateOffer` across 
 markup (`ProductGroup`) needs an address per variant, which the pages don't have.
 The skins are in `catalog.js`, written by `npm run items:update`
 (`scripts/build-skin-pages.js`, stops if two pages would share an address).
+`/finishes/{finish}` lists one finish across weapons (only the names in `FINISHES`).
+A skin with no listing is `noindex, follow` and left out of the sitemap, but only while
+every market's prices are there, so an outage can't drop the pages from Google. Titles stay
+within 60 characters. Filters on list pages work in the browser and have no addresses,
+so Google sees one page per list.
 Any skin can be Souvenir since the Souvenir-O-Matic (2026), so versions without a
 listing get no table. `www.skinroi.com` is the main address (`APP_URL`, `robots.txt`, Search Console);
 `skinroi.com` only redirects there.
@@ -91,6 +96,19 @@ prices gets no column. `npm start` has no rewrites: use `vercel dev`.
 `armory-data.js`: when Valve changes the Armory, run `node scripts/build-armory.js` and update the
 heading, notice and stale date in that script. Valve publishes no Armory odds, so the value per credit assumes each
 rarity is 5 times rarer than the one below; say so wherever the figure is shown.
+
+## Price history
+
+Three Vercel crons a day call `/api/items?savePrices=1` (`api/_lib/price-history.js`), which saves every
+item's lowest price and number of listings on Skinport and White.market, cases and stickers too, not
+only the skins with a page: a day that was missed can't be fetched afterwards. The first run that gets a
+market saves it, the later ones only ask for markets still missing that UTC day. Needs `CRON_SECRET`.
+It is kept in the backup database, since a full free database refuses writes and the main one holds
+the portfolios; only without a backup database does it go to the main one, with a much lower limit. If a backup database is
+added later, move `skinroi:pricehist:*` there. Saving stops at the
+limit, and from 70% of it every run logs an error (and tells Sentry).
+Keys are per market so one market's prices can be removed if it says no. Pages that show
+the history must read it through the CDN, one weapon at a time, never per page view.
 
 ## Public pattern pages
 

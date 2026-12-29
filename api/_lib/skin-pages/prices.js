@@ -15,6 +15,7 @@
 //
 // prices: { [market name, or name|phase]: { [market]: [cents, listings, link?] } }
 import { gunzipSync, gzipSync } from 'node:zlib';
+import { sellPriceTarget } from '../../../src/shared/dopplerPhase.js';
 import { appBaseUrl } from '../auth.js';
 import { getRedis } from '../redis.js';
 import { knownMarketNames } from './skins.js';
@@ -60,7 +61,7 @@ export function readSkinport(rows, known = knownMarketNames()) {
 const WHITE_LINK = /^https:\/\/(?:www\.)?white\.market\/[^\s"'<>]*$/;
 
 // White.market's export is documented as one JSON object per line; a plain
-// JSON array is read too.
+// JSON array is read too. A Doppler's phase comes from its paint index.
 export function readWhiteMarket(text, known = knownMarketNames()) {
   const body = text.trim();
   const rows = body.startsWith('[') ? JSON.parse(body) : body.split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
@@ -68,17 +69,21 @@ export function readWhiteMarket(text, known = knownMarketNames()) {
   for (const row of rows) {
     const name = row?.market_hash_name;
     const price = cents(row?.price);
-    if (!price || !known.has(name) || (out[name] && out[name][0] <= price)) continue;
+    if (!price || !known.has(name)) continue;
     const link = WHITE_LINK.test(row.market_product_link || '') ? row.market_product_link : null;
-    out[name] = [price, count(row.market_product_count), ...(link ? [link] : [])];
+    const { key } = sellPriceTarget({ itemName: name, paintIndex: Number(row.paint_index) });
+    for (const k of new Set([name, key])) {
+      if (!out[k] || price < out[k][0]) out[k] = [price, count(row.market_product_count), ...(link ? [link] : [])];
+    }
   }
   return out;
 }
 
-const SOURCES = {
-  skinport: async () => readSkinport(JSON.parse(await get('https://api.skinport.com/v1/items?app_id=730&currency=USD&tradable=0', { 'Accept-Encoding': 'br' }))),
+// `known` limits which names are read: the pages' skins unless given (price-history.js reads all).
+export const SOURCES = {
+  skinport: async (known) => readSkinport(JSON.parse(await get('https://api.skinport.com/v1/items?app_id=730&currency=USD&tradable=0', { 'Accept-Encoding': 'br' })), known),
   // The export files have their own host (the one White.market's official SDKs use), not api.white.market.
-  whitemarket: async () => readWhiteMarket(await get('https://export.white.market/v1/prices/730.json')),
+  whitemarket: async (known) => readWhiteMarket(await get('https://export.white.market/v1/prices/730.json'), known),
 };
 export const MARKETS = Object.keys(SOURCES);
 

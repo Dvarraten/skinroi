@@ -31,6 +31,8 @@ export class FakeRedis {
   async hset(k, obj) { this.log('hset', k, obj); this.data.set(k, { ...this.data.get(k), ...obj }); return Object.keys(obj).length; }
   async hsetnx(k, f, v) { this.log('hsetnx', k, f, v); const h = this.data.get(k) || {}; if (f in h) return 0; this.data.set(k, { ...h, [f]: v }); return 1; }
   async hgetall(k) { this.log('hgetall', k); return this.data.get(k) || null; }
+  async hget(k, f) { this.log('hget', k, f); return this.data.get(k)?.[f] ?? null; }
+  async hmget(k, ...f) { this.log('hmget', k, ...f); const h = this.data.get(k) || {}; return f.some((x) => x in h) ? Object.fromEntries(f.map((x) => [x, h[x] ?? null])) : null; }
   async hlen(k) { this.log('hlen', k); return Object.keys(this.data.get(k) || {}).length; }
   async hdel(k, ...f) { this.log('hdel', k, ...f); const h = { ...this.data.get(k) }; f.forEach((x) => delete h[x]); if (this.data.has(k)) this.data.set(k, h); return f.length; }
   async pfadd(k, v) { this.log('pfadd', k, v); const s = this.data.get(k) || new Set(); const had = s.has(v); s.add(v); this.data.set(k, s); return had ? 0 : 1; }

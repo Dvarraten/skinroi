@@ -9,6 +9,18 @@
     {
       "path": "/api/items?backup=1",
       "schedule": "17 3 * * *"
+    },
+    {
+      "path": "/api/items?savePrices=1",
+      "schedule": "37 4 * * *"
+    },
+    {
+      "path": "/api/items?savePrices=2",
+      "schedule": "37 10 * * *"
+    },
+    {
+      "path": "/api/items?savePrices=3",
+      "schedule": "37 16 * * *"
     }
   ],
   "rewrites": [
@@ -27,6 +39,10 @@
     {
       "source": "/skins",
       "destination": "/api/items?skinPage=all"
+    },
+    {
+      "source": "/finishes/:slug",
+      "destination": "/api/items?skinPage=finish/:slug"
     },
     {
       "source": "/skins/:slug",
