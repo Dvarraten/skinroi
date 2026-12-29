@@ -8,7 +8,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { AGENT_ROWS, CASES, CHARM_ROWS, COLLECTIONS, STICKER_ROWS, STICKER_SETS } from './items-data.js';
-import { MARKET, TRACK, allRead, cheapest, esc, layout, lowest, marketMark, offers, priceTable, readAt, rowsOf, tile, usd } from './render.js';
+import { MARKET, TRACK, allRead, cheapest, esc, layout, lowest, marketMark, marketNames, marketTable, offers, readAt, rowsOf, tile, usd } from './render.js';
 import { SKINS, WEARS, marketName } from './skins.js';
 
 const KEY_CENTS = 249;
@@ -110,11 +110,8 @@ const setTile = ({ href, title, image, alt, small, line, top }) => `<a class="ti
 // market that has it cheapest.
 function marketTile({ name, image, tier, label, small, search = `${label} ${small}` }, prices) {
   const rows = rowsOf(prices, name).sort((a, b) => a.cents - b.cents);
-  // The cheapest market's own page. White.market's link is not kept for
-  // stickers (prices.js), so it is made from the name.
   const [best] = rows;
-  const found = best && (MARKET[best.market].link(name, undefined, best.row)
-    || `https://white.market/item?appId=730&nameHash=${encodeURIComponent(name)}`);
+  const found = best && MARKET[best.market].link(name);
   const [el, attrs] = found ? ['a', ` href="${esc(found)}" rel="nofollow noopener" target="_blank"`] : ['div', ''];
   return `<${el} class="tile"${attrs} data-name="${esc(search.toLowerCase())}" data-price="${rows[0] ? rows[0].cents / 100 : ''}"><span class="pic">${img(image, name, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name"><small>${esc(small)}</small>${esc(label)}</span><span class="from">${best ? `from ${usd(best.cents)}<small>${marketMark(best.market)}</small>` : '<span class="none">No listing</span>'}</span></${el}>`;
 }
@@ -126,7 +123,7 @@ const filters = (noun, sorts) => `<form class="filters" data-noun="${noun}" hidd
 </form>`;
 const BY_PRICE = [['high', 'Price, high to low'], ['low', 'Price, low to high'], ['name', 'Name']];
 const byCents = (get) => (a, b) => (get(b) ?? -1) - (get(a) ?? -1);
-const readNote = (prices) => (prices ? `<p class="note">Lowest listings on Skinport and White.market, read ${readAt(prices)}.</p>` : '');
+const readNote = (prices) => (prices ? `<p class="note">Lowest listings on ${marketNames(prices)}, read ${readAt(prices)}.</p>` : '');
 const noPrices = (prices) => (prices ? '' : '<p class="sub">Prices could not be loaded. Try again soon.</p>');
 // Without a single price there is little here; without prices at all, say nothing.
 const indexed = (prices, priced) => !allRead(prices) || priced;
@@ -176,7 +173,6 @@ function casePage(box, prices, base) {
   const tiles = (list) => list.map((n) => skinByName.get(n)).filter(Boolean)
     .sort(byCents((s) => skinFrom(s, prices))).map((s) => tile(s, prices)).join('\n');
   const inCollections = COLLECTIONS.filter((c) => c.cases.includes(box.title));
-  const markets = Object.keys(MARKET).filter((m) => rowsOf(prices, box.title).some((r) => r.market === m));
   return itemsLayout({
     base,
     path: `/cases/${box.slug}`,
@@ -192,7 +188,7 @@ function casePage(box, prices, base) {
 ${value ? `<dl class="stats"><div><dt>Case and key</dt><dd>${usd(value.cost)}</dd></div><div><dt>Typical back</dt><dd>${usd(value.typical)}</dd></div><div><dt>Average back</dt><dd>${usd(value.average)}</dd></div><div><dt>Profit chance</dt><dd>${percent(value.back)}</dd></div></dl>` : ''}
 <p>${[value && '<a href="/cases#method">How it is estimated</a>', ...inCollections.map((c) => `<a href="/collections/${c.slug}">${esc(c.title)}</a>`)].filter(Boolean).join(' · ')}</p></div>
 </div>
-${markets.length ? priceTable('Case price', 'Case', [{ name: box.title, rows: rowsOf(prices, box.title), best: own }], markets, () => box.title) : ''}
+${own ? marketTable('Case price', { name: box.title, rows: rowsOf(prices, box.title), best: own }, prices) : ''}
 <section class="panel"><h2>Drop odds</h2><div class="scroll"><table>
 <thead><tr><th scope="col">Rarity</th><th scope="col">Chance</th><th scope="col">Skins</th></tr></thead>
 <tbody>${odds.map((t) => `<tr><th scope="row"><i class="dot" style="background:${RARITY_COLORS[t]}"></i>${t === 7 ? (rareKind(box) === 'Gloves' ? 'Gloves' : 'Knife') : RARITIES[t]}</th><td>${((ODDS[t] / total) * 100).toFixed(2)}%</td><td>${t === 7 ? box.rare.length : box.items.filter((i) => i[1] === t).length}</td></tr>`).join('\n')}</tbody>

@@ -1,19 +1,18 @@
 // Price lists (/best/…) and complete loadouts (/loadouts/…). Every list is
 // worked out from the prices the skin pages show, when the page is built.
 //
-// "Price" is the lowest listing of an item on Skinport or White.market, in
+// "Price" is the lowest listing of an item on the markets in prices.js, in
 // whichever wear is cheapest, without StatTrak™ or Souvenir.
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { COLORS, GLOVE_COLORS, GUN_COLORS, KNIFE_FINISHES } from './colors.js';
 import { WEAR_BANDS } from '../../../src/shared/skinFacts.js';
-import { TRACK, allRead, cheapest, esc, layout, marketMark, nb, readAt, rowsOf, usd } from './render.js';
+import { MARKET, TRACK, allRead, cheapest, esc, layout, marketMark, marketNames, nb, readAt, rowsOf, usd } from './render.js';
 import { anchor } from './sidebar.js';
-import { SKINS, WEAPONS, WEARS, marketName } from './skins.js';
+import { SKINS, WEAPONS, WEARS, marketName, versionPath } from './skins.js';
 
-const MARKET_LABEL = { skinport: 'Skinport', whitemarket: 'White.market' };
 const ROWS = 30;
 const MIN_ROWS = 3; // a shorter list is noindex
-const BASIS = 'Lowest listing on Skinport or White.market, cheapest wear, no StatTrak™ or Souvenir.';
+const basis = (prices) => `Lowest listing${prices ? ` on ${marketNames(prices, 'or')}` : ''}, cheapest wear, no StatTrak™ or Souvenir.`;
 
 const steamImage = (skin, size) => `https://community.akamai.steamstatic.com/economy/image/${skin.image}/${size}`;
 const cap = (word) => word[0].toUpperCase() + word.slice(1);
@@ -101,7 +100,7 @@ const face = (rows) => rows.reduce((a, b) => (!a || b.cents > a.cents ? b : a), 
 const picture = (skin) => (skin?.image ? `<img src="${steamImage(skin, '128fx96f')}" alt="" width="128" height="96" loading="lazy">` : '');
 const groupLink = (href, name, skin, small) => `<a class="weapon" href="${href}"><span class="pic">${picture(skin)}</span><span>${nb(esc(cap(name.replace(/ in CS2$/, '').replace(' for your main guns', '').replace(/ ?CS2 ?/, ' ').trim())))}${small ? `<small>${small}</small>` : ''}</span></a>`;
 
-const offerTile = ({ skin, cents, wear, market }) => `<a class="tile" href="/skins/${skin.slug}"><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.title.split(' | ')[0])}</small>${esc(finishName(skin))}</span><span class="from">${usd(cents)}<small>${wear ? `<abbr title="${wear}">${WEAR_BANDS[WEARS.indexOf(wear)].short}</abbr> · ` : ''}${marketMark(market)}</small></span></a>`;
+const offerTile = ({ skin, cents, wear, market }) => `<a class="tile" href="${versionPath(skin, 'Normal', wear)}"><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.title.split(' | ')[0])}</small>${esc(finishName(skin))}</span><span class="from">${usd(cents)}<small>${wear ? `<abbr title="${wear}">${WEAR_BANDS[WEARS.indexOf(wear)].short}</abbr> · ` : ''}${marketMark(market)}</small></span></a>`;
 
 const stamp = (prices) => (prices ? ` Read ${readAt(prices)}.` : '');
 const unavailable = '<p>Prices could not be loaded. Try again soon.</p>';
@@ -118,7 +117,7 @@ function byWear(weapon, prices) {
   if (!found.length) return '';
   return `<section class="panel guide"><h2>Cheapest ${esc(weapon.name)} in each wear</h2><div class="scroll"><table>
 <thead><tr><th scope="col">Wear</th><th scope="col">Skin</th><th scope="col">Price</th></tr></thead>
-<tbody>${found.map((o) => `<tr><th scope="row"><abbr title="${o.wear}">${WEAR_BANDS[WEARS.indexOf(o.wear)].short}</abbr></th><td><a href="/skins/${o.skin.slug}">${esc(finishName(o.skin))}</a></td><td><strong>${usd(o.cents)}</strong><small>${marketMark(o.market)}</small></td></tr>`).join('\n')}</tbody>
+<tbody>${found.map((o) => `<tr><th scope="row"><abbr title="${o.wear}">${WEAR_BANDS[WEARS.indexOf(o.wear)].short}</abbr></th><td><a href="${versionPath(o.skin, 'Normal', o.wear)}">${esc(finishName(o.skin))}</a></td><td><strong>${usd(o.cents)}</strong><small>${marketMark(o.market)}</small></td></tr>`).join('\n')}</tbody>
 </table></div></section>`;
 }
 
@@ -135,7 +134,7 @@ export function listPageFor(entry, prices, base) {
   const others = [...group.slice(at + 1), ...group.slice(0, at)]
     .map((l) => [l, listRows(l, offers)]).filter(([, r]) => r.length >= MIN_ROWS).slice(0, 8);
   const answer = first
-    ? `<strong>${esc(first.skin.title)}</strong> is ${entry.sort === low ? 'the cheapest' : 'the priciest'}: ${usd(first.cents)} on ${MARKET_LABEL[first.market]}${first.wear ? ` (${first.wear})` : ''}.`
+    ? `<strong>${esc(first.skin.title)}</strong> is ${entry.sort === low ? 'the cheapest' : 'the priciest'}: ${usd(first.cents)} on ${MARKET[first.market].label}${first.wear ? ` (${first.wear})` : ''}.`
     : prices ? 'Nothing for sale right now.' : '';
   return layout({
     base,
@@ -151,7 +150,7 @@ ${answer ? `<p class="sub">${answer}</p>` : ''}
 ${prices ? '' : unavailable}
 <div class="tiles">${rows.map(offerTile).join('\n')}</div>
 ${entry.weapon ? `<p><a href="/skins/${entry.weapon.slug}">All ${esc(entry.weapon.name)} skins and prices</a></p>${byWear(entry.weapon, prices)}` : ''}
-<p class="note">${all.length > rows.length ? `Top ${rows.length} of ${all.length}. ` : ''}${BASIS}${entry.note ? ` ${entry.note}` : ''}${stamp(prices)}</p>
+<p class="note">${all.length > rows.length ? `Top ${rows.length} of ${all.length}. ` : ''}${basis(prices)}${entry.note ? ` ${entry.note}` : ''}${stamp(prices)}</p>
 ${others.length ? `<section><h2>More ${entry.group === 'Weapon skins' ? 'weapon skin' : entry.group === 'Gloves' ? 'glove' : 'knife'} lists</h2><div class="weapons">${others.map(([l, r]) => groupLink(`/best/${l.slug}`, l.name, face(r))).join('\n')}</div></section>` : ''}
 ${TRACK}`,
   });
@@ -175,7 +174,7 @@ ${['Knives', 'Gloves', 'Weapon skins'].map((group) => {
     const byWeapon = all.filter(([l]) => l.weapon).map(([l, r]) => groupLink(`/best/${l.slug}`, l.weapon.name, face(r))).join('\n');
     return `<section id="${anchor(group)}"><h2>${group}</h2><div class="weapons">${links(all.filter(([l]) => !l.weapon))}</div>${byWeapon ? `<h3>Cheapest by ${group === 'Knives' ? 'knife' : 'weapon'}</h3><div class="weapons short">${byWeapon}</div>` : ''}</section>`;
   }).join('\n')}
-<p class="note">${BASIS}${stamp(prices)}</p>
+<p class="note">${basis(prices)}${stamp(prices)}</p>
 ${TRACK}`,
   });
 }
@@ -291,7 +290,7 @@ export function loadoutPage(loadout, prices, base) {
 <p class="sub">${first ? `Knife, gloves and ${gunCount(first.names)}${complete(first) ? ` from <strong>${usd(first.total)}</strong>` : ''}.` : ''}</p>
 ${prices ? '' : unavailable}
 ${sets.map(loadoutTable).join('\n')}
-<p class="note">${BASIS}${loadout.color ? ' Colors are our own pick.' : ''}${stamp(prices)}</p>
+<p class="note">${basis(prices)}${loadout.color ? ' Colors are our own pick.' : ''}${stamp(prices)}</p>
 <section><h2>Other loadouts</h2><p class="pills">${LOADOUTS.filter((l) => l !== loadout).map((l) => `<a class="button" href="/loadouts/${l.slug}">${esc(l.color ? cap(l.color) : 'Cheapest')}</a>`).join('')}</p></section>
 ${TRACK}`,
   });
@@ -314,7 +313,7 @@ export function loadoutsPage(prices, base) {
     const shown = first?.picks.filter(Boolean).slice(0, 4) || [];
     return `<a class="tile set" href="/loadouts/${l.slug}"><span class="pics">${shown.map((o) => `<span class="pic">${picture(o.skin)}</span>`).join('')}</span><span class="name">${esc(l.name.replace(' CS2', ''))}</span><span class="from">${first && complete(first) ? `from ${usd(first.total)}` : ''}</span></a>`;
   }).join('\n')}</div>
-<p class="note">${BASIS}${stamp(prices)}</p>
+<p class="note">${basis(prices)}${stamp(prices)}</p>
 ${TRACK}`,
   });
 }

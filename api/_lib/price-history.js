@@ -3,8 +3,7 @@
 //
 //   GET /api/items?savePrices=1   Vercel crons (vercel.json), `Bearer $CRON_SECRET`
 //
-// Same two sources as the public skin pages (see skin-pages/prices.js for which
-// ones are allowed), but every item they list, not only skins with a page. The crons
+// Two of the public skin pages' sources (skin-pages/prices.js), but every item they list, not only skins with a page. The crons
 // run a few times a day: the first that gets an answer saves that market's day, the
 // others only ask for a market that is still missing.
 //
@@ -27,6 +26,8 @@ const SAVED = 'skinroi:pricehist:saved';
 // the site from saving portfolios.
 export const MAX_BYTES = 200e6;
 export const MAX_BYTES_MAIN = 60e6;
+// Not the pages' other markets: every market more fills the free database sooner.
+const HISTORY_MARKETS = ['skinport', 'whitemarket'];
 const WARN_AT = 0.7; // of the limit: reported every day from here on
 const MIN_ITEMS = 500; // fewer means a broken answer, which must not count as the day's prices
 
@@ -92,7 +93,7 @@ async function saveMarket(db, market, day, rows) {
 export async function savePrices(now = new Date(), db = historyDb(), limit = db === getRedis() ? MAX_BYTES_MAIN : MAX_BYTES) {
   const { SOURCES } = await import('./skin-pages/prices.js'); // brings half a megabyte of skins
   const day = now.toISOString().slice(0, 10);
-  const markets = Object.keys(SOURCES);
+  const markets = HISTORY_MARKETS;
   const before = (await db.hmget(SAVED, 'bytes', ...markets.map((m) => `${day}|${m}`))) || {};
   const used = Number(before.bytes) || 0;
   if (used > limit) throw new Error('price history is full, days are being lost: move it to a bigger database');

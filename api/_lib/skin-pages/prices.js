@@ -1,31 +1,33 @@
-// Prices for the public skin pages (/skins/…). Only sources that hand out their
-// prices for use on other sites may be added here, since anyone can read the
-// pages: Skinport's public API (docs.skinport.com, no key) and White.market's
-// partner export (api.white.market/docs_partner). Never CSFloat, YouPin,
-// Buff163, SteamDT or CSMarketAPI prices.
+// Prices for the public skin pages (/skins/…). Anyone can read them, so only
+// sources a marketplace itself offers openly may be added: Skinport's public API
+// (docs.skinport.com), White.market's partner export (api.white.market/docs_partner)
+// and LIS-SKINS' price file, none with a key, and DMarket's API (dmarket-prices.js).
+// Which markets were looked at and why the others are out: .claude/rules/public-pages.md.
 //
 //   GET /api/items?skinPrices=1       every skin's lowest price per market
 //   GET /api/items?skinPrices=items   the same for cases, stickers, charms and agents
 //   GET /api/items?skinPrices=all     every item's, compact, for Import Inventory
+//   GET /api/items?skinPrices=dmarket DMarket's, which takes many calls (dmarket-prices.js)
 //
 // Skins and items are two answers, since one with everything and its links
 // would pass Vercel's 4.5 MB limit.
 //
-// Both sources are one file for all items. The answer is kept 6 h by Vercel's
+// Each source here is one file for all items. The answer is kept 6 h by Vercel's
 // CDN, which the pages read it through, and in one Redis key that is only read
 // when the CDN has none, so crawlers never reach Redis or the markets.
 //
-//   skinroi:skinprices:2     gzipped { checkedAt, at: { market: ms }, prices }
+//   skinroi:skinprices:2     gzipped { at: { market: ms }, failed: { market: { at, times } }, prices }
 //   skinroi:itemprices:1     the same for ?skinPrices=items
 //   …:lock                   one fetch at a time (60 s TTL)
 //   skinroi:skinprices:all:1 the same for ?skinPrices=all, only fetched when
 //                            someone opens Import Inventory
 //
-// prices: { [market name, or name|phase]: { [market]: [cents, listings, link?] } }
+// prices: { [market name, or name|phase]: { [market]: [cents, listings] } }
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { sellPriceTarget } from '../../../src/shared/dopplerPhase.js';
 import { appBaseUrl } from '../auth.js';
 import { getRedis } from '../redis.js';
+import { dmarketOn, handleDmarketPrices } from './dmarket-prices.js';
 import { itemMarketNames } from './item-index.js';
 import { knownMarketNames } from './skins.js';
 
@@ -34,12 +36,12 @@ import { knownMarketNames } from './skins.js';
 const EVERY_NAME = { has: (name) => typeof name === 'string' && name.length > 0 && name.length < 200 };
 const SETS = {
   1: { key: 'skinroi:skinprices:2', known: knownMarketNames },
-  // Without White.market's links to single stickers, which would double the size.
-  items: { key: 'skinroi:itemprices:1', known: itemMarketNames, noLink: (name) => name.startsWith('Sticker |') },
-  all: { key: 'skinroi:skinprices:all:1', known: () => EVERY_NAME, noLink: () => true, compact: true },
+  items: { key: 'skinroi:itemprices:1', known: itemMarketNames },
+  all: { key: 'skinroi:skinprices:all:1', known: () => EVERY_NAME, compact: true },
 };
 const FRESH_MS = 6 * 3600_000;
-const RETRY_MS = 30 * 60_000; // a market didn't answer
+const RETRY_MS = 30 * 60_000; // a market didn't answer; twice as long after each miss in a row
+const TOGETHER_MS = 3600_000; // due this soon: asked at the same time, so the markets keep pace
 const DROP_MS = 48 * 3600_000; // too old to show
 const KEEP_S = 7 * 86400;
 const FETCH_TIMEOUT_MS = 15_000;
@@ -50,7 +52,7 @@ const cents = (v) => {
 };
 const count = (v) => Math.max(0, Math.trunc(Number(v)) || 0);
 
-async function get(url, headers = {}) {
+export async function get(url, headers = {}) {
   const r = await fetch(url, { headers: { Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.text();
@@ -72,8 +74,6 @@ export function readSkinport(rows, known = knownMarketNames()) {
   return out;
 }
 
-const WHITE_LINK = /^https:\/\/(?:www\.)?white\.market\/[^\s"'<>]*$/;
-
 // White.market's export is documented as one JSON object per line; a plain
 // JSON array is read too. A Doppler's phase comes from its paint index.
 export function readWhiteMarket(text, known = knownMarketNames()) {
@@ -84,11 +84,27 @@ export function readWhiteMarket(text, known = knownMarketNames()) {
     const name = row?.market_hash_name;
     const price = cents(row?.price);
     if (!price || !known.has(name)) continue;
-    const link = WHITE_LINK.test(row.market_product_link || '') ? row.market_product_link : null;
     const { key } = sellPriceTarget({ itemName: name, paintIndex: Number(row.paint_index) });
     for (const k of new Set([name, key])) {
-      if (!out[k] || price < out[k][0]) out[k] = [price, count(row.market_product_count), ...(link ? [link] : [])];
+      if (!out[k] || price < out[k][0]) out[k] = [price, count(row.market_product_count)];
     }
+  }
+  return out;
+}
+
+// LIS-SKINS has the phase in the name ("★ Karambit | Doppler Phase 2 (Factory New)")
+// and no row for the Doppler as a whole.
+export function readLisSkins(rows, known = knownMarketNames()) {
+  const out = {};
+  for (const row of rows) {
+    if (typeof row?.name !== 'string') continue;
+    const { key, name } = sellPriceTarget({ itemName: row.name });
+    const price = cents(row.price);
+    const listings = count(row.count);
+    if (!price || !listings || !known.has(name)) continue;
+    if (key !== name) out[key] = [price, listings];
+    const before = out[name];
+    out[name] = before ? [Math.min(before[0], price), before[1] + listings] : [price, listings];
   }
   return out;
 }
@@ -98,39 +114,52 @@ export const SOURCES = {
   skinport: async (known) => readSkinport(JSON.parse(await get('https://api.skinport.com/v1/items?app_id=730&currency=USD&tradable=0', { 'Accept-Encoding': 'br' })), known),
   // The export files have their own host (the one White.market's official SDKs use), not api.white.market.
   whitemarket: async (known) => readWhiteMarket(await get('https://export.white.market/v1/prices/730.json'), known),
+  lisskins: async (known) => readLisSkins(JSON.parse(await get('https://lis-skins.com/market_export_json/csgo.json')), known),
 };
 export const MARKETS = Object.keys(SOURCES);
 
-const pack = (data) => gzipSync(JSON.stringify(data)).toString('base64');
-const unpack = (text) => {
+export const pack = (data) => gzipSync(JSON.stringify(data)).toString('base64');
+export const unpack = (text) => {
   try { return JSON.parse(gunzipSync(Buffer.from(text, 'base64')).toString()); } catch { return null; }
 };
 
-// Asks every market. One that fails keeps its last prices for up to two days.
-async function refresh(before, now, { known, noLink }) {
+// When a market is to be asked next.
+function nextAsk(data, market) {
+  const failed = data?.failed?.[market];
+  if (failed) return failed.at + Math.min(FRESH_MS, RETRY_MS * 2 ** (failed.times - 1));
+  return (data?.at?.[market] || 0) + FRESH_MS;
+}
+
+// Asks the markets that are due. One that fails keeps its last prices for up to two days.
+async function refresh(before, now, { known }) {
   const at = {};
+  const failed = {};
   const prices = {};
   await Promise.all(MARKETS.map(async (market) => {
     let rows = null;
-    try {
-      rows = await SOURCES[market](known());
-      if (!Object.keys(rows).length) throw new Error('no prices in the answer');
-      at[market] = now;
-    } catch (err) {
-      console.error(`[skin-pages] ${market} failed:`, err?.message);
+    const wait = nextAsk(before, market) - now;
+    if (wait <= 0 || (wait < TOGETHER_MS && !before?.failed?.[market])) {
+      try {
+        rows = await SOURCES[market](known());
+        if (!Object.keys(rows).length) throw new Error('no prices in the answer');
+        at[market] = now;
+      } catch (err) {
+        console.error(`[skin-pages] ${market} failed:`, err?.message);
+        rows = null;
+        failed[market] = { at: now, times: (before?.failed?.[market]?.times || 0) + 1 };
+      }
+    } else if (before?.failed?.[market]) failed[market] = before.failed[market];
+    if (!rows) {
       if (now - (before?.at?.[market] || 0) > DROP_MS) return;
       at[market] = before.at[market];
       rows = Object.fromEntries(Object.entries(before.prices).filter(([, p]) => p[market]).map(([name, p]) => [name, p[market]]));
     }
-    for (const [name, row] of Object.entries(rows)) (prices[name] ||= {})[market] = noLink?.(name) ? row.slice(0, 2) : row;
+    for (const [name, row] of Object.entries(rows)) (prices[name] ||= {})[market] = row.slice(0, 2);
   }));
-  return { checkedAt: now, at, prices };
+  return { at, failed, prices };
 }
 
-const freshFor = (data, now) => {
-  const complete = MARKETS.every((m) => data.at[m] === data.checkedAt);
-  return data.checkedAt + (complete ? FRESH_MS : RETRY_MS) - now;
-};
+const freshFor = (data, now) => Math.min(...MARKETS.map((m) => nextAsk(data, m))) - now;
 
 export async function handleSkinPrices(req, res) {
   if (req.method !== 'GET') {
@@ -138,6 +167,7 @@ export async function handleSkinPrices(req, res) {
     return res.status(405).json({ error: 'method not allowed' });
   }
   // Other parameters would each get their own copy in the CDN's cache.
+  if (req.query.skinPrices === 'dmarket' && Object.keys(req.query).length === 1) return handleDmarketPrices(req, res);
   const set = Object.hasOwn(SETS, req.query.skinPrices) ? SETS[req.query.skinPrices] : null;
   if (Object.keys(req.query).length > 1 || !set) return res.status(400).json({ error: 'unknown parameter' });
 
@@ -167,7 +197,7 @@ export async function handleSkinPrices(req, res) {
 
 const answers = new Map(); // per server instance
 
-function send(res, body, left) {
+export function send(res, body, left) {
   const seconds = Math.max(120, Math.round(left / 1000));
   res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=86400`);
   return res.json(body);
@@ -185,18 +215,34 @@ function compact({ at, prices }) {
 const warm = new Map(); // set -> { at, data }, per server instance
 const WARM_MS = 30 * 60_000;
 
-// The prices for a page, through the CDN; null when there are none.
-export async function loadSkinPrices(set = '1') {
+export async function loadSet(set) {
   const held = warm.get(set);
   if (held && Date.now() - held.at < WARM_MS) return held.data;
+  let data = held?.data || null;
   try {
-    const data = JSON.parse(await get(`${appBaseUrl()}/api/items?skinPrices=${set}`));
-    warm.set(set, { at: Date.now(), data });
-    return data;
+    data = JSON.parse(await get(`${appBaseUrl()}/api/items?skinPrices=${set}`));
   } catch (err) {
-    console.error('[skin-pages] prices unavailable:', err?.message);
+    console.error(`[skin-pages] prices (${set}) unavailable:`, err?.message);
+    // The pages do without DMarket, so it isn't asked for again by each of them.
+    if (set !== 'dmarket') return data;
   }
-  return held?.data || null;
+  warm.set(set, { at: Date.now(), data });
+  return data;
+}
+
+let merged = null; // { skins, dmarket, data }: the last answer with both
+
+// The prices for a page, through the CDN; null when there are none.
+export async function loadSkinPrices(set = '1') {
+  if (set !== '1' || !dmarketOn()) return loadSet(set);
+  const [skins, dmarket] = await Promise.all([loadSet('1'), loadSet('dmarket')]);
+  if (!skins || !dmarket) return skins;
+  if (merged?.skins !== skins || merged.dmarket !== dmarket) {
+    const prices = { ...skins.prices };
+    for (const [name, row] of Object.entries(dmarket.prices)) prices[name] = { ...prices[name], dmarket: row };
+    merged = { skins, dmarket, data: { at: { ...skins.at, dmarket: dmarket.at }, prices } };
+  }
+  return merged.data;
 }
 
 // Both answers as one, for pages that show skins beside cases. Null unless both
@@ -211,5 +257,6 @@ export async function loadAllPrices() {
 
 export function resetSkinPricesForTests() {
   warm.clear();
+  merged = null;
   answers.clear();
 }

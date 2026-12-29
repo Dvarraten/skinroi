@@ -3,7 +3,7 @@
 // should read without running it, with the knife and glove contracts worked out.
 import { aheadChance, contractToHash, evaluate, openCatalog, priceOf, wearsOf, WEAR_NAMES, COVERT } from '../../../src/shared/tradeUp.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
-import { TRACK, esc, layout, readAt, usd } from '../skin-pages/render.js';
+import { TRACK, esc, layout, marketNames, readAt, usd } from '../skin-pages/render.js';
 import { skinBySlug } from '../skin-pages/skins.js';
 import { tradeUpData } from './data.js';
 
@@ -57,7 +57,7 @@ function caseTable(prices) {
 <thead><tr><th scope="col">Case and contract</th><th scope="col">Cost</th><th scope="col">Average back</th><th scope="col">Of cost</th><th scope="col">Profit chance</th></tr></thead>
 <tbody data-first="12">${rows.map((r) => `<tr><th scope="row"><a href="${esc(r.hash)}" data-contract><img src="https://community.akamai.steamstatic.com/economy/image/${skinBySlug(r.face.slug).image}/128fx96f" alt="" width="64" height="48" loading="lazy"><span><strong><u>${esc(r.crate)}</u></strong><small>5 × ${esc(r.skin.name)} (${WEAR_NAMES[r.wear]})</small></span></a></th><td data-label="Cost">${usd(r.cost)}</td><td data-label="Average back">${min(r)}${usd(r.net)}</td><td data-label="Of cost">${min(r)}${Math.round(r.share * 100)}%</td><td data-label="Profit chance">${min(r)}${Math.round(r.ahead * 100)}%</td></tr>`).join('\n')}</tbody>
 </table></section>
-<p class="note">Lowest listings on Skinport and White.market, read ${readAt(prices)}. Average back is after seller fees and over many contracts; one contract gives one item. Five copies can cost more than the lowest listing.</p>`;
+<p class="note">Lowest listings on ${marketNames(prices)}, read ${readAt(prices)}. Average back is after seller fees and over many contracts; one contract gives one item. Five copies can cost more than the lowest listing.</p>`;
 }
 
 const HOW = [

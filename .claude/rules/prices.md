@@ -15,7 +15,7 @@ paths:
 - YouPin comes from SteamDT on the server. Never use the user's own YouPin session.
 - CSFloat listings come from the extension or the worker, since CSFloat answers 429 "too many IPs"
   to Vercel. Every such call goes through the shared queue (`extension.md`).
-- The public skin pages may only show Skinport and White.market prices (`public-pages.md`).
+- The public skin pages only show markets that offer their prices openly themselves (`public-pages.md`).
 - CSMarketAPI costs credits per lookup, so it is only asked when the user opens something, or
   within the Snipes budget (`snipes.md`).
 

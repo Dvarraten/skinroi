@@ -13,7 +13,7 @@ import {
 import SteamIcon from "./SteamIcon";
 import Logo from "./Logo";
 import { SITE_LINKS } from "./siteLinks";
-import { APP_MENU } from "../shared/siteMenus";
+import { APP_HEADING, APP_MENU } from "../shared/siteMenus";
 import CurrencyConverter from "./CurrencyConverter";
 import DataStatus, { statusColor } from "./DataStatus";
 import ExtensionPairPanel from "./ExtensionPairPanel";
@@ -52,7 +52,7 @@ function SiteLinks({ rowClass, headingClass }) {
 function SubMenu({ theme, items }) {
   if (!items.length) return null;
   return (
-    <ul className={`ml-[17px] mt-0.5 mb-1 pl-[9px] border-l ${theme.sidebarLine}`}>
+    <ul className={`nav-tree mt-0.5 mb-1 ${theme.sidebarLine}`}>
       {items.map(({ label, current, onOpen }) => (
         <li key={label}>
           <button
@@ -203,6 +203,7 @@ export default function Sidebar({
       {/* Scrolls on a low screen, so the account row stays in view. */}
       <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-y-auto -mx-1 px-1 -mt-1 pt-1">
       <nav aria-label="Main" className="flex flex-col gap-0.5 shrink-0">
+        {user && <p className={`px-2.5 mb-0.5 text-[11px] ${theme.subtext}`}>{APP_HEADING}</p>}
         {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
           const active = (activePage || null) === key;
           return (

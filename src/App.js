@@ -86,9 +86,12 @@ export default function CS2TradingTracker() {
     () => !!localStorage.getItem('cs2-auth-dismissed')
   );
   const [demoState, setDemoState] = useState(readDemo);
+  // "Track your skins" on the public pages (LANDING_LINK) leads to the landing page, also
+  // for a visitor who has been in the demo or guest mode.
+  const [landingAsked, setLandingAsked] = useState(() => new URLSearchParams(window.location.search).has('landing'));
   // A signed-in user is never in demo mode, whatever the tab remembers.
   const demo = demoState && !user;
-  const showLanding = !authLoading && !user && !authDismissed && !demo;
+  const showLanding = !authLoading && !user && (landingAsked || (!authDismissed && !demo));
   const setDemo = (on) => {
     try { on ? sessionStorage.setItem(DEMO_KEY, '1') : sessionStorage.removeItem(DEMO_KEY); } catch { /* ignore */ }
     setDemoState(on);
@@ -105,11 +108,12 @@ export default function CS2TradingTracker() {
   };
   // "Skip demo": the choice between signing in and guest mode.
   const [startOpen, setStartOpen] = useState(false);
-  const startDemo = () => { trackStat('demo'); setDemo(true); setGuide(true); };
+  const startDemo = () => { trackStat('demo'); setLandingAsked(false); setDemo(true); setGuide(true); };
   const continueAsGuest = () => {
     trackStat('guest');
     localStorage.setItem('cs2-auth-dismissed', '1');
     setAuthDismissed(true);
+    setLandingAsked(false);
     setDemo(false);
   };
   // One visit count per page load, once we know who it is (the owner's own

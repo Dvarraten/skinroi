@@ -9,8 +9,9 @@ import { rewardValue } from '../skin-pages/armory.js';
 import { ARMORY } from '../skin-pages/armory-data.js';
 import { MARKETS } from '../skin-pages/markets-data.js';
 import { knownMarketNames } from '../skin-pages/skins.js';
-import { readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
-import { FINISHES, SKINS, WEAPONS } from '../skin-pages/skins.js';
+import { readLisSkins, readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
+import { FINISHES, SKINS, WEAPONS, versionBySlug, versionPath } from '../skin-pages/skins.js';
+import { versionPage } from '../skin-pages/render.js';
 import { listPaths } from '../skin-pages/lists.js';
 import { patternPaths } from '../pattern-pages/pages.js';
 import { caseValue } from '../skin-pages/items.js';
@@ -34,6 +35,11 @@ const WHITE = [
   { market_hash_name: REDLINE, price: '24.10', market_product_count: 12, market_product_link: 'https://white.market/item/1' },
 ].map((r) => JSON.stringify(r)).join('\n');
 
+const LIS = [
+  { name: REDLINE, price: 26, count: 50 },
+  { name: '★ Karambit | Doppler Phase 1 (Factory New)', price: 1200, count: 4 },
+];
+
 const realFetch = global.fetch;
 const realError = console.error;
 let redis;
@@ -50,7 +56,7 @@ beforeEach(() => {
   redis = freshEnv();
   resetSkinPricesForTests();
   asked = [];
-  answers = { 'api.skinport.com': JSON.stringify(SKINPORT), 'export.white.market': WHITE };
+  answers = { 'api.skinport.com': JSON.stringify(SKINPORT), 'export.white.market': WHITE, 'lis-skins.com': JSON.stringify(LIS) };
   console.error = () => {};
   global.fetch = async (url) => {
     const { host } = new URL(url);
@@ -64,14 +70,15 @@ beforeEach(() => {
 });
 afterEach(() => { global.fetch = realFetch; console.error = realError; });
 
-test('a skin page has both markets, the lowest price and a canonical address', async () => {
+test('a skin page has every market, the lowest price and a canonical address', async () => {
   const r = await call({ skinPage: 'ak-47-redline' });
   assert.equal(r.statusCode, 200);
   assert.match(r.getHeader('Cache-Control'), /s-maxage=43200/);
   for (const part of [
     '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline">',
     'From <strong>$24.10</strong> on White.market (Field-Tested)',
-    '$25.24', '$23.22 to the seller', 'https://skinport.com/item/ak-47-redline-field-tested',
+    '$25.24', '$26.00', 'https://skinport.com/item/ak-47-redline-field-tested',
+    'https://lis-skins.com/market/csgo/ak-47-redline-field-tested/', 'href="/skins/ak-47-redline/field-tested"',
     'https://skinport.com/item/stattrak-ak-47-redline-field-tested',
     'no Factory New',
   ]) assert.ok(r.body.includes(part), part);
@@ -80,7 +87,48 @@ test('a skin page has both markets, the lowest price and a canonical address', a
     .map((m) => JSON.parse(m[1])).find((d) => d['@type'] === 'Product');
   assert.equal(product.name, REDLINE);
   assert.deepEqual(product.offers, {
-    '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: '24.10', highPrice: '25.24', offerCount: 417,
+    '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: '24.10', highPrice: '26.00', offerCount: 467,
+  });
+});
+
+test('every wear of a skin has a page with all markets', async () => {
+  const r = await call({ skinPage: 'ak-47-redline/field-tested' });
+  assert.equal(r.statusCode, 200);
+  for (const part of [
+    '<title>AK-47 Redline (Field-Tested) - CS2 Skin Price</title>',
+    '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline/field-tested">',
+    'From <strong>$24.10</strong> on White.market.', '$23.22', 'Float 0.15 to 0.38.', '>405<', 'Fee not confirmed',
+    'href="/skins/ak-47-redline/stattrak-field-tested"',
+  ]) assert.ok(r.body.includes(part), part);
+  assert.ok(!r.body.includes('noindex'));
+  const statTrak = (await call({ skinPage: 'ak-47-redline/stattrak-field-tested' })).body;
+  assert.ok(statTrak.includes('From <strong>$54.11</strong> on Skinport.'));
+  assert.equal(statTrak.match(/colspan="3">No listing/g).length, 2, 'the other two markets are listed without a price');
+  assert.ok((await call({ skinPage: 'ak-47-redline/minimal-wear' })).body.includes('noindex'), 'nobody sells it');
+  const doppler = (await call({ skinPage: 'karambit-doppler/factory-new' })).body;
+  assert.ok(doppler.includes('https://lis-skins.com/market/csgo/%E2%98%85-karambit-doppler-phase-1-factory-new/'));
+  for (const slug of ['ak-47-redline/factory-new', 'ak-47-redline/x', 'nothing/field-tested', 'ak-47-redline/field-tested/x']) {
+    assert.equal((await call({ skinPage: slug })).statusCode, 404, slug);
+  }
+});
+
+test('version pages: one address each, and titles that fit', async () => {
+  const seen = new Set();
+  for (const skin of SKINS) for (const { variant, wears } of skin.variants) for (const wear of wears.filter(Boolean)) {
+    const path = versionPath(skin, variant, wear);
+    assert.ok(!seen.has(path) && /^\/skins\/[a-z0-9-]+\/[a-z-]+$/.test(path), path);
+    seen.add(path);
+    const found = versionBySlug(path.slice('/skins/'.length));
+    assert.ok(found.skin === skin && found.variant === variant && found.wear === wear, path);
+    const [, title] = versionPage(found, null, 'https://x').match(/<title>(.*?)<\/title>/);
+    assert.ok(title.replace(/&#\d+;/g, '_').length <= 60, title);
+  }
+});
+
+test('LIS-SKINS has the Doppler phase in the name', () => {
+  const rows = [['Phase 1', 1200, 4], ['Ruby', 7000, 2]].map(([p, price, count]) => ({ name: `★ Karambit | Doppler ${p} (Factory New)`, price, count }));
+  assert.deepEqual(readLisSkins([null, ...rows, { name: REDLINE, price: 1, count: 0 }]), {
+    [KARAMBIT]: [120000, 6], [`${KARAMBIT}|Phase 1`]: [120000, 4], [`${KARAMBIT}|Ruby`]: [700000, 2],
   });
 });
 
@@ -106,6 +154,7 @@ const WEAR_ROWS = (prices) => Object.entries(prices).map(([wear, price]) => ({ m
 test('the wear guide says what each step up costs', async () => {
   answers['api.skinport.com'] = JSON.stringify(WEAR_ROWS({ 'Minimal Wear': 60, 'Field-Tested': 40, 'Battle-Scarred': 20 }));
   delete answers['export.white.market'];
+  delete answers['lis-skins.com'];
   const { body } = await call({ skinPage: 'ak-47-redline' });
   assert.ok(body.includes('Smallest step up: Field-Tested to Minimal Wear, +$20.00 (50%).'));
   assert.ok(body.includes('+$20.00<small>100%</small>'));
@@ -114,6 +163,7 @@ test('the wear guide says what each step up costs', async () => {
 test('the wear guide points out a less worn skin that costs less', async () => {
   answers['api.skinport.com'] = JSON.stringify(WEAR_ROWS({ 'Minimal Wear': 30, 'Field-Tested': 40 }));
   delete answers['export.white.market'];
+  delete answers['lis-skins.com'];
   const { body } = await call({ skinPage: 'ak-47-redline' });
   assert.ok(body.includes('Minimal Wear is $10.00 cheaper than Field-Tested'));
 });
@@ -165,6 +215,13 @@ test('a market that fails keeps its last prices and is asked again sooner', asyn
   let r = await call({ skinPrices: '1' });
   assert.deepEqual(r.body.prices[REDLINE].whitemarket.slice(0, 2), [2410, 12]);
   assert.match(r.getHeader('Cache-Control'), /s-maxage=1800,/);
+  // Only the one that failed is asked again, and later for each miss.
+  t.mock.timers.tick(31 * 60_000);
+  redis.data.delete('skinroi:skinprices:2:lock');
+  asked = [];
+  r = await call({ skinPrices: '1' });
+  assert.deepEqual(asked, ['export.white.market']);
+  assert.match(r.getHeader('Cache-Control'), /s-maxage=3600,/);
   t.mock.timers.tick(48 * 3600_000);
   redis.data.delete('skinroi:skinprices:2:lock');
   r = await call({ skinPrices: '1' });
@@ -205,6 +262,8 @@ test('the sitemap leaves out skins nobody sells', async () => {
   const { body } = await call({ skinSitemap: '1' });
   assert.ok(body.includes('/skins/ak-47-redline<'));
   assert.ok(!body.includes('/skins/awp-asiimov<'));
+  assert.ok(body.includes('/skins/ak-47-redline/stattrak-field-tested<'));
+  assert.ok(!body.includes('/skins/ak-47-redline/minimal-wear<'));
 });
 
 test('a skin with a pattern page links to it', async () => {
@@ -226,9 +285,7 @@ test("White.market's Dopplers get a price per phase", () => {
 
 test('odd answers from the markets are left out', () => {
   assert.deepEqual(readSkinport([null, { market_hash_name: REDLINE, min_price: 'x' }]), {});
-  const link = (l) => readWhiteMarket(JSON.stringify([{ market_hash_name: REDLINE, price: 1, market_product_link: l }]))[REDLINE];
-  assert.deepEqual(link('http://white.market/x'), [100, 0]);
-  assert.deepEqual(link('https://evil.example/white.market/'), [100, 0]);
+  assert.deepEqual(readWhiteMarket(JSON.stringify([{ market_hash_name: REDLINE, price: 1, market_product_link: 'https://evil.example/' }])), { [REDLINE]: [100, 0] });
 });
 
 test('the Armory page has every reward, with prices for its case, charms and stickers', async () => {

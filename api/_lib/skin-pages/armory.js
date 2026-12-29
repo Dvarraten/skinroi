@@ -10,7 +10,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { ARMORY, ARMORY_HEADING, ARMORY_NOTICE, ARMORY_READ, ARMORY_STALE_FROM } from './armory-data.js';
-import { TRACK, esc, layout, readAt, rowsOf, cheapest, usd } from './render.js';
+import { TRACK, esc, layout, marketNames, readAt, rowsOf, cheapest, usd } from './render.js';
 import { SKINS, WEARS, marketName } from './skins.js';
 
 // The Armory Pass in Steam's US store; the game files give its 40 credits.
@@ -142,7 +142,7 @@ ${table}
 ${prices ? `<p class="note">Lowest listings, read ${readAt(prices)}.</p>` : ''}
 ${sections}
 <section id="method"><h2>How it is estimated</h2>
-<p>Lowest listings on Skinport and White.market, after seller fees. Typical is the median. “min.” counts items or wears with no listing as $0, and is listed after the full figures.</p>
+<p>Lowest listings on ${marketNames(prices)}, after seller fees. Typical is the median. “min.” counts items or wears with no listing as $0, and is listed after the full figures.</p>
 <p>Valve publishes no Armory odds we know of. We assume each rarity is ${ODDS_STEP} times rarer than the one below, and even floats.</p>
 <p>Game data read <time datetime="${ARMORY_READ}">${new Date(ARMORY_READ).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })}</time>. A $${PASS_USD} pass gives ${PASS_CREDITS} credits.</p></section>
 ${TRACK}`,

@@ -113,6 +113,10 @@
       "destination": "/api/items?skinPage=:slug"
     },
     {
+      "source": "/skins/:slug/:version",
+      "destination": "/api/items?skinPage=:slug/:version"
+    },
+    {
       "source": "/tools/pattern-checker",
       "destination": "/api/items?patternPage=checker"
     },

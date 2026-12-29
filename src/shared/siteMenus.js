@@ -1,6 +1,12 @@
 // What the sidebar links to, in the app (components/Sidebar.jsx) and on the public pages
 // (api/_lib/skin-pages/sidebar.js). Each side gives the links their icons.
 
+export const APP_HEADING = 'Track your profit';
+
+// Opens the landing page (with the demo) also for someone who has used the demo or
+// guest mode, who would otherwise come straight to the app (App.js). Signed in it is Portfolio.
+export const LANDING_LINK = '/?landing=1&utm_source=skin-page';
+
 // The app's main pages. page is its name in shared/pagePaths.js, null = Portfolio.
 export const APP_MENU = [
   { page: null, path: '/', label: 'Portfolio' },

@@ -3,6 +3,7 @@
 //   /skins               all weapons      /api/items?skinPage=all
 //   /skins/ak-47         one weapon       /api/items?skinPage=ak-47
 //   /skins/ak-47-redline one skin         /api/items?skinPage=ak-47-redline
+//   /skins/ak-47-redline/field-tested     …?skinPage=ak-47-redline/field-tested
 //   /armory              the Armory   /api/items?skinPage=armory
 //   /portfolio-tracker   the tracker  /api/items?skinPage=portfolio-tracker
 //   /markets, /markets/{market}        markets, market/{market}
@@ -27,8 +28,8 @@ import { marketBySlug } from './markets-data.js';
 import { bestPage, listBySlug, listPageFor, listPaths, loadoutBySlug, loadoutPage, loadoutsPage } from './lists.js';
 import { trackerPage } from './portfolio.js';
 import { handleSkinPrices, loadAllPrices, loadSkinPrices } from './prices.js';
-import { finishPage, missingPage, sitemap, skinPage, startPage, weaponPage } from './render.js';
-import { finishBySlug, skinBySlug, weaponBySlug } from './skins.js';
+import { finishPage, missingPage, sitemap, skinPage, startPage, versionPage, weaponPage } from './render.js';
+import { finishBySlug, skinBySlug, versionBySlug, weaponBySlug } from './skins.js';
 
 const PAGE_S = 12 * 3600;
 const NO_PRICES_S = 300;
@@ -64,6 +65,8 @@ function render(slug, prices, base) {
   if (finish) return finishPage(finish, prices, base);
   const weapon = weaponBySlug(slug);
   if (weapon) return weaponPage(weapon, prices, base);
+  const version = versionBySlug(slug);
+  if (version) return versionPage(version, prices, base);
   return skinPage(skinBySlug(slug), prices, base);
 }
 
@@ -89,7 +92,7 @@ export async function handleSkinPages(req, res) {
     return res.status(200).send(fixed(base));
   }
   const item = findItemPage(slug);
-  if (!item && slug !== 'all' && slug !== 'armory' && !finishOfSlug(slug) && !listsPageOf(slug) && !weaponBySlug(slug) && !skinBySlug(slug)) {
+  if (!item && slug !== 'all' && slug !== 'armory' && !finishOfSlug(slug) && !listsPageOf(slug) && !weaponBySlug(slug) && !skinBySlug(slug) && !versionBySlug(slug)) {
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600');
     return res.status(404).send(missingPage(base));
   }

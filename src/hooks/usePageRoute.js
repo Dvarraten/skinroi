@@ -42,6 +42,7 @@ export function usePageRoute() {
     // keeping other parameters such as utm tags.
     const params = new URLSearchParams(window.location.search);
     params.delete('page');
+    params.delete('landing'); // App.js has read it; a reload shows the app
     const rest = params.toString();
     window.history.replaceState(
       { ...window.history.state, entry: entryId() || newEntry() }, '',

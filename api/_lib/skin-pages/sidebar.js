@@ -2,7 +2,7 @@
 // It must look like components/Sidebar.jsx: same links (shared/siteMenus.js), sizes and
 // colours. The pages are the same file for everybody (the CDN keeps them), so what
 // depends on the visitor (theme, account, the owner's pages) is filled in by page.js.
-import { APP_MENU, SITE_MENUS } from '../../../src/shared/siteMenus.js';
+import { APP_HEADING, APP_MENU, LANDING_LINK, SITE_MENUS } from '../../../src/shared/siteMenus.js';
 import { ARMORY } from './armory-data.js';
 import { COLORS } from './colors.js';
 import { ICONS } from './icons.js';
@@ -61,13 +61,13 @@ export function sidebar({ path, sub = path, name = '' }) {
   return `<aside class="side">
 <a class="logo" href="/" aria-label="SkinROI home">${LOGO}<span>skin<b>roi</b></span></a>
 <div id="menu" popover>
-<nav class="app" aria-label="Main">${appLinks()}</nav>
+<nav class="app" aria-label="Main"><p>${APP_HEADING}</p>${appLinks()}</nav>
 <nav aria-label="Tools and pages">${SITE_MENUS.map(({ heading, links }) => `<p>${heading}</p>${links.map(({ href, label }) => (href === section
     ? `${link(href, label, ` class="open" aria-current="${href === path ? 'page' : 'true'}"`)}${subMenu(section, path, sub, name)}`
     : link(href, label))).join('')}`).join('')}</nav>
 </div>
 <div class="tools"><button type="button" class="menu-button" popovertarget="menu" aria-label="Tools and pages">${icon('menu')}</button><button type="button" data-theme-button aria-label="Switch between light and dark"><span class="on-dark">${icon('sun')}</span><span class="on-light">${icon('moon')}</span></button><a class="member" href="/about" rel="nofollow" aria-label="About SkinROI">${icon('about')}</a></div>
-<a class="button guest" href="/?utm_source=skin-page">Track your skins</a>
+<a class="button guest" href="${esc(LANDING_LINK)}">Track your skins</a>
 <a class="account member" href="/settings" rel="nofollow" title="Settings"><i>${icon('user', 14)}</i><span data-account>Account</span></a>
 </aside>`;
 }

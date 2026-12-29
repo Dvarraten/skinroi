@@ -79,9 +79,12 @@ Public skin pages (`api/_lib/skin-pages/`, made for Google): `/skins`, `/skins/{
 and `/skins/{skin}` are finished HTML from `/api/items?skinPage=` (rewrites in `vercel.json`),
 not React; look and the only script are in `public/skin-pages/` (copies of the site's
 surface colours, so change them with the themes). `/sitemap.xml` lists them all.
-The `Product` data for Google is the cheapest version only (one wear, one StatTrak™ kind), with
-a price range across the markets: Google does not allow `AggregateOffer` across variants, and its variant
-markup (`ProductGroup`) needs an address per variant, which the pages don't have.
+Every wear of a skin, StatTrak™ and Souvenir apart, has a page of its own: `/skins/{skin}/{version}`
+(`versionPage`, "field-tested", "stattrak-field-tested"), with every market in rows. A knife without wear has none:
+its skin page shows the markets. That is about 20,000 addresses, of which only the ones for sale are in the
+sitemap and indexed.
+The `Product` data for Google is one version only (the skin page: its cheapest), with
+a price range across the markets: Google does not allow `AggregateOffer` across variants.
 The skins are in `catalog.js`, written by `npm run items:update`
 (`scripts/build-skin-pages.js`, stops if two pages would share an address).
 `/finishes/{finish}` lists one finish across weapons (only the names in `FINISHES`).
@@ -92,9 +95,21 @@ so Google sees one page per list.
 Any skin can be Souvenir since the Souvenir-O-Matic (2026), so versions without a
 listing get no table. `www.skinroi.com` is the main address (`APP_URL`, `robots.txt`, Search Console);
 `skinroi.com` only redirects there.
-Prices are public there, so only sources that hand them out for other sites may be
-used: Skinport's public API and White.market's partner export. Never CSFloat, YouPin,
-Buff163, SteamDT or CSMarketAPI. Each is one file for all items, fetched at most every 6 h (30 min
+Prices are public there, so only sources a marketplace itself offers openly may be used, and only the
+owner adds one. In use: Skinport's public API, White.market's partner export, LIS-SKINS' price file
+(`market_export_json/csgo.json`) and DMarket's API with the site's own keys. LIS-SKINS and DMarket were added
+because the owner asked; nobody has confirmed that they allow public display. Never YouPin, Buff163, SteamDT or
+CSMarketAPI. Looked at in December 2026 and left out:
+- CSFloat: `api/v1/listings/price-list` answers without a key but isn't in their docs, and their terms forbid
+  automated collection and using their data for a competing service.
+- Avan.market, Skins.com, Buff.market: an API, but it needs an account's key (Avan: after $10 spent; Buff.market:
+  also fixed IP addresses, which Vercel doesn't have).
+- PirateSwap: no API of its own to use, and its terms forbid public display. CS.MONEY, SkinSwap, Skin.land: no
+  public API found, and they block servers.
+- Skin.place: has API docs at api.skin.place, not read.
+DMarket has no file with every price, so its prices are read 100 names at a time in parts
+(`dmarket-prices.js`) and only shown when they agree with the other markets.
+The others are one file for all items, fetched at most every 6 h (30 min, then ever longer,
 when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which the
 CDN keeps and the pages read; Redis (`skinroi:skinprices:2`) is only read when the CDN
 has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
@@ -141,7 +156,9 @@ or sticker set shows its most expensive item (the owner's wish). The case return
 (Valve's odds published for China, even floats), said on the page. No case opening or gambling features.
 
 These pages have the app's sidebar (`skin-pages/sidebar.js`, a copy of `Sidebar.jsx` without React: change
-both; the links are one list, `src/shared/siteMenus.js`). The CDN gives everybody the same page, so theme, name, picture and the
+both; the links are one list, `src/shared/siteMenus.js`). The app's own links ("Track your profit") and the phone's tab bar only show for someone who has signed in, which
+you do from the landing page; others get "Track your skins". `LANDING_LINK` opens the landing page also for
+visitors in the demo or guest mode. The app itself always shows its links, since the demo and guests need them. The CDN gives everybody the same page, so theme, name, picture and the
 owner's links are filled in by `page.js` from localStorage, never by asking the server on each view. `SUB_MENUS` has the
 buttons under the open link; a page without a button of its own says which one to mark with `sub` in `layout()`.
 The document scrolls, not the sheet, so Back and anchors work; `.sheet::before` draws the fixed edge. The sidebar takes
@@ -155,7 +172,7 @@ in through Steam and lands on Import Inventory, which shows what the inventory i
 (`utils/marketValue.js`). A paste-your-inventory tool without sign-in was tried and dropped: copying a
 Steam ID and JSON was too much work (the owner). The values come from `?skinPrices=all`: every item, not
 only the skins with a page, so cases and stickers count too. It has its own Redis key and is only
-fetched when someone opens Import. They are Skinport and White.market listings, so they differ from
+fetched when someone opens Import. They are Skinport, White.market and LIS-SKINS listings, so they differ from
 Portfolio's sell prices.
 
 ## Price history
@@ -195,7 +212,7 @@ nobody knows: every knife finish is equally likely and a Doppler is worth its ch
 The page says so; keep it saying so.
 The contract is after the `#` in the address, so a shared one is no new page for the CDN or
 Google. An outcome nobody sells counts as $0 and the average is then marked "min.": a guessed
-price could promise a profit that isn't there. Prices are the skin pages' two sources.
+price could promise a profit that isn't there. Prices are the skin pages' sources.
 
 ## Public Collection
 

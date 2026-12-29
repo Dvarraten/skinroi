@@ -107,6 +107,33 @@
   font-family: var(--font-ui), system-ui, sans-serif;
 }
 
+/* The open page's buttons in the sidebar, drawn as a tree: a line down from the page's
+   icon that curves in to each button. public/skin-pages/page.css has the same. The line's
+   colour is the list's border colour. */
+.nav-tree { margin-left: 17px; }
+.nav-tree > li { position: relative; padding-left: 14px; border-color: inherit; }
+.nav-tree > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -4px;
+  width: 12px;
+  height: 20px;
+  border: solid;
+  border-color: inherit;
+  border-width: 0 0 1px 1px;
+  border-bottom-left-radius: 9px;
+}
+.nav-tree > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid;
+  border-color: inherit;
+}
+
 /* Trades: cards on their side in every theme (picture left, facts right), at most
    three to a row, one on phones. */
 .trade-grid {

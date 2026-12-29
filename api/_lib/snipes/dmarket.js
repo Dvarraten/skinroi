@@ -227,6 +227,13 @@ export async function loadDmarketRefs(redis, names, now = Date.now()) {
   }
 }
 
+// Up to 100 titles, for the public skin pages: name → { priceUsd, count, … }.
+export async function fetchDmarketPrices(titles) {
+  const keys = readKeys();
+  if (!keys) throw new Error('no DMarket keys');
+  return fetchAggregated(keys, titles);
+}
+
 async function fetchAggregated(keys, titles) {
   const body = JSON.stringify({ filter: { game: CS2_GAME_ID, titles }, limit: String(titles.length) });
   const json = await fetchJson(API + AGG_PATH, {

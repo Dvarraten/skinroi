@@ -4,7 +4,7 @@
 import { needsPhase, sellPriceTarget } from '../shared/dopplerPhase';
 import { getPlatformFee } from './platformFees';
 
-const LABELS = { skinport: 'Skinport', whitemarket: 'White.market' };
+const LABELS = { skinport: 'Skinport', whitemarket: 'White.market', lisskins: 'LIS-SKINS' };
 
 // { cents, market } of one copy ({ name, paintIndex }), or null.
 export function cheapestListing(copy, feed) {
@@ -34,7 +34,7 @@ export function inventoryValue(copies, feed) {
 // Where the numbers come from: only the markets whose prices are there.
 export function priceSource(feed) {
   if (feed.example) return 'example prices';
-  return `lowest listing on ${feed.markets.filter((m) => feed.at[m]).map((m) => LABELS[m] || m).join(' and ')}`;
+  return `lowest listing on ${new Intl.ListFormat('en-GB').format(feed.markets.filter((m) => feed.at[m]).map((m) => LABELS[m] || m))}`;
 }
 
 // The demo never calls the API: its rows carry a made-up price.
