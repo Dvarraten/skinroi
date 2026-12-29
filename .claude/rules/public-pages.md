@@ -11,6 +11,10 @@ paths:
   - "api/_lib/skin-pages/**"
   - "public/skin-pages/**"
   - "api/_lib/pattern-pages/**"
+  - "api/_lib/trade-up/**"
+  - "public/trade-up/**"
+  - "src/shared/tradeUp.js"
+  - "scripts/build-trade-up.js"
   - "public/pattern-tools/**"
   - "src/shared/inspectLink.js"
   - "public/landing/**"
@@ -125,6 +129,19 @@ don't all match the published formula. Fade skins with identical rankings share 
 Anything `scripts/build.js` requires needs its own exception in `.vercelignore`. The browser runs a copy of `src/shared` made before
 `npm start` / `npm run build` (`scripts/copy-pattern-lib.js`, not committed). No prices there: no
 allowed source prices single patterns.
+
+## Trade up calculator
+
+`/tools/trade-up-calculator`. The rules and their sources are written at the top of
+`src/shared/tradeUp.js`: the recipes are from the game's `items_game.txt`; the float formula
+(changed 22 October 2025) is measured by players, not published by Valve. Assumed, because
+nobody knows: every knife finish is equally likely and a Doppler is worth its cheapest phase.
+The page says so; keep it saying so.
+The contract is after the `#` in the address, so a shared one is no new page for the CDN or
+Google. An outcome nobody sells counts as $0 and the average is then marked "min.": a guessed
+price could promise a profit that isn't there. Prices are the skin pages' two sources.
+The browser's copy of the maths is under `/pattern-tools/`, which browsers keep for a day or more:
+when `src/shared/tradeUp.js` changes, raise the `?v=` where `trade-up.js` imports it.
 
 ## Public Collection
 
