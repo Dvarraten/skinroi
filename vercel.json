@@ -69,8 +69,36 @@
       "destination": "/api/items?skinPage=armory"
     },
     {
+      "source": "/markets",
+      "destination": "/api/items?skinPage=markets"
+    },
+    {
+      "source": "/markets/:slug",
+      "destination": "/api/items?skinPage=market/:slug"
+    },
+    {
+      "source": "/tools/fee-calculator",
+      "destination": "/api/items?skinPage=fee-calculator"
+    },
+    {
       "source": "/skins",
       "destination": "/api/items?skinPage=all"
+    },
+    {
+      "source": "/best",
+      "destination": "/api/items?skinPage=best"
+    },
+    {
+      "source": "/best/:slug",
+      "destination": "/api/items?skinPage=best/:slug"
+    },
+    {
+      "source": "/loadouts",
+      "destination": "/api/items?skinPage=loadouts"
+    },
+    {
+      "source": "/loadouts/:slug",
+      "destination": "/api/items?skinPage=loadouts/:slug"
     },
     {
       "source": "/finishes/:slug",
@@ -83,6 +111,10 @@
     {
       "source": "/tools/pattern-checker",
       "destination": "/api/items?patternPage=checker"
+    },
+    {
+      "source": "/tools/trade-up-calculator",
+      "destination": "/api/items?tradeUp=page"
     },
     {
       "source": "/patterns",
@@ -195,7 +227,7 @@
       ]
     },
     {
-      "source": "/(skin-pages|pattern-tools)/(.*)\\.(css|js)",
+      "source": "/(skin-pages|pattern-tools|trade-up)/(.*)\\.(css|js)",
       "headers": [
         {
           "key": "Cache-Control",

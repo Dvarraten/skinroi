@@ -12,6 +12,8 @@
 //                           at /skins and /armory (see _lib/skin-pages/index.js)
 // /api/items?patternPage={slug} — the public pattern pages at /patterns and
 //                           /tools/pattern-checker (see _lib/pattern-pages/index.js)
+// /api/items?tradeUp=page|data|images — the public trade up calculator at
+//                           /tools/trade-up-calculator (see _lib/trade-up/index.js)
 // GET /api/items?v=1 — only the portfolio's version number (cheap check)
 //
 // Versioning: every save bumps skinroi:items-ver:{steamId}. GET returns
@@ -75,6 +77,11 @@ async function handler(req, res) {
   if (req.query?.patternPage) {
     const { handlePatternPages } = await import('../_lib/pattern-pages/index.js');
     return handlePatternPages(req, res);
+  }
+
+  if (req.query?.tradeUp) {
+    const { handleTradeUp } = await import('../_lib/trade-up/index.js');
+    return handleTradeUp(req, res);
   }
 
   const steamId = await getSessionSteamId(req);

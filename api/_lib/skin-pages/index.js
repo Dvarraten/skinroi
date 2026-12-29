@@ -4,7 +4,11 @@
 //   /skins/ak-47         one weapon       /api/items?skinPage=ak-47
 //   /skins/ak-47-redline one skin         /api/items?skinPage=ak-47-redline
 //   /armory              the Armory   /api/items?skinPage=armory
+//   /markets, /markets/{market}        markets, market/{market}
+//   /tools/fee-calculator              fee-calculator
 //   /finishes/fade       one finish       /api/items?skinPage=finish/fade
+//   /best, /best/{list}  price lists      /api/items?skinPage=best, best/{list}
+//   /loadouts(/{colour}) loadouts         /api/items?skinPage=loadouts, loadouts/{colour}
 //   /cases, /cases/{case}              /api/items?skinPage=cases, case/{case}
 //   /collections, /collections/{name}  … collections, collection/{name}
 //   /stickers, /stickers/{set}         … stickers, stickers/{set}
@@ -17,6 +21,9 @@ import { appBaseUrl } from '../auth.js';
 import { armoryPage } from './armory.js';
 import { findItemPage } from './item-index.js';
 import { itemPage } from './items.js';
+import { feeCalculatorPage, marketPage, marketsPage } from './markets.js';
+import { marketBySlug } from './markets-data.js';
+import { bestPage, listBySlug, listPageFor, listPaths, loadoutBySlug, loadoutPage, loadoutsPage } from './lists.js';
 import { handleSkinPrices, loadAllPrices, loadSkinPrices } from './prices.js';
 import { finishPage, missingPage, sitemap, skinPage, startPage, weaponPage } from './render.js';
 import { finishBySlug, skinBySlug, weaponBySlug } from './skins.js';
@@ -25,7 +32,29 @@ const PAGE_S = 12 * 3600;
 const NO_PRICES_S = 300;
 const finishOfSlug = (slug) => (slug.startsWith('finish/') ? finishBySlug(slug.slice(7)) : null);
 
+// Pages without prices: they only change with a deploy.
+function fixedPage(slug) {
+  if (slug === 'markets') return marketsPage;
+  if (slug === 'fee-calculator') return feeCalculatorPage;
+  const market = slug.startsWith('market/') && marketBySlug(slug.slice(7));
+  return market ? (base) => marketPage(market, base) : null;
+}
+
+// The page for /best… and /loadouts…, or null.
+function listsPageOf(slug) {
+  if (slug === 'best') return bestPage;
+  if (slug === 'loadouts') return loadoutsPage;
+  const [kind, name, ...rest] = slug.split('/');
+  if (rest.length) return null;
+  const entry = kind === 'best' ? listBySlug(name) : null;
+  if (entry) return (prices, base) => listPageFor(entry, prices, base);
+  const loadout = kind === 'loadouts' ? loadoutBySlug(name) : null;
+  return loadout ? (prices, base) => loadoutPage(loadout, prices, base) : null;
+}
+
 function render(slug, prices, base) {
+  const lists = listsPageOf(slug);
+  if (lists) return lists(prices, base);
   if (slug === 'all') return startPage(prices, base);
   if (slug === 'armory') return armoryPage(prices, base);
   const finish = finishOfSlug(slug);
@@ -46,13 +75,18 @@ export async function handleSkinPages(req, res) {
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     const [listed, items] = await Promise.all([loadSkinPrices(), loadSkinPrices('items')]);
     res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${listed ? 86400 : NO_PRICES_S}`);
-    return res.status(200).send(sitemap(base, listed, items));
+    return res.status(200).send(sitemap(base, listed, items, listPaths(listed)));
   }
 
   const slug = String(req.query.skinPage).toLowerCase();
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  const fixed = fixedPage(slug);
+  if (fixed) {
+    res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${PAGE_S}, stale-while-revalidate=86400`);
+    return res.status(200).send(fixed(base));
+  }
   const item = findItemPage(slug);
-  if (!item && slug !== 'all' && slug !== 'armory' && !finishOfSlug(slug) && !weaponBySlug(slug) && !skinBySlug(slug)) {
+  if (!item && slug !== 'all' && slug !== 'armory' && !finishOfSlug(slug) && !listsPageOf(slug) && !weaponBySlug(slug) && !skinBySlug(slug)) {
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600');
     return res.status(404).send(missingPage(base));
   }
