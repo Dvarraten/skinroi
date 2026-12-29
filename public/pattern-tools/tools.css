@@ -22,3 +22,6 @@ section > p.note { font-size: 13px; }
 .result figure { margin: 10px 0; max-width: 360px; }
 .result img { display: block; width: 100%; height: auto; padding: 12px; border-radius: 10px; background: var(--picture); }
 .result figcaption { margin-top: 6px; font-size: 12px; color: var(--sub); }
+@media (max-width: 360px) {
+  table.dense th, table.dense td { padding: 7px 6px; }
+}

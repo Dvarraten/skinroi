@@ -117,7 +117,7 @@ ${crumbs(['Patterns', '/patterns'], ['Pattern checker'])}
 <noscript><p class="sub">The checker needs JavaScript. The <a href="/patterns">pattern tables</a> work without it.</p></noscript>
 <section class="panel tool"><h2>Inspect link</h2><form data-link-form><label class="sr" for="link">Inspect link</label><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="steam://…csgo_econ_action_preview…"><button class="button strong" disabled>Check</button></form>
 <div class="result" data-link-result aria-live="polite"></div></section>
-<section class="panel tool"><h2>Or pick a skin and pattern number</h2><form data-seed-form><label>Skin<select name="skin" required>${PATTERN_SKINS.map((s) => `<option value="${esc(s.name)}">${esc(s.title)}</option>`).join('')}</select></label><label>Pattern<input name="seed" type="number" min="0" max="1000" inputmode="numeric" required></label><button class="button">Check</button></form>
+<section class="panel tool"><h2>Or pick a skin and pattern number</h2><form data-seed-form><label>Skin<select name="skin" required>${PATTERN_SKINS.map((s) => `<option value="${esc(s.name)}">${esc(s.title)}</option>`).join('')}</select></label><label>Pattern<input name="seed" type="number" min="0" max="1000" inputmode="numeric" required></label><button class="button strong">Check</button></form>
 <p class="result" data-result aria-live="polite"></p></section>
 <section><p class="note">Copy the inspect link from the item's menu in your Steam inventory. Old S…A…D links don't work.</p></section>
 ${TRACK}`,
