@@ -1,6 +1,7 @@
 // App navigation. On desktop a fixed left sidebar: logo, the four pages and Import, the links
 // to the public pages (SITE_LINKS), then for the site owner their private pages, then tools
-// (currency converter, theme, About) and the account. Add is not here:
+// (currency converter, theme, About) and the account. The public pages have a copy of it in
+// api/_lib/skin-pages/sidebar.js: change the look in both. Add is not here:
 // it opens from the "+ Add" button in the Portfolio and Trades toolbars.
 // On phones the same component is a slim top bar (logo, tools, account; SITE_LINKS in a menu) and
 // MobileTabBar carries the pages along the bottom edge.
@@ -12,6 +13,7 @@ import {
 import SteamIcon from "./SteamIcon";
 import Logo from "./Logo";
 import { SITE_LINKS } from "./siteLinks";
+import { APP_MENU } from "../shared/siteMenus";
 import CurrencyConverter from "./CurrencyConverter";
 import DataStatus, { statusColor } from "./DataStatus";
 import ExtensionPairPanel from "./ExtensionPairPanel";
@@ -19,12 +21,8 @@ import { PROFIT_COLOR, WARN_COLOR, LOSS_COLOR } from "../themes/themes";
 import { useBackCloses } from "../hooks/useBackCloses";
 
 // null = Portfolio (the start page).
-export const NAV_ITEMS = [
-  { key: null,          label: "Portfolio", icon: Wallet },
-  { key: "handleItems", label: "Trades",    icon: Inbox },
-  { key: "snipes",      label: "Snipes",    icon: Crosshair },
-  { key: "analytics",   label: "Analytics", icon: BarChart3 },
-];
+const NAV_ICONS = { handleItems: Inbox, snipes: Crosshair, analytics: BarChart3 };
+export const NAV_ITEMS = APP_MENU.map(({ page, label }) => ({ key: page, label, icon: NAV_ICONS[page] || Wallet }));
 // The site owner's own pages: a group of their own at the bottom of the
 // sidebar. On phones the watch is a tab and the others are in the account menu.
 const WATCH_ITEM = { key: "watch", label: "CSFloat Watch", icon: BellRing };
@@ -48,6 +46,27 @@ function SiteLinks({ rowClass, headingClass }) {
       ))}
     </div>
   ));
+}
+
+// The open page's tabs, under its link.
+function SubMenu({ theme, items }) {
+  if (!items.length) return null;
+  return (
+    <ul className={`ml-[17px] mt-0.5 mb-1 pl-[9px] border-l ${theme.sidebarLine}`}>
+      {items.map(({ label, current, onOpen }) => (
+        <li key={label}>
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-current={current ? "true" : undefined}
+            className={`w-full h-[30px] px-2.5 rounded-lg text-left text-[13px] font-medium transition-colors ${theme.itemHoverBg} ${current ? theme.text : `${theme.subtext} ${theme.textHover}`}`}
+          >
+            {label}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function Badge({ count }) {
@@ -92,6 +111,8 @@ export default function Sidebar({
   theme,
   activePage = null,
   onNavigate,
+  // [{ label, current, onOpen }] from utils/subMenus.js: the open page's tabs.
+  subItems = [],
   pendingCount = 0,
   // The owner's CSFloat Watch was rate limited and it hasn't been looked at yet.
   watchWarning = false,
@@ -185,8 +206,8 @@ export default function Sidebar({
         {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
           const active = (activePage || null) === key;
           return (
+            <React.Fragment key={label}>
             <button
-              key={label}
               onClick={() => onNavigate(key)}
               data-nav-target={key || "portfolio"}
               aria-current={active ? "page" : undefined}
@@ -196,6 +217,8 @@ export default function Sidebar({
               <span className="flex-1 text-left">{label}</span>
               {key === "handleItems" && <Badge count={pendingCount} />}
             </button>
+            {active && <SubMenu theme={theme} items={subItems} />}
+            </React.Fragment>
           );
         })}
         {showImport && (
@@ -230,8 +253,8 @@ export default function Sidebar({
             <Lock size={11} /> Only you
           </p>
           {PRIVATE_ITEMS.map(({ key, label, icon: Icon }) => (
+            <React.Fragment key={key}>
             <button
-              key={key}
               onClick={() => onNavigate(key)}
               data-nav-target={key}
               aria-current={activePage === key ? "page" : undefined}
@@ -241,6 +264,8 @@ export default function Sidebar({
               <span className="flex-1 text-left">{label}</span>
               {key === "watch" && watchWarning && <WarnDot />}
             </button>
+            {activePage === key && <SubMenu theme={theme} items={subItems} />}
+            </React.Fragment>
           ))}
         </nav>
       )}

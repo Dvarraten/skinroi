@@ -2,7 +2,7 @@
 // login (redirects to Steam OpenID) and logout actions.
 import { useState, useEffect } from 'react';
 import { steamLoginUrl } from '../utils/siteStats';
-import { earlyFetch, markSignedIn } from '../utils/earlyFetch';
+import { earlyFetch, markSignedIn, rememberAccount } from '../utils/earlyFetch';
 
 export function useAuth() {
   const [user, setUser] = useState(undefined); // undefined = still loading
@@ -11,7 +11,7 @@ export function useAuth() {
     earlyFetch('/api/auth/me')
       .then(r => r.json())
       .then(({ user, error }) => {
-        if (!error) markSignedIn(!!user);
+        if (!error) { markSignedIn(!!user); rememberAccount(user); }
         setUser(user || null);
       })
       .catch(() => setUser(null));
@@ -22,6 +22,7 @@ export function useAuth() {
   const logout = async () => {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     markSignedIn(false);
+    rememberAccount(null);
     setUser(null);
   };
 

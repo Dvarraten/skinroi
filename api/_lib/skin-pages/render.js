@@ -6,9 +6,9 @@ import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { FINISHES, GROUPS, SKINS, WEAPONS, WEARS, finishOf, marketName, weaponBySlug } from './skins.js';
 import { MARKETS } from './markets-data.js';
-import { SITE_MENUS } from '../../../src/shared/siteMenus.js';
 import { patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
 import { itemPaths, skinSources } from './item-index.js';
+import { anchor, sidebar, tabBar } from './sidebar.js';
 
 export const MARKET = {
   skinport: {
@@ -31,14 +31,8 @@ const steamImage = (skin, size) => `https://community.akamai.steamstatic.com/eco
 // Data for search engines sits in a <script>, so "</script>" may not appear in it.
 const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
-const LOGO = '<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><mask id="s"><rect width="48" height="48" fill="white"/><path d="M32.5 15.5H21.25a5.25 5.25 0 0 0 0 10.5h5.5a5.25 5.25 0 0 1 0 10.5H15.5" fill="none" stroke="black" stroke-width="4.6" stroke-linecap="round"/></mask><rect x="3" y="3" width="42" height="42" rx="11" fill="currentColor" mask="url(#s)"/></svg>';
-
-// The header's menus are the sidebar's (shared/siteMenus.js). Every link is in the
-// HTML, open or not, so Google follows them all.
-// <details> opens without a script; one name keeps only one open.
-const menus = (path) => SITE_MENUS.map(({ heading, links }) => `<details name="menu"><summary>${heading}</summary><ul>${links.map(({ href, label }) => `<li><a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a></li>`).join('')}</ul></details>`).join('');
-
-export function layout({ base, path, canonical = path, title, description, image, crumbs = [], data = [], body, index = true }) {
+// `sub`: the sidebar button this page belongs to, when it has none of its own (sidebar.js).
+export function layout({ base, path, sub, canonical = path, title, description, image, crumbs = [], data = [], body, index = true }) {
   const url = `${base}${canonical}`;
   const trail = [{ name: 'Skin prices', path: '/skins' }, ...crumbs];
   const ld = crumbs.length ? [{
@@ -62,20 +56,20 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=5">
-<script src="/skin-pages/page.js?v=5"></script>
+<link rel="stylesheet" href="/skin-pages/page.css?v=6">
+<script src="/skin-pages/page.js?v=6"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
 <body>
-<header><div class="wrap bar">
-<a class="logo" href="/" aria-label="SkinROI home">${LOGO}<span>skin<b>roi</b></span></a>
-<nav aria-label="Main">${menus(path)}<a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
-</div></header>
+${sidebar({ path, sub, name: crumbs.at(-1)?.name })}
+<div class="sheet">
 <main class="wrap">
 ${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb">${trail.map((c, i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join('<i>/</i>')}</nav>` : ''}
 ${body}
 </main>
-<footer><div class="wrap"><span>© ${new Date().getUTCFullYear()} SkinROI</span><span>Not affiliated with Valve, Steam or any marketplace.</span><a href="/portfolio-tracker">Portfolio tracker</a><a href="/privacy">Privacy and Cookies</a></div></footer>
+<footer><div class="wrap"><span>© ${new Date().getUTCFullYear()} SkinROI</span><span>Not affiliated with Valve, Steam or any marketplace.</span><a href="/charms">Charms</a><a href="/agents">Agents</a><a href="/portfolio-tracker">Portfolio tracker</a><a href="/privacy">Privacy and Cookies</a></div></footer>
+</div>
+${tabBar()}
 </body>
 </html>
 `;
@@ -216,13 +210,14 @@ ${skins.some((s) => s.variants.some((v) => v.variant === 'StatTrak™')) ? '<lab
 }
 
 // A list page: a weapon's skins, or one finish across weapons.
-function listPage({ base, path, name, heading, skins, prices, crumbs, title }) {
+function listPage({ base, path, sub, name, heading, skins, prices, crumbs, title }) {
   const byPrice = skins.map((s) => [fromPrice(s, prices) ?? -1, s]).sort((a, b) => b[0] - a[0]).map(([, s]) => s);
   const priced = byPrice.filter((s) => fromPrice(s, prices));
   const low = priced.at(-1);
   return layout({
     base,
     path,
+    sub,
     title,
     description: `All ${skins.length} ${name} skins in CS2 with their lowest price${low ? `, from ${usd(fromPrice(low, prices))}` : ''}. Open one to compare wears and markets.`,
     crumbs,
@@ -240,6 +235,8 @@ function sourceLinks(skin) {
   const links = skinSources(skin.name).map((s) => `<a href="${s.path}">${esc(s.title)}</a>`);
   return links.length ? `<p>From ${list(links)}.</p>` : '';
 }
+
+const groupAnchor = (weapon) => `/skins#${anchor(weapon.group)}`;
 
 export function skinPage(skin, prices, base) {
   const all = offers(skin, prices);
@@ -282,6 +279,7 @@ ${TRACK}
   return layout({
     base,
     path: `/skins/${skin.slug}`,
+    sub: groupAnchor(weaponBySlug(skin.weaponSlug)),
     // Without a price there is little here that other pages don't have. When the
     // prices themselves are missing, say nothing about the page.
     index: !allRead(prices) || Boolean(best && image),
@@ -324,6 +322,7 @@ export function weaponPage(weapon, prices, base) {
   return listPage({
     base,
     path: `/skins/${weapon.slug}`,
+    sub: groupAnchor(weapon),
     name: weapon.name,
     heading: `All ${weapon.name} skins in CS2`,
     title: fitTitle(`All ${weapon.name} Skins in CS2 - Prices and Wear`, `${weapon.name} Skins in CS2 - Prices`),
@@ -337,6 +336,7 @@ export function finishPage(finish, prices, base) {
   return listPage({
     base,
     path: `/finishes/${finish.slug}`,
+    sub: '/skins#finishes',
     name: finish.name,
     heading: `All ${finish.name} skins in CS2`,
     title: fitTitle(`All ${finish.name} Skins in CS2 - Prices for Every Weapon`, `${finish.name} Skins in CS2 - Prices`),
@@ -354,12 +354,12 @@ export function startPage(prices, base) {
     description: `Prices for ${SKINS.length} CS2 skins: the lowest listing for every wear, StatTrak™ and Doppler phase, and what a seller gets after fees.`,
     body: `<h1>CS2 skin prices</h1>
 <p class="sub">Lowest price per wear, and what you get after fees.</p>
-${GROUPS.map((group) => `<section><h2>${group}</h2><div class="weapons">${WEAPONS.filter((w) => w.group === group).map((w) => {
+${GROUPS.map((group) => `<section id="${anchor(group)}"><h2>${group}</h2><div class="weapons">${WEAPONS.filter((w) => w.group === group).map((w) => {
     const face = w.skins.reduce((a, b) => ((fromPrice(b, prices) || 0) > (fromPrice(a, prices) || 0) ? b : a));
     return `<a class="weapon" href="/skins/${w.slug}"><span class="pic"><img src="${steamImage(face, '128fx96f')}" alt="" width="128" height="96" loading="lazy"></span><span>${esc(w.name)}<small>${plural(w.skins.length, 'skin')}</small></span></a>`;
   }).join('\n')}</div></section>`).join('\n')}
 <section><h2>Lists</h2><p><a href="/best">Cheapest and most expensive skins</a> · <a href="/loadouts">Loadouts by color</a></p></section>
-<section><h2>Finishes</h2><p>${FINISHES.map((f) => `<a href="/finishes/${f.slug}">${esc(f.name)}</a>`).join(' · ')}</p></section>
+<section id="finishes"><h2>Finishes</h2><p>${FINISHES.map((f) => `<a href="/finishes/${f.slug}">${esc(f.name)}</a>`).join(' · ')}</p></section>
 ${TRACK}`,
   });
 }

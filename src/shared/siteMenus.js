@@ -1,7 +1,16 @@
-// The public pages, grouped. The app's sidebar (components/siteLinks.js, which gives each its
-// icon) and the header of the public pages (api/_lib/skin-pages/render.js) both show this
-// list, so a new page is one line here. It needs its rewrite in vercel.json, so add it
-// together with the page. headerOnly keeps the sidebar short.
+// What the sidebar links to, in the app (components/Sidebar.jsx) and on the public pages
+// (api/_lib/skin-pages/sidebar.js). Each side gives the links their icons.
+
+// The app's main pages. page is its name in shared/pagePaths.js, null = Portfolio.
+export const APP_MENU = [
+  { page: null, path: '/', label: 'Portfolio' },
+  { page: 'handleItems', path: '/trades', label: 'Trades' },
+  { page: 'snipes', path: '/snipes', label: 'Snipes' },
+  { page: 'analytics', path: '/analytics', label: 'Analytics' },
+];
+
+// The public pages, grouped. A new page is one line here, an icon on each side and its
+// rewrite in vercel.json, so add it together with the page.
 export const SITE_MENUS = [
   { heading: 'Tools', links: [
     { href: '/tools/pattern-checker', label: 'Pattern Checker' },
@@ -14,8 +23,6 @@ export const SITE_MENUS = [
     { href: '/cases', label: 'Cases' },
     { href: '/collections', label: 'Collections' },
     { href: '/stickers', label: 'Stickers' },
-    { href: '/charms', label: 'Charms', headerOnly: true },
-    { href: '/agents', label: 'Agents', headerOnly: true },
     { href: '/patterns', label: 'Patterns' },
     { href: '/best', label: 'Cheapest Skins' },
     { href: '/loadouts', label: 'Loadouts' },

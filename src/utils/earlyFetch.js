@@ -17,6 +17,16 @@ export function markSignedIn(on) {
   } catch { /* private mode */ }
 }
 
+// Who is signed in, for the sidebar on the public pages (public/skin-pages/page.js):
+// they are the same for everybody, and asking the server on each of them costs Redis.
+const ACCOUNT_KEY = 'skinroi-account';
+export function rememberAccount(user) {
+  try {
+    if (user) localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ name: user.personaName, avatar: user.avatarUrl, owner: user.isAdmin || undefined }));
+    else localStorage.removeItem(ACCOUNT_KEY);
+  } catch { /* private mode */ }
+}
+
 export function wasSignedIn() {
   try { return localStorage.getItem(SIGNED_IN_KEY) === '1'; } catch { return false; }
 }

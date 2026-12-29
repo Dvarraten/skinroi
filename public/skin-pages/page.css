@@ -1,42 +1,90 @@
 /* The public skin pages (api/_lib/skin-pages). The colours are the site's own
    surfaces: page, card, picture area (src/themes/themes.js, src/index.css). */
 @font-face { font-family: "Hanken Grotesk"; font-weight: 100 900; font-display: swap; src: url(hanken-grotesk.woff2) format("woff2"); }
+@font-face { font-family: Inter; font-weight: 400 600; font-display: swap; src: url(inter-500.woff2) format("woff2"); }
 
 :root {
   color-scheme: dark;
   --page: #151517; --card: #202023; --card-hover: #2a2a2e; --picture: #111113; --line: #323237;
   --text: #f7f7f8; --sub: #a0a0a8; --row: rgb(255 255 255 / 0.03);
   --soft: #3b3b41; --soft-hover: #4b4b52; --primary: #ffffff; --on-primary: #000000; --profit: #22c55e;
+  --shell: #0c0c0d; --side-text: #f7f7f8; --side-sub: #a0a0a8; --side-line: #323237; --side-open: rgb(255 255 255 / 0.07);
+  --side-hover: rgb(255 255 255 / 0.06); --side-soft: #38383f; --side-soft-hover: #45454d;
 }
 :root.light {
   color-scheme: light;
   --page: #d3dae3; --card: #f5f7fa; --card-hover: #ffffff; --picture: #e6ebf1; --line: rgb(27 42 65 / 0.16);
   --text: #142033; --sub: #414e61; --row: rgb(31 75 130 / 0.045);
   --soft: #f5f7fa; --soft-hover: #ffffff; --primary: #1f4b82; --on-primary: #ffffff; --profit: #0f6b3a;
+  --shell: #1b2a41; --side-text: #f4f6f9; --side-sub: #c3cede; --side-line: rgb(255 255 255 / 0.18); --side-open: rgb(255 255 255 / 0.1);
+  --side-hover: rgb(255 255 255 / 0.07); --side-soft: #30435f; --side-soft-hover: #3b5073;
 }
 
 * { box-sizing: border-box; margin: 0; }
-body { background: var(--page); color: var(--text); font: 400 15px/1.55 "Hanken Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { background: var(--shell); color: var(--text); font: 400 15px/1.55 "Hanken Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--sub); }
 a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+.sheet { background: var(--page); }
 .wrap { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
 
-header { border-bottom: 1px solid var(--line); }
-.bar { height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.bar nav { display: flex; align-items: center; gap: 20px; font-size: 13px; }
-.bar details { position: relative; }
-.bar summary { display: flex; align-items: center; gap: 6px; height: 36px; cursor: pointer; list-style: none; user-select: none; }
-.bar summary::-webkit-details-marker { display: none; }
-.bar summary::after { content: ""; width: 6px; height: 6px; margin-top: -3px; border: solid var(--sub); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
-.bar details[open] summary::after { margin-top: 3px; transform: rotate(225deg); }
-.bar summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
-.bar ul { position: absolute; z-index: 10; top: 100%; left: -12px; min-width: 200px; margin-top: 6px; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 28px rgb(0 0 0 / 0.25); }
-.bar li a { display: block; padding: 8px 10px; border-radius: 8px; white-space: nowrap; }
-.bar li a:hover, .bar li a[aria-current] { background: var(--card-hover); }
-:root.light .bar li a:hover, :root.light .bar li a[aria-current] { background: var(--picture); }
-.bar a { text-decoration: none; }
-.logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; letter-spacing: -0.03em; }
-.logo b { color: var(--sub); font-weight: 400; }
+/* The app's sidebar (sidebar.js): the same sizes, type and colours as components/Sidebar.jsx.
+   The page is a sheet on the darker edge, like the app's <main>. */
+.side, .tabbar { background: var(--shell); color: var(--side-sub); font: 500 13px/1.5 Inter, system-ui, sans-serif; }
+.side a, .tabbar a { text-decoration: none; }
+.side :is(a, button):focus-visible, .tabbar a:focus-visible { outline: 2px solid var(--side-text); outline-offset: -2px; border-radius: 8px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; height: 36px; color: var(--side-text); font-weight: 600; font-size: 19px; line-height: 1; letter-spacing: -0.03em; }
+.logo b { color: var(--side-sub); font-weight: 500; }
+#menu nav { display: flex; flex-direction: column; gap: 2px; }
+#menu nav > p { margin: 12px 0 2px; padding: 0 10px; font-size: 11px; font-weight: 400; }
+#menu nav > p:first-child { margin-top: 0; }
+#menu nav > a { display: flex; align-items: center; gap: 10px; flex: none; height: 36px; padding: 0 10px; border-radius: 8px; transition: color 150ms, background-color 150ms; }
+#menu svg { flex: none; }
+#menu nav > a:hover, #menu li a:hover { color: var(--side-text); background: var(--side-hover); }
+#menu nav > a.open { color: var(--side-text); background: var(--side-open); }
+#menu ul { margin: 2px 0 4px 17px; padding: 0 0 0 9px; list-style: none; border-left: 1px solid var(--side-line); }
+#menu li a { display: block; height: 30px; padding: 0 10px; border-radius: 8px; line-height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu li a[aria-current] { color: var(--side-text); }
+.tools { display: flex; align-items: center; gap: 2px; }
+.tools :is(a, button) { display: block; padding: 8px; border: 0; border-radius: 8px; background: none; color: inherit; line-height: 0; cursor: pointer; }
+.tools :is(a, button):hover { color: var(--side-text); background: var(--side-hover); }
+.account { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 8px; color: var(--side-text); }
+.account:hover { background: var(--side-hover); }
+.account i, .account img { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--side-open); }
+.account span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side .button { justify-content: center; background: var(--side-soft); color: var(--side-text); }
+.side .button:hover { background: var(--side-soft-hover); }
+:root:not(.light) .side .on-light, :root.light .side .on-dark { display: none; }
+:root:not(.signed-in) .member, :root.signed-in .guest { display: none; }
+
+@media (min-width: 768px) {
+  .side { position: fixed; z-index: 21; inset: 0 auto 0 0; width: 224px; display: flex; flex-direction: column; padding: 16px 12px; }
+  .side .logo { margin: 0 0 20px; padding: 0 6px; }
+  /* Scrolls on a low screen, so the account row stays in view. */
+  #menu { display: flex; flex-direction: column; flex: 1; min-height: 0; position: static; width: auto; height: auto; margin: 0 -4px; padding: 0 4px; border: 0; background: none; color: inherit; overflow-y: auto; }
+  #menu nav + nav { margin: 16px 0 12px; }
+  #menu nav.owner { margin: auto 0 12px; }
+  .side .menu-button { display: none; }
+  .tools { margin-bottom: 8px; padding: 0 2px; }
+  .sheet { min-height: calc(100vh - 24px); margin: 12px 12px 12px 224px; }
+  /* The edge around the sheet stays while the page scrolls, with the sheet's round corners. */
+  .sheet::before { content: ""; position: fixed; z-index: 20; inset: 12px 12px 12px 224px; border-radius: 20px; box-shadow: 0 0 0 20px var(--shell); pointer-events: none; }
+  .tabbar { display: none; }
+}
+@media (max-width: 767px) {
+  /* The app's top bar and tabs. */
+  html { scroll-padding: 60px 0 64px; }
+  body { padding-bottom: 57px; }
+  .side { position: sticky; z-index: 20; top: 0; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; border-bottom: 1px solid var(--side-line); }
+  .tools { margin-left: auto; }
+  .account span { display: none; }
+  #menu { position: fixed; inset: 60px 12px auto auto; width: 264px; max-height: calc(100vh - 136px); max-height: calc(100dvh - 136px); margin: 0; padding: 10px; overflow-y: auto; border: 1px solid var(--side-line); border-radius: 12px; background: var(--shell); color: inherit; box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); }
+  /* The tabs have these. */
+  #menu nav.app { display: none; }
+  #menu nav.owner { margin-top: 12px; }
+  .tabbar { position: fixed; z-index: 20; inset: auto 0 0; display: flex; border-top: 1px solid var(--side-line); }
+  .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 56px; font-size: 10px; }
+  .tabbar svg { width: 18px; height: 18px; }
+}
 .button { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 8px; background: var(--soft); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .button:hover { background: var(--soft-hover); }
 .button.strong { background: var(--primary); color: var(--on-primary); }
@@ -81,7 +129,7 @@ table.armory td { white-space: nowrap; vertical-align: middle; }
   table.armory td { padding: 0 4px; white-space: normal; overflow-wrap: anywhere; }
   table.armory td::before { content: attr(data-label); display: block; font-size: 12px; color: var(--sub); }
 }
-section[id] { scroll-margin-top: 12px; }
+section[id] { scroll-margin-top: 28px; }
 .from small { display: block; font-size: 12px; }
 section > p.sub + .tiles { margin-top: 12px; }
 
@@ -133,7 +181,7 @@ abbr { text-decoration: none; }
 .loadout .tiles { gap: 6px; }
 .loadout .tile { background: none; }
 .loadout a.tile:hover { background: var(--card-hover); }
-@media (min-width: 800px) { .loadout .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .loadout .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .weapons { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .weapon { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; }
 .weapon .pic { width: 76px; padding: 6px; flex: none; }
@@ -144,17 +192,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 @media (min-width: 800px) {
   .wrap { padding: 0 32px; }
   main.wrap { padding-top: 28px; }
-  .top { grid-template-columns: 420px 1fr; gap: 36px; }
 }
-@media (max-width: 600px) {
-  /* The menus get a row of their own under the logo, and open across the page. */
-  .bar { position: relative; height: auto; column-gap: 24px; flex-wrap: wrap; justify-content: flex-start; row-gap: 0; padding-top: 10px; padding-bottom: 4px; }
-  .bar nav { display: contents; }
-  .bar .button { margin-left: auto; }
-  .bar::after { content: ""; flex-basis: 100%; }
-  .bar details { order: 1; position: static; }
-  .bar summary { height: 40px; }
-  .bar ul { left: 16px; right: 16px; margin-top: 0; display: grid; grid-template-columns: 1fr 1fr; }
+/* Two columns need this much beside the sidebar. */
+@media (min-width: 1024px) {
+  .top { grid-template-columns: 420px 1fr; gap: 36px; }
 }
 @media (max-width: 480px) {
   th, td { padding: 10px 6px; }
@@ -169,6 +210,8 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .guide tbody th { padding-left: 8px; }
   .tiles { grid-template-columns: 1fr 1fr; }
 }
+/* Only the mark on the narrowest phones: the top bar's buttons need the room. */
+@media (max-width: 374px) { .side .logo span { display: none; } }
 @media (max-width: 380px) {
   table { font-size: 13px; }
   th, td { padding-left: 4px; padding-right: 4px; }
