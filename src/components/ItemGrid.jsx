@@ -14,6 +14,7 @@ import HoverCard from "./HoverCard";
 import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
 import { displayPhase, sellPriceTarget } from "../shared/dopplerPhase";
+import { demoListing } from "../utils/demoTrades";
 import { useLocalPriceSync } from "../hooks/useLocalPriceSync";
 import { PriceRow } from "./PriceRow";
 import { useStableHandlers } from "../hooks/useStableHandlers";
@@ -293,11 +294,13 @@ const compareAction = (onCompare, item) => (onCompare
   ? [{ label: 'Compare markets', icon: <Scale size={12} />, onClick: () => onCompare(item) }]
   : []);
 
-// Opens an item's sell form, filled in with its listing if it has one.
-const openSellForm = (item, { sellData, setSellData, setSellPlatform, setSellOpen }) => () => {
-  if (item.listed && !sellData[item.id]) {
-    setSellData((prev) => ({ ...prev, [item.id]: String(item.listed.price) }));
-    setSellPlatform((prev) => ({ ...prev, [item.id]: item.listed.platform }));
+// Opens an item's sell form, filled in with its listing if it has one (in the
+// demo always with a price, so there is nothing to type).
+const openSellForm = (item, { sellData, setSellData, setSellPlatform, setSellOpen, sellPrices }) => () => {
+  const start = item.listed || (sellPrices?.demo ? demoListing(item, sellPrices.prices) : null);
+  if (start && !sellData[item.id]) {
+    setSellData((prev) => ({ ...prev, [item.id]: String(start.price) }));
+    setSellPlatform((prev) => ({ ...prev, [item.id]: start.platform }));
   }
   setSellOpen(true);
 };
@@ -519,7 +522,7 @@ const ItemCard = memo(function ItemCard({
 
   const countdown = item.pending ? formatDeliveryCountdown(item.expectedDelivery) : null;
   const { baseName, wear } = parseItemName(item.itemName);
-  const openSell = openSellForm(item, { sellData, setSellData, setSellPlatform, setSellOpen });
+  const openSell = openSellForm(item, { sellData, setSellData, setSellPlatform, setSellOpen, sellPrices });
 
   const menuItems = itemActions(item, {
     onSell: openSell,
@@ -845,7 +848,7 @@ const ListRow = memo(function ListRow({
     }, 300);
   };
 
-  const openSell = openSellForm(item, { sellData, setSellData, setSellPlatform, setSellOpen });
+  const openSell = openSellForm(item, { sellData, setSellData, setSellPlatform, setSellOpen, sellPrices });
   const rowActions = itemActions(item, {
     onSell: openSell,
     onReceived: promotePendingItem,

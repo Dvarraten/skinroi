@@ -1,7 +1,7 @@
 import { GUIDE_STEPS, guideStepFor, guideView, placeGuide } from './demoGuide';
 
 const at = (id) => GUIDE_STEPS.findIndex((s) => s.id === id);
-const step = (id, route, imported) => GUIDE_STEPS[guideStepFor(at(id), { route, imported })].id;
+const step = (id, route, imported, trades = 'add') => GUIDE_STEPS[guideStepFor(at(id), { route, imported, trades })].id;
 
 describe('guideStepFor', () => {
   test('follows the import from the menu click to Portfolio', () => {
@@ -14,6 +14,14 @@ describe('guideStepFor', () => {
   test('waits for the import when another page is opened first', () => {
     expect(step('import', 'snipes', false)).toBe('import');
     expect(step('add', 'handleItems', false)).toBe('add');
+  });
+
+  test('on Trades: add the skins, then sell them, then the profit', () => {
+    expect(step('incoming', 'handleItems', true, 'add')).toBe('incoming');
+    expect(step('incoming', 'handleItems', true, 'sell')).toBe('outgoing');
+    expect(step('outgoing', 'handleItems', true, null)).toBe('sold');
+    // Leaving Trades half way doesn't move the tour by itself.
+    expect(step('incoming', null, true, 'sell')).toBe('incoming');
   });
 
   test('moves on when a later page is opened, never back', () => {
@@ -45,6 +53,11 @@ describe('placeGuide', () => {
     expect(placeGuide(rect(1200, 840, 220, 36), box, view)).toEqual({ left: 1108, top: 668 });
     expect(placeGuide(rect(0, 0, 1440, 900), box, view)).toEqual({ left: 1108, top: 728 });
     expect(placeGuide(null, box, { ...view, dock: 72 })).toEqual({ left: 1108, top: 656 });
+  });
+
+  test('under the target when asked to, so the card beside it stays free', () => {
+    expect(placeGuide(rect(220, 200, 280, 200), box, view, { side: 'below' })).toEqual({ left: 200, top: 412 });
+    expect(placeGuide(rect(220, 400, 280, 80), box, view, { side: 'above' })).toEqual({ left: 200, top: 228 });
   });
 
   test('stays on a phone screen', () => {

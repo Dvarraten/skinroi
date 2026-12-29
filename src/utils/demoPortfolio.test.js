@@ -1,5 +1,7 @@
 import { buildDemoPortfolio, buildDemoSellPrices } from './demoPortfolio';
-import { buildDemoTrades } from './demoTrades';
+import { buildDemoTrades, demoListing, demoTradesLeft, demoTradesToShow } from './demoTrades';
+import { getPlatformFee } from './platformFees';
+import { tradeHoldStatus } from './tradeHold';
 import { buildDemoSnipes } from './demoSnipes';
 import { DEMO_SNIPE_FILTERS, selectSnipes } from './snipes';
 import { sellPriceTarget } from '../shared/dopplerPhase';
@@ -36,16 +38,53 @@ test('groupInventory skips tracked assetids and groups copies without float', ()
   ]);
 });
 
-test('demo trades: outgoing ones match held demo items, all have images', () => {
+describe('demo trades', () => {
   const now = Date.UTC(2026, 10, 15);
-  const held = new Set(buildDemoPortfolio(now).filter((i) => !i.sold).map((i) => i.itemName));
   const trades = buildDemoTrades(now);
-  expect(trades.some((t) => t.type === 'incoming')).toBe(true);
-  const outgoing = trades.filter((t) => t.type === 'outgoing');
-  expect(outgoing.length).toBeGreaterThan(0);
-  for (const t of outgoing) expect(held.has(t.marketHashName)).toBe(true);
-  expect(new Set(trades.map((t) => t.assetid)).size).toBe(trades.length);
-  for (const t of trades) expect(t.iconUrl).toBeTruthy();
+  const buys = trades.filter((t) => t.type === 'incoming' && t.csfloatPrice);
+  const sales = trades.filter((t) => t.type === 'outgoing' && t.csfloatPrice);
+  const asItem = (t) => ({ assetid: t.assetid, itemName: t.marketHashName, paintIndex: t.paintIndex, sold: false });
+
+  test('every price is filled in and every skin has an image', () => {
+    for (const t of trades) expect(t.iconUrl).toBeTruthy();
+    for (const t of trades) expect(t.csfloatPrice > 0 || t.tradeid === 'demo-swap').toBe(true);
+    expect(trades.find((t) => t.tradeid === 'demo-swap' && t.type === 'incoming').demoValue).toBeGreaterThan(0);
+  });
+
+  test('the three skins are sold for 3, 10 and 10 percent profit after the fee', () => {
+    expect(buys.map((t) => t.csfloatPrice)).toEqual([8215, 570, 60000]);
+    const profit = buys.map((b) => {
+      const sale = sales.find((t) => t.assetid === b.assetid);
+      expect(sale.marketHashName).toBe(b.marketHashName);
+      const net = sale.csfloatPrice * (1 - getPlatformFee('csfloat'));
+      return Math.round((net / b.csfloatPrice - 1) * 1000) / 10;
+    });
+    expect(profit).toEqual([3, 10, 10]);
+  });
+
+  test('none of the three is on trade hold when it is sold', () => {
+    for (const b of buys) expect(tradeHoldStatus(b.detectedAt, now).onHold).toBe(false);
+  });
+
+  test('a sale shows up once its skin is added', () => {
+    const saleIds = (items) => demoTradesToShow(trades, items).filter((t) => sales.includes(t)).map((t) => t.assetid);
+    expect(saleIds([])).toEqual([]);
+    expect(saleIds([asItem(buys[0])])).toEqual([buys[0].assetid]);
+    expect(saleIds([{ ...asItem(buys[0]), sold: true }])).toEqual([]);
+  });
+
+  test('the tour waits for adding, then selling, and not for the swap', () => {
+    const swap = trades.filter((t) => t.tradeid === 'demo-swap');
+    expect(demoTradesLeft(trades)).toBe('add');
+    expect(demoTradesLeft([...sales, ...swap])).toBe('sell');
+    expect(demoTradesLeft(swap)).toBe(null);
+  });
+
+  test("Portfolio's sell form has a price for every demo skin", () => {
+    const { prices } = buildDemoSellPrices();
+    const held = [...buildDemoInventory().map((r) => ({ ...r, itemName: r.name })), ...buys.map(asItem)];
+    for (const i of held) expect(demoListing(i, prices)?.price).toBeGreaterThan(0);
+  });
 });
 
 test('every demo item has a built-in image', () => {
@@ -87,15 +126,11 @@ test('demo inventory: images built in, holds the demo skins, all priced', () => 
   for (const i of buildDemoPortfolio(now).filter((x) => !x.sold)) expect(names.has(i.itemName)).toBe(true);
   // The Import page picks the rows with a price: all of them.
   expect(rows.every((r) => r.demoPrice > 0 && r.acquiredAt < Date.now())).toBe(true);
-  // Outgoing demo trades find their item by asset id once imported.
+  // The skin given in the demo's swap finds its item once imported.
   const ids = new Set(rows.map((r) => r.assetid));
-  for (const t of buildDemoTrades(now).filter((x) => x.type === 'outgoing')) expect(ids.has(t.assetid)).toBe(true);
+  expect(ids.has(buildDemoTrades(now).find((t) => t.tradeid === 'demo-swap' && t.type === 'outgoing').assetid)).toBe(true);
   // An incoming trade's skin here too would end up in Portfolio twice.
   for (const t of buildDemoTrades(now).filter((x) => x.type === 'incoming')) expect(ids.has(t.assetid)).toBe(false);
-  // The outgoing Ruby is the same copy as the one on the Import page.
-  const ruby = rows.find((r) => r.assetid === 'demo-11');
-  const sent = buildDemoTrades(now).find((t) => t.assetid === 'demo-11');
-  expect([ruby.name, ruby.paintIndex, ruby.floatValue]).toEqual([sent.marketHashName, sent.paintIndex, sent.floatValue]);
   // Every item has a sell price, rubies and emeralds under their own phase.
   const { prices } = buildDemoSellPrices(now);
   for (const r of rows) {
