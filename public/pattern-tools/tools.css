@@ -2,11 +2,10 @@
 form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
 .tool form, .tool .result { padding: 0 12px 10px; }
 label { display: grid; gap: 4px; font-size: 12px; color: var(--sub); }
-input, select { height: 36px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--picture); color: var(--text); font: inherit; font-size: 14px; }
+input, select { height: 36px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--picture); color: var(--text); font: inherit; font-size: 14px; }
+select { padding-right: 32px; }
 input[type="number"] { width: 110px; }
-input#link { flex: 1 1 260px; }
-button.button { border: 0; font-family: inherit; cursor: pointer; color: var(--text); }
-button.button.strong { color: var(--on-primary); }
+input#link { flex: 1 1 200px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .result:empty { display: none; }
 .result h3 { margin-top: 8px; font-size: 16px; }

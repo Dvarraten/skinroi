@@ -9,10 +9,9 @@
 #trade-up button:disabled { opacity: 0.45; cursor: default; }
 #trade-up button.button { border: 0; font-family: inherit; cursor: pointer; color: var(--text); justify-content: center; height: auto; min-height: 40px; }
 #trade-up button.button.strong { color: var(--on-primary); }
-#trade-up input[type="text"], #trade-up input[type="search"], #trade-up select { width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--picture); color: var(--text); font: inherit; font-size: 14px; }
-#trade-up input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
+#trade-up input[type="text"], #trade-up input[type="search"], #trade-up select { width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--picture); color: var(--text); font: inherit; font-size: 14px; }
+#trade-up select { padding-right: 32px; }
 #trade-up input[aria-invalid="true"] { border-color: var(--text); border-width: 2px; }
-#trade-up [hidden] { display: none !important; }
 #trade-up :is(button, input, select):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 .tu-search { position: relative; display: grid; gap: 4px; margin: 12px 6px 0; }
@@ -65,12 +64,12 @@
 #trade-up .tu-actions input { flex: 1 1 240px; width: auto; }
 
 @media (min-width: 901px) { table.cases th[scope="row"] { width: 40%; } }
-table.cases a { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+table.cases a { display: flex; align-items: center; gap: 12px; min-height: 40px; text-decoration: none; }
+table.cases u { text-decoration-color: var(--sub); }
 table.cases img { flex: none; width: 64px; height: auto; padding: 4px; border-radius: 8px; background: var(--picture); }
 table.cases a strong { display: block; font-weight: 600; }
 table.cases a small { display: block; font-size: 12px; color: var(--sub); }
 table.cases td { vertical-align: middle; white-space: nowrap; }
-.panel + .note { margin-top: 10px; }
 .tu-how ul { padding: 0 12px 10px 30px; font-size: 14px; }
 .tu-how li + li { margin-top: 6px; }
 .crumbs a, footer a { display: inline-block; padding: 10px 0; }
@@ -83,8 +82,9 @@ section[data-tool] { scroll-margin-top: 20px; }
 @media (max-width: 900px) {
   table.cases, table.cases tbody { display: block; }
   table.cases thead { display: none; }
-  table.cases tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 0; padding: 8px 6px; }
-  table.cases tbody th { grid-column: 1 / -1; width: auto; padding: 0 4px 4px; }
+  table.cases tbody tr { display: grid; grid-template-columns: 1.15fr 1.15fr 0.8fr 1fr; padding: 10px 6px; }
+  table.cases tbody tr:first-child { border-top: 0; }
+  table.cases tbody th { grid-column: 1 / -1; width: auto; padding: 0 4px 8px; }
   table.cases td { padding: 0 4px; white-space: normal; overflow-wrap: anywhere; }
   table.cases td::before { content: attr(data-label); display: block; font-size: 12px; color: var(--sub); }
   .tu-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }

@@ -74,13 +74,42 @@
     });
   });
 
-  // Sort and filter a list of skins in place.
-  document.addEventListener('DOMContentLoaded', function () {
-    var form = document.querySelector('form.filters');
-    if (!form) return;
-    var grid = document.querySelector('.tiles');
-    var tiles = Array.prototype.slice.call(grid.children);
-    var original = tiles.slice();
+  // Long lists: all of it is in the page (Google and visitors without scripts get it),
+  // but only the first part is shown. data-first is how many, data-rows how many rows.
+  function limited(box, items) {
+    var rows = parseInt(box.dataset.rows, 10);
+    var columns = rows ? getComputedStyle(box).gridTemplateColumns.split(' ').length : 0;
+    var first = rows ? Math.max(4, rows * columns) : parseInt(box.dataset.first, 10) || Infinity;
+    var most = first;
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button more';
+    var after = box.tagName === 'TBODY' ? box.parentNode : box;
+    after.parentNode.insertBefore(button, after.nextSibling);
+    var matching = items;
+    var draw = function () {
+      items.forEach(function (item) { item.hidden = true; });
+      matching.slice(0, most).forEach(function (item) { item.hidden = false; });
+      var left = matching.length - most;
+      button.hidden = !(left > 0);
+      button.textContent = left > first && !rows ? 'Show ' + first + ' more' : 'Show all ' + matching.length.toLocaleString('en-US');
+    };
+    button.addEventListener('click', function () {
+      var next = matching[most];
+      most = rows || matching.length - most <= first ? Infinity : most + first;
+      draw();
+      // The keyboard goes on from the first new one, not from the button that moved.
+      var link = next && (next.matches('a') ? next : next.querySelector('a'));
+      if (link) link.focus({ preventScroll: true });
+    });
+    draw();
+    return function (found) { matching = found; most = first; draw(); };
+  }
+
+  // Sort and filter a list in place.
+  function filterable(form, box) {
+    var original = Array.prototype.slice.call(box.children);
+    var show = limited(box, original);
     var status = form.querySelector('[role=status]');
     var value = function (name) { return form.elements[name] ? form.elements[name].value : ''; };
     var apply = function () {
@@ -89,33 +118,47 @@
       var tier = value('tier');
       var statTrak = form.elements.stattrak && form.elements.stattrak.checked;
       var sort = value('sort');
-      var price = function (t) { return parseFloat(t.dataset.price) || (sort === 'low' ? Infinity : -1); };
+      // "high" and "low" are by price; other sorts are a data attribute, highest first.
+      var key = sort === 'high' || sort === 'low' ? 'price' : sort;
+      var number = function (t) { return parseFloat(t.dataset[key]) || (sort === 'low' ? Infinity : -1); };
       // No sort picked: the order the page came in.
-      tiles = original.slice();
-      if (sort) tiles.sort(function (a, b) {
+      var items = original.slice();
+      if (sort) items.sort(function (a, b) {
         if (sort === 'name') return a.dataset.name.localeCompare(b.dataset.name);
-        var x = price(a);
-        var y = price(b);
+        var x = number(a);
+        var y = number(b);
         if (x === y) return 0;
         return (x < y) === (sort === 'low') ? -1 : 1;
       });
-      var shown = 0;
-      tiles.forEach(function (t) {
-        var hide = words.some(function (w) { return t.dataset.name.indexOf(w) < 0; })
+      items.forEach(function (t) { box.appendChild(t); });
+      var found = items.filter(function (t) {
+        return !(words.some(function (w) { return t.dataset.name.indexOf(w) < 0; })
           || (max >= 0 && !(parseFloat(t.dataset.price) <= max))
           || (tier && t.dataset.tier !== tier)
-          || (statTrak && !t.hasAttribute('data-stattrak'));
-        t.hidden = !!hide;
-        if (!hide) shown += 1;
-        grid.appendChild(t);
+          || (statTrak && !t.hasAttribute('data-stattrak')));
       });
-      status.textContent = shown === tiles.length ? '' : shown + ' of ' + tiles.length + ' ' + (form.dataset.noun || 'skins');
+      show(found);
+      var noun = form.dataset.noun || 'skins';
+      status.textContent = found.length === items.length ? '' : found.length ? found.length + ' of ' + items.length + ' ' + noun : 'No ' + noun + ' match.';
     };
     form.addEventListener('input', apply);
-    form.addEventListener('change', apply);
     form.addEventListener('submit', function (e) { e.preventDefault(); });
     form.hidden = false;
+    // The browser fills the fields in again on a page it goes back to.
     apply();
+    window.addEventListener('pageshow', function (e) { if (!e.persisted) apply(); });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var form = document.querySelector('form.filters');
+    var list = document.querySelector('[data-list]');
+    if (form && list) filterable(form, list);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-first], [data-rows]'), function (box) {
+      if (box !== list) limited(box, Array.prototype.slice.call(box.children));
+    });
+    // Shorter lists above it have moved the section the address points to.
+    var target = window.location.hash.length > 1 && document.getElementById(window.location.hash.slice(1));
+    if (target) target.scrollIntoView();
   });
 
   if (signedIn || /^(localhost|127\.|\[::1\])/.test(window.location.hostname)) return;

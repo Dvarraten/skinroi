@@ -3,14 +3,14 @@
 import { BLUE_TABLE } from '../../../src/shared/blueTable.js';
 import { MAX_SEED, patternPercent } from '../../../src/shared/patternPercent.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
-import { TRACK, esc, layout } from '../skin-pages/render.js';
+import { TRACK, esc, layout, nb } from '../skin-pages/render.js';
 import { PATTERN_SKINS, patternPageUrl } from './pages.js';
 
 const TOP = 50;
 const SIDE_LABELS = { playside: 'Playside', backside: 'Backside', top: 'Top', magazine: 'Magazine' };
 const steamImage = (skin, size) => `https://community.akamai.steamstatic.com/economy/image/${skin.image}/${size}`;
 const percent = (n) => `${n === 100 ? 100 : n.toFixed(1)}%`;
-const ASSETS = '<link rel="stylesheet" href="/pattern-tools/tools.css?v=3">\n<script type="module" src="/pattern-tools/checker.js?v=2"></script>';
+const ASSETS = '<link rel="stylesheet" href="/pattern-tools/tools.css?v=4">\n<script type="module" src="/pattern-tools/checker.js?v=2"></script>';
 
 const crumbs = (...trail) => `<nav class="crumbs" aria-label="Breadcrumb">${trail.map(([name, path]) => (path ? `<a href="${path}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`)).join('<i>/</i>')}</nav>`;
 const trailData = (base, ...trail) => ({
@@ -71,7 +71,7 @@ export function patternPage(skin, base) {
 ${crumbs(['Patterns', '/patterns'], [skin.title])}
 <div class="top">
 <section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i></section>
-<div class="lead"><h1>${esc(skin.title)}<small>${fade ? 'Fade percentage' : 'Blue gem percentage'} by pattern number</small></h1>
+<div class="lead"><h1>${nb(esc(skin.title))}<small>${fade ? 'Fade percentage' : 'Blue gem percentage'} by pattern number</small></h1>
 <p>${answer}</p>
 <form class="lookup" data-seed-form data-name="${esc(skin.name)}"><label>Your pattern number<input name="seed" type="number" min="0" max="1000" inputmode="numeric" required></label><button class="button strong">Check</button></form>
 <p class="result" data-result aria-live="polite"></p>
@@ -85,7 +85,13 @@ ${TRACK}`,
   });
 }
 
-const tile = (skin) => `<a class="tile" href="/patterns/${skin.slug}"><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.weapon)}</small>${esc(skin.title.split(' | ')[1])}</span><span class="from">${skin.kind === 'fade' ? 'Fade %' : 'Blue %'}</span></a>`;
+// The pattern with the most fade or blue, the lowest number of those that tie.
+const bestPattern = (skin) => patternRows(skin).reduce((a, b) => (b.percent > a.percent ? b : a));
+
+const tile = (skin) => {
+  const best = bestPattern(skin);
+  return `<a class="tile" href="/patterns/${skin.slug}"><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.weapon)}</small>${esc(skin.title.split(' | ')[1])}</span><span class="from">#${best.seed}<small>best, ${percent(best.percent)} ${skin.kind === 'fade' ? 'fade' : `blue ${(SIDE_LABELS[best.sides[0][0]] || '').toLowerCase()}`.trim()}</small></span></a>`;
+};
 
 export function patternIndex(base) {
   const group = (kind, heading) => `<section id="${kind}"><h2>${heading}</h2><div class="tiles">${PATTERN_SKINS.filter((s) => s.kind === kind).map(tile).join('\n')}</div></section>`;
@@ -118,7 +124,7 @@ ${crumbs(['Patterns', '/patterns'], ['Pattern checker'])}
 <noscript><p class="sub">The checker needs JavaScript. The <a href="/patterns">pattern tables</a> work without it.</p></noscript>
 <section class="panel tool"><h2>Inspect link</h2><form data-link-form><label class="sr" for="link">Inspect link</label><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="steam://…csgo_econ_action_preview…"><button class="button strong" disabled>Check</button></form>
 <div class="result" data-link-result aria-live="polite"></div></section>
-<section class="panel tool"><h2>Or pick a skin and pattern number</h2><form data-seed-form><label>Skin<select name="skin" required>${PATTERN_SKINS.map((s) => `<option value="${esc(s.name)}">${esc(s.title)}</option>`).join('')}</select></label><label>Pattern<input name="seed" type="number" min="0" max="1000" inputmode="numeric" required></label><button class="button strong">Check</button></form>
+<section class="panel tool"><h2>Or pick a skin and pattern number</h2><form data-seed-form><label>Skin<select name="skin" required>${PATTERN_SKINS.map((s) => `<option value="${esc(s.name)}">${esc(s.title)}</option>`).join('')}</select></label><label>Pattern<input name="seed" type="number" min="0" max="1000" inputmode="numeric" required></label><button class="button">Check</button></form>
 <p class="result" data-result aria-live="polite"></p></section>
 <section><p class="note">Copy the inspect link from the item's menu in your Steam inventory. Old S…A…D links don't work.</p></section>
 ${TRACK}`,

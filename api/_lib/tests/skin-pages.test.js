@@ -395,7 +395,7 @@ test('a sticker leads to the market whose price it shows', async () => {
   answers['export.white.market'] = JSON.stringify([{ market_hash_name: STICKER, price: '2.00', market_product_count: 1 }]);
   const set = STICKER_SETS.find((s) => s.items.includes(0));
   const { body } = await call({ skinPage: `stickers/${set.slug}` });
-  assert.ok(body.includes('from $2.00<small>White.market</small>'));
+  assert.match(body, /from \$2\.00<small><img[^>]*>White\.market<\/small>/);
   assert.ok(body.includes(`https://white.market/item?appId=730&#38;nameHash=${encodeURIComponent(STICKER)}`.replace(/'/g, '&#39;')));
 });
 

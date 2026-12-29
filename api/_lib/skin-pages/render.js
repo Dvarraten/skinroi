@@ -24,6 +24,8 @@ const RELATED = 6;
 
 const dashed = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// Keeps "AK-47" and "M4A1-S" on one line. Takes escaped text.
+export const nb = (html) => html.replace(/\b[A-Z][A-Za-z0-9]*-(?:\d+|S)\b/g, '<span class="nb">$&</span>');
 export const usd = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
 const list = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
@@ -56,8 +58,8 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=6">
-<script src="/skin-pages/page.js?v=6"></script>
+<link rel="stylesheet" href="/skin-pages/page.css?v=7">
+<script src="/skin-pages/page.js?v=7"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
 <body>
@@ -132,6 +134,9 @@ function phaseOffers(skin, prices) {
   }).filter(Boolean);
 }
 
+// The market a price is from: its logo and name.
+export const marketMark = (market) => `<img class="mark" src="/skin-pages/${market}.webp" alt="" width="14" height="14">${MARKET[market].label}`;
+
 // ── Pages ───────────────────────────────────────────────────────────────────
 
 function wearText(skin) {
@@ -183,7 +188,7 @@ function floatBar(skin) {
 export const tile = (skin, prices) => {
   const from = fromPrice(skin, prices);
   const statTrak = skin.variants.some((v) => v.variant === 'StatTrak™');
-  return `<a class="tile" href="/skins/${skin.slug}" data-name="${esc(skin.title.toLowerCase().replace(' | ', ' '))}" data-price="${from ? from / 100 : ''}" data-tier="${skin.tier ?? ''}"${statTrak ? ' data-stattrak' : ''}><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.title.split(' | ')[0])}</small>${esc(skin.title.split(' | ')[1])}</span><span class="from">${from ? `from ${usd(from)}` : 'No listing'}</span></a>`;
+  return `<a class="tile" href="/skins/${skin.slug}" data-name="${esc(skin.title.toLowerCase().replace(' | ', ' '))}" data-price="${from ? from / 100 : ''}" data-tier="${skin.tier ?? ''}"${statTrak ? ' data-stattrak' : ''}><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.title.split(' | ')[0])}</small>${esc(skin.title.split(' | ')[1])}</span><span class="from">${from ? `from ${usd(from)}` : '<span class="none">No listing</span>'}</span></a>`;
 };
 
 // Same weapon, closest in price first.
@@ -200,7 +205,7 @@ function related(skin, prices) {
 function filters(skins) {
   const tiers = [...new Set(skins.map((s) => s.tier))].filter((t) => RARITIES[t]).sort((a, b) => b - a);
   return `<form class="filters" hidden>
-<label>Search<input type="search" name="q" autocomplete="off"></label>
+<label>Search<input type="search" name="q" placeholder="Name" autocomplete="off"></label>
 <label>Highest price (USD)<input type="number" name="max" min="0" inputmode="decimal"></label>
 ${tiers.length > 1 ? `<label>Rarity<select name="tier"><option value="">All</option>${tiers.map((t) => `<option value="${t}">${RARITIES[t]}</option>`).join('')}</select></label>` : ''}
 <label>Sort<select name="sort"><option value="high">Price, high to low</option><option value="low">Price, low to high</option><option value="name">Name</option></select></label>
@@ -221,10 +226,10 @@ function listPage({ base, path, sub, name, heading, skins, prices, crumbs, title
     title,
     description: `All ${skins.length} ${name} skins in CS2 with their lowest price${low ? `, from ${usd(fromPrice(low, prices))}` : ''}. Open one to compare wears and markets.`,
     crumbs,
-    body: `<h1>${esc(heading)}</h1>
+    body: `<h1>${nb(esc(heading))}</h1>
 <p class="sub">${plural(skins.length, 'CS2 (CS:GO) skin')}${low ? `, ${usd(fromPrice(low, prices))} to ${usd(fromPrice(priced[0], prices))}` : ''}.</p>
 ${filters(skins)}
-<div class="tiles">${byPrice.map((s) => tile(s, prices)).join('\n')}</div>
+<div class="tiles" data-list data-first="60">${byPrice.map((s) => tile(s, prices)).join('\n')}</div>
 ${prices ? `<p class="note">Lowest price, no StatTrak™ or Souvenir. Read ${readAt(prices)}.</p>` : ''}
 ${TRACK}`,
   });
@@ -258,7 +263,7 @@ export function skinPage(skin, prices, base) {
 
   const body = `<div class="top">
 <section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i></section>
-<div class="lead"><h1>${esc(skin.title)}<small>CS2 (CS:GO) skin prices${skin.minFloat == null ? '' : ' by wear'}</small></h1>
+<div class="lead"><h1>${nb(esc(skin.title))}<small>CS2 (CS:GO) skin prices${skin.minFloat == null ? '' : ' by wear'}</small></h1>
 <p>${answer}</p>
 <p>${rarity ? `${rarity}. ` : ''}${esc(wearText(skin))}</p>
 ${floatBar(skin)}

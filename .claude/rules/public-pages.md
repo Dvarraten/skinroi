@@ -118,6 +118,12 @@ The pages' CSS and JS (`public/skin-pages/`, `public/pattern-tools/`) are sent w
 `must-revalidate` (`vercel.json`). With a day's browser cache, new page HTML met old styles after a
 deploy and the Armory table fell apart.
 
+Lists on these pages are whole in the HTML, for Google and visitors without scripts; `page.js` shows the
+first part and a button for the rest (`data-first` = how many, `data-rows` = how many rows, `data-list` = the
+one the filter form works on). A capsule has over 1,000 stickers, 148,000 px on a phone. The logos in
+`public/skin-pages/markets/` are smaller copies of `src/assets/platforms`: add one with a new marketplace, or
+its slug to `NO_LOGO` in `markets.js`.
+
 `/best…` and `/loadouts…` (`skin-pages/lists.js`) are built from the same prices: an item's price is
 its cheapest wear, never StatTrak™ or Souvenir, and pages say so. The data has no colours, so
 `colors.js` is our own pick
