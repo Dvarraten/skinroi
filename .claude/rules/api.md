@@ -130,6 +130,8 @@ the warm instance's copy when `meta.updatedAt` matches. The extension polls ever
 | `skinroi:pub-page:{name}`        | What visitors get, ready made (5 min TTL)         |
 | `skinroi:skinprices`             | Prices for the public skin pages, gzipped (7 d TTL) |
 | `skinroi:skinprices:lock`        | One fetch of those prices at a time (60 s TTL)    |
+| `skinroi:pricehist:{market}:{group}:{year}` | Every item's price per day (hash, field `MM-DD`), in the backup database when there is one |
+| `skinroi:pricehist:saved`        | Which days each market is saved for, and total bytes (hash) |
 | `skinroi:settings:{steamId}`     | Settings page values that follow the account      |
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
 | `skinroi:conn:csfloat-env-owner` | Steam ID behind the server's CSFLOAT_API_KEY (24h TTL) |

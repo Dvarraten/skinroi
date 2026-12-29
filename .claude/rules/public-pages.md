@@ -84,6 +84,18 @@ CDN keeps and the pages read; Redis (`skinroi:skinprices`) is only read when the
 has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
 prices gets no column. `npm start` has no rewrites: use `vercel dev`.
 
+## Price history
+
+Three Vercel crons a day call `/api/items?savePrices=1` (`api/_lib/price-history.js`), which saves every
+item's lowest price and number of listings on Skinport and White.market, cases and stickers too, not
+only the skins with a page: a day that was missed can't be fetched afterwards. The first run that gets a
+market saves it, the later ones only ask for markets still missing that UTC day. Needs `CRON_SECRET`.
+It is kept in the backup database, since a full free database refuses writes and the main one holds
+the portfolios; only without a backup database does it go to the main one. If a backup database is
+added later, move `skinroi:pricehist:*` there. Saving stops at `MAX_BYTES`.
+Keys are per market so one market's prices can be removed if it says no. Pages that show
+the history must read it through the CDN, one weapon at a time, never per page view.
+
 ## Public Collection
 
 Public Collection (account menu, `pages/CollectionPage.jsx`): the user picks

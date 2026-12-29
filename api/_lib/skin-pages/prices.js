@@ -73,10 +73,11 @@ export function readWhiteMarket(text, known = knownMarketNames()) {
   return out;
 }
 
-const SOURCES = {
-  skinport: async () => readSkinport(JSON.parse(await get('https://api.skinport.com/v1/items?app_id=730&currency=USD&tradable=0', { 'Accept-Encoding': 'br' }))),
+// `known` limits which names are read: the pages' skins unless given (price-history.js reads all).
+export const SOURCES = {
+  skinport: async (known) => readSkinport(JSON.parse(await get('https://api.skinport.com/v1/items?app_id=730&currency=USD&tradable=0', { 'Accept-Encoding': 'br' })), known),
   // The export files have their own host (the one White.market's official SDKs use), not api.white.market.
-  whitemarket: async () => readWhiteMarket(await get('https://export.white.market/v1/prices/730.json')),
+  whitemarket: async (known) => readWhiteMarket(await get('https://export.white.market/v1/prices/730.json'), known),
 };
 export const MARKETS = Object.keys(SOURCES);
 
