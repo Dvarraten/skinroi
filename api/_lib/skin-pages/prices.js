@@ -75,7 +75,8 @@ export function readWhiteMarket(text, known = knownMarketNames()) {
 
 const SOURCES = {
   skinport: async () => readSkinport(JSON.parse(await get('https://api.skinport.com/v1/items?app_id=730&currency=USD&tradable=0', { 'Accept-Encoding': 'br' }))),
-  whitemarket: async () => readWhiteMarket(await get('https://api.white.market/export/v1/prices/730.json')),
+  // The export files have their own host (the one White.market's official SDKs use), not api.white.market.
+  whitemarket: async () => readWhiteMarket(await get('https://export.white.market/v1/prices/730.json')),
 };
 export const MARKETS = Object.keys(SOURCES);
 
