@@ -18,7 +18,7 @@ const OUT = path.join(__dirname, '..', 'api', '_lib', 'skin-pages', 'armory-data
 const HEADING = 'Leaving in January 2027';
 // From this day the page warns that the list is probably old.
 const STALE_FROM = '2027-02-01';
-const NOTICE = 'On 16 December 2026 Valve marked these rewards as last chance and said they will be replaced in January 2027. It has not given a day.';
+const NOTICE = 'Valve has not said which day.';
 const RARITY_ORDER = ['common', 'uncommon', 'rare', 'mythical', 'legendary', 'ancient'];
 
 // Valve's KeyValues text. Blocks that appear more than once are merged.

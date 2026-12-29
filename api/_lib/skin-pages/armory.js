@@ -21,8 +21,6 @@ const ODDS_STEP = 5;
 // TIER_ENOUGH of one rarity's: the rare items carry much of the value.
 const ENOUGH = 0.9;
 const TIER_ENOUGH = 0.5;
-// A difference smaller than this against the price of a credit is no difference.
-const SAME = 0.05;
 
 const KIND = { collection: 'Skin collection', charms: 'Charms', stickers: 'Stickers', case: 'Case' };
 const skinByName = new Map(SKINS.map((s) => [s.name, s]));
@@ -102,20 +100,17 @@ export function armoryPage(prices, base) {
   }).sort((a, b) => (b.perCredit ?? -1) - (a.perCredit ?? -1));
   const priced = rows.filter((r) => r.perCredit != null).length;
   const best = priced > 1 ? rows[0] : null;
-  const ratio = best ? best.perCredit / creditCents : 0;
-  const verdict = Math.abs(ratio - 1) <= SAME ? 'about the same as' : ratio > 1 ? 'more than' : 'less than';
-
   const answer = best
-    ? `${priced === rows.length ? 'Right now the best average return is' : `Of the ${priced} rewards with enough listings, the best average return is`} <strong><a href="#${best.reward.slug}">${esc(title(best.reward))}</a></strong>: about ${usd(Math.round(best.perCredit))} per credit after seller fees. A credit from a ${usd(PASS_USD * 100)} Armory Pass costs about ${usd(Math.round(creditCents))}, so on average that is ${verdict} you pay for it. These are estimates from asking prices and <a href="#method">assumed odds</a>.`
-    : prices ? 'There are not enough listings to compare the rewards right now.' : 'The prices could not be loaded just now. Try again in a few minutes.';
+    ? `Best${priced === rows.length ? '' : ` of ${priced} priced`}: <strong><a href="#${best.reward.slug}">${esc(title(best.reward))}</a></strong>, about ${usd(Math.round(best.perCredit))} per credit. A credit costs about ${usd(Math.round(creditCents))}. (<a href="#method">estimate</a>)`
+    : prices ? 'Not enough listings to compare right now.' : 'Prices could not be loaded. Try again in a few minutes.';
 
   const table = `<section class="panel"><h2>Value per Armory credit</h2><div class="scroll"><table class="armory">
-<thead><tr><th scope="col">Reward</th><th scope="col">Per credit</th><th scope="col">Credits</th><th scope="col">Average item</th><th scope="col">Typical item</th></tr></thead>
+<thead><tr><th scope="col">Reward</th><th scope="col">Per credit</th><th scope="col">Credits</th><th scope="col">Average</th><th scope="col">Typical</th></tr></thead>
 <tbody>${rows.map(({ reward, value, perCredit }) => `<tr><th scope="row"><a href="#${reward.slug}">${esc(title(reward))}</a><small>${KIND[reward.kind]}</small></th><td><strong>${money(perCredit == null ? null : Math.round(perCredit))}</strong></td><td>${reward.credits}</td><td>${money(value.average)}</td><td>${money(value.median)}</td></tr>`).join('\n')}</tbody>
 </table></div></section>`;
 
   const sections = rows.map(({ reward, value }) => `<section id="${reward.slug}"><h2>${esc(title(reward))}</h2>
-<p class="sub">${reward.credits} ${reward.credits === 1 ? 'credit' : 'credits'} for ${reward.kind === 'case' ? 'one unopened case' : `one random item of ${reward.pool.length}`}.</p>
+<p class="sub">${reward.credits} ${reward.credits === 1 ? 'credit' : 'credits'} · ${reward.kind === 'case' ? 'unopened case' : `${reward.pool.length} possible items`}</p>
 <div class="tiles">${reward.pool.map((item, i) => [item, i]).sort(([a, i], [b, j]) => b.tier - a.tier || (value.from[j] || 0) - (value.from[i] || 0))
     .map(([item, i]) => itemTile(item, value.from[i], value.chance[i], reward.kind === 'case' ? null : item.tier)).join('\n')}</div></section>`).join('\n');
 
@@ -123,18 +118,18 @@ export function armoryPage(prices, base) {
     base,
     path: '/armory',
     title: 'CS2 Armory: Rewards, Credit Costs and Value per Star',
-    description: `All ${ARMORY.length} CS2 Armory rewards with their cost in credits (stars), every item they can give and what each is worth on average.`,
+    description: `All ${ARMORY.length} CS2 Armory rewards, their credit (star) cost and value per credit.`,
     crumbs: [{ name: 'Armory', path: '/armory' }],
-    body: `<h1>CS2 Armory<small>Rewards, credit costs and value per credit (star)</small></h1>
+    body: `<h1>CS2 Armory<small>Rewards and value per credit (star)</small></h1>
 <p class="sub">${answer}</p>
-<section class="panel notice"><h2>${esc(ARMORY_HEADING)}</h2><p>${Date.now() >= Date.parse(ARMORY_STALE_FROM) ? '<strong>Valve has probably changed the Armory since this list was read.</strong> ' : ''}${esc(ARMORY_NOTICE)} Items you already own stay yours and can still be traded.</p></section>
+<p class="sub"><strong>${esc(ARMORY_HEADING)}.</strong> ${Date.now() >= Date.parse(ARMORY_STALE_FROM) ? 'This list is probably out of date.' : esc(ARMORY_NOTICE)}</p>
 ${table}
 ${prices ? `<p class="note">Lowest listings, read ${readAt(prices)}.</p>` : ''}
 ${sections}
-<section id="method"><h2>How the value is worked out</h2>
-<p>Price is the lowest listing on Skinport or White.market. "Average item" weighs every item by its chance, "Typical item" is the middle outcome (half of all redeems give less), and "Per credit" is the average after the market's seller fee, divided by the credits.</p>
-<p>Valve has not published odds for the Armory that we know of. We assume each rarity is ${ODDS_STEP} times rarer than the one below, as with cases, and that a skin's float is equally likely anywhere in its range. Rare items often have only a few listings, so one of them can move an average a lot. Treat the figures as estimates, not a promise of what you will get or sell for.</p>
-<p>Rewards, costs and contents were read from the game's files on <time datetime="${ARMORY_READ}">${new Date(ARMORY_READ).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })}</time>. One Armory Pass gives up to ${PASS_CREDITS} credits.</p></section>
+<section id="method"><h2>How it is estimated</h2>
+<p>Lowest listings on Skinport and White.market, after seller fees. Typical is the median.</p>
+<p>Valve publishes no Armory odds we know of. We assume each rarity is ${ODDS_STEP} times rarer than the one below, and even floats.</p>
+<p>Game data read <time datetime="${ARMORY_READ}">${new Date(ARMORY_READ).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })}</time>. A $${PASS_USD} pass gives ${PASS_CREDITS} credits.</p></section>
 ${TRACK}`,
   });
 }
