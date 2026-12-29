@@ -231,7 +231,7 @@ test('the Armory page has every reward, with prices for its case, charms and sti
   assert.ok(body.includes('<link rel="canonical" href="https://www.skinroi.com/armory">'));
   for (const reward of ARMORY) assert.ok(body.includes(`<section id="${reward.slug}">`), reward.slug);
   assert.ok(body.includes('<strong>$0.46</strong>'), 'the case: $1.00 less 8%, for 2 credits');
-  assert.ok(!body.includes('best average return'), 'one priced reward is not a comparison');
+  assert.ok(body.includes('Not enough listings to compare right now.'), 'one priced reward is not a comparison');
   assert.ok(body.includes('from $0.50'));
   assert.ok(body.includes('Too few prices'));
   // One sticker of many for sale: a minimum, marked as one, with no median.
@@ -283,6 +283,9 @@ test('a minimum is never named the best reward', async () => {
     ...list(big.pool.map((i) => i.name), 0.1),
   ]);
   const { body } = await call({ skinPage: 'armory' });
-  const headline = body.slice(body.indexOf('Best fully listed'), body.indexOf('per credit. A credit'));
+  const headline = body.slice(body.indexOf('Best with enough listings'), body.indexOf('per credit. A credit'));
   assert.ok(headline.length > 0 && !headline.includes(`#${small.slug}`), headline);
+  // Nor is it ranked above a full figure, however high it is.
+  const row = (r) => body.indexOf(`class="reward" href="#${r.slug}"`);
+  assert.ok(row(boom) < row(small) && row(big) < row(small));
 });
