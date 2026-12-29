@@ -4,6 +4,25 @@ import { demoImage } from './demoImages';
 import { demoApplied } from './demoPortfolio';
 import { PAINT_INDEX_PHASES } from '../shared/dopplerPhase';
 
+// An item gets a new assetid when its trade hold ends (or it goes in and out of
+// a storage unit), so one added while locked would be offered again. A held
+// portfolio item whose assetid is gone claims the copy with the same name and
+// float; without a float only a recent one does, by name.
+const HOLD_WINDOW_MS = 15 * 24 * 60 * 60 * 1000;
+function releasedCopies(rows, items, tracked, now = Date.now()) {
+  const there = new Set(rows.map((r) => String(r.assetid)));
+  const claimed = new Set();
+  for (const it of items) {
+    if (!it.assetid || it.sold || it.isTransaction || there.has(String(it.assetid))) continue;
+    const float = it.floatValue ?? null;
+    if (float == null && !(now - Date.parse(it.datePurchased) < HOLD_WINDOW_MS)) continue;
+    const row = rows.find((r) => r.name === it.itemName && !tracked.has(r.assetid) && !claimed.has(r.assetid)
+      && (float == null ? r.floatValue == null : r.floatValue != null && Math.abs(r.floatValue - float) < 1e-9));
+    if (row) claimed.add(row.assetid);
+  }
+  return claimed;
+}
+
 // Same-name copies become one row, so 40 cases are one price, not 40.
 // Copies with a known float stay separate, since their prices differ.
 // Items already tracked by assetid are left out; items with the same name as
@@ -12,10 +31,11 @@ import { PAINT_INDEX_PHASES } from '../shared/dopplerPhase';
 // `dismissed` (Set of asset ids) leaves out copies the user dismissed.
 export function groupInventory(rows, items, { keepOrder = false, dismissed = null } = {}) {
   const tracked = new Set(items.filter((i) => i.assetid).map((i) => String(i.assetid)));
+  const moved = releasedCopies(rows, items, tracked);
   const unsoldNames = new Set(items.filter((i) => !i.sold && !i.isTransaction).map((i) => i.itemName));
   const groups = new Map();
   for (const r of rows) {
-    if (tracked.has(r.assetid)) continue;
+    if (tracked.has(r.assetid) || moved.has(r.assetid)) continue;
     if (dismissed && dismissed.has(String(r.assetid))) continue;
     const key = r.floatValue != null ? `${r.name}#${r.assetid}` : r.name;
     const g = groups.get(key);

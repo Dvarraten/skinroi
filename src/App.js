@@ -416,6 +416,12 @@ export default function CS2TradingTracker() {
     toast('Hidden from the menu. You can still import from the Add page.');
   };
 
+  // Asset ids waiting on Trades (Import leaves the locked ones to it).
+  const waitingIncoming = React.useMemo(
+    () => new Set(steamSync.incoming.map((e) => String(e.assetid))),
+    [steamSync.incoming],
+  );
+
   const themeStyles = themes[theme];
   const { profitChartData } = useChartData(items, chartPeriod);
 
@@ -599,6 +605,7 @@ export default function CS2TradingTracker() {
           items={items}
           addItemDirect={addItemDirect}
           extension={steamSync.extension}
+          waiting={waitingIncoming}
           onHide={hideImportNav}
           onOpenPortfolio={() => openPage(null)}
         />

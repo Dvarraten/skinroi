@@ -33,6 +33,11 @@ shared IPs with 429 most of the time, so the extension also POSTs the ctx 2
 inventory it reads each poll (`{ inventory: { pages, complete } }` to
 `/api/extension/trades`, slimmed by `slimInventoryPage`, only when the asset
 ids changed or hourly) into `skinroi:steaminv-ext:{steamId}` (7 d): used first
+From 0.9.4 it also sends ctx 16, the items on trade hold (`protected`, read in the same poll already, so no
+extra Steam request). Only the owner's own browser can read those. They become rows marked `tradeHold`,
+added to a server read while the copy is under 70 min old. An item gets a new asset id when the hold ends,
+so `groupInventory` lets a held portfolio item whose id is gone claim the copy with its name and float, and
+Import leaves out locked items that are waiting on Trades. The extension's copy is used first
 while under 15 min old, else as the fallback when Steam refuses (Update
 inventory then says how old the copy is and counts "bought in the last 8 days"
 from its `fetchedAt`, so nothing bought since looks gone; a read cut short

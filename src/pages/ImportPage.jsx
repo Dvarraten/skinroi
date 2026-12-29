@@ -85,6 +85,7 @@ function ItemCard({ theme, group, picked, price, worth, fromCsfloat, onToggle, o
       <div className="item-facts px-2 pt-3 pb-3 flex-1 min-w-0">
         <CardTitle item={item} baseName={baseName} wear={wear} perCopy={copies === 1} theme={theme} />
         {worth && <p className={`mt-1.5 text-[11px] truncate ${theme.subtext}`}>Market <span className={`font-mono tabular-nums ${theme.text}`}>{worth}</span></p>}
+        {group.copies.some((c) => c.tradeHold) && <p className={`mt-1.5 text-[11px] truncate ${theme.subtext}`}>{copies > 1 ? `${group.copies.filter((c) => c.tradeHold).length} on trade hold` : "On trade hold"}</p>}
         {group.maybeTracked && <p className="mt-1.5 text-[11px] text-warn truncate">You track one with this name</p>}
       </div>
       <div className="item-facts px-0.5 pb-0.5" onClick={(e) => e.stopPropagation()}>
@@ -119,7 +120,7 @@ function demoStart(rows, items) {
   return { prices, picked };
 }
 
-export default function ImportPage({ theme, user, demo = false, items, addItemDirect, extension, onHide, onDone, onOpenPortfolio }) {
+export default function ImportPage({ theme, user, demo = false, items, addItemDirect, extension, waiting, onHide, onDone, onOpenPortfolio }) {
   const { toast } = useFeedback();
   const inv = useSteamInventory(demo);
   const { dismissed, setDismissed } = useImportDismissed(user?.steamId, demo);
@@ -131,7 +132,9 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
 
-  const groups = useMemo(() => groupInventory(inv.rows, items, { keepOrder: demo, dismissed }), [inv.rows, items, demo, dismissed]);
+  // A locked item that is waiting on Trades is added there, not twice.
+  const rows = useMemo(() => inv.rows.filter((r) => !(r.tradeHold && waiting?.has(String(r.assetid)))), [inv.rows, waiting]);
+  const groups = useMemo(() => groupInventory(rows, items, { keepOrder: demo, dismissed }), [rows, items, demo, dismissed]);
   // Dismissed copies still in Steam and not tracked, for "Show again".
   const hiddenIds = useMemo(() => {
     if (!dismissed.size) return [];
@@ -331,6 +334,12 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
         </>
       ) : (
         <>
+          {!demo && extension?.connected === false && canInstallExtension() && (
+            <div className={`mb-4 p-4 flex flex-col sm:flex-row sm:items-center gap-3 ${panelFrame(theme)}`}>
+              <p className={`text-sm flex-1 ${theme.text}`}>Connect the extension and new trades are added automatically.</p>
+              <ConnectExtensionButton theme={theme} className="w-full sm:w-auto" />
+            </div>
+          )}
           {value && value.priced > 0 && (
             <div className={`${panelFrame(theme)} mb-4`}>
               <div className={`${panelInset(theme)} flex flex-wrap items-end gap-x-10 gap-y-2 px-4 py-3`}>

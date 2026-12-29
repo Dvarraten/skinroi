@@ -88,3 +88,24 @@ test('networkError names the cause behind "fetch failed"', () => {
   assert.equal(out.message, 'could not reach open.steamdt.com (ECONNRESET socket hang up)');
   assert.equal(out.network, true);
 });
+
+const heldPage = {
+  assets: [{ assetid: '222', classid: '2', instanceid: '0' }],
+  descriptions: [{ classid: '2', instanceid: '0', market_hash_name: 'Fracture Case', marketable: 0, tradable: 0 }],
+};
+
+test('items on trade hold from the extension are kept and marked, also beside a server read', async () => {
+  const redis = new FakeRedis();
+  setRedisForTests(redis);
+  assert.equal(await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true, protected: [heldPage] }), 2);
+  const stored = redis.data.get(`skinroi:steaminv-ext:${STEAM_ID}`);
+  assert.deepEqual(stored.items.map((i) => [i.assetid, i.tradeHold === true]), [['111', false], ['222', true]]);
+  // 20 minutes old: Steam is asked again, and it never lists held items.
+  stored.fetchedAt = Date.now() - 20 * 60 * 1000;
+  const server = async () => new Response(JSON.stringify(slimPage), { status: 200 });
+  const out = await withFetch(() => loadSteamInventory(STEAM_ID, { fresh: true }), server);
+  assert.deepEqual(out.items.map((i) => i.assetid), ['111', '222']);
+  stored.fetchedAt = Date.now() - 2 * 60 * 60 * 1000;
+  const later = await withFetch(() => loadSteamInventory(STEAM_ID, { fresh: true }), server);
+  assert.deepEqual(later.items.map((i) => i.assetid), ['111']);
+});

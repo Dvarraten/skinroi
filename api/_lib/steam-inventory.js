@@ -92,7 +92,9 @@ const listOf = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'obj
 // Turns one or more raw inventory pages into slim, importable rows. Only
 // marketable items are kept: medals, graffiti in use, service coins and the
 // like can't be priced or sold, so they don't belong in a portfolio.
-export function normalizeInventory(pages) {
+// `held`: the pages are the items on trade hold. Those are all tradeable things,
+// whatever Steam says while they are locked, and are marked `tradeHold`.
+export function normalizeInventory(pages, { held = false } = {}) {
   const descs = new Map();
   const props = new Map();
   for (const page of pages) {
@@ -103,7 +105,7 @@ export function normalizeInventory(pages) {
   for (const page of pages) {
     for (const a of listOf(page?.assets)) {
       const d = descs.get(`${a.classid}_${a.instanceid}`);
-      if (!d || !d.marketable || !d.market_hash_name) continue;
+      if (!d || !(d.marketable || held) || !d.market_hash_name) continue;
       const p = props.get(String(a.assetid)) || {};
       const row = {
         assetid: String(a.assetid),
@@ -112,6 +114,7 @@ export function normalizeInventory(pages) {
         tradable: !!d.tradable,
         type: d.type || '',
       };
+      if (held) row.tradeHold = true;
       if (Number.isFinite(p.floatValue)) row.floatValue = p.floatValue;
       if (Number.isFinite(p.paintSeed)) row.paintSeed = p.paintSeed;
       // Doppler phase: Steam names all phases alike, but each has its own icon.
@@ -156,6 +159,18 @@ async function fetchPage(steamId, startAssetId) {
   return data;
 }
 
+// How long the extension's list of items on trade hold is added to a server
+// read, which can't see them. Longer and one that has since been released
+// (under a new asset id) would show twice.
+const HELD_MAX_AGE_MS = 70 * 60 * 1000;
+
+function withHeld(result, ext) {
+  const copy = fromExtension(ext, HELD_MAX_AGE_MS);
+  const ids = new Set(result.items.map((i) => i.assetid));
+  const held = (copy?.items || []).filter((i) => i.tradeHold && !ids.has(i.assetid));
+  return held.length ? { ...result, items: [...result.items, ...held] } : result;
+}
+
 // The extension's copy as an answer, or null when there is none or it is too
 // old for the use.
 function fromExtension(stored, maxAgeMs) {
@@ -174,7 +189,7 @@ export async function loadSteamInventory(steamId, { fresh = false } = {}) {
   const recentExt = fromExtension(ext, EXT_FRESH_MS);
   // A fresh extension copy wins over an older server read.
   if (recentExt && !(cached?.fetchedAt > recentExt.fetchedAt)) return recentExt;
-  if (cached && Array.isArray(cached.items)) return { ...cached, cached: true };
+  if (cached && Array.isArray(cached.items)) return withHeld({ ...cached, cached: true }, ext);
 
   const pages = [];
   let start = null;
@@ -210,20 +225,26 @@ export async function loadSteamInventory(steamId, { fresh = false } = {}) {
     complete,
   };
   await redis.set(cacheKey(steamId), result, { ex: CACHE_TTL_S });
-  return result;
+  return withHeld(result, ext);
 }
 
 // Inventory pages the extension read from the user's browser
 // ({ pages: [{ assets, descriptions, asset_properties, total_inventory_count }],
-// complete }). Normalized like a server read and kept 7 days. Returns the
+// complete, protected }). Normalized like a server read and kept 7 days. Returns the
 // number of rows.
 export async function saveExtensionInventory(steamId, payload) {
   const pages = (Array.isArray(payload?.pages) ? payload.pages : [])
     .slice(0, MAX_PAGES)
     .filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
   if (!pages.length) return 0;
+  // Extensions before 0.9.4 send no `protected`.
+  const held = (Array.isArray(payload.protected) ? payload.protected : [])
+    .slice(0, MAX_PAGES)
+    .filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
+  const items = normalizeInventory(pages);
+  const ids = new Set(items.map((i) => i.assetid));
   const result = {
-    items: normalizeInventory(pages),
+    items: [...items, ...normalizeInventory(held, { held: true }).filter((i) => !ids.has(i.assetid))],
     total: Number(pages[0].total_inventory_count) || null,
     fetchedAt: Date.now(),
     complete: payload.complete === true && pages.length <= MAX_PAGES,
