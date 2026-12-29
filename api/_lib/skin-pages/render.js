@@ -200,7 +200,7 @@ ${TRACK}
       : `${plain} in CS2: rarity, float range, wears and prices.`,
     image,
     crumbs: [{ name: skin.weapon, path: `/skins/${skin.weaponSlug}` }, { name: skin.title, path: `/skins/${skin.slug}` }],
-    // One product: the cheapest version, with one offer per market. Google does
+    // One product: the cheapest version, priced across the markets. Google does
     // not allow a price range across wears or StatTrak™ (public-pages.md).
     data: best && image ? [{
       '@context': 'https://schema.org',
