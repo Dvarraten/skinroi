@@ -18,7 +18,8 @@ const TIERS = { default: 0, common: 0, uncommon: 1, rare: 2, mythical: 3, legend
 const tierOf = (rarity) => TIERS[String(rarity?.id).split('_')[1]] ?? null;
 // Only the picture's id is kept when it is on Steam's own image host.
 const image = (url) => (String(url || '').startsWith(STEAM) ? url.slice(STEAM.length).replace(/\/.*$/, '') : url || '');
-const date = (text) => (text ? String(text).replace(/\//g, '-') : null);
+// The source writes "2015/9/15" as well as "2015-09-15".
+const date = (text) => (text ? String(text).split(/[-/]/).map((part) => part.padStart(2, '0')).join('-') : null);
 const unique = (list) => [...new Set(list)];
 
 async function read(file) {

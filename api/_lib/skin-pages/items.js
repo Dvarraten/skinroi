@@ -129,7 +129,9 @@ const noPrices = (prices) => (prices ? '' : '<p class="sub">Prices could not be 
 const indexed = (prices, priced) => !allRead(prices) || priced;
 
 function itemsLayout({ base, path, title, description, crumbs, body, image, index }) {
-  return layout({ base, path, title: title.length <= 60 ? title : title.split(' - ')[0].slice(0, 60), description, crumbs, image, index, body: `${body}\n${TRACK}` });
+  // A title may be a list: the first that fits in 60 characters.
+  const fits = [title].flat().find((t) => t.length <= 60) || [title].flat().at(-1).split(' - ')[0].slice(0, 60);
+  return layout({ base, path, title: fits, description, crumbs, image, index, body: `${body}\n${TRACK}` });
 }
 
 // ── Cases ───────────────────────────────────────────────────────────────────
@@ -174,7 +176,7 @@ function casePage(box, prices, base) {
   return itemsLayout({
     base,
     path: `/cases/${box.slug}`,
-    title: `${box.title} - Drop Odds, Contents and Price`,
+    title: [`${box.title} - CS2 Drop Odds, Contents and Price`, `${box.title} - CS2 Odds and Price`],
     description: `${box.title}${own ? ` from ${usd(own.cents)}` : ''}: all ${box.items.length} skins, ${rareKind(box).toLowerCase()}, drop odds and what an opening gives back.`,
     crumbs: [{ name: 'Cases', path: '/cases' }, { name: box.title, path: `/cases/${box.slug}` }],
     image: src(box.image, '512fx384f'),

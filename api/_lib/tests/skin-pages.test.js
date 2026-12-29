@@ -14,7 +14,7 @@ import { patternPaths } from '../pattern-pages/pages.js';
 import { caseValue } from '../skin-pages/items.js';
 import { SITE_MENUS } from '../../../src/shared/siteMenus.js';
 import { itemPaths } from '../skin-pages/item-index.js';
-import { CASES, STICKER_ROWS, STICKER_SETS } from '../skin-pages/items-data.js';
+import { CASES, COLLECTIONS, STICKER_ROWS, STICKER_SETS } from '../skin-pages/items-data.js';
 
 const REDLINE = 'AK-47 | Redline (Field-Tested)';
 const KARAMBIT = '★ Karambit | Doppler (Factory New)';
@@ -303,7 +303,8 @@ test('every case, collection and sticker set page answers, with its own address 
     const page = slug ? `${single[kind]}/${slug}` : kind;
     const r = await call({ skinPage: page });
     assert.equal(r.statusCode, 200, page);
-    assert.ok(r.body.match(/<title>(.*?)<\/title>/)[1].length <= 60, page);
+    // An escaped character counts as one.
+    assert.ok(r.body.match(/<title>(.*?)<\/title>/)[1].replace(/&#\d+;/g, '&').length <= 60, page);
   }
 });
 
@@ -399,4 +400,17 @@ test('the header links every public section, open menu or not', async () => {
   assert.ok(header.includes('href="/cases" aria-current="page"'));
   const { rewrites } = JSON.parse(fs.readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8'));
   for (const { links } of SITE_MENUS) for (const { href } of links) assert.ok(rewrites.some((r) => r.source === href), href);
+});
+
+test('every date is YYYY-MM-DD, so it can be shown and sorted', () => {
+  for (const row of [...CASES, ...COLLECTIONS, ...STICKER_SETS]) {
+    if (row.date) assert.match(row.date, /^\d{4}-\d{2}-\d{2}$/, row.title);
+  }
+});
+
+test('every case title says CS2, also the long ones', async () => {
+  for (const box of CASES) {
+    const [, title] = (await call({ skinPage: `case/${box.slug}` })).body.match(/<title>(.*?)<\/title>/);
+    assert.ok(title.includes(' - CS2 '), title);
+  }
 });
