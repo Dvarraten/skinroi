@@ -24,6 +24,16 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
 header { border-bottom: 1px solid var(--line); }
 .bar { height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .bar nav { display: flex; align-items: center; gap: 20px; font-size: 13px; }
+.bar details { position: relative; }
+.bar summary { display: flex; align-items: center; gap: 6px; height: 36px; cursor: pointer; list-style: none; user-select: none; }
+.bar summary::-webkit-details-marker { display: none; }
+.bar summary::after { content: ""; width: 6px; height: 6px; margin-top: -3px; border: solid var(--sub); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.bar details[open] summary::after { margin-top: 3px; transform: rotate(225deg); }
+.bar summary:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+.bar ul { position: absolute; z-index: 10; top: 100%; left: -12px; min-width: 200px; margin-top: 6px; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 28px rgb(0 0 0 / 0.25); }
+.bar li a { display: block; padding: 8px 10px; border-radius: 8px; white-space: nowrap; }
+.bar li a:hover, .bar li a[aria-current] { background: var(--card-hover); }
+:root.light .bar li a:hover, :root.light .bar li a[aria-current] { background: var(--picture); }
 .bar a { text-decoration: none; }
 .logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; letter-spacing: -0.03em; }
 .logo b { color: var(--sub); font-weight: 400; }
@@ -136,13 +146,17 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   main.wrap { padding-top: 28px; }
   .top { grid-template-columns: 420px 1fr; gap: 36px; }
 }
-@media (max-width: 480px) {
-  /* The links get a row of their own under the logo, however many there are. */
-  .bar { height: auto; flex-wrap: wrap; justify-content: flex-start; row-gap: 0; padding-top: 10px; padding-bottom: 4px; }
+@media (max-width: 600px) {
+  /* The menus get a row of their own under the logo, and open across the page. */
+  .bar { position: relative; height: auto; column-gap: 24px; flex-wrap: wrap; justify-content: flex-start; row-gap: 0; padding-top: 10px; padding-bottom: 4px; }
   .bar nav { display: contents; }
   .bar .button { margin-left: auto; }
   .bar::after { content: ""; flex-basis: 100%; }
-  .bar nav > a:not(.button) { order: 1; padding: 8px 0; font-size: 13px; }
+  .bar details { order: 1; position: static; }
+  .bar summary { height: 40px; }
+  .bar ul { left: 16px; right: 16px; margin-top: 0; display: grid; grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
   th, td { padding: 10px 6px; }
   tbody th { width: auto; }
   td em { display: block; margin-left: 0; }

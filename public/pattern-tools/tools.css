@@ -15,7 +15,7 @@ button.button.strong { color: var(--on-primary); }
 .result dd { margin: 0; overflow-wrap: anywhere; }
 table.dense th, table.dense td { padding: 7px 14px; }
 table.dense tbody th { width: auto; }
-summary { cursor: pointer; padding: 10px 12px; font-size: 16px; font-weight: 600; }
+main summary { cursor: pointer; padding: 10px 12px; font-size: 16px; font-weight: 600; }
 .same summary { padding: 0; font-size: 14px; font-weight: 400; }
 .same p { margin-top: 8px; font-size: 13px; }
 section > p.note { font-size: 13px; }

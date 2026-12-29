@@ -33,6 +33,38 @@
       "destination": "/api/items?skinSitemap=1"
     },
     {
+      "source": "/cases",
+      "destination": "/api/items?skinPage=cases"
+    },
+    {
+      "source": "/cases/:slug",
+      "destination": "/api/items?skinPage=case/:slug"
+    },
+    {
+      "source": "/collections",
+      "destination": "/api/items?skinPage=collections"
+    },
+    {
+      "source": "/collections/:slug",
+      "destination": "/api/items?skinPage=collection/:slug"
+    },
+    {
+      "source": "/stickers",
+      "destination": "/api/items?skinPage=stickers"
+    },
+    {
+      "source": "/stickers/:slug",
+      "destination": "/api/items?skinPage=stickers/:slug"
+    },
+    {
+      "source": "/charms",
+      "destination": "/api/items?skinPage=charms"
+    },
+    {
+      "source": "/agents",
+      "destination": "/api/items?skinPage=agents"
+    },
+    {
       "source": "/armory",
       "destination": "/api/items?skinPage=armory"
     },
