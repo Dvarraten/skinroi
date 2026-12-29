@@ -81,6 +81,14 @@ export function rewardValue(reward, prices) {
   return { average: Math.round(mean('cents')), median, net: mean('net'), from, chance };
 }
 
+// The picture beside a reward: its most expensive item right now, the rarest
+// one when none has a price.
+function face(reward, from) {
+  const worth = (i) => from[i] || 0;
+  return reward.pool.map((item, i) => [item, i]).sort(([a, i], [b, j]) => worth(j) - worth(i) || b.tier - a.tier)[0][0];
+}
+const picture = (item, size, width, height) => (item.image ? `<img src="https://community.akamai.steamstatic.com/economy/image/${item.image}/${size}" alt="${esc(item.name)}" width="${width}" height="${height}" loading="lazy">` : '');
+
 const percent = (p) => `${p >= 0.1 ? Math.round(p * 100) : Number((p * 100).toPrecision(2))}%`;
 const money = (cents) => (cents == null ? '<span class="none">Too few prices</span>' : usd(cents));
 const title = (reward) => reward.title.replace(/^The /, '');
@@ -89,7 +97,7 @@ function itemTile(item, from, chance, tier) {
   const skin = skinByName.get(item.name);
   const [head, ...rest] = item.name.split(' | ');
   const tag = skin ? 'a' : 'div';
-  return `<${tag} class="tile"${skin ? ` href="/skins/${skin.slug}"` : ''}><span class="pic">${item.image ? `<img src="https://community.akamai.steamstatic.com/economy/image/${item.image}/256fx192f" alt="${esc(item.name)}" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name">${rest.length ? `<small>${esc(head)}</small>${esc(rest.join(' | '))}` : esc(head)}</span><span class="from">${from ? `from ${usd(from)}` : 'No listing'}<small>${percent(chance)} chance</small></span></${tag}>`;
+  return `<${tag} class="tile"${skin ? ` href="/skins/${skin.slug}"` : ''}><span class="pic">${picture(item, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name">${rest.length ? `<small>${esc(head)}</small>${esc(rest.join(' | '))}` : esc(head)}</span><span class="from">${from ? `from ${usd(from)}` : 'No listing'}<small>${percent(chance)} chance</small></span></${tag}>`;
 }
 
 export function armoryPage(prices, base) {
@@ -106,7 +114,7 @@ export function armoryPage(prices, base) {
 
   const table = `<section class="panel"><h2>Value per Armory credit</h2><div class="scroll"><table class="armory">
 <thead><tr><th scope="col">Reward</th><th scope="col">Per credit</th><th scope="col">Credits</th><th scope="col">Average</th><th scope="col">Typical</th></tr></thead>
-<tbody>${rows.map(({ reward, value, perCredit }) => `<tr><th scope="row"><a href="#${reward.slug}">${esc(title(reward))}</a><small>${KIND[reward.kind]}</small></th><td><strong>${money(perCredit == null ? null : Math.round(perCredit))}</strong></td><td>${reward.credits}</td><td>${money(value.average)}</td><td>${money(value.median)}</td></tr>`).join('\n')}</tbody>
+<tbody>${rows.map(({ reward, value, perCredit }) => `<tr><th scope="row"><a class="reward" href="#${reward.slug}"><span class="pic">${picture(face(reward, value.from), '128fx96f', 64, 48)}</span><span><u>${esc(title(reward))}</u><small>${KIND[reward.kind]}</small></span></a></th><td><strong>${money(perCredit == null ? null : Math.round(perCredit))}</strong></td><td>${reward.credits}</td><td>${money(value.average)}</td><td>${money(value.median)}</td></tr>`).join('\n')}</tbody>
 </table></div></section>`;
 
   const sections = rows.map(({ reward, value }) => `<section id="${reward.slug}"><h2>${esc(title(reward))}</h2>

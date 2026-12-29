@@ -176,6 +176,15 @@ test('the Armory page has every reward, with prices for its case, charms and sti
   assert.ok(body.includes('Too few prices'));
 });
 
+test('each reward in the table shows its most expensive item', async () => {
+  const boom = ARMORY.find((r) => r.slug === 'dr-boom-charms');
+  const dear = boom.pool.find((i) => i.name === 'Charm | Butane Buddy');
+  answers['api.skinport.com'] = JSON.stringify(boom.pool.map((i) => ({ market_hash_name: i.name, min_price: i === dear ? 40 : 1, quantity: 1 })));
+  const { body } = await call({ skinPage: 'armory' });
+  const link = body.slice(body.indexOf('href="#dr-boom-charms"><span'));
+  assert.ok(link.slice(0, link.indexOf('</a>')).includes(dear.image));
+});
+
 test('a reward is worth its items weighed by rarity and wear', () => {
   // One of each of two rarities: 5 in 6 and 1 in 6.
   const reward = { credits: 1, pool: [{ name: 'a', tier: 2 }, { name: 'b', tier: 3 }] };
