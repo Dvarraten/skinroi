@@ -12,6 +12,7 @@ import { readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-
 import { FINISHES, SKINS, WEAPONS } from '../skin-pages/skins.js';
 import { patternPaths } from '../pattern-pages/pages.js';
 import { caseValue } from '../skin-pages/items.js';
+import { SITE_MENUS } from '../../../src/shared/siteMenus.js';
 import { itemPaths } from '../skin-pages/item-index.js';
 import { CASES, STICKER_ROWS, STICKER_SETS } from '../skin-pages/items-data.js';
 
@@ -389,4 +390,13 @@ test('a case page still answers when the two price answers share no market', asy
   const r = await call({ skinPage: 'case/fracture-case' });
   assert.equal(r.statusCode, 200);
   assert.ok(r.body.includes('Prices could not be loaded'));
+});
+
+test('the header links every public section, open menu or not', async () => {
+  const { body } = await call({ skinPage: 'cases' });
+  const header = body.slice(body.indexOf('<header>'), body.indexOf('</header>'));
+  for (const { links } of SITE_MENUS) for (const { href } of links) assert.ok(header.includes(`href="${href}"`), href);
+  assert.ok(header.includes('href="/cases" aria-current="page"'));
+  const { rewrites } = JSON.parse(fs.readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8'));
+  for (const { links } of SITE_MENUS) for (const { href } of links) assert.ok(rewrites.some((r) => r.source === href), href);
 });

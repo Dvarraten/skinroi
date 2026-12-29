@@ -5,6 +5,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { FINISHES, GROUPS, SKINS, WEAPONS, WEARS, finishOf, marketName, weaponBySlug } from './skins.js';
+import { SITE_MENUS } from '../../../src/shared/siteMenus.js';
 import { patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
 import { itemPaths, skinSources } from './item-index.js';
 
@@ -31,6 +32,11 @@ const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(da
 
 const LOGO = '<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><mask id="s"><rect width="48" height="48" fill="white"/><path d="M32.5 15.5H21.25a5.25 5.25 0 0 0 0 10.5h5.5a5.25 5.25 0 0 1 0 10.5H15.5" fill="none" stroke="black" stroke-width="4.6" stroke-linecap="round"/></mask><rect x="3" y="3" width="42" height="42" rx="11" fill="currentColor" mask="url(#s)"/></svg>';
 
+// The header's menus are the sidebar's (shared/siteMenus.js). Every link is in the
+// HTML, open or not, so Google follows them all.
+// <details> opens without a script; one name keeps only one open.
+const menus = (path) => SITE_MENUS.map(({ heading, links }) => `<details name="menu"><summary>${heading}</summary><ul>${links.map(({ href, label }) => `<li><a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a></li>`).join('')}</ul></details>`).join('');
+
 export function layout({ base, path, canonical = path, title, description, image, crumbs = [], data = [], body, index = true }) {
   const url = `${base}${canonical}`;
   const trail = [{ name: 'Skin prices', path: '/skins' }, ...crumbs];
@@ -55,14 +61,14 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=2">
-<script src="/skin-pages/page.js?v=2"></script>
+<link rel="stylesheet" href="/skin-pages/page.css?v=4">
+<script src="/skin-pages/page.js?v=4"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/" aria-label="SkinROI home">${LOGO}<span>skin<b>roi</b></span></a>
-<nav><a href="/skins">Skin prices</a><a href="/cases">Cases</a><a href="/collections">Collections</a><a href="/stickers">Stickers</a><a href="/armory">Armory</a><a href="/patterns">Patterns</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
+<nav aria-label="Main">${menus(path)}<a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
 </div></header>
 <main class="wrap">
 ${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb">${trail.map((c, i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join('<i>/</i>')}</nav>` : ''}

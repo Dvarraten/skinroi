@@ -10,6 +10,15 @@
   if (theme === 'system') theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   if (theme === 'light') document.documentElement.className = 'light';
 
+  // A click elsewhere or Escape closes an open menu in the header.
+  var closeMenus = function (inside) {
+    Array.prototype.forEach.call(document.querySelectorAll('header details[open]'), function (d) {
+      if (!d.contains(inside)) d.open = false;
+    });
+  };
+  document.addEventListener('click', function (e) { closeMenus(e.target); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(null); });
+
   // Sort and filter a list of skins in place.
   document.addEventListener('DOMContentLoaded', function () {
     var form = document.querySelector('form.filters');

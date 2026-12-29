@@ -115,6 +115,9 @@ answer alone was 3.4 MB in Dec 2026 and Vercel stops a response at 4.5 MB. A lin
 or sticker set shows its most expensive item (the owner's wish). The case return is an estimate
 (Valve's odds published for China, even floats), said on the page. No case opening or gambling features.
 
+The header's Tools and Explore menus and the sidebar's links are one list, `src/shared/siteMenus.js`.
+Changing `page.css` or `page.js` means a higher `?v=` in `render.js`.
+
 ## Price history
 
 Three Vercel crons a day call `/api/items?savePrices=1` (`api/_lib/price-history.js`), which saves every
