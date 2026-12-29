@@ -130,15 +130,13 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   main.wrap { padding-top: 28px; }
   .top { grid-template-columns: 420px 1fr; gap: 36px; }
 }
-@media (max-width: 560px) {
+@media (max-width: 480px) {
   /* The links get a row of their own under the logo, however many there are. */
   .bar { height: auto; flex-wrap: wrap; justify-content: flex-start; row-gap: 0; padding-top: 10px; padding-bottom: 4px; }
   .bar nav { display: contents; }
   .bar .button { margin-left: auto; }
   .bar::after { content: ""; flex-basis: 100%; }
   .bar nav > a:not(.button) { order: 1; padding: 8px 0; font-size: 13px; }
-}
-@media (max-width: 480px) {
   th, td { padding: 10px 6px; }
   tbody th { width: auto; }
   td em { display: block; margin-left: 0; }

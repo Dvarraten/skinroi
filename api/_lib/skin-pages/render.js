@@ -54,14 +54,14 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=3">
+<link rel="stylesheet" href="/skin-pages/page.css?v=2">
 <script src="/skin-pages/page.js?v=2"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/" aria-label="SkinROI home">${LOGO}<span>skin<b>roi</b></span></a>
-<nav><a href="/skins">Skin prices</a><a href="/armory">Armory</a><a href="/patterns">Patterns</a><a href="/tools/inventory-value">Inventory value</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
+<nav><a href="/skins">Skin prices</a><a href="/armory">Armory</a><a href="/patterns">Patterns</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
 </div></header>
 <main class="wrap">
 ${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb">${trail.map((c, i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join('<i>/</i>')}</nav>` : ''}
@@ -367,7 +367,7 @@ const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every((m) => 
 export function sitemap(base, prices) {
   const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
   const paths = [
-    '/', '/skins', '/armory', '/portfolio-tracker', '/tools/inventory-value',
+    '/', '/skins', '/armory', '/portfolio-tracker',
     ...patternPaths(),
     ...WEAPONS.map((w) => `/skins/${w.slug}`),
     ...FINISHES.map((f) => `/finishes/${f.slug}`),

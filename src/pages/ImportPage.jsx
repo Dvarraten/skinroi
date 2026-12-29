@@ -1,13 +1,18 @@
 // Import Inventory: a page for new users (it sits under the four pages in the
 // menu, with a red dot, until the first import or "Hide from menu"). Reads the
 // public Steam inventory (GET /api/inventory/state?steamInventory=1, cached
-// 10 min on the server; the demo has its own example rows), lets the user
-// filter and pick items, type what each cost, and adds them in one go.
+// 10 min on the server; the demo has its own example rows), shows what the
+// items are worth on Skinport and White.market, lets the user filter and pick
+// them, type what each cost, and adds them in one go.
 // Dismiss hides picked items from the list (hooks/useImportDismissed.js).
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSteamInventory } from "../hooks/useSteamInventory";
 import { useImportDismissed } from "../hooks/useImportDismissed";
-import { ArrowRight, Check, Download, RefreshCw, Search, PackageOpen, Lock, EyeOff } from "lucide-react";
+import { useMarketValues } from "../hooks/useMarketValues";
+import { cheapestListing, inventoryValue } from "../utils/marketValue";
+import { ArrowRight, Check, Download, RefreshCw, Search, PackageOpen, Lock, EyeOff, Puzzle } from "lucide-react";
+import { ConnectExtensionButton } from "../components/ConnectExtension";
+import { extensionMissingHere } from "../utils/extension";
 import PageHeader, { Page } from "../components/PageHeader";
 import { Input, Segmented } from "../components/ui";
 import PlatformPicker from "../components/PlatformPicker";
@@ -25,7 +30,17 @@ import { groupInventory, itemCategory, CATEGORY_OPTIONS, markImportDone } from "
 
 const BUY_PLATFORMS = PLATFORMS.filter((p) => p.value !== "other");
 
-function ItemCard({ theme, group, picked, price, fromCsfloat, onToggle, onPrice }) {
+const usd = (cents) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// "$1.20", "$1.20 each", or the sum when copies differ (Doppler phases).
+function worthText(copies, feed) {
+  const found = copies.map((c) => cheapestListing(c, feed)?.cents);
+  if (found.some((c) => !c)) return "No listing";
+  if (found.every((c) => c === found[0])) return `${usd(found[0])}${copies.length > 1 ? " each" : ""}`;
+  return usd(found.reduce((a, b) => a + b, 0));
+}
+
+function ItemCard({ theme, group, picked, price, worth, fromCsfloat, onToggle, onPrice }) {
   const { baseName, wear } = parseItemName(group.name);
   const copies = group.copies.length;
   const first = group.copies[0];
@@ -67,6 +82,7 @@ function ItemCard({ theme, group, picked, price, fromCsfloat, onToggle, onPrice 
       </div>
       <div className="item-facts px-2 pt-3 pb-3 flex-1 min-w-0">
         <CardTitle item={item} baseName={baseName} wear={wear} perCopy={copies === 1} theme={theme} />
+        {worth && <p className={`mt-1.5 text-[11px] truncate ${theme.subtext}`}>Market <span className={`font-mono tabular-nums ${theme.text}`}>{worth}</span></p>}
         {group.maybeTracked && <p className="mt-1.5 text-[11px] text-warn truncate">You track one with this name</p>}
       </div>
       <div className="item-facts px-0.5 pb-0.5" onClick={(e) => e.stopPropagation()}>
@@ -119,6 +135,10 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
     if (!dismissed.size) return [];
     return groupInventory(inv.rows, items).flatMap((g) => g.copies.map((c) => String(c.assetid))).filter((id) => dismissed.has(id));
   }, [inv.rows, items, dismissed]);
+
+  const feed = useMarketValues(demo, inv.rows);
+  // Everything still in the list, whatever is searched for or picked.
+  const value = useMemo(() => (feed ? inventoryValue(groups.flatMap((g) => g.copies), feed) : null), [groups, feed]);
 
   const counts = useMemo(() => {
     const c = { all: groups.length };
@@ -243,6 +263,10 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
     </p>
   );
 
+  // Steam often refuses the server: the extension reads the inventory from the
+  // user's own browser instead.
+  const needsExtension = !demo && ["rate_limited", "steam_error"].includes(inv.code) && extensionMissingHere();
+
   const btn = `inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
 
   return (
@@ -268,6 +292,14 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
         <div className={`flex items-center justify-center gap-2 py-24 text-sm ${theme.subtext}`}>
           <Spinner /> Reading your Steam inventory…
         </div>
+      ) : needsExtension ? (
+        <EmptyState
+          theme={theme}
+          icon={Puzzle}
+          title="Steam isn't answering"
+          text="The extension can read your inventory instead."
+          action={<ConnectExtensionButton theme={theme} />}
+        />
       ) : inv.error ? (
         <EmptyState
           theme={theme}
@@ -295,6 +327,19 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
         </>
       ) : (
         <>
+          {value && value.priced > 0 && (
+            <div className={`${panelFrame(theme)} mb-4`}>
+              <div className={`${panelInset(theme)} flex flex-wrap items-end gap-x-10 gap-y-2 px-4 py-3`}>
+                {[["Market value", usd(value.total)], ["After seller fees", usd(value.net)]].map(([label, text]) => (
+                  <div key={label}>
+                    <p className={`text-xs ${theme.subtext}`}>{label}</p>
+                    <p className={`text-2xl font-semibold font-mono tabular-nums ${theme.text}`}>{text}</p>
+                  </div>
+                ))}
+                <p className={`text-xs ${theme.subtext}`}>{value.priced} of {value.count} items below, lowest listing on Skinport and White.market</p>
+              </div>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2 mb-4">
             <Input theme={theme} compact className="w-full sm:w-60" prefix={<Search size={13} />} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search inventory" aria-label="Search inventory" />
             <Segmented theme={theme} small ariaLabel="Type" value={category} onChange={setCategory} options={categoryOptions} />
@@ -314,6 +359,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
                   group={g}
                   picked={!!picked[g.key]}
                   price={prices[g.key]}
+                  worth={feed ? worthText(g.copies, feed) : null}
                   fromCsfloat={!!fromCsfloat(g)}
                   onToggle={() => setPicked((p) => ({ ...p, [g.key]: !p[g.key] }))}
                   onPrice={(v) => {

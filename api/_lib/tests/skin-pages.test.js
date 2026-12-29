@@ -186,9 +186,9 @@ test('the sitemap has every page once, all with plain addresses', async () => {
   answers = {}; // no prices: every skin is listed
   const { body } = await call({ skinSitemap: '1' });
   const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 5 + patternPaths().length + WEAPONS.length + FINISHES.length + SKINS.length);
+  assert.equal(urls.length, 4 + patternPaths().length + WEAPONS.length + FINISHES.length + SKINS.length);
   assert.equal(new Set(urls).size, urls.length);
-  assert.ok(urls.slice(5 + patternPaths().length).every((u) => /^https:\/\/www\.skinroi\.com\/(skins|finishes)\/[a-z0-9-]+$/.test(u)));
+  assert.ok(urls.slice(4 + patternPaths().length).every((u) => /^https:\/\/www\.skinroi\.com\/(skins|finishes)\/[a-z0-9-]+$/.test(u)));
 });
 
 test('the sitemap leaves out skins nobody sells', async () => {

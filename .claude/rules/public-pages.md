@@ -12,7 +12,7 @@ paths:
   - "public/skin-pages/**"
   - "api/_lib/pattern-pages/**"
   - "public/pattern-tools/**"
-  - "src/shared/{inspectLink,inventoryValue}.js"
+  - "src/shared/inspectLink.js"
   - "public/landing/**"
   - "scripts/{landing-screenshots,flow-video,build-skin-pages,share-image}.js"
   - "public/index.html"
@@ -109,13 +109,13 @@ deploy and the Armory table fell apart.
 
 ## Portfolio tracker and inventory value
 
-`/portfolio-tracker` (the app is all JavaScript, so this is what Google can read) and
-`/tools/inventory-value` (`skin-pages/portfolio.js`). On the tool the visitor copies Steam's inventory
-JSON from their own browser and pastes it: neither the server nor the page asks Steam, and the paste
-never leaves the browser. Keep it that way, the page says so (`public/skin-pages/inventory.js`,
-`src/shared/inventoryValue.js`). Prices come from `?skinPrices=all`: every item, not only the skins
-with a page, so cases and stickers count too. It has its own Redis key and is only fetched once
-someone pastes.
+`/portfolio-tracker` (`skin-pages/portfolio.js`) is what Google can read about the app. Its button signs
+in through Steam and lands on Import Inventory, which shows what the inventory is worth
+(`utils/marketValue.js`). A paste-your-inventory tool without sign-in was tried and dropped: copying a
+Steam ID and JSON was too much work (the owner). The values come from `?skinPrices=all`: every item, not
+only the skins with a page, so cases and stickers count too. It has its own Redis key and is only
+fetched when someone opens Import. They are Skinport and White.market listings, so they differ from
+Portfolio's sell prices.
 
 ## Price history
 

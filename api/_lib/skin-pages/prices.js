@@ -5,7 +5,7 @@
 // Buff163, SteamDT or CSMarketAPI prices.
 //
 //   GET /api/items?skinPrices=1   every skin's lowest price per market
-//   GET /api/items?skinPrices=all every item's, compact, for /tools/inventory-value
+//   GET /api/items?skinPrices=all every item's, compact, for Import Inventory
 //
 // Both sources are one file for all items. The answer is kept 6 h by Vercel's
 // CDN, which the pages read it through, and in one Redis key that is only read
@@ -14,7 +14,7 @@
 //   skinroi:skinprices:2     gzipped { checkedAt, at: { market: ms }, prices }
 //   skinroi:skinprices:2:lock  one fetch at a time (60 s TTL)
 //   skinroi:skinprices:all:1   the same for every item (cases, stickers and so on),
-//                              only fetched when someone prices an inventory
+//                              only fetched when someone opens Import Inventory
 //
 // prices: { [market name, or name|phase]: { [market]: [cents, listings, link?] } }
 import { gunzipSync, gzipSync } from 'node:zlib';
