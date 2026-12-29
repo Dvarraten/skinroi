@@ -39,6 +39,9 @@ const TITLES = {
 // A public collection, /u/{name}: its own page outside the app (index.js).
 export const publicCollectionName = (pathname) => /^\/u\/([^/]+)\/?$/.exec(pathname || '')?.[1].toLowerCase() || null;
 
+// The landing page's title, which Google shows; the same as in public/index.html.
+export const LANDING_TITLE = 'SkinROI: CS2 skin portfolio and profit tracker';
+
 // Browser tab title: "(3) Snipes · SkinROI", the number being trades that wait.
 export function pageTitle(page, waiting = 0) {
   const name = `${TITLES[page] || 'Portfolio'} · SkinROI`;

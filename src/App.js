@@ -26,7 +26,7 @@ import { exportToCSV } from './utils/exportCSV';
 import { importFromCSV } from './utils/importCSV';
 import { portfolioStats } from './utils/portfolioStats';
 import { buildDemoSellPrices, buildDemoValueHistory } from './utils/demoPortfolio';
-import { pageTitle } from './utils/routes';
+import { LANDING_TITLE, pageTitle } from './utils/routes';
 import { trackPageOpened, trackStat } from './utils/siteStats';
 import { isInstalledApp, isIosApp } from './utils/installedApp';
 import { watchForNewVersion } from './utils/newVersion';
@@ -337,7 +337,7 @@ export default function CS2TradingTracker() {
     if (!authLoading && !showLanding && !canOpen) openPage(null, { replace: true });
   }, [authLoading, showLanding, canOpen, openPage]);
   useEffect(() => {
-    document.title = showLanding ? 'SkinROI' : pageTitle(route, trades.kept.length);
+    document.title = showLanding ? LANDING_TITLE : pageTitle(route, trades.kept.length);
   }, [showLanding, route, trades.kept.length]);
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.

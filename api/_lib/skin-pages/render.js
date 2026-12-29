@@ -173,7 +173,6 @@ export function skinPage(skin, prices, base) {
     : prices ? `No ${esc(plain)} is for sale on the markets we check right now.` : 'The prices could not be loaded just now. Try again in a few minutes.';
   const phases = phaseOffers(skin, prices);
   const phaseMarkets = markets.filter((m) => phases.some((o) => o.rows.some((r) => r.market === m)));
-  const priced = all.filter((o) => o.best);
   const image = skin.image ? steamImage(skin, '512fx384f') : null;
 
   const body = `<div class="top">
@@ -185,7 +184,7 @@ ${floatBar(skin)}
 ${prices ? `<p class="note">Lowest listings, read ${readAt(prices)}. "To the seller" is what is left after the market's fee if you sell at that price.</p>` : ''}</div>
 </div>
 ${phases.length ? priceTable(`${plain} price by phase`, 'Phase', phases, phaseMarkets, (o) => `${o.phase} (${o.wear})`) : ''}
-${markets.length ? skin.variants.map(({ variant }) => priceTable(
+${markets.length ? skin.variants.filter(({ variant }) => all.some((o) => o.variant === variant && o.best)).map(({ variant }) => priceTable(
     variant === 'Normal' ? `${plain} price${skin.minFloat == null ? '' : ' by wear'}` : `${variant} ${plain} price`,
     skin.minFloat == null ? 'Version' : 'Wear', all.filter((o) => o.variant === variant), markets, (o) => o.wear || 'Vanilla',
   )).join('\n') : ''}
@@ -195,16 +194,19 @@ ${TRACK}
   return layout({
     base,
     path: `/skins/${skin.slug}`,
-    title: `${skin.title} price in CS2, every wear compared · SkinROI`,
+    // Google cuts titles at about 60 characters and shows the site's name itself.
+    title: `${skin.title} price in CS2`,
     description: best
       ? `${plain} from ${usd(best.best.cents)}. Lowest price for every wear${extras.length ? ` and ${list(extras)}` : ''} on ${list(labels)}, and what the seller gets after fees.`
       : `${plain} in CS2: rarity, float range, wears and prices.`,
     image,
     crumbs: [{ name: skin.weapon, path: `/skins/${skin.weaponSlug}` }, { name: skin.title, path: `/skins/${skin.slug}` }],
+    // One version only, the cheapest: Google allows an AggregateOffer for one product
+    // on several markets, not for a price range across wears and StatTrak™.
     data: best && image ? [{
       '@context': 'https://schema.org',
       '@type': 'Product',
-      name: skin.title,
+      name: best.name.replace('★ ', ''),
       image,
       category: `Counter-Strike 2 ${skin.weapon} skin`,
       description: `${plain}${rarity ? `, ${rarity}` : ''}. ${wearText(skin)}`,
@@ -212,8 +214,8 @@ ${TRACK}
         '@type': 'AggregateOffer',
         priceCurrency: 'USD',
         lowPrice: (best.best.cents / 100).toFixed(2),
-        highPrice: (Math.max(...priced.flatMap((o) => o.rows.map((r) => r.cents))) / 100).toFixed(2),
-        offerCount: Math.max(1, priced.reduce((n, o) => n + o.rows.reduce((m, r) => m + r.listings, 0), 0)),
+        highPrice: (Math.max(...best.rows.map((r) => r.cents)) / 100).toFixed(2),
+        offerCount: Math.max(1, best.rows.reduce((n, r) => n + r.listings, 0)),
       },
     }] : [],
     body,
@@ -242,7 +244,7 @@ export function startPage(prices, base) {
   return layout({
     base,
     path: '/skins',
-    title: 'CS2 skin prices compared, all weapons, knives and gloves · SkinROI',
+    title: 'CS2 skin prices for every weapon, knife and glove',
     description: `Prices for ${SKINS.length} CS2 skins: the lowest listing for every wear, StatTrak™ and Doppler phase, and what a seller gets after fees.`,
     body: `<h1>CS2 skin prices</h1>
 <p class="sub">Pick a weapon, then a skin, to see its lowest price in every wear and what a seller gets after fees.</p>

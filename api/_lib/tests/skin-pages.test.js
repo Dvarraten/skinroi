@@ -60,8 +60,22 @@ test('a skin page has both markets, the lowest price and a canonical address', a
     'The cheapest AK-47 Redline costs <strong>$24.10</strong> on White.market (Field-Tested)',
     '$25.24', '$23.22 to the seller', 'https://skinport.com/item/ak-47-redline-field-tested',
     'https://skinport.com/item/stattrak-ak-47-redline-field-tested',
-    'there is no Factory New version', '"lowPrice":"24.10"', '"highPrice":"54.11"',
+    'there is no Factory New version', '<title>AK-47 | Redline price in CS2</title>',
+    // One version on both markets, never a range across wears or StatTrak™.
+    '"name":"AK-47 | Redline (Field-Tested)"', '"lowPrice":"24.10","highPrice":"25.24","offerCount":417',
   ]) assert.ok(r.body.includes(part), part);
+  assert.ok(r.body.includes('StatTrak™ AK-47 Redline price'));
+});
+
+test('a version nobody sells gets no table of its own', async () => {
+  const skin = SKINS.find((s) => s.slug === 'ak-47-redline');
+  assert.ok(skin.variants.some((v) => v.variant === 'Souvenir'));
+  const { body } = await call({ skinPage: 'ak-47-redline' });
+  assert.ok(!body.includes('Souvenir AK-47 Redline price'));
+});
+
+test('titles fit in a search result', () => {
+  for (const s of SKINS) assert.ok(`${s.title} price in CS2`.length <= 60, s.title);
 });
 
 test('Doppler phases get their own prices and links', async () => {

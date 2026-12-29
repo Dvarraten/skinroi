@@ -70,6 +70,10 @@ not React; look and the only script are in `public/skin-pages/` (copies of the s
 surface colours, so change them with the themes). `/sitemap.xml` lists them all.
 The skins are in `catalog.js`, written by `npm run items:update`
 (`scripts/build-skin-pages.js`, stops if two pages would share an address).
+The structured data names one version, the cheapest: Google does not allow an `AggregateOffer`
+across variants. Any skin can be Souvenir since the Souvenir-O-Matic (2026), so versions without a
+listing get no table. `www.skinroi.com` is the main address (`APP_URL`, `robots.txt`, Search Console);
+`skinroi.com` only redirects there.
 Prices are public there, so only sources that hand them out for other sites may be
 used: Skinport's public API and White.market's partner export. Never CSFloat, YouPin,
 Buff163, SteamDT or CSMarketAPI. Each is one file for all items, fetched at most every 6 h (30 min
