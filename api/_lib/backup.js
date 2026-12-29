@@ -32,7 +32,7 @@ const PATTERNS = ['skinroi:items:*', 'skinroi:valuehist:*'];
 export const TO_FORGET = 'skinroi:backup-forget';
 const latestKeys = (steamId) => PATTERNS.map((p) => `backup:latest:${p.replace('*', steamId)}`);
 
-function backupClient() {
+export function backupClient() {
   const url = process.env.BACKUP_REDIS_REST_URL;
   const token = process.env.BACKUP_REDIS_REST_TOKEN;
   return url && token ? new Redis({ url, token }) : null;
@@ -107,9 +107,13 @@ export async function runBackup(now = new Date(), target = backupClient()) {
   return { ok: true, status: 200, day, keys: copied };
 }
 
-export async function handleBackup(req, res) {
+export function isCron(req) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || !safeEqual(req.headers?.authorization, `Bearer ${secret}`)) {
+  return Boolean(secret) && safeEqual(req.headers?.authorization, `Bearer ${secret}`);
+}
+
+export async function handleBackup(req, res) {
+  if (!isCron(req)) {
     return res.status(401).json({ error: 'unauthorized' });
   }
   try {
