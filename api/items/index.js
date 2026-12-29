@@ -9,7 +9,7 @@
 //                           the page a user can share at /u/{name} and its link
 //                           preview (see _lib/collection.js)
 // /api/items?skinPage={slug}, ?skinSitemap=1, ?skinPrices=1 — the public price pages
-//                           at /skins (see _lib/skin-pages/index.js)
+//                           at /skins and /armory (see _lib/skin-pages/index.js)
 // GET /api/items?v=1 — only the portfolio's version number (cheap check)
 //
 // Versioning: every save bumps skinroi:items-ver:{steamId}. GET returns

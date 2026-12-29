@@ -4,6 +4,9 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
+import { rewardValue } from '../skin-pages/armory.js';
+import { ARMORY } from '../skin-pages/armory-data.js';
+import { knownMarketNames } from '../skin-pages/skins.js';
 import { readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
 import { SKINS, WEAPONS } from '../skin-pages/skins.js';
 
@@ -140,9 +143,9 @@ test('unknown addresses are 404 without a price lookup, and text is escaped', as
 test('the sitemap has every page once, all with plain addresses', async () => {
   const { body } = await call({ skinSitemap: '1' });
   const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 2 + WEAPONS.length + SKINS.length);
+  assert.equal(urls.length, 3 + WEAPONS.length + SKINS.length);
   assert.equal(new Set(urls).size, urls.length);
-  assert.ok(urls.slice(2).every((u) => /^https:\/\/www\.skinroi\.com\/skins\/[a-z0-9-]+$/.test(u)));
+  assert.ok(urls.slice(3).every((u) => /^https:\/\/www\.skinroi\.com\/skins\/[a-z0-9-]+$/.test(u)));
 });
 
 test('the Genuine copy of a skin gets no page of its own', () => {
@@ -155,4 +158,41 @@ test('odd answers from the markets are left out', () => {
   const link = (l) => readWhiteMarket(JSON.stringify([{ market_hash_name: REDLINE, price: 1, market_product_link: l }]))[REDLINE];
   assert.deepEqual(link('http://white.market/x'), [100, 0]);
   assert.deepEqual(link('https://evil.example/white.market/'), [100, 0]);
+});
+
+test('the Armory page has every reward, with prices for its case, charms and stickers', async () => {
+  const sticker = ARMORY.find((r) => r.kind === 'stickers').pool[0].name;
+  answers['api.skinport.com'] = JSON.stringify([
+    { market_hash_name: 'Fever Case', min_price: 1, quantity: 9 },
+    { market_hash_name: sticker, min_price: 0.5, quantity: 3 },
+  ]);
+  const { statusCode, body } = await call({ skinPage: 'armory' });
+  assert.equal(statusCode, 200);
+  assert.ok(body.includes('<link rel="canonical" href="https://www.skinroi.com/armory">'));
+  for (const reward of ARMORY) assert.ok(body.includes(`<section id="${reward.slug}">`), reward.slug);
+  assert.ok(body.includes('about $0.46 per credit'), 'the case: $1.00 less 8%, for 2 credits');
+  assert.ok(body.includes('from $0.50'));
+  assert.ok(body.includes('Too few prices'));
+});
+
+test('a reward is worth its items weighed by rarity and wear', () => {
+  // One of each of two rarities: 5 in 6 and 1 in 6.
+  const reward = { credits: 1, pool: [{ name: 'a', tier: 2 }, { name: 'b', tier: 3 }] };
+  const prices = { prices: { a: { skinport: [100, 1] }, b: { skinport: [700, 1] } } };
+  const value = rewardValue(reward, prices);
+  assert.equal(value.average, 200);
+  assert.equal(value.median, 100);
+  assert.equal(value.net, 184);
+  // Without a price for one of six chances there is no honest average.
+  delete prices.prices.b;
+  assert.equal(rewardValue(reward, prices).average, null);
+});
+
+test('every Armory skin has a skin page and every item a price is asked for', () => {
+  for (const reward of ARMORY) {
+    for (const item of reward.pool) {
+      if (reward.kind === 'collection') assert.ok(SKINS.some((s) => s.name === item.name), item.name);
+      else assert.ok(knownMarketNames().has(item.name), item.name);
+    }
+  }
 });
