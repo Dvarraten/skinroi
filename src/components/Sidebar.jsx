@@ -1,15 +1,17 @@
-// App navigation. On desktop a fixed left sidebar: logo, the four pages and Import, then
-// for the site owner their private pages, then tools (currency converter, theme, About) and the account. Add is not here:
+// App navigation. On desktop a fixed left sidebar: logo, the four pages and Import, the links
+// to the public pages (SITE_LINKS), then for the site owner their private pages, then tools
+// (currency converter, theme, About) and the account. Add is not here:
 // it opens from the "+ Add" button in the Portfolio and Trades toolbars.
-// On phones the same component is a slim top bar (logo, tools, account) and
+// On phones the same component is a slim top bar (logo, tools, account; SITE_LINKS in a menu) and
 // MobileTabBar carries the pages along the bottom edge.
 import React, { useRef, useState, useEffect } from "react";
 import {
   Activity, BarChart3, MessageSquareText, LogOut, ExternalLink, User, Inbox, Info,
-  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, CalendarCheck, Lock, Share2, Smartphone,
+  AlertTriangle, ArrowLeftRight, Wallet, Crosshair, Sun, Moon, KeyRound, Settings, Download, BellRing, CalendarCheck, Lock, Share2, Smartphone, LayoutGrid,
 } from "lucide-react";
 import SteamIcon from "./SteamIcon";
 import Logo from "./Logo";
+import { SITE_LINKS } from "./siteLinks";
 import CurrencyConverter from "./CurrencyConverter";
 import DataStatus, { statusColor } from "./DataStatus";
 import ExtensionPairPanel from "./ExtensionPairPanel";
@@ -32,6 +34,21 @@ const PRIVATE_ITEMS = [
   { key: "forum", label: "Forum Post",      icon: MessageSquareText },
   { key: "admin", label: "Site Statistics", icon: BarChart3 },
 ];
+
+// Headed groups of plain links: these are server-made pages outside the app.
+function SiteLinks({ rowClass, headingClass }) {
+  return SITE_LINKS.map(({ heading, links }) => (
+    <div key={heading} className="flex flex-col gap-0.5">
+      <p className={headingClass}>{heading}</p>
+      {links.map(({ href, label, icon: Icon }) => (
+        <a key={href} href={href} className={rowClass}>
+          <Icon size={16} strokeWidth={1.75} />
+          <span>{label}</span>
+        </a>
+      ))}
+    </div>
+  ));
+}
 
 function Badge({ count }) {
   if (!count) return null;
@@ -110,6 +127,9 @@ export default function Sidebar({
   const [accountOpen, setAccountOpen] = useState(false);
   const [currencyOpen, setCurrencyOpen] = useState(false);
   const [freshOpen, setFreshOpen] = useState(false);
+  const [linksOpen, setLinksOpen] = useState(false);
+  const linksRef = useRef(null);
+  useDismiss(linksRef, linksOpen, () => setLinksOpen(false));
   const freshRef = useRef(null);
   useDismiss(freshRef, freshOpen, () => setFreshOpen(false));
   // A broken Steam avatar URL falls back to the placeholder icon.
@@ -155,10 +175,13 @@ export default function Sidebar({
         title="Portfolio"
         className="flex items-center h-9 md:px-1.5 md:mb-5 hover:opacity-80 transition-opacity"
       >
-        <Logo theme={theme} />
+        {/* Only the mark on the narrowest phones: the top bar's buttons need the room. */}
+        <Logo theme={theme} nameClass="max-[359px]:hidden" />
       </button>
 
-      <nav aria-label="Main" className="hidden md:flex flex-col gap-0.5">
+      {/* Scrolls on a low screen, so the account row stays in view. */}
+      <div className="hidden md:flex flex-col flex-1 min-h-0 overflow-y-auto">
+      <nav aria-label="Main" className="flex flex-col gap-0.5 shrink-0">
         {NAV_ITEMS.map(({ key, label, icon: Icon }) => {
           const active = (activePage || null) === key;
           return (
@@ -194,10 +217,15 @@ export default function Sidebar({
         )}
       </nav>
 
-      <div className="flex-1" />
+      <nav aria-label="Tools and pages" className="flex flex-col gap-3 mt-4 mb-3 shrink-0">
+        <SiteLinks
+          headingClass={`px-2.5 mb-0.5 text-[11px] ${theme.subtext}`}
+          rowClass={`flex items-center gap-2.5 h-9 px-2.5 rounded-lg text-[13px] font-medium shrink-0 transition-colors ${quiet}`}
+        />
+      </nav>
 
       {user?.isAdmin && (
-        <nav aria-label="Private pages" className="hidden md:flex flex-col gap-0.5 mb-3">
+        <nav aria-label="Private pages" className="flex flex-col gap-0.5 mt-auto mb-3 shrink-0">
           <p className={`flex items-center gap-1.5 px-2.5 mb-1 text-[11px] ${theme.subtext}`}>
             <Lock size={11} /> Only you
           </p>
@@ -216,6 +244,9 @@ export default function Sidebar({
           ))}
         </nav>
       )}
+      </div>
+
+      <div className="flex-1 md:hidden" />
 
       {/* Tools */}
       <div className="flex items-center gap-0.5 md:mb-2 md:px-0.5">
@@ -241,6 +272,22 @@ export default function Sidebar({
             )}
           </div>
         )}
+        <div className="relative md:hidden" ref={linksRef}>
+          <button
+            onClick={() => setLinksOpen((o) => !o)}
+            title="Tools and pages"
+            aria-label="Tools and pages"
+            aria-expanded={linksOpen}
+            className={toolBtn(linksOpen)}
+          >
+            <LayoutGrid size={16} strokeWidth={1.75} />
+          </button>
+          {linksOpen && (
+            <div className={`${popover} w-56 rounded-xl ${theme.panel} p-2 flex flex-col gap-2`}>
+              <SiteLinks headingClass={`px-2.5 py-1 text-[11px] ${theme.subtext}`} rowClass={menuRow.replace("px-4", "px-2.5 rounded-lg")} />
+            </div>
+          )}
+        </div>
         <div className="relative" ref={currencyRef}>
           <button
             onClick={() => setCurrencyOpen((o) => !o)}
