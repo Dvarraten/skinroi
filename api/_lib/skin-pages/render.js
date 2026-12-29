@@ -311,7 +311,7 @@ export function weaponPage(weapon, prices, base) {
     path: `/skins/${weapon.slug}`,
     name: weapon.name,
     heading: `All ${weapon.name} skins in CS2`,
-    title: fitTitle(`All ${weapon.name} Skins in CS2 - Cheapest to Most Expensive`, `All ${weapon.name} Skins in CS2 - Prices and Wear`, `${weapon.name} Skins in CS2 - Prices`),
+    title: fitTitle(`All ${weapon.name} Skins in CS2 - Prices and Wear`, `${weapon.name} Skins in CS2 - Prices`),
     skins: weapon.skins,
     prices,
     crumbs: [{ name: weapon.name, path: `/skins/${weapon.slug}` }],

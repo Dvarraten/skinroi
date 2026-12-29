@@ -118,6 +118,7 @@ h1 ~ .tiles { margin: 24px 0 16px; }
 .panel > .verdict { margin: 0; padding: 0 12px 8px; font-size: 14px; color: var(--sub); }
 .guide td, .guide thead th { white-space: nowrap; }
 .guide tbody th { width: auto; }
+abbr { text-decoration: none; }
 .loadout > h2 small { font-weight: 400; font-size: 13px; color: var(--sub); }
 .loadout .tiles { gap: 6px; }
 .loadout .tile { background: none; }

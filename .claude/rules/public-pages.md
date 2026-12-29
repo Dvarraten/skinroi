@@ -109,7 +109,10 @@ deploy and the Armory table fell apart.
 
 `/best…` and `/loadouts…` (`skin-pages/lists.js`) are built from the same prices: an item's price is
 its cheapest wear, never StatTrak™ or Souvenir, and pages say so. The data has no colours, so
-`colors.js` is our own pick. One page per colour holds all its budgets, since separate pages per
+`colors.js` is our own pick
+(look at the pictures before adding one). A weapon with no skin of a colour is left out of that loadout.
+The one-weapon lists stay short, have a by-wear table and link `/skins/{weapon}`, whose title does not
+say cheapest, so the two don't compete. One page per colour holds all its budgets, since separate pages per
 budget would be near copies. A list under 3 items, or a loadout missing a slot, is noindex.
 
 ## Price history
