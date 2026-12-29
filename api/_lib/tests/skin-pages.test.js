@@ -150,6 +150,13 @@ test('the Genuine copy of a skin gets no page of its own', () => {
   assert.ok(!SKINS.some((s) => s.name.startsWith('Genuine ')));
 });
 
+test("White.market's Dopplers get a price per phase", () => {
+  const rows = [['415', '6000'], ['418', '1000'], ['418', '1100']].map(([paint_index, price]) => ({ market_hash_name: KARAMBIT, price, paint_index, market_product_count: 2 }));
+  assert.deepEqual(readWhiteMarket(JSON.stringify([...rows, { market_hash_name: REDLINE, price: '24', paint_index: '282', market_product_count: 1 }])), {
+    [KARAMBIT]: [100000, 2], [`${KARAMBIT}|Ruby`]: [600000, 2], [`${KARAMBIT}|Phase 1`]: [100000, 2], [REDLINE]: [2400, 1],
+  });
+});
+
 test('odd answers from the markets are left out', () => {
   assert.deepEqual(readSkinport([null, { market_hash_name: REDLINE, min_price: 'x' }]), {});
   const link = (l) => readWhiteMarket(JSON.stringify([{ market_hash_name: REDLINE, price: 1, market_product_link: l }]))[REDLINE];
