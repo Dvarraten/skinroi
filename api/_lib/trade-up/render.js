@@ -65,7 +65,7 @@ const HOW = [
   'Five Covert skins give a knife or gloves from the case of one of them.',
   'Chance: each skin you put in is one ticket for its collection. That collection\'s next-rarity skins share it equally.',
   'StatTrak™ can\'t be mixed with other skins and gives StatTrak™ (never gloves). Souvenir counts as a normal skin, and the result is normal.',
-  'Float: average (float − min) ÷ (max − min) of the inputs, then min + average × (max − min) of the result. Valve has not published this; players measured it.',
+  'Float: average (float − min) ÷ (max − min) of the inputs, then min + average × (max − min) of the result. Valve has not published the float formula or the odds; both come from players\' tests and guides.',
   'How a knife finish or Doppler phase is picked is not known. We count every finish as equally likely and a Doppler at its cheapest phase.',
 ];
 
