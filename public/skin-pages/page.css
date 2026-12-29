@@ -56,6 +56,25 @@ section > p { margin-top: 14px; font-size: 14px; }
 .hero img { width: 100%; max-width: 400px; height: auto; }
 .lead { display: grid; gap: 14px; align-content: center; max-width: 62ch; }
 
+table.armory .reward { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+table.armory .reward .pic { width: 64px; padding: 4px; flex: none; }
+table.armory .reward u { text-decoration-color: var(--sub); text-underline-offset: 3px; }
+table.armory th small { display: block; font-size: 12px; color: var(--sub); }
+table.armory tbody th { min-width: 130px; }
+table.armory td { white-space: nowrap; vertical-align: middle; }
+/* On a phone each reward is a block of its own, so no column is cut off. */
+@media (max-width: 600px) {
+  table.armory, table.armory tbody { display: block; }
+  table.armory thead { display: none; }
+  table.armory tbody tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 10px 6px; }
+  table.armory tbody th { grid-column: 1 / -1; width: auto; padding: 0 4px 8px; }
+  table.armory td { padding: 0 4px; white-space: normal; overflow-wrap: anywhere; }
+  table.armory td::before { content: attr(data-label); display: block; font-size: 12px; color: var(--sub); }
+}
+section[id] { scroll-margin-top: 12px; }
+.from small { display: block; font-size: 12px; }
+section > p.sub + .tiles { margin-top: 12px; }
+
 .float { position: relative; height: 26px; margin-top: 4px; }
 .float div { position: relative; height: 6px; border-radius: 3px; background: var(--card); overflow: hidden; }
 .float span { position: absolute; top: 0; bottom: 0; background: var(--sub); border-radius: 3px; }

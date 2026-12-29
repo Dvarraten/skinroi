@@ -21,7 +21,7 @@ const RELATED = 6;
 
 const dashed = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const usd = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const usd = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
 const list = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
 const steamImage = (skin, size) => `https://community.akamai.steamstatic.com/economy/image/${skin.image}/${size}`;
@@ -61,7 +61,7 @@ ${ld.map(jsonLd).join('\n')}
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="/" aria-label="SkinROI home">${LOGO}<span>skin<b>roi</b></span></a>
-<nav><a href="/skins">Skin prices</a><a href="/patterns">Patterns</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
+<nav><a href="/skins">Skin prices</a><a href="/armory">Armory</a><a href="/patterns">Patterns</a><a class="button" href="/?utm_source=skin-page">Track your skins</a></nav>
 </div></header>
 <main class="wrap">
 ${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb">${trail.map((c, i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join('<i>/</i>')}</nav>` : ''}
@@ -77,11 +77,11 @@ export const TRACK = `<section class="panel track"><div><h2>Own CS2 skins?</h2><
 
 // ── Prices ──────────────────────────────────────────────────────────────────
 
-const rowsOf = (prices, key) => Object.entries(prices?.prices[key] || {})
+export const rowsOf = (prices, key) => Object.entries(prices?.prices[key] || {})
   .filter(([market]) => MARKET[market])
   .map(([market, row]) => ({ market, cents: row[0], listings: row[1], row }));
 
-const cheapest = (rows) => rows.reduce((a, b) => (!a || b.cents < a.cents ? b : a), null);
+export const cheapest = (rows) => rows.reduce((a, b) => (!a || b.cents < a.cents ? b : a), null);
 
 // Every version of a skin with a price: [{ variant, wear, name, rows, best }].
 function offers(skin, prices, variants = skin.variants) {
@@ -94,7 +94,7 @@ function offers(skin, prices, variants = skin.variants) {
 const lowest = (all) => all.filter((o) => o.best).reduce((a, b) => (!a || b.best.cents < a.best.cents ? b : a), null);
 const fromPrice = (skin, prices) => lowest(offers(skin, prices, skin.variants.slice(0, 1)))?.best.cents ?? null;
 
-function readAt(prices) {
+export function readAt(prices) {
   const oldest = Math.min(...Object.values(prices.at));
   const text = new Date(oldest).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   return `<time datetime="${new Date(oldest).toISOString()}">${text} UTC</time>`;
@@ -367,7 +367,7 @@ const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every((m) => 
 export function sitemap(base, prices) {
   const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
   const paths = [
-    '/', '/skins',
+    '/', '/skins', '/armory',
     ...patternPaths(),
     ...WEAPONS.map((w) => `/skins/${w.slug}`),
     ...FINISHES.map((f) => `/finishes/${f.slug}`),

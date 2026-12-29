@@ -33,6 +33,10 @@
       "destination": "/api/items?skinSitemap=1"
     },
     {
+      "source": "/armory",
+      "destination": "/api/items?skinPage=armory"
+    },
+    {
       "source": "/skins",
       "destination": "/api/items?skinPage=all"
     },
