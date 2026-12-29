@@ -5,6 +5,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { FINISHES, GROUPS, SKINS, WEAPONS, WEARS, finishOf, marketName, weaponBySlug } from './skins.js';
+import { MARKETS } from './markets-data.js';
 import { patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
 
 const MARKET = {
@@ -367,7 +368,8 @@ const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every((m) => 
 export function sitemap(base, prices) {
   const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
   const paths = [
-    '/', '/skins', '/armory',
+    '/', '/skins', '/armory', '/markets', '/tools/fee-calculator',
+    ...MARKETS.map((m) => `/markets/${m.slug}`),
     ...patternPaths(),
     ...WEAPONS.map((w) => `/skins/${w.slug}`),
     ...FINISHES.map((f) => `/finishes/${f.slug}`),

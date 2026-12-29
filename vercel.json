@@ -37,6 +37,18 @@
       "destination": "/api/items?skinPage=armory"
     },
     {
+      "source": "/markets",
+      "destination": "/api/items?skinPage=markets"
+    },
+    {
+      "source": "/markets/:slug",
+      "destination": "/api/items?skinPage=market/:slug"
+    },
+    {
+      "source": "/tools/fee-calculator",
+      "destination": "/api/items?skinPage=fee-calculator"
+    },
+    {
       "source": "/skins",
       "destination": "/api/items?skinPage=all"
     },

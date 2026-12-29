@@ -1,0 +1,192 @@
+// What /markets and /tools/fee-calculator say about each marketplace. Every value
+// comes from the marketplace's own pages (`sources`), read on MARKETS_CHECKED
+// through web search excerpts; several of those pages are old or undated. What
+// could not be confirmed is null and shown as "Not confirmed": never fill it in
+// from comparison sites. No prices, verdicts or gambling sites.
+export const MARKETS_CHECKED = '2026-12-29';
+
+// calc: the seller fee the calculator uses; `high` applies from `from` USD up.
+// null when the fee is unknown or built into an offer.
+export const MARKETS = [
+  {
+    slug: 'csfloat', name: 'CSFloat', domain: 'csfloat.com',
+    fee: '2%',
+    feeNote: 'From an older post. The terms allow up to 5%.',
+    calc: { rate: 0.02 },
+    hold: null,
+    payout: 'Bank, debit card or USDC through Stripe. Only money from sales.',
+    payoutFee: null,
+    sources: [
+      ['Fee change post', 'https://blog.csfloat.com/changes-to-fees-on-csgofloat-market/'],
+      ['Terms of service', 'https://csfloat.com/legal/terms-of-service'],
+      ['FAQ', 'https://csfloat.com/faq'],
+    ],
+  },
+  {
+    slug: 'skinport', name: 'Skinport', domain: 'skinport.com',
+    fee: '8%',
+    feeNote: '6% from $1,000 on public listings. 2% on private sales.',
+    calc: { rate: 0.08, high: 0.06, from: 1000 },
+    hold: 'Paid after Steam’s 7-day trade protection, usually within 24 hours on business days.',
+    payout: 'Bank account.',
+    payoutFee: 'Free',
+    sources: [
+      ['Sales fee', 'https://skinport.com/faq/sales-fee'],
+      ['FAQ', 'https://skinport.com/faq'],
+      ['Trade protection', 'https://skinport.com/faq/trade-protection-skin-trading'],
+    ],
+  },
+  {
+    slug: 'dmarket', name: 'DMarket', domain: 'dmarket.com',
+    fee: '2% to 10%',
+    feeNote: 'Higher for items that sell slowly.',
+    calc: { rate: 0.02, note: 'lowest rate' },
+    hold: 'Locked until Steam’s trade protection ends.',
+    payout: 'Skrill, PayPal, Payoneer and others.',
+    payoutFee: 'Set by the payment provider, shown before you withdraw.',
+    sources: [
+      ['Fees', 'https://support.dmarket.com/hc/en-us/articles/25141430592401-DMarket-Fees'],
+      ['Locked funds', 'https://support.dmarket.com/hc/en-us/articles/51106348717201-Why-are-my-funds-locked-after-a-P2P-trade'],
+      ['Withdrawal methods', 'https://dmarket.com/blog/all-withdrawal-methods-on-dmarket/'],
+    ],
+  },
+  {
+    slug: 'cs-money', name: 'CS.MONEY', domain: 'cs.money',
+    fee: '5%',
+    feeNote: '3% from $1,000. Market sales, not Instant Sell.',
+    calc: { rate: 0.05, high: 0.03, from: 1000 },
+    hold: 'Can be withdrawn 8 days after the trade.',
+    payout: 'Card or PayPal, depending on country. $10 to $1,000 a day, ID check needed.',
+    payoutFee: 'No fee from CS.MONEY. Your payment provider may charge one.',
+    sources: [
+      ['Terms of use', 'https://cs.money/tos/'],
+      ['Withdrawal FAQ', 'https://cs.money/faq/how-to-withdraw-balance/'],
+    ],
+  },
+  {
+    slug: 'buff163', name: 'BUFF163', domain: 'buff.163.com',
+    fee: '1.5%',
+    feeNote: null,
+    calc: { rate: 0.015 },
+    hold: null,
+    payout: null,
+    payoutFee: '1%',
+    sources: [['Fee announcement (Chinese)', 'https://buff.163.com/news/87397']],
+  },
+  {
+    slug: 'youpin', name: 'YouPin', domain: 'youpin898.com',
+    fee: '0%',
+    feeNote: 'The withdrawal fee still applies.',
+    calc: { rate: 0 },
+    hold: null,
+    payout: null,
+    payoutFee: '1%, at least 2 yuan.',
+    sources: [['Fee schedule (Chinese)', 'https://h5.youpin898.com/pc/chargeStandard.html']],
+  },
+  {
+    slug: 'white-market', name: 'White.market', domain: 'white.market',
+    fee: '5%',
+    feeNote: null,
+    calc: { rate: 0.05 },
+    hold: 'About 8 days after you send the item.',
+    payout: 'Crypto or WhiteBIT code.',
+    payoutFee: 'Usually 1% to 3%.',
+    sources: [['FAQ', 'https://white.market/faq']],
+  },
+  {
+    slug: 'waxpeer', name: 'Waxpeer', domain: 'waxpeer.com',
+    fee: '6%',
+    feeNote: 'Its FAQ also gives 2% with the mobile app connected.',
+    calc: { rate: 0.06 },
+    hold: 'Held for 7 days.',
+    payout: 'ID check needed. Usually 24 hours, up to 3 business days.',
+    payoutFee: null,
+    sources: [
+      ['Sell fees', 'https://faq.waxpeer.com/faq/fees-sell'],
+      ['FAQ', 'https://waxpeer.com/faq'],
+      ['Terms of use', 'https://waxpeer.com/terms'],
+    ],
+  },
+  {
+    slug: 'market-csgo', name: 'Market.CSGO', domain: 'market.csgo.com',
+    fee: '5%',
+    feeNote: 'From an undated notice on the site.',
+    calc: { rate: 0.05 },
+    hold: null,
+    payout: null,
+    payoutFee: null,
+    sources: [['Start page', 'https://market.csgo.com/en/']],
+  },
+  {
+    slug: 'cs-deals', name: 'CS.Deals', domain: 'cs.deals',
+    fee: '2%',
+    feeNote: 'One of its pages says 1%.',
+    calc: { rate: 0.02 },
+    hold: 'Paid after trade protection, about 7 to 8 days.',
+    payout: null,
+    payoutFee: 'Free according to the fee page.',
+    sources: [
+      ['Fees', 'https://cs.deals/fees'],
+      ['Terms of service', 'https://cs.deals/terms'],
+    ],
+  },
+  {
+    slug: 'skinbaron', name: 'SkinBaron', domain: 'skinbaron.de',
+    fee: '15%',
+    feeNote: '2% from €999. Half on private sales.',
+    // The limit is in euros; a round dollar amount a bit above it.
+    calc: { rate: 0.15, high: 0.02, from: 1200 },
+    hold: null,
+    payout: null,
+    payoutFee: null,
+    sources: [
+      ['Price list', 'https://skinbaron.de/en/pricelist'],
+      ['Sales fee', 'https://skinbaron.de/thedailymonocle/sales-fee-on-skinbaron/'],
+    ],
+  },
+  {
+    slug: 'lis-skins', name: 'LIS-SKINS', domain: 'lis-skins.com',
+    fee: null,
+    feeNote: null,
+    calc: null,
+    hold: 'Paid 7 days after the trade. A limited part can be paid at once after an ID check.',
+    payout: null,
+    payoutFee: null,
+    sources: [['Payouts and trade protection', 'https://lis-skins.com/blog/how-to-instantly-get-money-from-cs2-skins-after-trade-protection-update/']],
+  },
+  {
+    slug: 'skinswap', name: 'SkinSwap', domain: 'skinswap.com',
+    fee: null,
+    feeNote: null,
+    calc: null,
+    hold: null,
+    payout: 'PayPal, Venmo, bank or crypto.',
+    payoutFee: 'A small fee, amount not confirmed.',
+    sources: [['Sell page', 'https://skinswap.com/sell']],
+  },
+  {
+    slug: 'tradeit', name: 'Tradeit.gg', domain: 'tradeit.gg',
+    fee: '5% to 20%',
+    feeNote: 'Already taken off the offer you see.',
+    calc: null,
+    hold: 'Cash can be withdrawn after 7 days. Store balance is paid at once.',
+    payout: 'Crypto or bank, at least $10.',
+    payoutFee: '2%',
+    sources: [['Sell page', 'https://tradeit.gg/csgo/sell']],
+  },
+  {
+    slug: 'steam', name: 'Steam Community Market', domain: 'steamcommunity.com',
+    fee: '15%',
+    feeNote: '5% to Steam and 10% to CS2, added to the seller’s price. That is 13% of what the buyer pays.',
+    calc: { rate: 1 - 1 / 1.15, note: 'Steam wallet' },
+    hold: 'A traded item is trade protected for 7 days.',
+    payout: 'Steam wallet, not cash.',
+    payoutFee: null,
+    sources: [
+      ['Market FAQ', 'https://help.steampowered.com/en/faqs/view/61F0-72B7-9A18-C70B'],
+      ['Trade protected items', 'https://help.steampowered.com/en/faqs/view/365F-4BEE-2AE2-7BDD'],
+    ],
+  },
+];
+
+export const marketBySlug = (slug) => MARKETS.find((m) => m.slug === slug);
