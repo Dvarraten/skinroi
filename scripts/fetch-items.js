@@ -42,8 +42,7 @@ async function fetchJson(url) {
 
   for (const item of skins) {
     const fullName = item.name || item.market_hash_name;
-    // No market name = can't be traded ("Genuine P250 | X-Ray"), so it gets no page.
-    if (!fullName || !item.market_hash_name) { skipped++; continue; }
+    if (!fullName) { skipped++; continue; }
 
     let baseName = fullName;
     if (item.wear && item.wear.name) {

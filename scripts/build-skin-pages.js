@@ -23,7 +23,9 @@ const slugify = (text) => text.replace(/[壱弐]/g, (c) => NUMERALS[c]).normaliz
 function buildCatalog(items) {
   const skins = new Map();
   for (const item of Object.values(items)) {
-    if (!item.weapon) continue;
+    // "Genuine" is the untradable first run of the P250 | X-Ray, not a skin of
+    // its own: no market lists it, so it gets no page.
+    if (!item.weapon || item.name.startsWith('Genuine ')) continue;
     const name = item.name.replace(/StatTrak™ |Souvenir /g, '');
     if (!skins.has(name)) {
       const vanilla = !name.includes(' | ');
