@@ -6,6 +6,7 @@ import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
 import { readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
 import { SKINS, WEAPONS } from '../skin-pages/skins.js';
+import { patternPaths } from '../pattern-pages/pages.js';
 
 const REDLINE = 'AK-47 | Redline (Field-Tested)';
 const KARAMBIT = '★ Karambit | Doppler (Factory New)';
@@ -140,9 +141,9 @@ test('unknown addresses are 404 without a price lookup, and text is escaped', as
 test('the sitemap has every page once, all with plain addresses', async () => {
   const { body } = await call({ skinSitemap: '1' });
   const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 2 + WEAPONS.length + SKINS.length);
+  assert.equal(urls.length, 2 + patternPaths().length + WEAPONS.length + SKINS.length);
   assert.equal(new Set(urls).size, urls.length);
-  assert.ok(urls.slice(2).every((u) => /^https:\/\/www\.skinroi\.com\/skins\/[a-z0-9-]+$/.test(u)));
+  assert.ok(urls.slice(2 + patternPaths().length).every((u) => /^https:\/\/www\.skinroi\.com\/skins\/[a-z0-9-]+$/.test(u)));
 });
 
 test('the Genuine copy of a skin gets no page of its own', () => {
