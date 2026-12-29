@@ -77,8 +77,13 @@ async function main() {
       sets.get(title).items.push(index);
     }
   });
+  // Many capsules have no date of their own. They sort by another set of the
+  // same event ("Austin 2025 …"), else by the year in the name; neither is shown.
+  const event = (title) => title.match(/^(.*?\b20\d\d)\b/)?.[1];
+  const eventDates = new Map([...sets.values()].filter((s) => s.date && event(s.title)).map((s) => [event(s.title), s.date]));
+  const order = (s) => s.date || eventDates.get(event(s.title)) || s.title.match(/\b20\d\d\b/)?.[0] || '';
   const stickerSets = addressed([...sets.values()], 'sticker set')
-    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || a.title.localeCompare(b.title));
+    .sort((a, b) => order(b).localeCompare(order(a)) || a.title.localeCompare(b.title));
 
   const charms = keychains.filter((c) => c.market_hash_name)
     .map((c) => [c.market_hash_name, image(c.image), tierOf(c.rarity), c.collections?.[0]?.name || 'Other charms']);

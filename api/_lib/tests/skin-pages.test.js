@@ -372,3 +372,21 @@ test('a minimum is never named the best reward', async () => {
   const row = (r) => body.indexOf(`class="reward" href="#${r.slug}"`);
   assert.ok(row(boom) < row(small) && row(big) < row(small));
 });
+
+test('a sticker leads to the market whose price it shows', async () => {
+  answers['api.skinport.com'] = JSON.stringify(ITEMS);
+  answers['export.white.market'] = JSON.stringify([{ market_hash_name: STICKER, price: '2.00', market_product_count: 1 }]);
+  const set = STICKER_SETS.find((s) => s.items.includes(0));
+  const { body } = await call({ skinPage: `stickers/${set.slug}` });
+  assert.ok(body.includes('from $2.00<small>White.market</small>'));
+  assert.ok(body.includes(`https://white.market/item?appId=730&#38;nameHash=${encodeURIComponent(STICKER)}`.replace(/'/g, '&#39;')));
+});
+
+test('a case page still answers when the two price answers share no market', async () => {
+  // Skinport alone has the skins, White.market alone the items.
+  answers['api.skinport.com'] = JSON.stringify(SKINPORT.filter((r) => r.market_hash_name === REDLINE));
+  answers['export.white.market'] = JSON.stringify([{ market_hash_name: STICKER, price: '2.00', market_product_count: 1 }]);
+  const r = await call({ skinPage: 'case/fracture-case' });
+  assert.equal(r.statusCode, 200);
+  assert.ok(r.body.includes('Prices could not be loaded'));
+});

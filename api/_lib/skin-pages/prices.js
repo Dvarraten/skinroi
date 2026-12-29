@@ -178,7 +178,7 @@ export async function loadAllPrices() {
   if (!skins || !items) return null;
   // The older of the two reads, per market; a market missing from either is missing.
   const at = Object.fromEntries(Object.keys(skins.at).filter((m) => items.at[m]).map((m) => [m, Math.min(skins.at[m], items.at[m])]));
-  return { at, prices: { ...items.prices, ...skins.prices } };
+  return Object.keys(at).length ? { at, prices: { ...items.prices, ...skins.prices } } : null;
 }
 
 export function resetSkinPricesForTests() {

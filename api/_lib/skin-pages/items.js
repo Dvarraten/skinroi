@@ -107,9 +107,13 @@ const setTile = ({ href, title, image, alt, small, line, top }) => `<a class="ti
 // market that has it cheapest.
 function marketTile({ name, image, tier, label, small }, prices) {
   const rows = rowsOf(prices, name).sort((a, b) => a.cents - b.cents);
-  const found = rows.map((r) => MARKET[r.market].link(name, undefined, r.row)).find(Boolean);
+  // The cheapest market's own page. White.market's link is not kept for
+  // stickers (prices.js), so it is made from the name.
+  const [best] = rows;
+  const found = best && (MARKET[best.market].link(name, undefined, best.row)
+    || `https://white.market/item?appId=730&nameHash=${encodeURIComponent(name)}`);
   const [el, attrs] = found ? ['a', ` href="${esc(found)}" rel="nofollow noopener" target="_blank"`] : ['div', ''];
-  return `<${el} class="tile"${attrs} data-name="${esc(`${label} ${small}`.toLowerCase())}" data-price="${rows[0] ? rows[0].cents / 100 : ''}"><span class="pic">${img(image, name, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name"><small>${esc(small)}</small>${esc(label)}</span><span class="from">${rows[0] ? `from ${usd(rows[0].cents)}` : 'No listing'}</span></${el}>`;
+  return `<${el} class="tile"${attrs} data-name="${esc(`${label} ${small}`.toLowerCase())}" data-price="${rows[0] ? rows[0].cents / 100 : ''}"><span class="pic">${img(image, name, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name"><small>${esc(small)}</small>${esc(label)}</span><span class="from">${best ? `from ${usd(best.cents)}<small>${MARKET[best.market].label}</small>` : 'No listing'}</span></${el}>`;
 }
 
 const filters = (noun, sorts) => `<form class="filters" data-noun="${noun}" hidden>
@@ -151,7 +155,7 @@ ${noPrices(prices)}
 ${readNote(prices)}
 <section id="method"><h2>How it is estimated</h2>
 <p>Odds Valve published for China: 79.92%, 15.98%, 3.2%, 0.64% and 0.26% for a knife or gloves. 10% StatTrak™, even floats.</p>
-<p>Back is the lowest listing after seller fees. Typical is the median.</p></section>`,
+<p>Back is the lowest listing after seller fees. Typical is the median. A Doppler counts as its cheapest phase.</p></section>`,
   });
 }
 
