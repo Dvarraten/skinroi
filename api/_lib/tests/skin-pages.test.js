@@ -7,6 +7,7 @@ import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
 import { rewardValue } from '../skin-pages/armory.js';
 import { ARMORY } from '../skin-pages/armory-data.js';
+import { MARKETS } from '../skin-pages/markets-data.js';
 import { knownMarketNames } from '../skin-pages/skins.js';
 import { readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
 import { FINISHES, SKINS, WEAPONS } from '../skin-pages/skins.js';
@@ -191,9 +192,11 @@ test('the sitemap has every page once, all with plain addresses', async () => {
   answers = {}; // no prices: every skin is listed
   const { body } = await call({ skinSitemap: '1' });
   const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 4 + itemPaths(null).length + patternPaths().length + WEAPONS.length + FINISHES.length + SKINS.length + listPaths(null).length);
+  const fixed = 6 + MARKETS.length; // home, /skins, /armory, /markets, the two calculators
+  const before = fixed + itemPaths(null).length + patternPaths().length;
+  assert.equal(urls.length, before + WEAPONS.length + FINISHES.length + SKINS.length + listPaths(null).length);
   assert.equal(new Set(urls).size, urls.length);
-  assert.ok(urls.slice(4 + itemPaths(null).length + patternPaths().length).every((u) => /^https:\/\/www\.skinroi\.com\/((skins|finishes|best|loadouts)\/[a-z0-9-]+|best|loadouts)$/.test(u)));
+  assert.ok(urls.slice(before).every((u) => /^https:\/\/www\.skinroi\.com\/((skins|finishes|best|loadouts)\/[a-z0-9-]+|best|loadouts)$/.test(u)));
 });
 
 test('the sitemap leaves out skins nobody sells', async () => {
