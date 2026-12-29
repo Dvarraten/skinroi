@@ -51,7 +51,6 @@ export const MARKET_INFO = {
   WHITEMARKET: { id: 'whitemarket', label: 'White.market' },
   LISSKINS: { id: 'lisskins', label: 'LIS-SKINS' },
   SKINBARON: { id: 'skinbaron', label: 'SkinBaron' },
-  GAMERPAY: { id: 'gamerpay', label: 'GamerPay' },
   CSDEALS: { id: 'csdeals', label: 'CS.Deals' },
   TRADEIT: { id: 'tradeit', label: 'Tradeit' },
   SKINSWAP: { id: 'skinswap', label: 'SkinSwap' },
