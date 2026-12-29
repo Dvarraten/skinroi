@@ -2,6 +2,7 @@
 // that crawlers never reach Redis or the markets.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
 import { rewardValue } from '../skin-pages/armory.js';
@@ -246,6 +247,16 @@ test('each reward in the table shows its most expensive item', async () => {
   const { body } = await call({ skinPage: 'armory' });
   const link = body.slice(body.indexOf('href="#dr-boom-charms"><span'));
   assert.ok(link.slice(0, link.indexOf('</a>')).includes(dear.image));
+});
+
+test('the public pages\' styles and scripts are asked for again after a deploy', () => {
+  const rules = JSON.parse(fs.readFileSync(new URL('../../../vercel.json', import.meta.url))).headers;
+  const cacheOf = (path) => rules.filter((r) => r.source !== '/(.*)' && new RegExp(`^${r.source}$`).test(path))
+    .flatMap((r) => r.headers).filter((h) => h.key === 'Cache-Control').map((h) => h.value);
+  for (const path of ['/skin-pages/page.css', '/skin-pages/page.js', '/pattern-tools/tools.css', '/pattern-tools/lib/blueTable.js']) {
+    assert.deepEqual(cacheOf(path), ['public, max-age=0, must-revalidate'], path);
+  }
+  assert.match(cacheOf('/skin-pages/hanken-grotesk.woff2')[0], /max-age=86400/);
 });
 
 test('a reward is worth its items weighed by rarity and wear', () => {
