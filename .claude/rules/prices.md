@@ -78,8 +78,8 @@ Items added via Trades store the Steam `assetid` for this matching.
 `utils/platformFees.js` holds seller fees only (buying is free, so
 the Add page shows no fee); `SELL_PLATFORMS` in `utils/platforms.js` adds the
 fee label for sell pickers; `PLATFORMS` lists every market the site handles (logos
-and names from `PLATFORM_CONFIG`). CS.MONEY is 3% above $1000 and SkinBaron 2% on
-expensive items (pass the sale price).
+and names from `PLATFORM_CONFIG`). CS.MONEY is 3% above $1000, Skinport 6% from
+$1000 and SkinBaron 2% on expensive items (pass the sale price).
 
 ## Marketplace Connections
 

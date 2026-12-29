@@ -24,3 +24,9 @@ test('a sold item\'s profit follows its cost, price and fee', () => {
 test('taking a sale back leaves no trace of it', () => {
   expect(unsellItem(sold)).toEqual({ ...held, salePrice: null, profitPercent: null });
 });
+
+test('a Skinport sale saved at 8% keeps its profit after the fee changed', () => {
+  const sale = { purchasePrice: 1000, sold: true, soldPlatform: 'skinport', salePrice: 2000, profit: 840, profitPercent: 84 };
+  expect(soldFee(sale)).toBe(0.08);
+  expect(applyItemEdit(sale, { notes: 'x' }).profit).toBe(840);
+});

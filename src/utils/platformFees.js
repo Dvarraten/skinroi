@@ -11,7 +11,8 @@
 //   SkinSwap   0%    instant sell: the price you get is already what you receive
 //   Steam      15%   of what the buyer pays (5% Steam + 10% CS2), so the seller
 //                    gets price / 1.15, a 13.04% cut. Steam funds can't be cashed out.
-//   Skinport   8%    cut from 12% in July 2025; 6% above EUR 1000 not modelled (csdb.gg fee tracker)
+//   Skinport   8%    6% on public listings from $1000 (skinport.com/faq/sales-fee and
+//                    /blog/lower-fees-for-everybody, Dec 2026). The 2% for private sales is not modelled
 //   Market.CSGO 5%   (csmarketcap.com fee comparison, 2026)
 //   Waxpeer    6%    (csdb.gg; other guides say 2-3%, so set your own in Settings)
 //   White.market 5%  (csdb.gg)
@@ -62,11 +63,13 @@ export const hasKnownFee = (platform) => platform in FEES || overrides[platform]
 // The standard fee, ignoring the user's own (Settings shows it as a hint).
 export const defaultPlatformFee = (platform) => FEES[platform] ?? 0;
 
-// Markets with a lower fee on expensive items: above `over` USD it is `fee`.
+// Markets with a lower fee on expensive items: above `over` USD, or at `from` USD
+// and above, it is `fee`.
 // SkinBaron's limit is EUR 999, here as a round USD amount a bit above it.
 const HIGH_TIERS = {
   csmoney: { over: 1000, fee: 0.03 },
   skinbaron: { over: 1200, fee: 0.02 },
+  skinport: { from: 1000, fee: 0.06 },
 };
 
 // Returns the decimal fee fraction for a sale on `platform` (0.02 = 2%).
@@ -78,7 +81,8 @@ export const getPlatformFee = (platform, customFee, salePrice) => {
   }
   if (overrides[platform] != null) return overrides[platform];
   const tier = HIGH_TIERS[platform];
-  if (tier && Number(salePrice) > tier.over) return tier.fee;
+  const price = Number(salePrice);
+  if (tier && (price > tier.over || price >= tier.from)) return tier.fee;
   return FEES[platform] ?? 0;
 };
 
