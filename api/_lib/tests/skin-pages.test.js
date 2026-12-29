@@ -40,7 +40,7 @@ beforeEach(() => {
   redis = freshEnv();
   resetSkinPricesForTests();
   asked = [];
-  answers = { 'api.skinport.com': JSON.stringify(SKINPORT), 'api.white.market': WHITE };
+  answers = { 'api.skinport.com': JSON.stringify(SKINPORT), 'export.white.market': WHITE };
   console.error = () => {};
   global.fetch = async (url) => {
     const { host } = new URL(url);
@@ -111,7 +111,7 @@ test('a market that fails keeps its last prices and is asked again sooner', asyn
   await call({ skinPrices: '1' });
   t.mock.timers.tick(7 * 3600_000);
   redis.data.delete('skinroi:skinprices:2:lock');
-  delete answers['api.white.market'];
+  delete answers['export.white.market'];
   let r = await call({ skinPrices: '1' });
   assert.deepEqual(r.body.prices[REDLINE].whitemarket.slice(0, 2), [2410, 12]);
   assert.match(r.getHeader('Cache-Control'), /s-maxage=1800,/);
