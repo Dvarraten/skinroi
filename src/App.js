@@ -28,6 +28,7 @@ import { portfolioStats } from './utils/portfolioStats';
 import { buildDemoSellPrices, buildDemoValueHistory } from './utils/demoPortfolio';
 import { pageTitle } from './utils/routes';
 import { trackPageOpened, trackStat } from './utils/siteStats';
+import { setReferralsOff } from './utils/referrals';
 import { isInstalledApp, isIosApp } from './utils/installedApp';
 import { watchForNewVersion } from './utils/newVersion';
 
@@ -84,6 +85,7 @@ export default function CS2TradingTracker() {
   const [demoState, setDemoState] = useState(readDemo);
   // A signed-in user is never in demo mode, whatever the tab remembers.
   const demo = demoState && !user;
+  setReferralsOff(user?.isAdmin);
   const showLanding = !authLoading && !user && !authDismissed && !demo;
   const setDemo = (on) => {
     try { on ? sessionStorage.setItem(DEMO_KEY, '1') : sessionStorage.removeItem(DEMO_KEY); } catch { /* ignore */ }

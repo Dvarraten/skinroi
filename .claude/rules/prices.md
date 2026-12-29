@@ -97,3 +97,12 @@ is bound in so a blob can't move between users) and stores it in
 reconnect. The owner of the server's `CSFLOAT_API_KEY` sees CSFloat as
 connected ("Set on the server"). Skinport's trades are not imported yet, so it is
 listed as coming soon unless a key is already saved (`importing: false`); DMarket, Waxpeer and BitSkins are listed as coming soon.
+
+## Referral links
+
+`utils/referrals.js` holds SkinROI's referral code per market. Every link to a market on the site
+goes through `marketLink(url)`, which adds the code and `rel="sponsored"` and says whether the link
+is an ad; an ad always shows `AdMark` ("Ad", `components/AdMark.jsx`). The owner's account gets plain
+links (`setReferralsOff` in App.js), since the programs forbid using your own code. A new market is
+one line in `CODES`. The public skin pages (`api/_lib/skin-pages/render.js`) have no codes yet; if one
+of their markets gets one, add the mark there too. The privacy policy describes these links.

@@ -60,7 +60,7 @@ export default function PrivacyPage({ theme }) {
           <p className={`text-sm ${theme.subtext}`}>Last updated {POLICY_UPDATED}</p>
           <h1 className="mt-2 text-2xl sm:text-3xl font-semibold tracking-tight">Privacy and Cookies</h1>
           <P theme={theme}>
-            SkinROI collects as little as it can. There are no ads, no tracking cookies and no
+            SkinROI collects as little as it can. There are no banner ads, no tracking cookies and no
             advertising or cross-site trackers, which is why you don't see a cookie banner. This
             page explains what is stored, why, and what you can ask for.
           </P>
@@ -156,6 +156,15 @@ export default function PrivacyPage({ theme }) {
             ))}
           </div>
 
+          <H2 theme={theme}>Referral links</H2>
+          <P theme={theme}>
+            Some links to marketplaces are marked "Ad". They carry SkinROI's referral code, so the
+            marketplace can share a part of its fee with us if you trade there. Nothing is sent until
+            you click. Then the marketplace opens in your browser, sees the code and may set its own
+            cookies under its own policy. We send it nothing about you, and it shows us only
+            totals: how many people came through our links and how much they traded together.
+          </P>
+
           <H2 theme={theme}>The Chrome extension</H2>
           <P theme={theme}>
             The extension reads your accepted trades and inventory with the Steam session already
@@ -193,7 +202,7 @@ export default function PrivacyPage({ theme }) {
           </P>
 
           <p className={`mt-12 pt-6 text-xs ${rule} ${theme.subtext}`}>
-            SkinROI is not affiliated with Valve, Steam or any marketplace.
+            SkinROI is not run or endorsed by Valve, Steam or any marketplace.
           </p>
         </article>
       </main>

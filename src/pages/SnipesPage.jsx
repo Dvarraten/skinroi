@@ -16,6 +16,8 @@ import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { Field, Input, RangeSlider, Segmented, Select, Slider, ToggleGroup } from "../components/ui";
 import { useItemImage } from "../utils/itemImages";
+import { marketLink } from "../utils/referrals";
+import AdMark, { AdNote } from "../components/AdMark";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 
@@ -269,6 +271,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
                   {showHidden ? "Put hidden deals away" : `Show ${hiddenCount} hidden ${hiddenCount === 1 ? "deal" : "deals"}`}
                 </button>
               )}
+              <AdNote show={visible.some((d) => marketLink(d.url).ad)} className={`px-3 pt-2 pb-3 text-[11px] ${theme.subtext}`} />
             </div>
           </section>
         </div>
@@ -375,6 +378,7 @@ function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden,
 
   // The wear goes with the float on the second line, so names stay short.
   const { baseName, wear } = parseItemName(d.name);
+  const to = marketLink(d.url);
   const buyClass = "shrink-0 w-14 h-7 order-1 lg:order-none flex items-center justify-center rounded-md text-[11px] font-medium";
 
   return (
@@ -437,13 +441,14 @@ function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden,
         </button>
       ) : (
         <a
-          href={d.url} target="_blank" rel="noreferrer"
+          {...to.attrs}
           onClick={onOpen}
           onAuxClick={(e) => { if (e.button === 1) onOpen(); }}
           title={opened ? "You have opened this deal" : undefined}
           className={`press ${buyClass} ${opened ? `${theme.subtext} ${theme.itemHoverBg}` : theme.soft}`}
         >
-          {opened ? <><Check size={11} className="mr-0.5" />Seen</> : "Buy"}
+          {opened ? <>{!to.ad && <Check size={11} className="mr-0.5" />}Seen</> : "Buy"}
+          <AdMark show={to.ad} className="ml-1" />
         </a>
       )}
       <button

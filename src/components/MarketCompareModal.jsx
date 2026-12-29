@@ -9,6 +9,8 @@ import { Spinner } from "./feedback";
 import { panelFrame, panelInset } from "./Panel";
 import { PROFIT_COLOR } from "../themes/themes";
 import { compareRows } from "../utils/marketCompare";
+import { marketLink } from "../utils/referrals";
+import AdMark, { AdNote } from "./AdMark";
 import { formatAge } from "../utils/sellPrices";
 import { sellPriceTarget, displayPhase } from "../shared/dopplerPhase";
 import { buildDemoMarketRows } from "../utils/demoPortfolio";
@@ -118,6 +120,7 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
                       <td className="pl-2.5 pr-2 py-2 rounded-l-md group-hover/row:bg-zinc-500/10">
                         <span className="flex items-center gap-2">
                           <MarketName market={r.market} label={r.label} theme={theme} />
+                          <AdMark show={marketLink(r.link).ad} className={theme.subtext} />
                           {best === r.market && (
                             <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: PROFIT_COLOR }} title="Pays the most after fees" />
                           )}
@@ -142,9 +145,7 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
                       <td className="pr-1.5 py-2 text-right rounded-r-md group-hover/row:bg-zinc-500/10">
                         {r.link && (
                           <a
-                            href={r.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            {...marketLink(r.link).attrs}
                             title={`Open on ${r.label}`}
                             className={`inline-flex p-1 rounded-md ${theme.subtext} ${theme.textHover}`}
                           >
@@ -164,6 +165,7 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
           {demo ? "Example prices. " : ""}
           {state.fetchedAt ? `From CSMarketAPI, checked ${formatAge(Date.now() - state.fetchedAt)}.` : "From CSMarketAPI."}
         </p>
+        <AdNote show={rows.some((r) => marketLink(r.link).ad)} className={`px-3 pb-1 text-[11px] ${theme.subtext}`} />
       </div>
     </div>
   );

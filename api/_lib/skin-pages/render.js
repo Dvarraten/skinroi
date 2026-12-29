@@ -66,7 +66,7 @@ ${ld.map(jsonLd).join('\n')}
 ${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb">${trail.map((c, i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join('<i>/</i>')}</nav>` : ''}
 ${body}
 </main>
-<footer><div class="wrap"><span>© ${new Date().getUTCFullYear()} SkinROI</span><span>Not affiliated with Valve, Steam or any marketplace.</span><a href="/privacy">Privacy and Cookies</a></div></footer>
+<footer><div class="wrap"><span>© ${new Date().getUTCFullYear()} SkinROI</span><span>Not run or endorsed by Valve, Steam or any marketplace.</span><a href="/privacy">Privacy and Cookies</a></div></footer>
 </body>
 </html>
 `;

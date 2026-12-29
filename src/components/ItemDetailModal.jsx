@@ -17,6 +17,8 @@ import { useDialog } from "../hooks/useDialog";
 import { largeImage, useItemImage } from "../utils/itemImages";
 import { daysHeld, itemHistory } from "../utils/itemHistory";
 import { ownMarketLink } from "../utils/marketCompare";
+import { marketLink } from "../utils/referrals";
+import AdMark from "./AdMark";
 import { formatAge, sellPricesFor } from "../utils/sellPrices";
 import { useSkinFacts } from "../utils/skinFacts";
 import { useStickerRows } from "../utils/stickers";
@@ -111,16 +113,16 @@ function SellsFor({ item, prices, theme }) {
       <ul className="flex flex-col">
         {rows.map((r) => {
           const profit = r.state === "ok" ? r.net - item.purchasePrice : null;
+          const to = marketLink(ownMarketLink(r.id, name));
           return (
             <li key={r.id}>
               <a
-                href={ownMarketLink(r.id, name)}
-                target="_blank"
-                rel="noopener noreferrer"
+                {...to.attrs}
                 title={r.state === "ok" ? `Listed at $${money(r.priceUsd)}, ${formatAge(r.age)}` : r.note}
                 className={`-mx-2 px-2 h-8 flex items-center gap-3 rounded-md ${theme.itemHoverBg}`}
               >
                 <PlatformBadge platform={r.id} size="xs" />
+                <AdMark show={to.ad} className={theme.subtext} />
                 {r.state === "ok" ? (
                   <>
                     <span className={`ml-auto font-mono text-[12px] ${best === r.id ? `font-semibold ${theme.text}` : theme.textSecondary}`}>
