@@ -128,8 +128,8 @@ the warm instance's copy when `meta.updatedAt` matches. The extension polls ever
 | `skinroi:pub:{steamId}`          | Public Collection: name, picked item ids, on / off |
 | `skinroi:pub-name:{name}`        | Public Collection name → steamId                  |
 | `skinroi:pub-page:{name}`        | What visitors get, ready made (5 min TTL)         |
-| `skinroi:skinprices`             | Prices for the public skin pages, gzipped (7 d TTL) |
-| `skinroi:skinprices:lock`        | One fetch of those prices at a time (60 s TTL)    |
+| `skinroi:skinprices:2`           | Prices for the public skin pages, gzipped (7 d TTL) |
+| `skinroi:skinprices:2:lock`      | One fetch of those prices at a time (60 s TTL)    |
 | `skinroi:settings:{steamId}`     | Settings page values that follow the account      |
 | `skinroi:conn:{steamId}`         | Sealed marketplace API keys + status per provider |
 | `skinroi:conn:csfloat-env-owner` | Steam ID behind the server's CSFLOAT_API_KEY (24h TTL) |

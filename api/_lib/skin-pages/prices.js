@@ -10,8 +10,8 @@
 // CDN, which the pages read it through, and in one Redis key that is only read
 // when the CDN has none, so crawlers never reach Redis or the markets.
 //
-//   skinroi:skinprices       gzipped { checkedAt, at: { market: ms }, prices }
-//   skinroi:skinprices:lock  one fetch at a time (60 s TTL)
+//   skinroi:skinprices:2     gzipped { checkedAt, at: { market: ms }, prices }
+//   skinroi:skinprices:2:lock  one fetch at a time (60 s TTL)
 //
 // prices: { [market name, or name|phase]: { [market]: [cents, listings, link?] } }
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -19,8 +19,10 @@ import { appBaseUrl } from '../auth.js';
 import { getRedis } from '../redis.js';
 import { knownMarketNames } from './skins.js';
 
-const KEY = 'skinroi:skinprices';
-const LOCK = 'skinroi:skinprices:lock';
+// The number goes up when the list of names grows, so a saved copy without
+// them isn't served.
+const KEY = 'skinroi:skinprices:2';
+const LOCK = 'skinroi:skinprices:2:lock';
 const FRESH_MS = 6 * 3600_000;
 const RETRY_MS = 30 * 60_000; // a market didn't answer
 const DROP_MS = 48 * 3600_000; // too old to show

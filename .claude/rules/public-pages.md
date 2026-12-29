@@ -80,13 +80,13 @@ Prices are public there, so only sources that hand them out for other sites may 
 used: Skinport's public API and White.market's partner export. Never CSFloat, YouPin,
 Buff163, SteamDT or CSMarketAPI. Each is one file for all items, fetched at most every 6 h (30 min
 when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which the
-CDN keeps and the pages read; Redis (`skinroi:skinprices`) is only read when the CDN
+CDN keeps and the pages read; Redis (`skinroi:skinprices:2`) is only read when the CDN
 has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
 prices gets no column. `npm start` has no rewrites: use `vercel dev`.
 
 `/armory` (`skin-pages/armory.js`) is one more of these pages. Its rewards are a snapshot in
 `armory-data.js`: when Valve changes the Armory, run `node scripts/build-armory.js` and update the
-notice text in that script. Valve publishes no Armory odds, so the value per credit assumes each
+heading, notice and stale date in that script. Valve publishes no Armory odds, so the value per credit assumes each
 rarity is 5 times rarer than the one below; say so wherever the figure is shown.
 
 ## Public Collection

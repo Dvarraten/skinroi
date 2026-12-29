@@ -110,13 +110,13 @@ test('a market that fails keeps its last prices and is asked again sooner', asyn
   t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
   await call({ skinPrices: '1' });
   t.mock.timers.tick(7 * 3600_000);
-  redis.data.delete('skinroi:skinprices:lock');
+  redis.data.delete('skinroi:skinprices:2:lock');
   delete answers['api.white.market'];
   let r = await call({ skinPrices: '1' });
   assert.deepEqual(r.body.prices[REDLINE].whitemarket.slice(0, 2), [2410, 12]);
   assert.match(r.getHeader('Cache-Control'), /s-maxage=1800,/);
   t.mock.timers.tick(48 * 3600_000);
-  redis.data.delete('skinroi:skinprices:lock');
+  redis.data.delete('skinroi:skinprices:2:lock');
   r = await call({ skinPrices: '1' });
   assert.equal(r.body.prices[REDLINE].whitemarket, undefined);
   assert.ok(r.body.prices[REDLINE].skinport);
@@ -170,7 +170,8 @@ test('the Armory page has every reward, with prices for its case, charms and sti
   assert.equal(statusCode, 200);
   assert.ok(body.includes('<link rel="canonical" href="https://www.skinroi.com/armory">'));
   for (const reward of ARMORY) assert.ok(body.includes(`<section id="${reward.slug}">`), reward.slug);
-  assert.ok(body.includes('about $0.46 per credit'), 'the case: $1.00 less 8%, for 2 credits');
+  assert.ok(body.includes('<strong>$0.46</strong>'), 'the case: $1.00 less 8%, for 2 credits');
+  assert.ok(!body.includes('best average return'), 'one priced reward is not a comparison');
   assert.ok(body.includes('from $0.50'));
   assert.ok(body.includes('Too few prices'));
 });
@@ -182,8 +183,8 @@ test('a reward is worth its items weighed by rarity and wear', () => {
   const value = rewardValue(reward, prices);
   assert.equal(value.average, 200);
   assert.equal(value.median, 100);
-  assert.equal(value.net, 184);
-  // Without a price for one of six chances there is no honest average.
+  assert.ok(Math.abs(value.net - 184) < 1e-9);
+  // Without a price for one of the rarities there is no honest average.
   delete prices.prices.b;
   assert.equal(rewardValue(reward, prices).average, null);
 });
