@@ -71,6 +71,20 @@ test('a skin page has both markets, the lowest price and a canonical address', a
   });
 });
 
+test('a version nobody sells gets no table of its own', async () => {
+  const skin = SKINS.find((s) => s.slug === 'ak-47-redline');
+  assert.ok(skin.variants.some((v) => v.variant === 'Souvenir'));
+  const { body } = await call({ skinPage: 'ak-47-redline' });
+  assert.ok(!body.includes('Souvenir AK-47 Redline price'));
+  assert.ok(body.includes('StatTrak™ AK-47 Redline price'));
+});
+
+test('titles fit in a search result', async () => {
+  const { body } = await call({ skinPage: 'ak-47-redline' });
+  assert.ok(body.includes('<title>AK-47 | Redline price in CS2</title>'));
+  for (const s of SKINS) assert.ok(`${s.title} price in CS2`.length <= 60, s.title);
+});
+
 test('Doppler phases get their own prices and links', async () => {
   const { body } = await call({ skinPage: 'karambit-doppler' });
   assert.ok(body.includes('Ruby (Factory New)'));

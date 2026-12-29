@@ -2,4 +2,4 @@
 User-agent: *
 Disallow:
 
-Sitemap: https://skinroi.com/sitemap.xml
+Sitemap: https://www.skinroi.com/sitemap.xml

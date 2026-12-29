@@ -73,6 +73,9 @@ a price range across the markets: Google does not allow `AggregateOffer` across 
 markup (`ProductGroup`) needs an address per variant, which the pages don't have.
 The skins are in `catalog.js`, written by `npm run items:update`
 (`scripts/build-skin-pages.js`, stops if two pages would share an address).
+Any skin can be Souvenir since the Souvenir-O-Matic (2026), so versions without a
+listing get no table. `www.skinroi.com` is the main address (`APP_URL`, `robots.txt`, Search Console);
+`skinroi.com` only redirects there.
 Prices are public there, so only sources that hand them out for other sites may be
 used: Skinport's public API and White.market's partner export. Never CSFloat, YouPin,
 Buff163, SteamDT or CSMarketAPI. Each is one file for all items, fetched at most every 6 h (30 min

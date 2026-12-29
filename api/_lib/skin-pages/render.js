@@ -184,7 +184,7 @@ ${floatBar(skin)}
 ${prices ? `<p class="note">Lowest listings, read ${readAt(prices)}. "To the seller" is what is left after the market's fee if you sell at that price.</p>` : ''}</div>
 </div>
 ${phases.length ? priceTable(`${plain} price by phase`, 'Phase', phases, phaseMarkets, (o) => `${o.phase} (${o.wear})`) : ''}
-${markets.length ? skin.variants.map(({ variant }) => priceTable(
+${markets.length ? skin.variants.filter(({ variant }) => all.some((o) => o.variant === variant && o.best)).map(({ variant }) => priceTable(
     variant === 'Normal' ? `${plain} price${skin.minFloat == null ? '' : ' by wear'}` : `${variant} ${plain} price`,
     skin.minFloat == null ? 'Version' : 'Wear', all.filter((o) => o.variant === variant), markets, (o) => o.wear || 'Vanilla',
   )).join('\n') : ''}
@@ -194,7 +194,8 @@ ${TRACK}
   return layout({
     base,
     path: `/skins/${skin.slug}`,
-    title: `${skin.title} price in CS2, every wear compared · SkinROI`,
+    // Google cuts titles at about 60 characters and shows the site's name itself.
+    title: `${skin.title} price in CS2`,
     description: best
       ? `${plain} from ${usd(best.best.cents)}. Lowest price for every wear${extras.length ? ` and ${list(extras)}` : ''} on ${list(labels)}, and what the seller gets after fees.`
       : `${plain} in CS2: rarity, float range, wears and prices.`,
@@ -243,7 +244,7 @@ export function startPage(prices, base) {
   return layout({
     base,
     path: '/skins',
-    title: 'CS2 skin prices compared, all weapons, knives and gloves · SkinROI',
+    title: 'CS2 skin prices for every weapon, knife and glove',
     description: `Prices for ${SKINS.length} CS2 skins: the lowest listing for every wear, StatTrak™ and Doppler phase, and what a seller gets after fees.`,
     body: `<h1>CS2 skin prices</h1>
 <p class="sub">Pick a weapon, then a skin, to see its lowest price in every wear and what a seller gets after fees.</p>
