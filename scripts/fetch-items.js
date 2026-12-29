@@ -13,6 +13,7 @@ const fs = require('fs');
 const path = require('path');
 const { writeSkinFacts } = require('./build-skin-facts');
 const { writeSkinPages } = require('./build-skin-pages');
+const { writePatternData } = require('./build-pattern-data');
 
 const BASE_URL = 'https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en';
 const OUT_PATH = path.join(__dirname, '..', 'public', 'items.json');
@@ -128,6 +129,7 @@ async function fetchJson(url) {
   fs.writeFileSync(OUT_PATH, JSON.stringify(out));
   writeSkinFacts(out);
   writeSkinPages(out);
+  writePatternData(skins);
 
   const sizeMb = (fs.statSync(OUT_PATH).size / 1024 / 1024).toFixed(1);
   console.log(

@@ -66,7 +66,7 @@ function writeSkinPages(items) {
   console.log(`[items] wrote the catalogue for ${rows.length} skin pages`);
 }
 
-module.exports = { writeSkinPages };
+module.exports = { slugify, writeSkinPages };
 
 if (require.main === module) {
   writeSkinPages(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'public', 'items.json'), 'utf8')));

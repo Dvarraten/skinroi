@@ -1,0 +1,18 @@
+/* The pattern pages, on top of skin-pages/page.css (same colours). */
+form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.tool form, .tool .result { padding: 0 12px 10px; }
+label { display: grid; gap: 4px; font-size: 12px; color: var(--sub); }
+input, select { height: 36px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--picture); color: var(--text); font: inherit; font-size: 14px; }
+input[type="number"] { width: 110px; }
+input[name="link"] { flex: 1 1 260px; }
+button.button { border: 0; font-family: inherit; cursor: pointer; color: var(--text); }
+button.button.strong { color: var(--on-primary); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.result:empty { display: none; }
+.result h3 { margin-top: 8px; font-size: 16px; }
+.result dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 10px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.result dt { color: var(--sub); }
+.result dd { margin: 0; overflow-wrap: anywhere; }
+table.dense th, table.dense td { padding: 7px 14px; }
+table.dense tbody th { width: auto; }
+summary { cursor: pointer; padding: 10px 12px; font-size: 16px; font-weight: 600; }

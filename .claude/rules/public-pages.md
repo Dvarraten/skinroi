@@ -10,6 +10,9 @@ paths:
   - "api/_lib/collection.js"
   - "api/_lib/skin-pages/**"
   - "public/skin-pages/**"
+  - "api/_lib/pattern-pages/**"
+  - "public/pattern-tools/**"
+  - "src/shared/inspectLink.js"
   - "public/landing/**"
   - "scripts/{landing-screenshots,flow-video,build-skin-pages,share-image}.js"
   - "public/index.html"
@@ -83,6 +86,17 @@ when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which 
 CDN keeps and the pages read; Redis (`skinroi:skinprices`) is only read when the CDN
 has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
 prices gets no column. `npm start` has no rewrites: use `vercel dev`.
+
+## Public pattern pages
+
+`/tools/pattern-checker`, `/patterns` and `/patterns/{skin}` (`api/_lib/pattern-pages/`,
+`/api/items?patternPage=`) reuse the skin pages' shell. Only fade and blue gem skins get a page:
+Doppler phases are on the skin pages, and a page without a number of its own is thin to Google.
+The checker reads the inspect link in the browser (`src/shared/inspectLink.js`), so Steam is never
+asked; old S…A…D links can't be read at all. The link's checksum is not compared, since real links
+don't all match the published formula. The browser runs a copy of `src/shared` made before
+`npm start` / `npm run build` (`scripts/copy-pattern-lib.js`, not committed). No prices there: no
+allowed source prices single patterns.
 
 ## Public Collection
 

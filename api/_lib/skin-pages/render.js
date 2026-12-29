@@ -5,6 +5,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { GROUPS, SKINS, WEAPONS, marketName, weaponBySlug } from './skins.js';
+import { patternPaths } from '../pattern-pages/pages.js';
 
 const MARKET = {
   skinport: {
@@ -29,7 +30,7 @@ const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(da
 
 const LOGO = '<svg viewBox="0 0 48 48" width="24" height="24" aria-hidden="true"><mask id="s"><rect width="48" height="48" fill="white"/><path d="M32.5 15.5H21.25a5.25 5.25 0 0 0 0 10.5h5.5a5.25 5.25 0 0 1 0 10.5H15.5" fill="none" stroke="black" stroke-width="4.6" stroke-linecap="round"/></mask><rect x="3" y="3" width="42" height="42" rx="11" fill="currentColor" mask="url(#s)"/></svg>';
 
-function layout({ base, path, title, description, image, crumbs = [], data = [], body, index = true }) {
+export function layout({ base, path, title, description, image, crumbs = [], data = [], body, index = true }) {
   const url = `${base}${path}`;
   const trail = [{ name: 'Skin prices', path: '/skins' }, ...crumbs];
   const ld = crumbs.length ? [{
@@ -72,7 +73,7 @@ ${body}
 `;
 }
 
-const TRACK = `<section class="panel track"><div><h2>Own CS2 skins?</h2><p>SkinROI keeps track of what you paid, what each skin sells for after fees and what you have made. Free, and you can try it without an account.</p></div><a class="button strong" href="/?utm_source=skin-page">Try SkinROI</a></section>`;
+export const TRACK = `<section class="panel track"><div><h2>Own CS2 skins?</h2><p>SkinROI keeps track of what you paid, what each skin sells for after fees and what you have made. Free, and you can try it without an account.</p></div><a class="button strong" href="/?utm_source=skin-page">Try SkinROI</a></section>`;
 
 // ── Prices ──────────────────────────────────────────────────────────────────
 
@@ -268,6 +269,6 @@ export function missingPage(base) {
 }
 
 export function sitemap(base) {
-  const paths = ['/', '/skins', ...WEAPONS.map((w) => `/skins/${w.slug}`), ...SKINS.map((s) => `/skins/${s.slug}`)];
+  const paths = ['/', '/skins', ...patternPaths(), ...WEAPONS.map((w) => `/skins/${w.slug}`), ...SKINS.map((s) => `/skins/${s.slug}`)];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `<url><loc>${esc(base + p)}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
