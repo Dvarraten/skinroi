@@ -159,16 +159,17 @@ async function fetchPage(steamId, startAssetId) {
   return data;
 }
 
-// How long the extension's list of items on trade hold is added to a server
-// read, which can't see them. Longer and one that has since been released
-// (under a new asset id) would show twice.
+// Items on trade hold are answered apart, as `held`: only Import lists them, so
+// `items` means what it always has. Steam never shows them to the server, so a
+// server read borrows the extension's, for this long at most.
 const HELD_MAX_AGE_MS = 70 * 60 * 1000;
 
 function withHeld(result, ext) {
   const copy = fromExtension(ext, HELD_MAX_AGE_MS);
-  const ids = new Set(result.items.map((i) => i.assetid));
-  const held = (copy?.items || []).filter((i) => i.tradeHold && !ids.has(i.assetid));
-  return held.length ? { ...result, items: [...result.items, ...held] } : result;
+  // One released since then is already in `items`, under a new asset id.
+  const there = new Set(result.items.flatMap((i) => [i.assetid, i.floatValue != null ? `${i.name}#${i.floatValue}` : i.assetid]));
+  const held = (copy?.held || []).filter((i) => !there.has(i.assetid) && !there.has(`${i.name}#${i.floatValue}`));
+  return held.length ? { ...result, held } : result;
 }
 
 // The extension's copy as an answer, or null when there is none or it is too
@@ -237,19 +238,24 @@ export async function saveExtensionInventory(steamId, payload) {
     .slice(0, MAX_PAGES)
     .filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
   if (!pages.length) return 0;
-  // Extensions before 0.9.4 send no `protected`.
-  const held = (Array.isArray(payload.protected) ? payload.protected : [])
-    .slice(0, MAX_PAGES)
-    .filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
   const items = normalizeInventory(pages);
-  const ids = new Set(items.map((i) => i.assetid));
   const result = {
-    items: [...items, ...normalizeInventory(held, { held: true }).filter((i) => !ids.has(i.assetid))],
+    items,
     total: Number(pages[0].total_inventory_count) || null,
     fetchedAt: Date.now(),
     complete: payload.complete === true && pages.length <= MAX_PAGES,
   };
   const redis = getRedis();
+  // Extensions before 0.9.4 send no `protected`, and 0.9.4 leaves it out when
+  // Steam didn't answer: then the list saved last stays, while it is recent.
+  if (Array.isArray(payload.protected)) {
+    const ids = new Set(items.map((i) => i.assetid));
+    const held = payload.protected.slice(0, MAX_PAGES).filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
+    result.held = normalizeInventory(held, { held: true }).filter((i) => !ids.has(i.assetid));
+  } else {
+    const before = fromExtension(await redis.get(extKey(steamId)), HELD_MAX_AGE_MS);
+    if (before?.held) result.held = before.held;
+  }
   // A read Steam cut short (fewer pages than the total needs) must not replace
   // a whole copy. A truly bigger inventory is always partial, so it is saved.
   if (!result.complete && result.total != null && result.total <= PAGE_SIZE * MAX_PAGES) {

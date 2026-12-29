@@ -26,7 +26,7 @@ import { useCsfloatBought } from "../hooks/useCsfloatBought";
 import { csfloatPaid } from "../utils/paidOnCsfloat";
 import { FromCsfloat } from "./trades/cardParts";
 import { flyTo } from "../hooks/useFlyTo";
-import { groupInventory, itemCategory, CATEGORY_OPTIONS, markImportDone } from "../utils/inventoryImport";
+import { groupInventory, itemCategory, CATEGORY_OPTIONS, markImportDone, notWaiting } from "../utils/inventoryImport";
 
 const BUY_PLATFORMS = PLATFORMS.filter((p) => p.value !== "other");
 
@@ -132,16 +132,16 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
 
-  // A locked item that is waiting on Trades is added there, not twice.
-  const rows = useMemo(() => inv.rows.filter((r) => !(r.tradeHold && waiting?.has(String(r.assetid)))), [inv.rows, waiting]);
+  // With the items on trade hold, except those Trades is waiting to add.
+  const rows = useMemo(() => [...inv.rows, ...notWaiting(inv.held || [], waiting)], [inv.rows, inv.held, waiting]);
   const groups = useMemo(() => groupInventory(rows, items, { keepOrder: demo, dismissed }), [rows, items, demo, dismissed]);
   // Dismissed copies still in Steam and not tracked, for "Show again".
   const hiddenIds = useMemo(() => {
     if (!dismissed.size) return [];
-    return groupInventory(inv.rows, items).flatMap((g) => g.copies.map((c) => String(c.assetid))).filter((id) => dismissed.has(id));
-  }, [inv.rows, items, dismissed]);
+    return groupInventory(rows, items).flatMap((g) => g.copies.map((c) => String(c.assetid))).filter((id) => dismissed.has(id));
+  }, [rows, items, dismissed]);
 
-  const feed = useMarketValues(demo, inv.rows);
+  const feed = useMarketValues(demo, rows);
   // Everything still in the list, whatever is searched for or picked.
   // Not memoised: the user's fees from Settings can change under it.
   const value = feed ? inventoryValue(groups.flatMap((g) => g.copies), feed) : null;
@@ -227,6 +227,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           keychains: c.keychains ?? null,
           acquiredAt: c.acquiredAt ?? fromCsfloat(g)?.at ?? null,
           addedVia: 'steam-import',
+          importedOnHold: !!c.tradeHold,
         });
         if (id != null) added++;
       }
@@ -320,8 +321,8 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           <EmptyState
             theme={theme}
             icon={PackageOpen}
-            title={inv.rows.length ? "Everything is tracked" : "No marketable CS2 items found"}
-            text={inv.rows.length
+            title={rows.length ? "Everything is tracked" : "No marketable CS2 items found"}
+            text={rows.length
               ? (hiddenIds.length ? "Every item is in your portfolio or dismissed." : "Every item is already in your portfolio.")
               : "Only items you could sell on the Steam market can be imported."}
             action={justAdded > 0 && onOpenPortfolio ? (

@@ -228,6 +228,7 @@ export async function fetchInventoryDescriptions(steamId) {
   const out = new Map();
   let inventory = null;
   const held = [];
+  let heldComplete = false;
   for (const ctx of [2, 16]) {
     const pages = [];
     let complete = false;
@@ -254,10 +255,15 @@ export async function fetchInventoryDescriptions(steamId) {
     } catch {
       // move on to next ctx on failure
     }
+    if (ctx === 16) heldComplete = complete;
     // The server reads at most 3 pages; more means "not the whole inventory".
     if (ctx === 2 && pages.length) inventory = { pages: pages.slice(0, 3), complete: complete && pages.length <= 3 };
   }
-  if (inventory && held.length) inventory.protected = held.slice(0, 3);
+  // Only a whole read, so a refused one doesn't empty the list on the site, and
+  // not when it would take the push over Vercel's 4.5 MB.
+  if (inventory && heldComplete && JSON.stringify({ ...inventory, protected: held }).length < 4_000_000) {
+    inventory.protected = held.slice(0, 3);
+  }
   return { descByKey: out, inventory };
 }
 

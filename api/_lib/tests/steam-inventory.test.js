@@ -94,18 +94,22 @@ const heldPage = {
   descriptions: [{ classid: '2', instanceid: '0', market_hash_name: 'Fracture Case', marketable: 0, tradable: 0 }],
 };
 
-test('items on trade hold from the extension are kept and marked, also beside a server read', async () => {
+test('items on trade hold are answered apart, also beside a server read', async () => {
   const redis = new FakeRedis();
   setRedisForTests(redis);
-  assert.equal(await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true, protected: [heldPage] }), 2);
-  const stored = redis.data.get(`skinroi:steaminv-ext:${STEAM_ID}`);
-  assert.deepEqual(stored.items.map((i) => [i.assetid, i.tradeHold === true]), [['111', false], ['222', true]]);
+  const key = `skinroi:steaminv-ext:${STEAM_ID}`;
+  assert.equal(await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true, protected: [heldPage] }), 1);
+  const stored = redis.data.get(key);
+  assert.deepEqual(stored.held.map((i) => [i.assetid, i.tradeHold]), [['222', true]]);
+  // Steam didn't answer for the held ones: the list stays.
+  await saveExtensionInventory(STEAM_ID, { pages: [slimPage], complete: true });
+  assert.equal(redis.data.get(key).held.length, 1);
   // 20 minutes old: Steam is asked again, and it never lists held items.
-  stored.fetchedAt = Date.now() - 20 * 60 * 1000;
+  redis.data.get(key).fetchedAt = Date.now() - 20 * 60 * 1000;
   const server = async () => new Response(JSON.stringify(slimPage), { status: 200 });
   const out = await withFetch(() => loadSteamInventory(STEAM_ID, { fresh: true }), server);
-  assert.deepEqual(out.items.map((i) => i.assetid), ['111', '222']);
-  stored.fetchedAt = Date.now() - 2 * 60 * 60 * 1000;
+  assert.deepEqual([out.items, out.held].map((list) => list.map((i) => i.assetid)), [['111'], ['222']]);
+  redis.data.get(key).fetchedAt = Date.now() - 2 * 60 * 60 * 1000;
   const later = await withFetch(() => loadSteamInventory(STEAM_ID, { fresh: true }), server);
-  assert.deepEqual(later.items.map((i) => i.assetid), ['111']);
+  assert.equal(later.held, undefined);
 });

@@ -4,23 +4,35 @@ import { demoImage } from './demoImages';
 import { demoApplied } from './demoPortfolio';
 import { PAINT_INDEX_PHASES } from '../shared/dopplerPhase';
 
-// An item gets a new assetid when its trade hold ends (or it goes in and out of
-// a storage unit), so one added while locked would be offered again. A held
-// portfolio item whose assetid is gone claims the copy with the same name and
-// float; without a float only a recent one does, by name.
-const HOLD_WINDOW_MS = 15 * 24 * 60 * 60 * 1000;
-function releasedCopies(rows, items, tracked, now = Date.now()) {
+// An item gets a new assetid when its trade hold ends, so one imported while
+// locked (`importedOnHold`) would be offered again: it claims the copy with the
+// same name and float, or just the name when it has no float.
+function releasedCopies(rows, items, tracked) {
   const there = new Set(rows.map((r) => String(r.assetid)));
   const claimed = new Set();
   for (const it of items) {
-    if (!it.assetid || it.sold || it.isTransaction || there.has(String(it.assetid))) continue;
-    const float = it.floatValue ?? null;
-    if (float == null && !(now - Date.parse(it.datePurchased) < HOLD_WINDOW_MS)) continue;
-    const row = rows.find((r) => r.name === it.itemName && !tracked.has(r.assetid) && !claimed.has(r.assetid)
-      && (float == null ? r.floatValue == null : r.floatValue != null && Math.abs(r.floatValue - float) < 1e-9));
+    if (!it.importedOnHold || it.sold || there.has(String(it.assetid))) continue;
+    const row = rows.find((r) => !tracked.has(r.assetid) && !claimed.has(r.assetid) && sameCopy(it.itemName, it.floatValue, r));
     if (row) claimed.add(row.assetid);
   }
   return claimed;
+}
+
+const sameCopy = (name, float, row) => row.name === name
+  && (float == null || row.floatValue == null || Math.abs(row.floatValue - float) < 1e-6);
+
+// Locked items minus those waiting on Trades, which are added there. A Trades
+// entry can carry the sender's assetid, so name and float count too.
+export function notWaiting(held, incoming = []) {
+  const left = [...held];
+  const take = (match) => {
+    const i = left.findIndex(match);
+    if (i >= 0) left.splice(i, 1);
+    return i >= 0;
+  };
+  incoming.filter((e) => !take((r) => String(r.assetid) === String(e.assetid)))
+    .forEach((e) => take((r) => sameCopy(e.marketHashName, e.floatValue, r)));
+  return left;
 }
 
 // Same-name copies become one row, so 40 cases are one price, not 40.

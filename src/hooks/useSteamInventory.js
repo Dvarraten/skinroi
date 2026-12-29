@@ -16,10 +16,11 @@ function errorText(data, status) {
   return `${text} Set Inventory to Public in Steam, under Edit profile, Privacy settings.`;
 }
 
+// `held`: items on trade hold, from the extension (only Import lists them).
 // `complete`: every page was read. `total`: items Steam says there are.
 // `fetchedAt` / `source`: when and by whom ('extension' = the copy the
 // extension last sent, which can be days old when Steam refuses the server).
-const EMPTY = { rows: [], complete: false, total: null, fetchedAt: null, source: null, code: null };
+const EMPTY = { rows: [], held: [], complete: false, total: null, fetchedAt: null, source: null, code: null };
 
 // A newly connected extension sends the inventory within seconds: until it has,
 // keep asking this often, at most this long.
@@ -43,6 +44,7 @@ export function useSteamInventory(demo) {
         loading: false,
         error: null,
         rows: data.items || [],
+        held: data.held || [],
         complete: data.complete !== false,
         total: data.total ?? null,
         fetchedAt: data.fetchedAt ?? null,
