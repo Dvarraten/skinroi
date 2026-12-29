@@ -19,7 +19,10 @@ summary { cursor: pointer; padding: 10px 12px; font-size: 16px; font-weight: 600
 .same summary { padding: 0; font-size: 14px; font-weight: 400; }
 .same p { margin-top: 8px; font-size: 13px; }
 section > p.note { font-size: 13px; }
-.result figure { margin: 10px 0; max-width: 360px; }
+.result figure { margin: 10px 0; max-width: 640px; }
+.result iframe { display: block; width: 100%; aspect-ratio: 4 / 3; border: 0; border-radius: 10px; background: var(--picture); }
+.result figure button { margin-top: 8px; }
+.result figure button:disabled { opacity: 0.5; cursor: default; }
 .result img { display: block; width: 100%; height: auto; padding: 12px; border-radius: 10px; background: var(--picture); }
 .result figcaption { margin-top: 6px; font-size: 12px; color: var(--sub); }
 @media (max-width: 360px) {

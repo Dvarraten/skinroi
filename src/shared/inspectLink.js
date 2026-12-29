@@ -60,8 +60,9 @@ const asFloat = (bits) => {
   return view.getFloat32(0);
 };
 
-// → { defIndex, paintIndex, seed, float, statTrak } or { problem } (a key of
-// LINK_PROBLEMS).
+// → { defIndex, paintIndex, seed, float, statTrak, payload } or { problem } (a
+// key of LINK_PROBLEMS). `payload` is the data alone, without whatever the link
+// had around it (which can hold the owner's Steam ID).
 export function decodeInspectLink(input) {
   const text = payloadOf(input);
   if (!text) return fail('empty');
@@ -84,5 +85,6 @@ export function decodeInspectLink(input) {
     seed: fields[8] || 0,
     float,
     statTrak: fields[9] !== undefined,
+    payload: text,
   };
 }
