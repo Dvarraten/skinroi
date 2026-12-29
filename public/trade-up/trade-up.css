@@ -1,0 +1,106 @@
+/* The trade up calculator, on top of skin-pages/page.css (same colours). */
+.tu-tool { padding-bottom: 12px; }
+.tu-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 6px 6px 0; }
+.tu-type { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--picture); }
+.tu-type button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: none; color: var(--sub); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tu-type button[aria-pressed="true"] { background: var(--soft); color: var(--text); }
+.tu-status { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+#trade-up button:disabled { opacity: 0.45; cursor: default; }
+#trade-up button.button { border: 0; font-family: inherit; cursor: pointer; color: var(--text); justify-content: center; height: auto; min-height: 40px; }
+#trade-up button.button.strong { color: var(--on-primary); }
+#trade-up input[type="text"], #trade-up input[type="search"], #trade-up select { width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--picture); color: var(--text); font: inherit; font-size: 14px; }
+#trade-up input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--primary); }
+#trade-up input[aria-invalid="true"] { border-color: var(--text); border-width: 2px; }
+#trade-up [hidden] { display: none !important; }
+#trade-up :is(button, input, select):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+
+.tu-search { position: relative; display: grid; gap: 4px; margin: 12px 6px 0; }
+.tu-search > label, .tu-fields label, .tu-fields .tu-field { display: grid; gap: 4px; align-content: start; font-size: 12px; color: var(--sub); }
+#tu-list { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; max-height: min(420px, 60vh); overflow-y: auto; margin-top: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 12px 28px rgb(0 0 0 / 0.3); }
+#tu-list button { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 52px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+#tu-list button:hover, #tu-list button[aria-selected="true"] { background: var(--soft); }
+#tu-list p { padding: 8px; font-size: 13px; color: var(--sub); }
+.tu-pic { flex: none; width: 56px; aspect-ratio: 4 / 3; padding: 3px; border-radius: 8px; background: var(--picture); border-bottom: 2px solid var(--rarity, transparent); }
+.tu-pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tu-name { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.tu-name strong { display: block; font-weight: 600; }
+.tu-name small { display: block; font-size: 12px; color: var(--sub); }
+.tu-price { flex: none; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+
+.tu-notice, .tu-error { margin: 10px 6px 0; font-size: 13px; color: var(--sub); }
+.tu-notice:empty { display: none; }
+.tu-error button { margin-top: 8px; }
+.tu-rows { list-style: none; padding: 0; }
+.tu-row { margin-top: 12px; padding: 10px; border-radius: 10px; background: var(--row); border: 1px solid var(--line); }
+.tu-skin { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.tu-skin .tu-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; color: var(--sub); font-family: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.tu-skin .tu-x:hover { background: var(--soft); color: var(--text); }
+.tu-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 132px minmax(0, 1fr) auto; gap: 10px; margin-top: 10px; }
+.tu-count { display: flex; align-items: center; gap: 2px; }
+.tu-count button { width: 40px; height: 40px; border: 0; border-radius: 8px; background: var(--soft); color: var(--text); font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
+.tu-count output { flex: 1; text-align: center; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+.tu-fields label.tu-check, .tu-check { display: inline-flex; align-items: center; align-self: end; gap: 8px; min-height: 40px; cursor: pointer; }
+.tu-warn { margin-top: 6px; font-size: 13px; font-weight: 600; }
+.tu-warn:empty { display: none; }
+
+.tu-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tu-stats div { padding: 10px 12px; border-radius: 10px; background: var(--picture); }
+.tu-stats dt { font-size: 12px; color: var(--sub); }
+.tu-stats dd { margin: 2px 0 0; font-size: 19px; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.tu-gain { color: var(--profit); }
+.tu-notes { padding: 4px 12px 8px; font-size: 13px; color: var(--sub); }
+.tu-notes p:empty { display: none; }
+.tu-notes p { margin-top: 4px; }
+
+.tu-outcomes { list-style: none; padding: 0; }
+.tu-outcomes li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 6px; border-top: 1px solid var(--line); font-size: 14px; }
+.tu-outcomes a { display: flex; align-items: center; min-height: 40px; font-weight: 600; }
+.tu-numbers { flex: none; text-align: right; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.tu-numbers strong { display: block; font-size: 15px; color: var(--text); }
+.tu-numbers span { display: block; }
+#trade-up .tu-more { display: flex; margin: 8px auto; }
+
+.tu-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+#trade-up .tu-actions input { flex: 1 1 240px; width: auto; }
+
+@media (min-width: 701px) { table.cases th[scope="row"] { width: 40%; } }
+table.cases a { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+table.cases img { flex: none; width: 64px; height: auto; padding: 4px; border-radius: 8px; background: var(--picture); }
+table.cases a strong { display: block; font-weight: 600; }
+table.cases a small { display: block; font-size: 12px; color: var(--sub); }
+table.cases td { vertical-align: middle; white-space: nowrap; }
+.panel + .note { margin-top: 10px; }
+.tu-how ul { padding: 0 12px 10px 30px; font-size: 14px; }
+.tu-how li + li { margin-top: 6px; }
+.crumbs a, footer a { display: inline-block; padding: 10px 0; }
+.crumbs { margin-bottom: 10px; }
+footer .wrap { align-items: center; }
+.track .button { height: 40px; }
+section[data-tool] { scroll-margin-top: 8px; }
+
+/* On a phone each case is a block of its own, so no column is cut off. */
+@media (max-width: 700px) {
+  table.cases, table.cases tbody { display: block; }
+  table.cases thead { display: none; }
+  table.cases tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 0; padding: 8px 6px; }
+  table.cases tbody th { grid-column: 1 / -1; width: auto; padding: 0 4px 4px; }
+  table.cases td { padding: 0 4px; white-space: normal; overflow-wrap: anywhere; }
+  table.cases td::before { content: attr(data-label); display: block; font-size: 12px; color: var(--sub); }
+  .tu-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tu-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .tu-row { padding: 8px; }
+  .tu-stats dd { font-size: 16px; }
+  .tu-stats div { padding: 8px; }
+  .tu-fields { gap: 8px; }
+  .tu-fields > label:first-child { grid-column: 1 / -1; }
+  .tu-count button { width: 40px; }
+  .tu-outcomes .tu-pic { width: 46px; }
+  .tu-outcomes li { gap: 8px; padding-left: 2px; padding-right: 2px; }
+}
+/* iPhone zooms into a field with smaller text than this. */
+@media (pointer: coarse), (max-width: 600px) {
+  #trade-up input[type="text"], #trade-up input[type="search"], #trade-up select { font-size: 16px; }
+}
