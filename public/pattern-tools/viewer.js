@@ -5,7 +5,9 @@
 const ORIGIN = 'https://skins.cstema.lt';
 const EMBED = `${ORIGIN}/embed/`;
 const KEY = '';
-const WAIT_MS = 20000;
+// For the viewer to answer, then for it to fetch the item's model and textures.
+const ANSWER_MS = 20000;
+const LOAD_MS = 60000;
 
 // target: { inspect: link } or { def, paint }. `fallback` makes what to show
 // instead when the viewer doesn't answer or can't show the item.
@@ -28,16 +30,25 @@ export function viewer(target, options, fallback) {
   // The link is sent as a message, so it isn't part of any address.
   const send = (message) => frame.contentWindow?.postMessage(message, ORIGIN);
   let timer = null;
+  let nudge = null;
   const giveUp = async () => {
     stop();
-    figure.replaceWith(...await fallback());
+    figure.replaceWith(...await Promise.resolve(fallback()).catch(() => []));
+  };
+  const wait = (ms) => {
+    clearTimeout(timer);
+    timer = setTimeout(giveUp, ms);
   };
   function onMessage(event) {
     // Another check has replaced this one.
     if (!figure.isConnected) return stop();
     if (event.origin !== ORIGIN || event.source !== frame.contentWindow) return undefined;
     const { type, dataUrl } = event.data || {};
-    if (type === 'cs3d:ready') send({ type: 'cs3d:load', target, options });
+    if (type === 'cs3d:ready') {
+      clearInterval(nudge);
+      send({ type: 'cs3d:load', target, options });
+      wait(LOAD_MS);
+    }
     if (type === 'cs3d:loaded') {
       clearTimeout(timer);
       save.disabled = false;
@@ -53,10 +64,13 @@ export function viewer(target, options, fallback) {
   }
   function stop() {
     clearTimeout(timer);
+    clearInterval(nudge);
     window.removeEventListener('message', onMessage);
   }
   save.addEventListener('click', () => send({ type: 'cs3d:screenshot' }));
   window.addEventListener('message', onMessage);
-  timer = setTimeout(giveUp, WAIT_MS);
+  wait(ANSWER_MS);
+  // Without a referrer the viewer only says it is ready once it has heard from us.
+  nudge = setInterval(() => send({ type: 'cs3d:getState' }), 1000);
   return figure;
 }

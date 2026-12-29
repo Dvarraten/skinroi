@@ -29,6 +29,7 @@ test('an inspect link is read with or without the steam:// part', () => {
     assert.ok(Math.abs(item.float - 0.005411) < 1e-5);
   }
   assert.equal(decodeInspectLink(`+csgo_econ_action_preview%20A${PLAIN}`).seed, 353);
+  assert.equal(decodeInspectLink(`S76561198000000000A123D${PLAIN}`).payload, PLAIN);
   const keyed = decodeInspectLink(`steam://run/730//+csgo_econ_action_preview%20${KEYED}`);
   assert.deepEqual([keyed.defIndex, keyed.paintIndex, keyed.seed], [5031, 1399, 359]);
 });
