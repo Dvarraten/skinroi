@@ -5,6 +5,7 @@
 export const SITE_MENUS = [
   { heading: 'Tools', links: [
     { href: '/tools/pattern-checker', label: 'Pattern Checker' },
+    { href: '/tools/trade-up-calculator', label: 'Trade Up Calculator' },
   ] },
   { heading: 'Explore', links: [
     { href: '/skins', label: 'Skin Prices' },

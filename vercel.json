@@ -101,6 +101,10 @@
       "destination": "/api/items?patternPage=checker"
     },
     {
+      "source": "/tools/trade-up-calculator",
+      "destination": "/api/items?tradeUp=page"
+    },
+    {
       "source": "/patterns",
       "destination": "/api/items?patternPage=all"
     },
@@ -211,7 +215,7 @@
       ]
     },
     {
-      "source": "/(skin-pages|pattern-tools)/(.*)\\.(css|js)",
+      "source": "/(skin-pages|pattern-tools|trade-up)/(.*)\\.(css|js)",
       "headers": [
         {
           "key": "Cache-Control",

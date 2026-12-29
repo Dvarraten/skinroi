@@ -382,7 +382,7 @@ export const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every(
 export function sitemap(base, prices, itemPrices, more = []) {
   const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
   const paths = [
-    '/', '/skins', '/armory',
+    '/', '/skins', '/armory', '/tools/trade-up-calculator',
     ...itemPaths(allRead(itemPrices) ? itemPrices : null),
     ...patternPaths(),
     ...WEAPONS.map((w) => `/skins/${w.slug}`),
