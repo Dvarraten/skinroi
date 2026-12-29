@@ -598,6 +598,7 @@ export default function CS2TradingTracker() {
           demo={demo}
           items={items}
           addItemDirect={addItemDirect}
+          extension={steamSync.extension}
           onHide={hideImportNav}
           onOpenPortfolio={() => openPage(null)}
         />

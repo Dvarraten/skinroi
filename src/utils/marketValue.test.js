@@ -1,8 +1,9 @@
-import { cheapestListing, demoFeed, inventoryValue } from './marketValue';
+import { cheapestListing, demoFeed, inventoryValue, priceSource } from './marketValue';
+import { setFeeOverrides } from './platformFees';
 
 const feed = {
   markets: ['skinport', 'whitemarket'],
-  fees: { skinport: 0.08, whitemarket: 0.05 },
+  at: { skinport: 1 },
   prices: { 'Fracture Case': [100, 80], '★ Karambit | Doppler (Factory New)': [100, 0], '★ Karambit | Doppler (Factory New)|Ruby': [900, 0] },
 };
 const fractureCase = { name: 'Fracture Case' };
@@ -21,4 +22,12 @@ test('a Doppler is priced by its phase', () => {
 
 test('the demo has prices of its own', () => {
   expect(cheapestListing(fractureCase, demoFeed([{ ...fractureCase, demoPrice: 1 }])).cents).toBe(107);
+});
+
+test('the user\'s own fee counts, and a Doppler without a phase has no price', () => {
+  setFeeOverrides({ whitemarket: 0 });
+  expect(inventoryValue([fractureCase], feed).net).toBe(80);
+  setFeeOverrides({});
+  expect(cheapestListing({ name: ruby.name }, feed)).toBeNull();
+  expect(priceSource(feed)).toBe('lowest listing on Skinport');
 });

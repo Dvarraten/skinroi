@@ -16,7 +16,7 @@ const SOURCE_LABELS = {
   direct: "Direct / unknown", x: "X (Twitter)", reddit: "Reddit", google: "Google",
   youtube: "YouTube", discord: "Discord", tiktok: "TikTok", steam: "Steam",
   instagram: "Instagram", twitch: "Twitch", facebook: "Facebook",
-  search: "Other search", "skin-page": "Skin price pages", other: "Other sites",
+  search: "Other search", "skin-page": "Skin price pages", "portfolio-tracker": "Portfolio tracker page", other: "Other sites",
 };
 const DEVICE_LABELS = { desktop: "Desktop", mobile: "Phone / tablet" };
 

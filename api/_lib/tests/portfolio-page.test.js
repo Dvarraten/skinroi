@@ -3,6 +3,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
+import { sourceOf } from '../stats.js';
 
 let redis;
 beforeEach(() => { redis = freshEnv(); });
@@ -24,7 +25,6 @@ test('the price list for inventories has items that no page has', async () => {
   const all = await call({ skinPrices: 'all' });
   assert.equal(all.statusCode, 200);
   assert.deepEqual(all.body.prices, { 'Fracture Case': [150, 0], 'Sticker | Nobody': [0, 20] });
-  assert.equal(all.body.fees.skinport, 0.08);
   assert.match(all.getHeader('Cache-Control'), /s-maxage=/);
   assert.ok(redis.data.has('skinroi:skinprices:all:1') && !redis.data.has('skinroi:skinprices:2'));
   global.fetch = realFetch;
@@ -37,4 +37,8 @@ test('the portfolio page is finished HTML that signs in to Import and costs no R
   assert.ok(r.body.includes('href="/api/auth/steam?next=/import&amp;src=portfolio-tracker"'));
   assert.ok(r.body.match(/<title>(.*)<\/title>/)[1].length <= 60);
   assert.equal(redis.calls.length, 0);
+});
+
+test('visitors from the portfolio page are counted as that page', () => {
+  assert.equal(sourceOf('', 'portfolio-tracker', 'www.skinroi.com'), 'portfolio-tracker');
 });

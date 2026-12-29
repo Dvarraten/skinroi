@@ -9,10 +9,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSteamInventory } from "../hooks/useSteamInventory";
 import { useImportDismissed } from "../hooks/useImportDismissed";
 import { useMarketValues } from "../hooks/useMarketValues";
-import { cheapestListing, inventoryValue } from "../utils/marketValue";
+import { cheapestListing, inventoryValue, priceSource } from "../utils/marketValue";
 import { ArrowRight, Check, Download, RefreshCw, Search, PackageOpen, Lock, EyeOff, Puzzle } from "lucide-react";
 import { ConnectExtensionButton } from "../components/ConnectExtension";
-import { extensionMissingHere } from "../utils/extension";
+import { canInstallExtension, extensionMissingHere } from "../utils/extension";
 import PageHeader, { Page } from "../components/PageHeader";
 import { Input, Segmented } from "../components/ui";
 import PlatformPicker from "../components/PlatformPicker";
@@ -32,12 +32,14 @@ const BUY_PLATFORMS = PLATFORMS.filter((p) => p.value !== "other");
 
 const usd = (cents) => `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-// "$1.20", "$1.20 each", or the sum when copies differ (Doppler phases).
+// "$1.20", "$1.20 each", or a sum that says what it covers (Doppler phases).
 function worthText(copies, feed) {
-  const found = copies.map((c) => cheapestListing(c, feed)?.cents);
-  if (found.some((c) => !c)) return "No listing";
-  if (found.every((c) => c === found[0])) return `${usd(found[0])}${copies.length > 1 ? " each" : ""}`;
-  return usd(found.reduce((a, b) => a + b, 0));
+  const found = copies.map((c) => cheapestListing(c, feed)?.cents).filter(Boolean);
+  if (!found.length) return "No listing";
+  const sum = usd(found.reduce((a, b) => a + b, 0));
+  if (found.length < copies.length) return `${sum} for ${found.length} of ${copies.length}`;
+  if (copies.length === 1) return sum;
+  return found.every((c) => c === found[0]) ? `${usd(found[0])} each` : `${sum} total`;
 }
 
 function ItemCard({ theme, group, picked, price, worth, fromCsfloat, onToggle, onPrice }) {
@@ -117,7 +119,7 @@ function demoStart(rows, items) {
   return { prices, picked };
 }
 
-export default function ImportPage({ theme, user, demo = false, items, addItemDirect, onHide, onDone, onOpenPortfolio }) {
+export default function ImportPage({ theme, user, demo = false, items, addItemDirect, extension, onHide, onDone, onOpenPortfolio }) {
   const { toast } = useFeedback();
   const inv = useSteamInventory(demo);
   const { dismissed, setDismissed } = useImportDismissed(user?.steamId, demo);
@@ -138,7 +140,8 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
 
   const feed = useMarketValues(demo, inv.rows);
   // Everything still in the list, whatever is searched for or picked.
-  const value = useMemo(() => (feed ? inventoryValue(groups.flatMap((g) => g.copies), feed) : null), [groups, feed]);
+  // Not memoised: the user's fees from Settings can change under it.
+  const value = feed ? inventoryValue(groups.flatMap((g) => g.copies), feed) : null;
 
   const counts = useMemo(() => {
     const c = { all: groups.length };
@@ -265,7 +268,8 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
 
   // Steam often refuses the server: the extension reads the inventory from the
   // user's own browser instead.
-  const needsExtension = !demo && ["rate_limited", "steam_error"].includes(inv.code) && extensionMissingHere();
+  const needsExtension = !demo && ["rate_limited", "steam_error"].includes(inv.code)
+    && (extensionMissingHere() || (extension?.connected === false && canInstallExtension()));
 
   const btn = `inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
 
@@ -336,7 +340,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
                     <p className={`text-2xl font-semibold font-mono tabular-nums ${theme.text}`}>{text}</p>
                   </div>
                 ))}
-                <p className={`text-xs ${theme.subtext}`}>{value.priced} of {value.count} items below, lowest listing on Skinport and White.market</p>
+                <p className={`text-xs ${theme.subtext}`}>{value.priced} of {value.count} items below, {priceSource(feed)}</p>
               </div>
             </div>
           )}

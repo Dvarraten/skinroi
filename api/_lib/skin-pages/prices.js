@@ -19,7 +19,6 @@
 // prices: { [market name, or name|phase]: { [market]: [cents, listings, link?] } }
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { sellPriceTarget } from '../../../src/shared/dopplerPhase.js';
-import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { appBaseUrl } from '../auth.js';
 import { getRedis } from '../redis.js';
 import { knownMarketNames } from './skins.js';
@@ -144,6 +143,8 @@ export async function handleSkinPrices(req, res) {
   if (!data || freshFor(data, now) <= 0) {
     if (await redis.set(`${key}:lock`, 1, { nx: true, ex: 60 })) {
       data = await refresh(data, now, every ? EVERY_NAME : undefined);
+      // The compact list has no links, so they aren't saved for it either.
+      if (every) Object.values(data.prices).forEach((rows) => Object.values(rows).forEach((row) => row.splice(2)));
       await redis.set(key, pack(data), { ex: KEEP_S });
     }
   }
@@ -170,7 +171,6 @@ function compact({ at, prices }) {
   return {
     at,
     markets: MARKETS,
-    fees: Object.fromEntries(MARKETS.map((m) => [m, getPlatformFee(m)])),
     prices: Object.fromEntries(Object.entries(prices).map(([name, rows]) => [name, MARKETS.map((m) => rows[m]?.[0] || 0)])),
   };
 }
