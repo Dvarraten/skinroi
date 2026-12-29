@@ -25,6 +25,7 @@ const SERVICES = [
   { name: "CSFloat and other marketplaces", role: "Only if you connect an API key or use the extension: your trades and prices are read from them on your behalf.", where: "Varies" },
   { name: "CSMarketAPI", role: "Only when you open Compare markets: our server asks it for that item's prices by item name. Nothing about you is sent.", where: "Germany" },
   { name: "open.er-api.com", role: "Currency rates. Your browser fetches them directly, so the service sees your IP address.", where: "Varies" },
+  { name: "skins.cstema.lt", role: "Only when you check an item in the pattern checker: your browser loads its 3D view, which gets the item data from the inspect link you pasted (the item's details and Steam item ID) and sees your IP address. The view loads fonts from Google, which then sees your IP address too. It counts visits with Cloudflare Web Analytics, without cookies.", where: "Varies" },
   { name: "Sentry", role: "Error reports, only when turned on. Sent without IP address or cookies.", where: "USA / EU" },
 ];
 
@@ -128,7 +129,7 @@ export default function PrivacyPage({ theme }) {
             that keeps you signed in. The rest is stored in your browser
             to remember your own choices. All of it is needed for something you asked for, so
             under the Swedish Electronic Communications Act (LEK) and the ePrivacy Directive no
-            consent is required. Fonts are served from our own site, not from Google.
+            consent is required. Our own fonts are served from our own site, not from Google.
           </P>
           <div className={`mt-4 border rounded-xl overflow-hidden ${theme.cardBorder}`}>
             {STORAGE.map((s, i) => (
