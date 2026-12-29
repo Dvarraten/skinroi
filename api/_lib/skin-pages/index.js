@@ -5,6 +5,8 @@
 //   /skins/ak-47-redline one skin         /api/items?skinPage=ak-47-redline
 //   /armory              the Armory   /api/items?skinPage=armory
 //   /portfolio-tracker   the tracker  /api/items?skinPage=portfolio-tracker
+//   /markets, /markets/{market}        markets, market/{market}
+//   /tools/fee-calculator              fee-calculator
 //   /finishes/fade       one finish       /api/items?skinPage=finish/fade
 //   /best, /best/{list}  price lists      /api/items?skinPage=best, best/{list}
 //   /loadouts(/{colour}) loadouts         /api/items?skinPage=loadouts, loadouts/{colour}
@@ -20,6 +22,8 @@ import { appBaseUrl } from '../auth.js';
 import { armoryPage } from './armory.js';
 import { findItemPage } from './item-index.js';
 import { itemPage } from './items.js';
+import { feeCalculatorPage, marketPage, marketsPage } from './markets.js';
+import { marketBySlug } from './markets-data.js';
 import { bestPage, listBySlug, listPageFor, listPaths, loadoutBySlug, loadoutPage, loadoutsPage } from './lists.js';
 import { trackerPage } from './portfolio.js';
 import { handleSkinPrices, loadAllPrices, loadSkinPrices } from './prices.js';
@@ -28,9 +32,16 @@ import { finishBySlug, skinBySlug, weaponBySlug } from './skins.js';
 
 const PAGE_S = 12 * 3600;
 const NO_PRICES_S = 300;
-// This one shows no prices, so it costs no price read and only changes with a deploy.
-const FIXED = { 'portfolio-tracker': trackerPage };
 const finishOfSlug = (slug) => (slug.startsWith('finish/') ? finishBySlug(slug.slice(7)) : null);
+
+// Pages without prices: they only change with a deploy.
+function fixedPage(slug) {
+  if (slug === 'portfolio-tracker') return trackerPage;
+  if (slug === 'markets') return marketsPage;
+  if (slug === 'fee-calculator') return feeCalculatorPage;
+  const market = slug.startsWith('market/') && marketBySlug(slug.slice(7));
+  return market ? (base) => marketPage(market, base) : null;
+}
 
 // The page for /best… and /loadouts…, or null.
 function listsPageOf(slug) {
@@ -72,9 +83,10 @@ export async function handleSkinPages(req, res) {
 
   const slug = String(req.query.skinPage).toLowerCase();
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  if (Object.hasOwn(FIXED, slug)) {
+  const fixed = fixedPage(slug);
+  if (fixed) {
     res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${PAGE_S}, stale-while-revalidate=86400`);
-    return res.status(200).send(FIXED[slug](base));
+    return res.status(200).send(fixed(base));
   }
   const item = findItemPage(slug);
   if (!item && slug !== 'all' && slug !== 'armory' && !finishOfSlug(slug) && !listsPageOf(slug) && !weaponBySlug(slug) && !skinBySlug(slug)) {
