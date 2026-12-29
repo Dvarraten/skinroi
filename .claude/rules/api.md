@@ -32,6 +32,11 @@ are used, so a new route is a method or query parameter on an existing file.
 New route files export `withSentry(handler)` (`api/_lib/sentry.js`). Sentry is on when `SENTRY_DSN`
 (API) and `REACT_APP_SENTRY_DSN` (site, `src/index.js`) are set.
 
+Vercel follows the imports of all 12 functions one by one in every deployment, so a large package
+that a shared `_lib` file imports costs its size 12 times, also behind a lazy `import()`.
+`@sentry/node` alone took about 15 s, which is why the API uses `@sentry/core`. Look at the time
+between "Compiled successfully" and the end of the build log before adding a package to `api/`.
+
 ## Steam login (SkinROI)
 
 `GET /api/auth/steam` sets a 10-min `cs2-login-state`
