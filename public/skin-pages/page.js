@@ -19,7 +19,7 @@
     var status = form.querySelector('[role=status]');
     var value = function (name) { return form.elements[name] ? form.elements[name].value : ''; };
     var apply = function () {
-      var q = value('q').trim().toLowerCase();
+      var words = value('q').toLowerCase().split(/[\s|]+/).filter(Boolean);
       var max = parseFloat(value('max'));
       var tier = value('tier');
       var statTrak = form.elements.stattrak && form.elements.stattrak.checked;
@@ -34,7 +34,7 @@
       });
       var shown = 0;
       tiles.forEach(function (t) {
-        var hide = (q && t.dataset.name.indexOf(q) < 0)
+        var hide = words.some(function (w) { return t.dataset.name.indexOf(w) < 0; })
           || (max >= 0 && !(parseFloat(t.dataset.price) <= max))
           || (tier && t.dataset.tier !== tier)
           || (statTrak && !t.hasAttribute('data-stattrak'));

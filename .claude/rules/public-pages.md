@@ -75,7 +75,7 @@ The skins are in `catalog.js`, written by `npm run items:update`
 (`scripts/build-skin-pages.js`, stops if two pages would share an address).
 `/finishes/{finish}` lists one finish across weapons (only the names in `FINISHES`).
 A skin with no listing is `noindex, follow` and left out of the sitemap, but only while
-Skinport's prices are there, so an outage can't drop the pages from Google. Titles stay
+every market's prices are there, so an outage can't drop the pages from Google. Titles stay
 within 60 characters. Filters on list pages work in the browser and have no addresses,
 so Google sees one page per list.
 Any skin can be Souvenir since the Souvenir-O-Matic (2026), so versions without a

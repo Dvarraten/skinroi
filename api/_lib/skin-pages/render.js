@@ -145,7 +145,8 @@ const fitTitle = (...titles) => titles.find((t) => t && t.length <= 60) || title
 // The cheapest normal version of every wear, what each step up costs, and one
 // sentence on what that means right now. Empty with fewer than two priced wears.
 function wearGuide(skin, plain, all) {
-  if (skin.minFloat == null) return '';
+  // A Doppler's price per wear is its cheapest phase, so wears don't compare.
+  if (skin.minFloat == null || /\bDoppler\b/.test(skin.name)) return '';
   const rows = all.filter((o) => o.variant === skin.variants[0].variant && o.best)
     .map((o) => ({ wear: o.wear, cents: o.best.cents, band: WEAR_BANDS[WEARS.indexOf(o.wear)] }));
   if (rows.length < 2) return '';
@@ -162,7 +163,7 @@ function wearGuide(skin, plain, all) {
     verdict = `${low.wear} is the cheapest at ${usd(low.cents)}. The smallest step up is from ${smallest.worse.wear} to ${smallest.better.wear}: ${usd(smallest.more)} more (${percent(smallest)}).`;
   }
   const float = (v) => Math.round(v * 100) / 100;
-  return `<section class="panel guide"><h2>Which ${esc(plain)} wear should you buy?</h2><p class="verdict">${esc(verdict)}</p><div class="scroll"><table>
+  return `<section class="panel guide"><h2>Which ${esc(plain)} wear should you buy?</h2><p class="verdict">${esc(verdict)} Without StatTrak™ or Souvenir.</p><div class="scroll"><table>
 <thead><tr><th scope="col">Wear</th><th scope="col">Float</th><th scope="col">Lowest price</th><th scope="col">Step up</th></tr></thead>
 <tbody>${rows.map((r, i) => {
     const step = steps[i];
@@ -180,7 +181,7 @@ function floatBar(skin) {
 const tile = (skin, prices) => {
   const from = fromPrice(skin, prices);
   const statTrak = skin.variants.some((v) => v.variant === 'StatTrak™');
-  return `<a class="tile" href="/skins/${skin.slug}" data-name="${esc(skin.title.toLowerCase())}" data-price="${from ? from / 100 : ''}" data-tier="${skin.tier ?? ''}"${statTrak ? ' data-stattrak' : ''}><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.title.split(' | ')[0])}</small>${esc(skin.title.split(' | ')[1])}</span><span class="from">${from ? `from ${usd(from)}` : 'No listing'}</span></a>`;
+  return `<a class="tile" href="/skins/${skin.slug}" data-name="${esc(skin.title.toLowerCase().replace(' | ', ' '))}" data-price="${from ? from / 100 : ''}" data-tier="${skin.tier ?? ''}"${statTrak ? ' data-stattrak' : ''}><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.title.split(' | ')[0])}</small>${esc(skin.title.split(' | ')[1])}</span><span class="from">${from ? `from ${usd(from)}` : 'No listing'}</span></a>`;
 };
 
 // Same weapon, closest in price first.
@@ -218,7 +219,7 @@ function listPage({ base, path, name, heading, skins, prices, crumbs, title }) {
     description: `All ${skins.length} ${name} skins in CS2 with their lowest price${low ? `, from ${usd(fromPrice(low, prices))}` : ''}. Open one to compare wears and markets.`,
     crumbs,
     body: `<h1>${esc(heading)}</h1>
-<p class="sub">${plural(skins.length, 'skin')}, the most expensive first.${low ? ` The cheapest is ${esc(low.title)} at ${usd(fromPrice(low, prices))}, the most expensive ${esc(priced[0].title)} at ${usd(fromPrice(priced[0], prices))}.` : ''} CS2 is the game formerly called CS:GO.</p>
+<p class="sub">${plural(skins.length, 'skin')}.${low ? ` The cheapest is ${esc(low.title)} at ${usd(fromPrice(low, prices))}, the most expensive ${esc(priced[0].title)} at ${usd(fromPrice(priced[0], prices))}.` : ''} CS2 is the game formerly called CS:GO.</p>
 ${filters(skins)}
 <div class="tiles">${byPrice.map((s) => tile(s, prices)).join('\n')}</div>
 ${prices ? `<p class="note">Lowest listing in any wear, without StatTrak™ or Souvenir. Read ${readAt(prices)}.</p>` : ''}
@@ -267,9 +268,11 @@ ${TRACK}
     path: `/skins/${skin.slug}`,
     // Without a price there is little here that other pages don't have. When the
     // prices themselves are missing, say nothing about the page.
-    index: !prices?.at?.skinport || Boolean(best && image),
+    index: !allRead(prices) || Boolean(best && image),
     title: fitTitle(
+      skin.minFloat != null && extras.includes('StatTrak™') && `${plain} - CS2 Skin Prices by Wear and StatTrak`,
       skin.minFloat != null && extras.includes('StatTrak™') && `${plain} - CS2 Prices by Wear and StatTrak`,
+      skin.minFloat != null && `${plain} - CS2 Skin Price for Every Wear`,
       skin.minFloat != null && `${plain} - CS2 Price for Every Wear`,
       skin.minFloat != null && `${plain} - CS2 Prices by Wear`,
       `${plain} - CS2 Price on Skin Markets`,
@@ -307,7 +310,7 @@ export function weaponPage(weapon, prices, base) {
     path: `/skins/${weapon.slug}`,
     name: weapon.name,
     heading: `All ${weapon.name} skins in CS2`,
-    title: fitTitle(`All ${weapon.name} Skins in CS2 - Prices and Wear`, `${weapon.name} Skins in CS2 - Prices`),
+    title: fitTitle(`All ${weapon.name} Skins in CS2 - Cheapest to Most Expensive`, `All ${weapon.name} Skins in CS2 - Prices and Wear`, `${weapon.name} Skins in CS2 - Prices`),
     skins: weapon.skins,
     prices,
     crumbs: [{ name: weapon.name, path: `/skins/${weapon.slug}` }],
@@ -320,7 +323,7 @@ export function finishPage(finish, prices, base) {
     path: `/finishes/${finish.slug}`,
     name: finish.name,
     heading: `All ${finish.name} skins in CS2`,
-    title: fitTitle(`All ${finish.name} Skins in CS2 - Prices by Weapon`, `${finish.name} Skins in CS2 - Prices`),
+    title: fitTitle(`All ${finish.name} Skins in CS2 - Prices for Every Weapon`, `${finish.name} Skins in CS2 - Prices`),
     skins: finish.skins,
     prices,
     crumbs: [{ name: `${finish.name} finish`, path: `/finishes/${finish.slug}` }],
@@ -355,9 +358,13 @@ export function missingPage(base) {
   });
 }
 
+// A skin counts as unsold only when every market's prices are there: one that is
+// down would otherwise drop the skins only it lists.
+const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every((m) => prices.at[m]);
+
 // Skins nobody sells are noindex (skinPage), so they are left out here too.
 export function sitemap(base, prices) {
-  const listed = prices?.at?.skinport ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
+  const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
   const paths = [
     '/', '/skins',
     ...WEAPONS.map((w) => `/skins/${w.slug}`),

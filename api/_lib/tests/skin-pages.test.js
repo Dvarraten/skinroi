@@ -81,7 +81,7 @@ test('a version nobody sells gets no table of its own', async () => {
 
 test('titles fit in a search result', async () => {
   const { body } = await call({ skinPage: 'ak-47-redline' });
-  assert.ok(body.includes('<title>AK-47 Redline - CS2 Prices by Wear and StatTrak</title>'));
+  assert.ok(body.includes('<title>AK-47 Redline - CS2 Skin Prices by Wear and StatTrak</title>'));
   for (const s of SKINS) {
     const [, title] = (await call({ skinPage: s.slug })).body.match(/<title>(.*?)<\/title>/);
     assert.ok(title.replace(/&#\d+;/g, '_').length <= 60, title);
@@ -105,7 +105,7 @@ test('the wear guide points out a less worn skin that costs less', async () => {
   assert.ok(body.includes('Minimal Wear costs $10.00 less than Field-Tested'));
 });
 
-test('a skin nobody sells is noindex, unless the prices are missing', async () => {
+test('a skin nobody sells is noindex, unless a market is missing', async () => {
   const { body } = await call({ skinPage: 'awp-asiimov' });
   assert.ok(body.includes('<meta name="robots" content="noindex, follow">'));
   resetSkinPricesForTests();
@@ -117,7 +117,7 @@ test('a skin nobody sells is noindex, unless the prices are missing', async () =
 test('a finish has a page listing it across weapons', async () => {
   const r = await call({ skinPage: 'finish/doppler' });
   assert.equal(r.statusCode, 200);
-  assert.ok(r.body.includes('<title>All Doppler Skins in CS2 - Prices by Weapon</title>'));
+  assert.ok(r.body.includes('<title>All Doppler Skins in CS2 - Prices for Every Weapon</title>'));
   assert.ok(r.body.includes('href="/skins/karambit-doppler"'));
   assert.ok(!r.body.includes('href="/skins/karambit-gamma-doppler"'));
   assert.ok(r.body.includes('<link rel="canonical" href="https://www.skinroi.com/finishes/doppler">'));
