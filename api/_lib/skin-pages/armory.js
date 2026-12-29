@@ -114,7 +114,7 @@ export function armoryPage(prices, base) {
 
   const table = `<section class="panel"><h2>Value per Armory credit</h2><div class="scroll"><table class="armory">
 <thead><tr><th scope="col">Reward</th><th scope="col">Per credit</th><th scope="col">Credits</th><th scope="col">Average</th><th scope="col">Typical</th></tr></thead>
-<tbody>${rows.map(({ reward, value, perCredit }) => `<tr><th scope="row"><a class="reward" href="#${reward.slug}"><span class="pic">${picture(face(reward, value.from), '128fx96f', 64, 48)}</span><span><u>${esc(title(reward))}</u><small>${KIND[reward.kind]}</small></span></a></th><td><strong>${money(perCredit == null ? null : Math.round(perCredit))}</strong></td><td>${reward.credits}</td><td>${money(value.average)}</td><td>${money(value.median)}</td></tr>`).join('\n')}</tbody>
+<tbody>${rows.map(({ reward, value, perCredit }) => `<tr><th scope="row"><a class="reward" href="#${reward.slug}"><span class="pic">${picture(face(reward, value.from), '128fx96f', 64, 48)}</span><span><u>${esc(title(reward))}</u><small>${KIND[reward.kind]}</small></span></a></th><td data-label="Per credit"><strong>${money(perCredit == null ? null : Math.round(perCredit))}</strong></td><td data-label="Credits">${reward.credits}</td><td data-label="Average">${money(value.average)}</td><td data-label="Typical">${money(value.median)}</td></tr>`).join('\n')}</tbody>
 </table></div></section>`;
 
   const sections = rows.map(({ reward, value }) => `<section id="${reward.slug}"><h2>${esc(title(reward))}</h2>
