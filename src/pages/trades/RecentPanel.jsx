@@ -74,7 +74,7 @@ function Market({ platform }) {
   if (!platform) return null;
   const cfg = PLATFORM_CONFIG[String(platform).toLowerCase()] || { label: String(platform) };
   return (
-    <span className="inline-flex items-center" title={cfg.label}>
+    <span className="shrink-0 inline-flex items-center" title={cfg.label}>
       {cfg.icon ? (
         <img src={cfg.icon} alt="" className="h-3.5 w-3.5 rounded-[3px] object-contain" />
       ) : (
@@ -133,7 +133,7 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
   return (
     // Same frame as the cards and the Analytics panels: title row on the grey
     // frame, the list in the darker inset.
-    <section aria-labelledby="recent-activity" className={`min-w-0 ${panelFrame(theme)} ${className}`}>
+    <section data-guide="recent" aria-labelledby="recent-activity" className={`min-w-0 ${panelFrame(theme)} ${className}`}>
       <div className="flex items-center justify-between min-h-[30px] pl-2 pr-1.5 pb-1">
         <h2 id="recent-activity" className={`text-[13px] font-semibold ${theme.text}`}>Recent activity</h2>
         {rows.length > 0 && <span className={`text-[11px] ${theme.subtext}`}>last {rows.length}</span>}
@@ -164,7 +164,8 @@ export default function RecentPanel({ theme, rows: allRows, landing, justLanded,
                     {r.count > 1 && <span className={theme.subtext}>{r.count}× </span>}
                     {base}
                   </p>
-                  <div className={`flex items-center gap-1.5 whitespace-nowrap text-[11px] leading-tight ${theme.subtext}`}>
+                  {/* The profit goes to a line of its own when a high price leaves no room. */}
+                  <div className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 whitespace-nowrap text-[11px] leading-tight ${theme.subtext}`}>
                     {/* A swap's words are long: its amount goes on the line below. */}
                     {r.swap && (
                       <span className={`inline-flex items-center gap-1 ${theme.textSecondary}`}>

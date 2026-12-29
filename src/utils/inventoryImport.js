@@ -72,8 +72,8 @@ export const CATEGORY_OPTIONS = [
 // Example inventory for the demo. The demo portfolio starts with no held
 // items (buildDemoPortfolio held: false); its skins are here instead. Every row
 // has a price, so the page opens with the whole inventory picked and one click
-// imports it. Four carry the asset ids of the demo's outgoing trades
-// (utils/demoTrades.js), so once imported those trades find their item. Skins
+// imports it. The gloves carry the asset id of the demo's swap
+// (utils/demoTrades.js), so once imported that trade finds its item. Skins
 // from the incoming trades stay out: adding the trade would make a second copy.
 // All images are built in (utils/demoImages.js). Same shape as
 // GET /api/inventory/state?steamInventory=1 rows (iconUrl without a size
@@ -82,13 +82,13 @@ export const CATEGORY_OPTIONS = [
 //  paint index of a Ruby (415) or Emerald (568, Glock 1119)]
 // (days set acquiredAt, so the imported items keep the demo's history)
 const DEMO_ROWS = [
-  ['★ Karambit | Doppler (Factory New)', 0.0091, 264, 4280, 'demo-11', 6, 415],
+  ['★ Karambit | Doppler (Factory New)', 0.0091, 264, 4280, null, 6, 415],
   ['★ Butterfly Knife | Gamma Doppler (Factory New)', 0.0214, 547, 6150, null, 11, 568],
   ['★ Karambit | Doppler (Factory New)', 0.0123, 382, 812.4, null, 4],
   ['★ Sport Gloves | Vice (Field-Tested)', 0.2245, 611, 1188, 'demo-12', 33],
-  ['AWP | Asiimov (Field-Tested)', 0.2861, 318, 104.9, 'demo-6', 9],
-  ['AK-47 | Vulcan (Minimal Wear)', 0.1107, 902, 231, 'demo-7', 16],
-  ['USP-S | Kill Confirmed (Minimal Wear)', 0.0874, 140, 61.3, 'demo-8', 27],
+  ['AWP | Asiimov (Field-Tested)', 0.2861, 318, 104.9, null, 9],
+  ['AK-47 | Vulcan (Minimal Wear)', 0.1107, 902, 231, null, 16],
+  ['USP-S | Kill Confirmed (Minimal Wear)', 0.0874, 140, 61.3, null, 27],
   ['M4A1-S | Printstream (Minimal Wear)', 0.0942, 527, 168.25, null, 12],
   ['Desert Eagle | Blaze (Factory New)', 0.0281, 73, 412.75, null, 21],
   ['AK-47 | Slate (Field-Tested)', 0.2511, 806, 4.12, null, 2],

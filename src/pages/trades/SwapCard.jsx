@@ -68,7 +68,10 @@ export default function SwapCard({ swap, items, theme, onRecord, onDismiss }) {
   const [chosen, setChosen] = useState({});
   const [cashMode, setCashMode] = useState('none');
   const [cashText, setCashText] = useState('');
-  const [values, setValues] = useState({}); // what the received skins are worth, by assetid
+  // What the received skins are worth, by assetid (the demo fills it in).
+  const [values, setValues] = useState(() => Object.fromEntries(
+    received.filter((e) => e.demoValue).map((e) => [e.assetid, String(e.demoValue)]),
+  ));
   const [done, setDone] = useState(false);
 
   // The best match for each, never the same item twice.
