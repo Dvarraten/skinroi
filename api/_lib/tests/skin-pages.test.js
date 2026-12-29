@@ -234,6 +234,9 @@ test('the Armory page has every reward, with prices for its case, charms and sti
   assert.ok(!body.includes('best average return'), 'one priced reward is not a comparison');
   assert.ok(body.includes('from $0.50'));
   assert.ok(body.includes('Too few prices'));
+  // One sticker of many for sale: a minimum, marked as one, with no median.
+  assert.ok(body.includes('<span class="none">min.</span> $'));
+  assert.ok(body.includes(`1/${ARMORY.find((r) => r.kind === 'stickers').pool.length} for sale`));
 });
 
 test('each reward in the table shows its most expensive item', async () => {
@@ -253,9 +256,11 @@ test('a reward is worth its items weighed by rarity and wear', () => {
   assert.equal(value.average, 200);
   assert.equal(value.median, 100);
   assert.ok(Math.abs(value.net - 184) < 1e-9);
-  // Without a price for one of the rarities there is no honest average.
+  // Without a price for one of the rarities there is only a minimum.
   delete prices.prices.b;
-  assert.equal(rewardValue(reward, prices).average, null);
+  const least = rewardValue(reward, prices);
+  assert.deepEqual([least.partial, least.average, least.median], [true, 83, null]);
+  assert.equal(rewardValue(reward, { prices: {} }).average, null);
 });
 
 test('every Armory skin has a skin page and every item a price is asked for', () => {
@@ -265,4 +270,19 @@ test('every Armory skin has a skin page and every item a price is asked for', ()
       else assert.ok(knownMarketNames().has(item.name), item.name);
     }
   }
+});
+
+test('a minimum is never named the best reward', async () => {
+  const [small, big] = ARMORY.filter((r) => r.kind === 'stickers');
+  const boom = ARMORY.find((r) => r.slug === 'dr-boom-charms');
+  const list = (names, price) => names.map((name) => ({ market_hash_name: name, min_price: price, quantity: 1 }));
+  answers['api.skinport.com'] = JSON.stringify([
+    ...list(['Fever Case'], 1), ...list(boom.pool.map((i) => i.name), 1),
+    // The rarest of one capsule alone is worth a fortune: a high minimum.
+    ...list([small.pool.find((i) => i.tier === Math.max(...small.pool.map((x) => x.tier))).name], 100000),
+    ...list(big.pool.map((i) => i.name), 0.1),
+  ]);
+  const { body } = await call({ skinPage: 'armory' });
+  const headline = body.slice(body.indexOf('Best fully listed'), body.indexOf('per credit. A credit'));
+  assert.ok(headline.length > 0 && !headline.includes(`#${small.slug}`), headline);
 });
