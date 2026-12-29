@@ -54,10 +54,10 @@ function caseTable(prices) {
   if (!rows.length) return '';
   const min = (row) => (row.minimum ? 'min. ' : '');
   return `<section class="panel"><h2>Knife and glove trade ups</h2><table class="cases">
-<thead><tr><th scope="col">Case and contract</th><th scope="col">Cost</th><th scope="col">Average after fees</th><th scope="col">Of cost</th><th scope="col">Ahead</th></tr></thead>
-<tbody>${rows.map((r) => `<tr><th scope="row"><a href="${esc(r.hash)}" data-contract><img src="https://community.akamai.steamstatic.com/economy/image/${skinBySlug(r.face.slug).image}/128fx96f" alt="" width="64" height="48" loading="lazy"><span><strong>${esc(r.crate)}</strong><small>5 × ${esc(r.skin.name)} (${WEAR_NAMES[r.wear]})</small></span></a></th><td data-label="Cost">${usd(r.cost)}</td><td data-label="Average after fees">${min(r)}${usd(r.net)}</td><td data-label="Of cost">${min(r)}${Math.round(r.share * 100)}%</td><td data-label="Ahead">${min(r)}${Math.round(r.ahead * 100)}%</td></tr>`).join('\n')}</tbody>
+<thead><tr><th scope="col">Case and contract</th><th scope="col">Cost</th><th scope="col">Average back</th><th scope="col">Of cost</th><th scope="col">Profit chance</th></tr></thead>
+<tbody data-first="12">${rows.map((r) => `<tr><th scope="row"><a href="${esc(r.hash)}" data-contract><img src="https://community.akamai.steamstatic.com/economy/image/${skinBySlug(r.face.slug).image}/128fx96f" alt="" width="64" height="48" loading="lazy"><span><strong><u>${esc(r.crate)}</u></strong><small>5 × ${esc(r.skin.name)} (${WEAR_NAMES[r.wear]})</small></span></a></th><td data-label="Cost">${usd(r.cost)}</td><td data-label="Average back">${min(r)}${usd(r.net)}</td><td data-label="Of cost">${min(r)}${Math.round(r.share * 100)}%</td><td data-label="Profit chance">${min(r)}${Math.round(r.ahead * 100)}%</td></tr>`).join('\n')}</tbody>
 </table></section>
-<p class="note">Lowest listings on Skinport and White.market, read ${readAt(prices)}. The averages are over many contracts; one contract gives one item. Five copies can cost more than the lowest listing.</p>`;
+<p class="note">Lowest listings on Skinport and White.market, read ${readAt(prices)}. Average back is after seller fees and over many contracts; one contract gives one item. Five copies can cost more than the lowest listing.</p>`;
 }
 
 const HOW = [
@@ -79,7 +79,7 @@ const TOOL = `<section class="panel tu-tool" aria-label="Your contract" data-too
 </section>
 <div data-result hidden>
 <section class="panel"><h2>Result</h2>
-<dl class="tu-stats"><div><dt>Cost</dt><dd data-cost></dd></div><div><dt>Average result</dt><dd data-value></dd></div><div><dt>Difference</dt><dd data-diff></dd></div><div><dt>Chance to come out ahead</dt><dd data-ahead></dd></div></dl>
+<dl class="tu-stats"><div><dt>Cost</dt><dd data-cost></dd></div><div><dt>Average result</dt><dd data-value></dd></div><div><dt>Difference</dt><dd data-diff></dd></div><div><dt>Profit chance</dt><dd data-ahead></dd></div></dl>
 <div class="tu-notes"><label class="tu-check"><input type="checkbox" data-fees checked>After seller fees</label>
 <p data-need></p><p data-low></p><p data-unpriced></p><p data-average></p></div></section>
 <section class="panel"><h2>Outcomes</h2><ul class="tu-outcomes" data-outcomes></ul><button type="button" class="button tu-more" data-more hidden></button></section>
@@ -98,7 +98,7 @@ export function tradeUpPage(prices, base) {
       '@type': 'BreadcrumbList',
       itemListElement: trail.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${base}${path}` })),
     }],
-    body: `<link rel="stylesheet" href="/trade-up/trade-up.css?v=3">
+    body: `<link rel="stylesheet" href="/trade-up/trade-up.css?v=4">
 <script type="module" src="/trade-up/trade-up.js?v=2"></script>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/skins">Skin prices</a><i>/</i><span aria-current="page">Trade-up calculator</span></nav>
 <h1>CS2 trade up calculator</h1>

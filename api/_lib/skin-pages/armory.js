@@ -100,7 +100,7 @@ function itemTile(item, from, chance, tier) {
   const skin = skinByName.get(item.name);
   const [head, ...rest] = item.name.split(' | ');
   const tag = skin ? 'a' : 'div';
-  return `<${tag} class="tile"${skin ? ` href="/skins/${skin.slug}"` : ''}><span class="pic">${picture(item, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name">${rest.length ? `<small>${esc(head)}</small>${esc(rest.join(' | '))}` : esc(head)}</span><span class="from">${from ? `from ${usd(from)}` : 'No listing'}<small>${percent(chance)} chance</small></span></${tag}>`;
+  return `<${tag} class="tile"${skin ? ` href="/skins/${skin.slug}"` : ''}><span class="pic">${picture(item, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name">${rest.length ? `<small>${esc(head)}</small>${esc(rest.join(' | '))}` : esc(head)}</span><span class="from">${from ? `from ${usd(from)}` : '<span class="none">No listing</span>'}<small>${percent(chance)} chance</small></span></${tag}>`;
 }
 
 export function armoryPage(prices, base) {
@@ -116,7 +116,7 @@ export function armoryPage(prices, base) {
   const full = rows.filter((r) => rank(r) === 0);
   const best = full.length > 1 ? full[0] : null;
   const answer = best
-    ? `Best${full.length === rows.length ? '' : ' with enough listings'}: <strong><a href="#${best.reward.slug}">${esc(title(best.reward))}</a></strong>, about ${usd(Math.round(best.perCredit))} per credit. A credit costs about ${usd(Math.round(creditCents))}. (<a href="#method">estimate</a>)`
+    ? `Best${full.length === rows.length ? '' : ' with enough listings'}: <strong><a href="#${best.reward.slug}">${esc(title(best.reward))}</a></strong>, about ${usd(Math.round(best.perCredit))} per credit. A credit costs about ${usd(Math.round(creditCents))}. <a href="#method">How it is estimated</a>`
     : prices ? 'Not enough listings to compare right now.' : 'Prices could not be loaded. Try again in a few minutes.';
 
   const table = `<section class="panel"><h2>Value per Armory credit</h2><div class="scroll"><table class="armory">
@@ -125,8 +125,8 @@ export function armoryPage(prices, base) {
 </table></div></section>`;
 
   const sections = rows.map(({ reward, value }) => `<section id="${reward.slug}"><h2>${esc(title(reward))}</h2>
-<p class="sub">${reward.credits} ${reward.credits === 1 ? 'credit' : 'credits'} · ${reward.kind === 'case' ? 'unopened case' : `${reward.pool.length} possible items`}</p>
-<div class="tiles">${reward.pool.map((item, i) => [item, i]).sort(([a, i], [b, j]) => b.tier - a.tier || (value.from[j] || 0) - (value.from[i] || 0))
+<p class="sub">${reward.credits} ${reward.credits === 1 ? 'credit' : 'credits'} · ${reward.kind === 'case' ? 'unopened case' : `${reward.pool.length} possible items`}${value.net == null ? '' : ` · ${value.partial ? 'min. ' : ''}${usd((value.partial ? Math.floor : Math.round)(value.net / reward.credits))} per credit`}</p>
+<div class="tiles" data-rows="1">${reward.pool.map((item, i) => [item, i]).sort(([a, i], [b, j]) => b.tier - a.tier || (value.from[j] || 0) - (value.from[i] || 0))
     .map(([item, i]) => itemTile(item, value.from[i], value.chance[i], reward.kind === 'case' ? null : item.tier)).join('\n')}</div></section>`).join('\n');
 
   return layout({

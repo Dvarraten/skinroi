@@ -4,8 +4,12 @@ import { MARKETS } from './markets-data.js';
 import { TRACK, esc, layout, usd } from './render.js';
 
 const EXAMPLE_USD = 100;
-const ASSETS = '<link rel="stylesheet" href="/skin-pages/markets.css">';
+const ASSETS = '<link rel="stylesheet" href="/skin-pages/markets.css?v=2">';
 const unknown = '<span class="none">Not confirmed</span>';
+// The app's logos (src/assets/platforms), or the first letter where there is none.
+const NO_LOGO = ['tradeit'];
+const logo = (m) => (NO_LOGO.includes(m.slug) ? `<span class="brand" aria-hidden="true">${m.name[0]}</span>` : `<img class="brand" src="/skin-pages/markets/${m.slug}.${m.slug === 'steam' ? 'svg' : 'webp'}" alt="" width="28" height="28">`);
+const domain = (m) => (m.domain === m.name.toLowerCase() ? '' : m.domain);
 const text = (value) => (value ? esc(value) : unknown);
 const MARKETS_CRUMB = { name: 'Marketplaces', path: '/markets' };
 
@@ -24,10 +28,10 @@ export function marketsPage(base) {
     body: `${ASSETS}
 <h1>CS2 skin marketplaces</h1>
 <p class="sub">Seller fees and payouts to buy and sell CS2 (CS:GO) skins.</p>
-<p class="sub"><a href="/tools/fee-calculator">Fee calculator</a></p>
+<p class="actions"><a class="button" href="/tools/fee-calculator">Fee calculator</a></p>
 <section class="panel"><table class="markets">
 <thead><tr><th scope="col">Marketplace</th><th scope="col">Seller fee</th><th scope="col">Payout</th></tr></thead>
-<tbody>${MARKETS.map((m) => `<tr><th scope="row"><a href="/markets/${m.slug}">${esc(m.name)}</a><small>${esc(m.domain)}</small></th><td>${text(m.fee)}</td><td>${text(m.payout)}</td></tr>`).join('\n')}</tbody>
+<tbody>${MARKETS.map((m) => `<tr><th scope="row"><a class="market" href="/markets/${m.slug}">${logo(m)}<span><u>${esc(m.name)}</u>${domain(m) ? `<small>${esc(domain(m))}</small>` : ''}</span></a></th><td><strong>${text(m.fee)}</strong></td><td>${text(m.payout)}</td></tr>`).join('\n')}</tbody>
 </table></section>
 <p class="note">Fees change. Check the site before you sell.</p>
 ${TRACK}`,
@@ -55,11 +59,11 @@ export function marketPage(market, base) {
     description: `${market.name}: seller fee${market.fee ? ` ${market.fee}` : ''}, payout and trade hold for CS2 skins.`,
     crumbs: [MARKETS_CRUMB, { name: market.name, path: `/markets/${market.slug}` }],
     body: `${ASSETS}
-<h1>${esc(market.name)} fees and payout</h1>
+<h1 class="branded">${logo(market)}<span>${esc(market.name)} fees and payout</span></h1>
 <p class="sub">From ${esc(market.name)}’s own pages, which may be out of date.</p>
 <section class="panel"><table class="facts"><tbody>${rows.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${value}</td></tr>`).join('\n')}</tbody></table></section>
 <section><h2>Sources</h2><p>${market.sources.map(([name, url, date]) => `<a href="${esc(url)}" rel="nofollow noopener" target="_blank">${esc(name)}</a> (${date || 'undated'})`).join(' · ')}</p></section>
-<section><h2>Compare</h2><p><a href="/tools/fee-calculator">Fee calculator</a> · <a href="/markets">All marketplaces</a></p></section>
+<p class="actions"><a class="button" href="/tools/fee-calculator">Fee calculator</a><a class="button" href="/markets">All marketplaces</a></p>
 ${TRACK}`,
   });
 }
@@ -86,7 +90,7 @@ export function feeCalculatorPage(base) {
 </form>
 <section class="panel"><table class="calc">
 <thead><tr><th scope="col">Marketplace</th><th scope="col">Fee</th><th scope="col">You get</th><th scope="col" class="profit" hidden>Profit</th></tr></thead>
-<tbody>${rows.map(({ market: m, cents, least }) => `<tr data-rate="${m.calc.rate}"${m.calc.from ? ` data-high="${m.calc.high}" data-from="${m.calc.from}"` : ''}${m.calc.max ? ` data-max="${m.calc.max}"` : ''}><th scope="row"><a href="/markets/${m.slug}">${esc(m.name)}</a>${m.calc.note ? `<small>${esc(m.calc.note)}</small>` : ''}</th><td class="fee">${percent(m.calc.rate)}${m.calc.max ? `<small>up to ${percent(m.calc.max)}</small>` : ''}</td><td><strong class="get">${usd(cents)}</strong>${m.calc.max ? `<small class="least">down to ${usd(least)}</small>` : ''}</td><td class="profit" hidden></td></tr>`).join('\n')}
+<tbody>${rows.map(({ market: m, cents, least }) => `<tr data-rate="${m.calc.rate}"${m.calc.from ? ` data-high="${m.calc.high}" data-from="${m.calc.from}"` : ''}${m.calc.max ? ` data-max="${m.calc.max}"` : ''}><th scope="row"><a class="market" href="/markets/${m.slug}">${logo(m)}<span><u>${esc(m.name)}</u>${m.calc.note ? `<small>${esc(m.calc.note)}</small>` : ''}</span></a></th><td class="fee">${percent(m.calc.rate)}${m.calc.max ? `<small>up to ${percent(m.calc.max)}</small>` : ''}</td><td><strong class="get">${usd(cents)}</strong>${m.calc.max ? `<small class="least">down to ${usd(least)}</small>` : ''}</td><td class="profit" hidden></td></tr>`).join('\n')}
 <tr class="own" hidden><th scope="row">Your fee</th><td class="fee"></td><td><strong class="get"></strong></td><td class="profit" hidden></td></tr></tbody>
 </table></section>
 <p class="note">Payout and minimum fees are not included. Fee dates and other sites: <a href="/markets">Marketplaces</a>.</p>

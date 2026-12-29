@@ -4,11 +4,20 @@ table.markets th small, table.calc th small { display: block; font-size: 12px; c
 table.facts td small { margin-top: 2px; }
 table.facts tbody tr:first-child { border-top: 0; }
 table.calc td, table.calc thead th:not(:first-child) { text-align: right; white-space: nowrap; }
-.panel + .note { margin-top: 10px; }
+.market { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+.market u { text-decoration-color: var(--sub); }
+:is(table.markets, table.calc) :is(th, td) { vertical-align: middle; }
+/* A marketplace's logo, or its first letter. */
+.brand { flex: none; width: 28px; height: 28px; border-radius: 7px; object-fit: contain; }
+span.brand { display: grid; place-items: center; background: var(--soft); font-size: 14px; font-weight: 600; }
+:root.light span.brand { background: var(--picture); }
+.branded { display: flex; align-items: center; gap: 12px; }
+.branded .brand { width: 36px; height: 36px; border-radius: 9px; }
 @media (max-width: 600px) {
   /* Each marketplace is a block of its own, so the payout text gets the full width. */
   table.markets, table.markets tbody { display: block; }
   table.markets thead { display: none; }
+  table.markets tbody tr:first-child { border-top: 0; }
   table.markets tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 10px 6px; }
   table.markets tbody th, table.markets td { padding: 0 4px; width: auto; }
   table.markets td:last-child { grid-column: 1 / -1; font-size: 13px; color: var(--sub); }
@@ -16,21 +25,23 @@ table.calc td, table.calc thead th:not(:first-child) { text-align: right; white-
   table.facts tbody th { width: 34%; }
 }
 .fees { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; max-width: 560px; margin-top: 20px; }
-.fees[hidden] { display: none; }
 .fees label { display: grid; gap: 4px; align-content: end; font-size: 12px; color: var(--sub); }
 .fees input { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: 14px; }
-.calc tr[hidden] { display: none; }
 @media (max-width: 600px) {
-  /* The name gets a row of its own, so long amounts never push a column off. */
+  /* Name and what you get on the first row, the fee and the profit under them. */
   table.calc, table.calc tbody { display: block; }
   table.calc thead { display: none; }
-  table.calc tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 10px 6px; }
-  table.calc tbody th { grid-column: 1 / -1; padding: 0 4px 6px; }
-  table.calc td { padding: 0 4px; text-align: left; white-space: normal; overflow-wrap: anywhere; }
-  table.calc td::before { display: block; font-size: 12px; color: var(--sub); }
-  table.calc td.fee::before { content: "Fee"; }
-  table.calc td:nth-child(3)::before { content: "You get"; }
-  table.calc td.profit::before { content: "Profit"; }
-  table.calc td[hidden] { display: none; }
-  table.calc tbody tr[hidden] { display: none; }
+  table.calc tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 6px; }
+  /* The hidden row for a fee of one's own may be the first. */
+  table.calc tbody tr:not(:not([hidden]) ~ tr) { border-top: 0; }
+  table.calc tbody th, table.calc td { padding: 0 4px; }
+  table.calc td:nth-child(3) { grid-area: 1 / 2; align-self: center; }
+  table.calc td.fee { grid-area: 2 / 1; padding-left: 44px; text-align: left; color: var(--sub); font-size: 13px; }
+  table.calc td.fee::before { content: "Fee "; }
+  table.calc td.fee small { display: inline; margin-left: 4px; font-size: 13px; }
+  table.calc td.profit { grid-area: 2 / 2; font-size: 13px; }
+  table.calc td.profit::before { content: "Profit "; color: var(--sub); }
+  table.calc tr.own th { padding-left: 44px; }
+  .fees { grid-template-columns: 1fr 1fr; }
+  .fees label:last-child { grid-column: 1 / -1; }
 }
