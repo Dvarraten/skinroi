@@ -124,6 +124,11 @@ test('the sitemap has every page once, all with plain addresses', async () => {
   assert.ok(urls.slice(2).every((u) => /^https:\/\/www\.skinroi\.com\/skins\/[a-z0-9-]+$/.test(u)));
 });
 
+test('the Genuine copy of a skin gets no page of its own', () => {
+  assert.ok(SKINS.some((s) => s.slug === 'p250-x-ray'));
+  assert.ok(!SKINS.some((s) => s.name.startsWith('Genuine ')));
+});
+
 test('odd answers from the markets are left out', () => {
   assert.deepEqual(readSkinport([null, { market_hash_name: REDLINE, min_price: 'x' }]), {});
   const link = (l) => readWhiteMarket(JSON.stringify([{ market_hash_name: REDLINE, price: 1, market_product_link: l }]))[REDLINE];

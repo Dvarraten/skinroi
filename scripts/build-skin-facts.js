@@ -1,6 +1,6 @@
 // Writes public/skins.json from public/items.json: one short row per skin
 // (wear, StatTrak™ and Souvenir share it), so cards can show rarity and the
-// float range without downloading the 9 MB items.json.
+// float range without downloading the 12 MB items.json.
 //
 //   "AK-47 | Redline": [5, 0.1, 0.7]   → [rarity tier, lowest float, highest float]
 //
