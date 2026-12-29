@@ -9,9 +9,9 @@
 
 export const LINK_PROBLEMS = {
   empty: 'Paste an inspect link first.',
-  old: 'This is an old style inspect link. It only points to an item on Steam\'s servers and carries no float or pattern, so it can\'t be read here. In the game or in your Steam inventory, copy the item\'s inspect link again.',
-  broken: 'This doesn\'t look like a complete inspect link. Copy the whole link and try again.',
-  nofloat: 'This link doesn\'t carry a float, so there is nothing to check. That happens with items without wear.',
+  old: 'Old style link: it carries no float or pattern. Copy a new inspect link.',
+  broken: 'Incomplete link. Copy the whole inspect link.',
+  nofloat: 'This item has no float.',
 };
 
 const fail = (problem) => ({ problem });

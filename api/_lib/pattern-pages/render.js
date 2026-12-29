@@ -44,18 +44,16 @@ export function patternPage(skin, base) {
   const sorted = [...rows].sort((a, b) => b.percent - a.percent || a.seed - b.seed);
   const ranks = new Map(sorted.map((r, i) => [r.seed, i + 1]));
   const [best] = sorted;
-  const worst = sorted.at(-1);
   const columns = fade ? [`${skin.name.split(' | ')[1]} %`] : rows[0].sides.map(([side]) => `${SIDE_LABELS[side]} blue`);
   const plain = skin.title.replace(' | ', ' ');
   const word = fade ? 'fade percentage' : 'blue gem percentage';
   const over = (limit) => rows.filter((r) => r.percent >= limit).length;
-  const median = sorted[Math.floor(sorted.length / 2)].percent;
   const answer = fade
-    ? `Pattern <strong>${best.seed}</strong> gives the fullest ${esc(plain)} (${percent(best.percent)}), pattern ${worst.seed} the least (${percent(worst.percent)}). ${over(95).toLocaleString('en-US')} of the 1,001 patterns are 95% or more.`
-    : `Pattern <strong>${best.seed}</strong> is the bluest ${esc(plain)} (${percent(best.percent)} on the ${SIDE_LABELS[rows[0].sides[0][0]].toLowerCase()}). Half of all patterns are under ${percent(median)} blue, and only ${over(50)} of 1,001 reach 50%.`;
+    ? `Best: pattern <strong>${best.seed}</strong> (${percent(best.percent)}). ${over(95).toLocaleString('en-US')} of 1,001 are 95% or more.`
+    : `Best: pattern <strong>${best.seed}</strong> (${percent(best.percent)} ${SIDE_LABELS[rows[0].sides[0][0]].toLowerCase()} blue). ${over(50)} of 1,001 reach 50%.`;
   const method = fade
-    ? 'The percentage is worked out from the pattern number with the open source calculation that CSFloat and Skinport use. Buff163 measures pictures and can show another number. The lowest a fade can be is 80%.'
-    : 'The percentage is the share of blue pixels, counted per pattern by the open source csgo-blue-gem-calculator. It says how much is blue, not how nice the pattern looks.';
+    ? 'Calculated from the pattern number, as CSFloat and Skinport do it. Buff163 can differ.'
+    : 'Share of blue pixels per pattern (csgo-blue-gem-calculator).';
   const path = patternPageUrl(skin);
   const trail = [['Patterns', '/patterns'], [skin.title, path]];
   const image = skin.image ? steamImage(skin, '512fx384f') : null;
@@ -76,12 +74,12 @@ ${crumbs(['Patterns', '/patterns'], [skin.title])}
 <p>${answer}</p>
 <form class="lookup" data-seed-form data-name="${esc(skin.name)}"><label>Your pattern number<input name="seed" type="number" min="0" max="1000" inputmode="numeric" required></label><button class="button strong">Check</button></form>
 <p class="result" data-result aria-live="polite"></p>
-<p><a href="/tools/pattern-checker">Have an inspect link? Check it</a> · <a href="/skins/${skin.slug}">${esc(plain)} prices</a></p></div>
+<p><a href="/tools/pattern-checker">Check an inspect link</a> · <a href="/skins/${skin.slug}">${esc(plain)} prices</a></p></div>
 </div>
 <section class="panel"><h2>Best ${TOP} ${esc(plain)} patterns</h2>${table(sorted.slice(0, TOP), 'Pattern', columns, ranks)}</section>
 <section class="panel"><details><summary>All 1,001 patterns</summary>${table(rows, 'Pattern', columns, ranks)}</details></section>
-<section><h2>How the number is worked out</h2><p>${method} A higher percentage does not come with a fixed price: what a pattern sells for is up to buyer and seller, and we don't have a reliable price per pattern.</p>
-${skin.sameAs.length ? `<p>The same pattern numbers give the same percentages on ${skin.sameAs.map((s) => `<a href="/patterns/${s.slug}">${esc(s.title.replace(' | ', ' '))}</a>`).join(', ')}.</p>` : ''}</section>
+<section><p class="note">${method} A higher % has no fixed price.</p>
+${skin.sameAs.length ? `<details class="same"><summary>${skin.sameAs.length} skins with the same ranking</summary><p>${skin.sameAs.map((s) => `<a href="/patterns/${s.slug}">${esc(s.title.replace(' | ', ' '))}</a>`).join(', ')}</p></details>` : ''}</section>
 ${TRACK}`,
   });
 }
@@ -97,7 +95,7 @@ export function patternIndex(base) {
     description: `Fade percentage and blue gem percentage for every pattern number of ${PATTERN_SKINS.length} CS2 skins.`,
     body: `${ASSETS}
 <h1>CS2 skin patterns</h1>
-<p class="sub">Every copy of a skin has a pattern number from 0 to 1000. On these skins it decides how much fade or blue you get. <a href="/tools/pattern-checker">Check your own with an inspect link</a>.</p>
+<p class="sub">The pattern number (0–1000) decides how much fade or blue you get. <a href="/tools/pattern-checker">Check yours</a>.</p>
 ${group('fade', 'Fade skins')}
 ${group('blue', 'Case Hardened and Heat Treated (blue gems)')}
 ${TRACK}`,
@@ -115,14 +113,13 @@ export function checkerPage(base) {
     body: `${ASSETS}
 ${crumbs(['Patterns', '/patterns'], ['Pattern checker'])}
 <h1>CS2 float and pattern checker</h1>
-<p class="sub">Paste an inspect link to see the float, pattern number, fade or blue percentage and Doppler phase. The link is read in your browser: it is not sent anywhere and you don't sign in.</p>
+<p class="sub">Float, pattern, fade/blue % and Doppler phase. Your link stays in your browser.</p>
 <noscript><p class="sub">The checker needs JavaScript. The <a href="/patterns">pattern tables</a> work without it.</p></noscript>
 <section class="panel tool"><h2>Inspect link</h2><form data-link-form><label class="sr" for="link">Inspect link</label><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="steam://…csgo_econ_action_preview…"><button class="button strong" disabled>Check</button></form>
 <div class="result" data-link-result aria-live="polite"></div></section>
 <section class="panel tool"><h2>Or pick a skin and pattern number</h2><form data-seed-form><label>Skin<select name="skin" required>${PATTERN_SKINS.map((s) => `<option value="${esc(s.name)}">${esc(s.title)}</option>`).join('')}</select></label><label>Pattern<input name="seed" type="number" min="0" max="1000" inputmode="numeric" required></label><button class="button">Check</button></form>
 <p class="result" data-result aria-live="polite"></p></section>
-<section><h2>Where to find the inspect link</h2><p>In your Steam inventory, open the item's menu and copy its inspect link. Market sites usually have a link or button for it too. Old links, the kind with S, A, M and D followed by numbers, carry no float and can't be read here.</p></section>
-<section><h2>What the numbers mean</h2><p><strong>Float</strong> is the wear, from 0 (no wear) to 1. <strong>Pattern number</strong> (paint seed) places the finish on the weapon: on <a href="/patterns">fade and Case Hardened skins</a> it changes how the skin looks. <strong>Doppler phase</strong> is its own finish, and each phase has its own price.</p></section>
+<section><p class="note">Copy the inspect link from the item's menu in your Steam inventory. Old S…A…D links don't work.</p></section>
 ${TRACK}`,
   });
 }

@@ -56,7 +56,7 @@ test('a fade page ranks every pattern', async () => {
 test('a blue gem page shows both sides', async () => {
   const { body } = await call({ patternPage: 'ak-47-case-hardened' });
   assert.ok(body.includes('Top blue') && body.includes('Magazine blue'));
-  assert.ok(body.includes('Pattern <strong>'));
+  assert.ok(body.includes('Best: pattern <strong>'));
 });
 
 test('the checker, the list and unknown addresses', async () => {
