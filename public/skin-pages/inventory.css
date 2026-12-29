@@ -1,0 +1,40 @@
+/* /portfolio-tracker and /tools/inventory-value, on top of page.css. */
+.intro .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+section > p.sub { margin-top: 0; }
+.shot { display: block; margin-top: 14px; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+@media (max-width: 640px) { .shot img { max-width: 390px; margin: 0 auto; } }
+:root .shot.on-light, :root.light .shot.on-dark { display: none; }
+:root.light .shot.on-light { display: block; }
+
+.tool { padding: 6px 18px 18px; }
+.panel.tool > h2 { padding: 10px 0; }
+.tool p { margin-top: 10px; font-size: 14px; overflow-wrap: anywhere; }
+.tool p:empty { display: none; }
+.tool p.note { font-size: 13px; }
+.tool form label { display: block; font-size: 12px; color: var(--sub); margin-bottom: 4px; }
+.tool input[type=text], .tool textarea { width: 100%; min-width: 0; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--picture); color: var(--text); font: inherit; font-size: 16px; }
+.tool input[type=text] { height: 36px; flex: 1; }
+.tool textarea { display: block; margin-top: 10px; padding: 10px; resize: vertical; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.tool > .row { margin-top: 10px; }
+.tool form .row { flex-wrap: nowrap; }
+button.button { border: 0; color: var(--text); font-family: inherit; cursor: pointer; }
+button.button.strong { color: var(--on-primary); }
+button.button:disabled { opacity: 0.5; cursor: default; }
+button[hidden] { display: none; }
+.file { cursor: pointer; position: relative; }
+.file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.file:focus-within { outline: 2px solid var(--text); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.totals { display: flex; flex-wrap: wrap; gap: 16px 48px; padding: 18px 20px; }
+.totals span { display: block; font-size: 12px; color: var(--sub); }
+.totals strong { display: block; font-size: 30px; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.items { list-style: none; padding: 0; }
+.items li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px; }
+.items li + li { border-top: 1px solid var(--line); }
+.items .pic { padding: 4px; min-height: 44px; }
+.items span { font-size: 14px; overflow-wrap: anywhere; }
+.items small { display: block; font-size: 12px; color: var(--sub); }
+.items strong { text-align: right; font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }

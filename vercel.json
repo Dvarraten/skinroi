@@ -37,6 +37,14 @@
       "destination": "/api/items?skinPage=armory"
     },
     {
+      "source": "/portfolio-tracker",
+      "destination": "/api/items?skinPage=portfolio-tracker"
+    },
+    {
+      "source": "/tools/inventory-value",
+      "destination": "/api/items?skinPage=inventory-value"
+    },
+    {
       "source": "/skins",
       "destination": "/api/items?skinPage=all"
     },

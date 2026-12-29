@@ -4,6 +4,8 @@
 //   /skins/ak-47         one weapon       /api/items?skinPage=ak-47
 //   /skins/ak-47-redline one skin         /api/items?skinPage=ak-47-redline
 //   /armory              the Armory   /api/items?skinPage=armory
+//   /portfolio-tracker   the tracker  /api/items?skinPage=portfolio-tracker
+//   /tools/inventory-value            /api/items?skinPage=inventory-value
 //   /finishes/fade       one finish       /api/items?skinPage=finish/fade
 //   /sitemap.xml         all of them      /api/items?skinSitemap=1
 //
@@ -12,11 +14,14 @@
 import { appBaseUrl } from '../auth.js';
 import { armoryPage } from './armory.js';
 import { handleSkinPrices, loadSkinPrices } from './prices.js';
+import { inventoryPage, trackerPage } from './portfolio.js';
 import { finishPage, missingPage, sitemap, skinPage, startPage, weaponPage } from './render.js';
 import { finishBySlug, skinBySlug, weaponBySlug } from './skins.js';
 
 const PAGE_S = 12 * 3600;
 const NO_PRICES_S = 300;
+// These show no prices of their own, so they cost no price read and only change with a deploy.
+const FIXED = { 'portfolio-tracker': trackerPage, 'inventory-value': inventoryPage };
 const finishOfSlug = (slug) => (slug.startsWith('finish/') ? finishBySlug(slug.slice(7)) : null);
 
 function render(slug, prices, base) {
@@ -45,6 +50,10 @@ export async function handleSkinPages(req, res) {
 
   const slug = String(req.query.skinPage).toLowerCase();
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  if (Object.hasOwn(FIXED, slug)) {
+    res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${PAGE_S}, stale-while-revalidate=86400`);
+    return res.status(200).send(FIXED[slug](base));
+  }
   if (slug !== 'all' && slug !== 'armory' && !finishOfSlug(slug) && !weaponBySlug(slug) && !skinBySlug(slug)) {
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600');
     return res.status(404).send(missingPage(base));

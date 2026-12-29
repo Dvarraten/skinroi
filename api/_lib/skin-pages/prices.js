@@ -5,6 +5,7 @@
 // Buff163, SteamDT or CSMarketAPI prices.
 //
 //   GET /api/items?skinPrices=1   every skin's lowest price per market
+//   GET /api/items?skinPrices=all every item's, compact, for /tools/inventory-value
 //
 // Both sources are one file for all items. The answer is kept 6 h by Vercel's
 // CDN, which the pages read it through, and in one Redis key that is only read
@@ -12,10 +13,13 @@
 //
 //   skinroi:skinprices:2     gzipped { checkedAt, at: { market: ms }, prices }
 //   skinroi:skinprices:2:lock  one fetch at a time (60 s TTL)
+//   skinroi:skinprices:all:1   the same for every item (cases, stickers and so on),
+//                              only fetched when someone prices an inventory
 //
 // prices: { [market name, or name|phase]: { [market]: [cents, listings, link?] } }
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { sellPriceTarget } from '../../../src/shared/dopplerPhase.js';
+import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { appBaseUrl } from '../auth.js';
 import { getRedis } from '../redis.js';
 import { knownMarketNames } from './skins.js';
@@ -23,7 +27,8 @@ import { knownMarketNames } from './skins.js';
 // The number goes up when the list of names grows, so a saved copy without
 // them isn't served.
 const KEY = 'skinroi:skinprices:2';
-const LOCK = 'skinroi:skinprices:2:lock';
+const ALL_KEY = 'skinroi:skinprices:all:1';
+const EVERY_NAME = { has: (name) => typeof name === 'string' && name.length > 0 && name.length < 200 };
 const FRESH_MS = 6 * 3600_000;
 const RETRY_MS = 30 * 60_000; // a market didn't answer
 const DROP_MS = 48 * 3600_000; // too old to show
@@ -93,13 +98,13 @@ const unpack = (text) => {
 };
 
 // Asks every market. One that fails keeps its last prices for up to two days.
-async function refresh(before, now) {
+async function refresh(before, now, known) {
   const at = {};
   const prices = {};
   await Promise.all(MARKETS.map(async (market) => {
     let rows = null;
     try {
-      rows = await SOURCES[market]();
+      rows = await SOURCES[market](known);
       if (!Object.keys(rows).length) throw new Error('no prices in the answer');
       at[market] = now;
     } catch (err) {
@@ -124,16 +129,18 @@ export async function handleSkinPrices(req, res) {
     return res.status(405).json({ error: 'method not allowed' });
   }
   // Other parameters would each get their own copy in the CDN's cache.
-  if (Object.keys(req.query).length > 1 || req.query.skinPrices !== '1') return res.status(400).json({ error: 'unknown parameter' });
+  const every = req.query.skinPrices === 'all';
+  if (Object.keys(req.query).length > 1 || (!every && req.query.skinPrices !== '1')) return res.status(400).json({ error: 'unknown parameter' });
+  const key = every ? ALL_KEY : KEY;
 
   const redis = getRedis();
   const now = Date.now();
-  const saved = await redis.get(KEY);
+  const saved = await redis.get(key);
   let data = saved ? unpack(saved) : null;
   if (!data || freshFor(data, now) <= 0) {
-    if (await redis.set(LOCK, 1, { nx: true, ex: 60 })) {
-      data = await refresh(data, now);
-      await redis.set(KEY, pack(data), { ex: KEEP_S });
+    if (await redis.set(`${key}:lock`, 1, { nx: true, ex: 60 })) {
+      data = await refresh(data, now, every ? EVERY_NAME : undefined);
+      await redis.set(key, pack(data), { ex: KEEP_S });
     }
   }
   if (!data || !Object.keys(data.at).length) {
@@ -142,7 +149,17 @@ export async function handleSkinPrices(req, res) {
   }
   const seconds = Math.max(120, Math.round(freshFor(data, now) / 1000));
   res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=86400`);
-  return res.json({ at: data.at, prices: data.prices });
+  return res.json(every ? compact(data) : { at: data.at, prices: data.prices });
+}
+
+// 25,000 items as { name: [cents per market] }, with the seller fees to go with them.
+function compact({ at, prices }) {
+  return {
+    at,
+    markets: MARKETS,
+    fees: Object.fromEntries(MARKETS.map((m) => [m, getPlatformFee(m)])),
+    prices: Object.fromEntries(Object.entries(prices).map(([name, rows]) => [name, MARKETS.map((m) => rows[m]?.[0] || 0)])),
+  };
 }
 
 let warm = null; // { at, data }, per server instance
