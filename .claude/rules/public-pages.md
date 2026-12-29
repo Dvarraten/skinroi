@@ -111,6 +111,14 @@ The pages' CSS and JS (`public/skin-pages/`, `public/pattern-tools/`) are sent w
 `must-revalidate` (`vercel.json`). With a day's browser cache, new page HTML met old styles after a
 deploy and the Armory table fell apart.
 
+`/best…` and `/loadouts…` (`skin-pages/lists.js`) are built from the same prices: an item's price is
+its cheapest wear, never StatTrak™ or Souvenir, and pages say so. The data has no colours, so
+`colors.js` is our own pick
+(look at the pictures before adding one). A weapon with no skin of a colour is left out of that loadout.
+The one-weapon lists stay short, have a by-wear table and link `/skins/{weapon}`, whose title does not
+say cheapest, so the two don't compete. One page per colour holds all its budgets, since separate pages per
+budget would be near copies. A list under 3 items, or a loadout missing a slot, is noindex.
+
 `/cases`, `/collections`, `/stickers` (with a page each) and `/charms`, `/agents` are these pages too
 (`skin-pages/items.js`). Their names are a snapshot in `items-data.js`: run
 `node scripts/build-item-pages.js` when Valve adds a case, collection, sticker or charm. Cases, stickers,

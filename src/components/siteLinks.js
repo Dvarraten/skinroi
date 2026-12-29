@@ -1,6 +1,6 @@
 // The public pages the app links to, in the sidebar and in the phone menu. The list is in
 // shared/siteMenus.js; a new page gets its icon here.
-import { Banknote, Box, Calculator, FileText, Layers, Package, Palette, ScanSearch, Sticker } from "lucide-react";
+import { Banknote, Box, Calculator, FileText, Layers, Package, Palette, ScanSearch, Shirt, Sticker, Trophy } from "lucide-react";
 import { SITE_MENUS } from "../shared/siteMenus";
 
 const ICONS = {
@@ -11,6 +11,8 @@ const ICONS = {
   "/collections": Layers,
   "/stickers": Sticker,
   "/patterns": Palette,
+  "/best": Trophy,
+  "/loadouts": Shirt,
   "/armory": Package,
 };
 

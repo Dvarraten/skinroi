@@ -77,6 +77,22 @@
       "destination": "/api/items?skinPage=all"
     },
     {
+      "source": "/best",
+      "destination": "/api/items?skinPage=best"
+    },
+    {
+      "source": "/best/:slug",
+      "destination": "/api/items?skinPage=best/:slug"
+    },
+    {
+      "source": "/loadouts",
+      "destination": "/api/items?skinPage=loadouts"
+    },
+    {
+      "source": "/loadouts/:slug",
+      "destination": "/api/items?skinPage=loadouts/:slug"
+    },
+    {
       "source": "/finishes/:slug",
       "destination": "/api/items?skinPage=finish/:slug"
     },

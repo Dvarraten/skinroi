@@ -10,6 +10,7 @@ import { ARMORY } from '../skin-pages/armory-data.js';
 import { knownMarketNames } from '../skin-pages/skins.js';
 import { readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
 import { FINISHES, SKINS, WEAPONS } from '../skin-pages/skins.js';
+import { listPaths } from '../skin-pages/lists.js';
 import { patternPaths } from '../pattern-pages/pages.js';
 import { caseValue } from '../skin-pages/items.js';
 import { SITE_MENUS } from '../../../src/shared/siteMenus.js';
@@ -190,9 +191,9 @@ test('the sitemap has every page once, all with plain addresses', async () => {
   answers = {}; // no prices: every skin is listed
   const { body } = await call({ skinSitemap: '1' });
   const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  assert.equal(urls.length, 5 + itemPaths(null).length + patternPaths().length + WEAPONS.length + FINISHES.length + SKINS.length);
+  assert.equal(urls.length, 5 + itemPaths(null).length + patternPaths().length + WEAPONS.length + FINISHES.length + SKINS.length + listPaths(null).length);
   assert.equal(new Set(urls).size, urls.length);
-  assert.ok(urls.slice(5 + itemPaths(null).length + patternPaths().length).every((u) => /^https:\/\/www\.skinroi\.com\/(skins|finishes)\/[a-z0-9-]+$/.test(u)));
+  assert.ok(urls.slice(5 + itemPaths(null).length + patternPaths().length).every((u) => /^https:\/\/www\.skinroi\.com\/((skins|finishes|best|loadouts)\/[a-z0-9-]+|best|loadouts)$/.test(u)));
 });
 
 test('the sitemap leaves out skins nobody sells', async () => {
@@ -373,6 +374,15 @@ test('a minimum is never named the best reward', async () => {
   // Nor is it ranked above a full figure, however high it is.
   const row = (r) => body.indexOf(`class="reward" href="#${r.slug}"`);
   assert.ok(row(boom) < row(small) && row(big) < row(small));
+});
+
+test('the lists and loadouts answer, and unknown ones are a 404', async () => {
+  for (const skinPage of ['best', 'best/cheapest-knives', 'loadouts', 'loadouts/red']) {
+    assert.equal((await call({ skinPage })).statusCode, 200, skinPage);
+  }
+  for (const skinPage of ['best/nothing', 'loadouts/nothing', 'best/cheapest-knives/x']) {
+    assert.equal((await call({ skinPage })).statusCode, 404, skinPage);
+  }
 });
 
 test('a sticker leads to the market whose price it shows', async () => {
