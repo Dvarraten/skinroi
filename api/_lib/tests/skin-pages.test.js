@@ -57,10 +57,10 @@ test('a skin page has both markets, the lowest price and a canonical address', a
   assert.match(r.getHeader('Cache-Control'), /s-maxage=43200/);
   for (const part of [
     '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline">',
-    'The cheapest AK-47 Redline costs <strong>$24.10</strong> on White.market (Field-Tested)',
+    'From <strong>$24.10</strong> on White.market (Field-Tested)',
     '$25.24', '$23.22 to the seller', 'https://skinport.com/item/ak-47-redline-field-tested',
     'https://skinport.com/item/stattrak-ak-47-redline-field-tested',
-    'there is no Factory New version',
+    'no Factory New',
   ]) assert.ok(r.body.includes(part), part);
   // The product data is the cheapest version alone, never a range across versions.
   const product = [...r.body.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)]
@@ -92,17 +92,17 @@ const WEAR_ROWS = (prices) => Object.entries(prices).map(([wear, price]) => ({ m
 
 test('the wear guide says what each step up costs', async () => {
   answers['api.skinport.com'] = JSON.stringify(WEAR_ROWS({ 'Minimal Wear': 60, 'Field-Tested': 40, 'Battle-Scarred': 20 }));
-  delete answers['api.white.market'];
+  delete answers['export.white.market'];
   const { body } = await call({ skinPage: 'ak-47-redline' });
-  assert.ok(body.includes('The smallest step up is from Field-Tested to Minimal Wear: $20.00 more (50%).'));
+  assert.ok(body.includes('Smallest step up: Field-Tested to Minimal Wear, +$20.00 (50%).'));
   assert.ok(body.includes('+$20.00 (100%)'));
 });
 
 test('the wear guide points out a less worn skin that costs less', async () => {
   answers['api.skinport.com'] = JSON.stringify(WEAR_ROWS({ 'Minimal Wear': 30, 'Field-Tested': 40 }));
-  delete answers['api.white.market'];
+  delete answers['export.white.market'];
   const { body } = await call({ skinPage: 'ak-47-redline' });
-  assert.ok(body.includes('Minimal Wear costs $10.00 less than Field-Tested'));
+  assert.ok(body.includes('Minimal Wear is $10.00 cheaper than Field-Tested'));
 });
 
 test('a skin nobody sells is noindex, unless a market is missing', async () => {
@@ -130,7 +130,7 @@ test('Doppler phases get their own prices and links', async () => {
   assert.ok(body.includes('Ruby (Factory New)'));
   assert.ok(body.includes('https://skinport.com/item/karambit-doppler-factory-new+ruby'));
   assert.ok(!body.includes('Black Pearl'));
-  assert.ok(body.includes('The cheapest Karambit Doppler costs <strong>$1,083.21</strong>'));
+  assert.ok(body.includes('From <strong>$1,083.21</strong>'));
 });
 
 test('many pages ask each market once and Redis once', async () => {

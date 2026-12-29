@@ -72,7 +72,7 @@ ${body}
 `;
 }
 
-export const TRACK = `<section class="panel track"><div><h2>Own CS2 skins?</h2><p>SkinROI keeps track of what you paid, what each skin sells for after fees and what you have made. Free, and you can try it without an account.</p></div><a class="button strong" href="/?utm_source=skin-page">Try SkinROI</a></section>`;
+export const TRACK = `<section class="panel track"><div><h2>Own CS2 skins?</h2><p>Track what you paid and what you have made. Free.</p></div><a class="button strong" href="/?utm_source=skin-page">Try SkinROI</a></section>`;
 
 // ── Prices ──────────────────────────────────────────────────────────────────
 
@@ -132,10 +132,10 @@ function phaseOffers(skin, prices) {
 // ── Pages ───────────────────────────────────────────────────────────────────
 
 function wearText(skin) {
-  if (skin.minFloat == null) return `${skin.title} has no wear: every copy looks the same.`;
+  if (skin.minFloat == null) return 'No wear.';
   const wears = new Set(skin.variants.flatMap((v) => v.wears));
   const missing = ['Factory New', 'Minimal Wear', 'Field-Tested', 'Well-Worn', 'Battle-Scarred'].filter((w) => !wears.has(w));
-  return `Its float goes from ${skin.minFloat} to ${skin.maxFloat}, so ${missing.length ? `there is no ${list(missing).replace(/ and ([^,]*)$/, ' or $1')} version` : 'it exists in every wear'}.`;
+  return `Float ${skin.minFloat} to ${skin.maxFloat}${missing.length ? `, no ${list(missing).replace(/ and ([^,]*)$/, ' or $1')}` : ''}.`;
 }
 
 // A title of at most 60 characters (longer ones are cut or rewritten by Google):
@@ -157,13 +157,12 @@ function wearGuide(skin, plain, all) {
   const smallest = [...steps].sort((a, b) => a.more / a.worse.cents - b.more / b.worse.cents)[0];
   let verdict;
   if (bargain) {
-    verdict = `${bargain.better.wear} costs ${bargain.more ? `${usd(-bargain.more)} less than` : 'the same as'} ${bargain.worse.wear} right now, so you get a less worn skin without paying extra.`;
+    verdict = `${bargain.better.wear} is ${bargain.more ? `${usd(-bargain.more)} cheaper than` : 'the same price as'} ${bargain.worse.wear} right now.`;
   } else {
-    const low = rows.at(-1);
-    verdict = `${low.wear} is the cheapest at ${usd(low.cents)}. The smallest step up is from ${smallest.worse.wear} to ${smallest.better.wear}: ${usd(smallest.more)} more (${percent(smallest)}).`;
+    verdict = `Smallest step up: ${smallest.worse.wear} to ${smallest.better.wear}, +${usd(smallest.more)} (${percent(smallest)}).`;
   }
   const float = (v) => Math.round(v * 100) / 100;
-  return `<section class="panel guide"><h2>Which ${esc(plain)} wear should you buy?</h2><p class="verdict">${esc(verdict)} Without StatTrak™ or Souvenir.</p><div class="scroll"><table>
+  return `<section class="panel guide"><h2>Which wear to buy?</h2><p class="verdict">${esc(verdict)} Normal versions only.</p><div class="scroll"><table>
 <thead><tr><th scope="col">Wear</th><th scope="col">Float</th><th scope="col">Lowest price</th><th scope="col">Step up</th></tr></thead>
 <tbody>${rows.map((r, i) => {
     const step = steps[i];
@@ -219,10 +218,10 @@ function listPage({ base, path, name, heading, skins, prices, crumbs, title }) {
     description: `All ${skins.length} ${name} skins in CS2 with their lowest price${low ? `, from ${usd(fromPrice(low, prices))}` : ''}. Open one to compare wears and markets.`,
     crumbs,
     body: `<h1>${esc(heading)}</h1>
-<p class="sub">${plural(skins.length, 'skin')}.${low ? ` The cheapest is ${esc(low.title)} at ${usd(fromPrice(low, prices))}, the most expensive ${esc(priced[0].title)} at ${usd(fromPrice(priced[0], prices))}.` : ''} CS2 is the game formerly called CS:GO.</p>
+<p class="sub">${plural(skins.length, 'CS2 (CS:GO) skin')}${low ? `, ${usd(fromPrice(low, prices))} to ${usd(fromPrice(priced[0], prices))}` : ''}.</p>
 ${filters(skins)}
 <div class="tiles">${byPrice.map((s) => tile(s, prices)).join('\n')}</div>
-${prices ? `<p class="note">Lowest listing in any wear, without StatTrak™ or Souvenir. Read ${readAt(prices)}.</p>` : ''}
+${prices ? `<p class="note">Lowest price, no StatTrak™ or Souvenir. Read ${readAt(prices)}.</p>` : ''}
 ${TRACK}`,
   });
 }
@@ -238,8 +237,8 @@ export function skinPage(skin, prices, base) {
   const versionOf = (o) => [o.variant === 'Normal' ? '' : o.variant, o.wear || ''].filter(Boolean).join(' ');
   const version = best && versionOf(best);
   const answer = best
-    ? `The cheapest ${esc(plain)} costs <strong>${usd(best.best.cents)}</strong> on ${MARKET[best.best.market].label}${version ? ` (${esc(version)})` : ''}.`
-    : prices ? `No ${esc(plain)} is for sale on the markets we check right now.` : 'The prices could not be loaded just now. Try again in a few minutes.';
+    ? `From <strong>${usd(best.best.cents)}</strong> on ${MARKET[best.best.market].label}${version ? ` (${esc(version)})` : ''}.`
+    : prices ? 'Not for sale on the markets we check.' : 'Prices could not be loaded. Try again soon.';
   const phases = phaseOffers(skin, prices);
   const phaseMarkets = markets.filter((m) => phases.some((o) => o.rows.some((r) => r.market === m)));
   const image = skin.image ? steamImage(skin, '512fx384f') : null;
@@ -247,11 +246,11 @@ export function skinPage(skin, prices, base) {
 
   const body = `<div class="top">
 <section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i></section>
-<div class="lead"><h1>${esc(skin.title)}<small>CS2 skin prices${skin.minFloat == null ? '' : ' by wear'}</small></h1>
-<p>${answer}${skin.name.includes('Doppler') && phases.length ? ' Each phase has its own price, listed below.' : ''}</p>
-<p>${rarity ? `${esc(plain)} is a ${skin.tier === 7 ? 'rare special item, the gold tier' : `${rarity} skin`}. ` : ''}${esc(wearText(skin))}${extras.length ? ` It also comes as ${list(extras)}.` : ''}</p>
+<div class="lead"><h1>${esc(skin.title)}<small>CS2 (CS:GO) skin prices${skin.minFloat == null ? '' : ' by wear'}</small></h1>
+<p>${answer}</p>
+<p>${rarity ? `${rarity}. ` : ''}${esc(wearText(skin))}</p>
 ${floatBar(skin)}
-${prices ? `<p class="note">Lowest listings, read ${readAt(prices)}. "To the seller" is what is left after the market's fee if you sell at that price. CS2 is the game formerly called CS:GO.</p>` : ''}
+${prices ? `<p class="note">Read ${readAt(prices)}. "To the seller" is after fees.</p>` : ''}
 ${finish ? `<p><a href="/finishes/${finish.slug}">All ${esc(finish.name)} skins and prices</a></p>` : ''}</div>
 </div>
 ${phases.length ? priceTable(`${plain} price by phase`, 'Phase', phases, phaseMarkets, (o) => `${o.phase} (${o.wear})`) : ''}
@@ -337,7 +336,7 @@ export function startPage(prices, base) {
     title: 'CS2 skin prices for every weapon, knife and glove',
     description: `Prices for ${SKINS.length} CS2 skins: the lowest listing for every wear, StatTrak™ and Doppler phase, and what a seller gets after fees.`,
     body: `<h1>CS2 skin prices</h1>
-<p class="sub">Pick a weapon, then a skin, to see its lowest price in every wear and what a seller gets after fees.</p>
+<p class="sub">Lowest price per wear, and what you get after fees.</p>
 ${GROUPS.map((group) => `<section><h2>${group}</h2><div class="weapons">${WEAPONS.filter((w) => w.group === group).map((w) => {
     const face = w.skins.reduce((a, b) => ((fromPrice(b, prices) || 0) > (fromPrice(a, prices) || 0) ? b : a));
     return `<a class="weapon" href="/skins/${w.slug}"><span class="pic"><img src="${steamImage(face, '128fx96f')}" alt="" width="128" height="96" loading="lazy"></span><span>${esc(w.name)}<small>${plural(w.skins.length, 'skin')}</small></span></a>`;
@@ -354,7 +353,7 @@ export function missingPage(base) {
     index: false,
     title: 'Skin not found · SkinROI',
     description: 'There is no skin at this address.',
-    body: '<h1>No skin here</h1><p class="sub">The address is wrong, or the skin has another name now.</p><p><a class="button strong" href="/skins">See all skins</a></p>',
+    body: '<h1>No skin here</h1><p class="sub">Wrong address, or the skin was renamed.</p><p><a class="button strong" href="/skins">See all skins</a></p>',
   });
 }
 
