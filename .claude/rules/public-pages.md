@@ -11,10 +11,14 @@ paths:
   - "api/_lib/skin-pages/**"
   - "public/skin-pages/**"
   - "api/_lib/pattern-pages/**"
+  - "api/_lib/trade-up/**"
+  - "public/trade-up/**"
+  - "src/shared/tradeUp.js"
+  - "scripts/build-trade-up.js"
   - "public/pattern-tools/**"
   - "src/shared/inspectLink.js"
   - "public/landing/**"
-  - "scripts/{landing-screenshots,flow-video,build-skin-pages,share-image}.js"
+  - "scripts/{landing-screenshots,flow-video,build-skin-pages,build-item-pages,share-image}.js"
   - "public/index.html"
 ---
 
@@ -107,6 +111,17 @@ The pages' CSS and JS (`public/skin-pages/`, `public/pattern-tools/`) are sent w
 `must-revalidate` (`vercel.json`). With a day's browser cache, new page HTML met old styles after a
 deploy and the Armory table fell apart.
 
+`/cases`, `/collections`, `/stickers` (with a page each) and `/charms`, `/agents` are these pages too
+(`skin-pages/items.js`). Their names are a snapshot in `items-data.js`: run
+`node scripts/build-item-pages.js` when Valve adds a case, collection, sticker or charm. Cases, stickers,
+charms and agents have their own price answer (`?skinPrices=items`, `skinroi:itemprices:1`): the skins'
+answer alone was 3.4 MB in Dec 2026 and Vercel stops a response at 4.5 MB. A link to a case, collection
+or sticker set shows its most expensive item (the owner's wish). The case return is an estimate
+(Valve's odds published for China, even floats), said on the page. No case opening or gambling features.
+
+The header's Tools and Explore menus and the sidebar's links are one list, `src/shared/siteMenus.js`.
+Changing `page.css` or `page.js` means a higher `?v=` in `render.js`.
+
 ## Portfolio tracker and inventory value
 
 `/portfolio-tracker` (`skin-pages/portfolio.js`) is what Google can read about the app. Its button signs
@@ -144,6 +159,17 @@ don't all match the published formula. Fade skins with identical rankings share 
 Anything `scripts/build.js` requires needs its own exception in `.vercelignore`. The browser runs a copy of `src/shared` made before
 `npm start` / `npm run build` (`scripts/copy-pattern-lib.js`, not committed). No prices there: no
 allowed source prices single patterns.
+
+## Trade up calculator
+
+`/tools/trade-up-calculator`. The rules and their sources are written at the top of
+`src/shared/tradeUp.js`: the recipes are from the game's `items_game.txt`; the float formula
+(changed 22 October 2025) is measured by players, not published by Valve. Assumed, because
+nobody knows: every knife finish is equally likely and a Doppler is worth its cheapest phase.
+The page says so; keep it saying so.
+The contract is after the `#` in the address, so a shared one is no new page for the CDN or
+Google. An outcome nobody sells counts as $0 and the average is then marked "min.": a guessed
+price could promise a profit that isn't there. Prices are the skin pages' two sources.
 
 ## Public Collection
 

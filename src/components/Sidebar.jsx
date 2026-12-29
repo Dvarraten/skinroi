@@ -283,7 +283,7 @@ export default function Sidebar({
             <LayoutGrid size={16} strokeWidth={1.75} />
           </button>
           {linksOpen && (
-            <div className={`${popover} w-56 rounded-xl ${theme.panel} p-2 flex flex-col gap-2`}>
+            <div className={`${popover} w-56 max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-xl ${theme.panel} p-2 flex flex-col gap-2`}>
               <SiteLinks headingClass={`px-2.5 py-1 text-[11px] ${theme.subtext}`} rowClass={menuRow.replace("px-4", "px-2.5 rounded-lg")} />
             </div>
           )}

@@ -10,12 +10,22 @@
   if (theme === 'system') theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   if (theme === 'light') document.documentElement.className = 'light';
 
+  // A click elsewhere or Escape closes an open menu in the header.
+  var closeMenus = function (inside) {
+    Array.prototype.forEach.call(document.querySelectorAll('header details[open]'), function (d) {
+      if (!d.contains(inside)) d.open = false;
+    });
+  };
+  document.addEventListener('click', function (e) { closeMenus(e.target); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(null); });
+
   // Sort and filter a list of skins in place.
   document.addEventListener('DOMContentLoaded', function () {
     var form = document.querySelector('form.filters');
     if (!form) return;
     var grid = document.querySelector('.tiles');
     var tiles = Array.prototype.slice.call(grid.children);
+    var original = tiles.slice();
     var status = form.querySelector('[role=status]');
     var value = function (name) { return form.elements[name] ? form.elements[name].value : ''; };
     var apply = function () {
@@ -25,7 +35,9 @@
       var statTrak = form.elements.stattrak && form.elements.stattrak.checked;
       var sort = value('sort');
       var price = function (t) { return parseFloat(t.dataset.price) || (sort === 'low' ? Infinity : -1); };
-      tiles.sort(function (a, b) {
+      // No sort picked: the order the page came in.
+      tiles = original.slice();
+      if (sort) tiles.sort(function (a, b) {
         if (sort === 'name') return a.dataset.name.localeCompare(b.dataset.name);
         var x = price(a);
         var y = price(b);
@@ -42,7 +54,7 @@
         if (!hide) shown += 1;
         grid.appendChild(t);
       });
-      status.textContent = shown === tiles.length ? '' : shown + ' of ' + tiles.length + ' skins';
+      status.textContent = shown === tiles.length ? '' : shown + ' of ' + tiles.length + ' ' + (form.dataset.noun || 'skins');
     };
     form.addEventListener('input', apply);
     form.addEventListener('change', apply);

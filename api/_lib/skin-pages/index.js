@@ -6,14 +6,20 @@
 //   /armory              the Armory   /api/items?skinPage=armory
 //   /portfolio-tracker   the tracker  /api/items?skinPage=portfolio-tracker
 //   /finishes/fade       one finish       /api/items?skinPage=finish/fade
+//   /cases, /cases/{case}              /api/items?skinPage=cases, case/{case}
+//   /collections, /collections/{name}  … collections, collection/{name}
+//   /stickers, /stickers/{set}         … stickers, stickers/{set}
+//   /charms, /agents                   … charms, agents
 //   /sitemap.xml         all of them      /api/items?skinSitemap=1
 //
 // Vercel's CDN keeps every page for 12 h, so a crawler that reads all of them
 // costs one short function call per page and nothing in Redis (see prices.js).
 import { appBaseUrl } from '../auth.js';
 import { armoryPage } from './armory.js';
-import { handleSkinPrices, loadSkinPrices } from './prices.js';
+import { findItemPage } from './item-index.js';
+import { itemPage } from './items.js';
 import { trackerPage } from './portfolio.js';
+import { handleSkinPrices, loadAllPrices, loadSkinPrices } from './prices.js';
 import { finishPage, missingPage, sitemap, skinPage, startPage, weaponPage } from './render.js';
 import { finishBySlug, skinBySlug, weaponBySlug } from './skins.js';
 
@@ -42,9 +48,9 @@ export async function handleSkinPages(req, res) {
   const base = appBaseUrl();
   if (req.query.skinSitemap) {
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
-    const listed = await loadSkinPrices();
+    const [listed, items] = await Promise.all([loadSkinPrices(), loadSkinPrices('items')]);
     res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${listed ? 86400 : NO_PRICES_S}`);
-    return res.status(200).send(sitemap(base, listed));
+    return res.status(200).send(sitemap(base, listed, items));
   }
 
   const slug = String(req.query.skinPage).toLowerCase();
@@ -53,11 +59,14 @@ export async function handleSkinPages(req, res) {
     res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${PAGE_S}, stale-while-revalidate=86400`);
     return res.status(200).send(FIXED[slug](base));
   }
-  if (slug !== 'all' && slug !== 'armory' && !finishOfSlug(slug) && !weaponBySlug(slug) && !skinBySlug(slug)) {
+  const item = findItemPage(slug);
+  if (!item && slug !== 'all' && slug !== 'armory' && !finishOfSlug(slug) && !weaponBySlug(slug) && !skinBySlug(slug)) {
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600');
     return res.status(404).send(missingPage(base));
   }
-  const prices = await loadSkinPrices();
+  // Stickers, charms and agents are all in the second answer.
+  const own = item && ['stickers', 'set', 'charms', 'agents'].includes(item.kind);
+  const prices = await (item ? (own ? loadSkinPrices('items') : loadAllPrices()) : loadSkinPrices());
   res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${prices ? PAGE_S : NO_PRICES_S}, stale-while-revalidate=86400`);
-  return res.status(200).send(render(slug, prices, base));
+  return res.status(200).send(item ? itemPage(item, prices, base) : render(slug, prices, base));
 }
