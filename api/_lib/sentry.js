@@ -1,8 +1,10 @@
 // Error reporting for the API functions. Off unless SENTRY_DSN is set in
 // Vercel; then any error a handler throws is sent to Sentry (with the route
 // and Vercel environment) before Vercel turns it into a 500.
-// @sentry/node is only loaded when a DSN is set, so it costs nothing
-// otherwise. Errors a handler catches itself and answers with a 500 aren't
+// Uses @sentry/core, not @sentry/node: Vercel packs every file Sentry can reach
+// into each of the 12 functions, and @sentry/node (tracing, OpenTelemetry) made
+// that step take 15 s longer in every deployment. It is only loaded when a DSN
+// is set. Errors a handler catches itself and answers with a 500 aren't
 // seen here; call reportError(err, { where }) in those spots if wanted.
 
 import { rateLimit } from './rate-limit.js';
@@ -13,14 +15,33 @@ function getSentry() {
   const dsn = process.env.SENTRY_DSN;
   if (!dsn) return null;
   if (!sentryPromise) {
-    sentryPromise = import('@sentry/node')
-      .then((Sentry) => {
-        Sentry.init({
+    sentryPromise = Promise.all([import('@sentry/core'), import('@sentry/core/server')])
+      .then(([Sentry, { ServerRuntimeClient, nodeStackLineParser }]) => {
+        const client = new ServerRuntimeClient({
           dsn,
           environment: process.env.VERCEL_ENV || 'development',
-          tracesSampleRate: 0,
+          platform: 'node',
+          runtime: { name: 'node', version: process.version },
           sendDefaultPii: false,
+          stackParser: Sentry.createStackParser(nodeStackLineParser()),
+          integrations: [
+            Sentry.eventFiltersIntegration(),
+            Sentry.linkedErrorsIntegration(),
+            Sentry.dedupeIntegration(),
+          ],
+          transport: (options) => Sentry.createTransport(options, async ({ body }) => {
+            const res = await fetch(options.url, { method: 'POST', headers: options.headers, body });
+            return {
+              statusCode: res.status,
+              headers: {
+                'x-sentry-rate-limits': res.headers.get('x-sentry-rate-limits'),
+                'retry-after': res.headers.get('retry-after'),
+              },
+            };
+          }),
         });
+        Sentry.getCurrentScope().setClient(client);
+        client.init();
         return Sentry;
       })
       .catch(() => null);

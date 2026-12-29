@@ -4,7 +4,6 @@
 // should close: it stays while the visitor moves between pages.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import SteamIcon from "./SteamIcon";
 import { visibleTarget } from "../hooks/useFlyTo";
 import { GUIDE_STEPS, guideStepFor, guideView, openLabel, placeGuide } from "../utils/demoGuide";
 
@@ -37,7 +36,12 @@ function useTargetRect(view) {
         // Only phones have the tab bar: on a computer the Import page's button bar
         // is in view as it is, and scrolling to it would hide the first skins.
         const bar = window.innerWidth < 768 ? TAB_BAR : 0;
-        if (next.top < 0 || next.bottom > window.innerHeight - bar) el.scrollIntoView({ block: "center" });
+        if (next.top < 0 || next.bottom > window.innerHeight - bar) {
+          // Only the page itself: scrollIntoView also moves the app's frame, menu and all.
+          const page = el.closest("[data-page-scroll]");
+          if (page) page.scrollBy({ top: next.top + next.height / 2 - window.innerHeight / 2 });
+          else el.scrollIntoView({ block: "center" });
+        }
       }
       const shown = next && next.bottom > 0 && next.top < window.innerHeight ? next : null;
       setRect((prev) => (same(prev, shown) ? prev : shown));
@@ -56,13 +60,14 @@ function useTargetRect(view) {
   return rect;
 }
 
-export default function DemoGuide({ theme, route, imported, onNavigate, onLogin, onClose }) {
+export default function DemoGuide({ theme, route, imported, trades, onNavigate, onStart, onClose }) {
   const [stored, setStored] = useState(0);
-  const index = guideStepFor(stored, { route, imported });
+  const index = guideStepFor(stored, { route, imported, trades });
   useEffect(() => { setStored(index); }, [index]);
 
   const step = GUIDE_STEPS[index];
-  const view = guideView(step, route);
+  const shown = guideView(step, route);
+  const view = shown.phoneTarget && window.innerWidth < 768 ? { ...shown, target: shown.phoneTarget } : shown;
   const rect = useTargetRect(view);
   const last = index === GUIDE_STEPS.length - 1;
 
@@ -75,8 +80,8 @@ export default function DemoGuide({ theme, route, imported, onNavigate, onLogin,
       width: window.innerWidth,
       height: window.innerHeight - (phone && rect ? TAB_BAR - 12 : 0),
       dock: phone ? TAB_BAR : 0,
-    }));
-  }, [rect, view.id, view.away]);
+    }, { side: view.side }));
+  }, [rect, view.id, view.away, view.side]);
 
   const next = () => {
     const to = GUIDE_STEPS[index + 1];
@@ -125,11 +130,16 @@ export default function DemoGuide({ theme, route, imported, onNavigate, onLogin,
                   <button type="button" onClick={onClose} className={`h-8 px-2.5 rounded-lg text-xs font-medium ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}>
                     Keep exploring
                   </button>
-                  <button type="button" onClick={onLogin} className={`press h-8 px-3 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium ${theme.primary}`}>
-                    <SteamIcon className="h-3.5 w-3.5" /> Sign in
+                  <button type="button" onClick={onStart} className={`press h-8 px-3.5 rounded-lg text-xs font-medium ${theme.primary}`}>
+                    Get started
                   </button>
                 </>
-              ) : !view.act ? (
+              ) : (
+                <button type="button" onClick={onStart} className={`h-8 px-2.5 rounded-lg text-xs font-medium ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}>
+                  Skip demo
+                </button>
+              )}
+              {last ? null : !view.act ? (
                 <button type="button" onClick={next} className={`press h-8 px-3.5 rounded-lg text-xs font-medium ${theme.primary}`}>Next</button>
               ) : !rect && view.to !== undefined ? (
                 // What it points at isn't on screen here, so the box takes you there.

@@ -1,73 +1,105 @@
-// Example Steam trades for demo mode, so visitors can try the Trades page:
-// add an incoming item to the portfolio, or match an outgoing one to an item
-// they hold and mark it sold. Same shape as the pending list from
+// Example Steam trades for demo mode, so visitors can try the Trades page with
+// every price already filled in: add three bought skins, then mark the same
+// three sold with a profit. Same shape as the pending list from
 // /api/inventory/state. Demo trades only live in React state (useSteamSync
 // never sends a demo dismiss to the server).
 import { demoIconPath } from './demoImages';
 import { demoApplied } from './demoPortfolio';
 import { PAINT_INDEX_PHASES } from '../shared/dopplerPhase';
+import { defaultPlatformFee } from './platformFees';
+import { sellPricesFor } from './sellPrices';
+import { groupSwaps } from './swaps';
 
 const MIN = 60 * 1000;
+const DAY = 24 * 60 * MIN;
 
-// [type, name, minutes ago, float, paint seed, CSFloat price (USD) or null,
-//  stickers as [def_index, name, wear?] (real ids, so their images load), paint index of a Ruby / Emerald]
-const TRADES = [
-  ['incoming', '★ M9 Bayonet | Lore (Field-Tested)', 18, 0.2214, 412, 498.6, []],
-  ['incoming', 'M4A4 | The Emperor (Field-Tested)', 42, 0.1873, 77, null,
-    [[3512, 'Natus Vincere | Katowice 2019'], [3512, 'Natus Vincere | Katowice 2019'], [37, 'Crown (Foil)', 0.18], [75, 'Titan | Katowice 2014']]],
-  ['incoming', 'AWP | Atheris (Field-Tested)', 95, null, null, null, []],
-  ['incoming', 'AWP | Atheris (Field-Tested)', 95, null, null, null, []],
-  ['incoming', 'AK-47 | Neon Rider (Minimal Wear)', 260, 0.0912, 655, 62.4, []],
-  // These match items in the demo portfolio, so "Tracked match" finds them.
-  ['outgoing', 'AWP | Asiimov (Field-Tested)', 25, 0.2861, 318, 121.9, []],
-  ['outgoing', 'AK-47 | Vulcan (Minimal Wear)', 130, 0.1107, 902, null, []],
-  ['outgoing', 'USP-S | Kill Confirmed (Minimal Wear)', 300, 0.0874, 140, null, []],
-  // At the end so the asset ids above (demo-6 … demo-8, used by the demo
-  // inventory) stay the same; the page sorts by time. demo-11 is the Ruby
-  // Karambit on the Import page.
-  ['incoming', '★ Butterfly Knife | Doppler (Factory New)', 6, 0.0118, 152, 7420, [], 415],
-  ['incoming', '★ Karambit | Gamma Doppler (Factory New)', 70, 0.0263, 888, null, [], 568],
-  ['outgoing', '★ Karambit | Doppler (Factory New)', 12, 0.0091, 264, 4695, [], 415],
-  // A swap: both have the same trade id (SWAP).
-  ['outgoing', '★ Sport Gloves | Vice (Field-Tested)', 210, 0.2245, 611, null, []],
-  ['incoming', '★ Skeleton Knife | Case Hardened (Field-Tested)', 210, 0.2196, 661, null, []],
+const TITAN_HOLO = [76, 'Titan (Holo) | Katowice 2014'];
+
+// Bought and sold on CSFloat. The buy is more than 7 days old, or the skin
+// would still be on trade hold when it is sold.
+// `profit` is what is left after CSFloat's fee, in percent of the cost.
+const DEALS = [
+  { id: 'demo-1', name: '★ Butterfly Knife | Doppler (Factory New)', paintIndex: 415, float: 0.0118, seed: 152, cost: 8215, profit: 3, boughtDays: 8, soldMin: 6 },
+  { id: 'demo-2', name: 'AK-47 | Vulcan (Factory New)', float: 0.0342, seed: 661, cost: 570, profit: 10, boughtDays: 9, soldMin: 24 },
+  { id: 'demo-3', name: 'Glock-18 | Fade (Factory New)', float: 0.0087, seed: 341, cost: 60000, profit: 10, boughtDays: 10, soldMin: 55, stickers: Array(4).fill(TITAN_HOLO) },
 ];
-const SWAP = [12, 13];
-// Both came in one trade.
-const PAIR = [3, 4];
+
+const salePrice = ({ cost, profit }) => (
+  Math.round((cost * (1 + profit / 100)) / (1 - defaultPlatformFee('csfloat')) * 100) / 100
+);
+
+// One trade with a skin each way, on the Swaps tab. The gloves are on the
+// Import page with the same asset id. `demoValue` fills in the card's value.
+const SWAP = [
+  { id: 'demo-12', type: 'outgoing', name: '★ Sport Gloves | Vice (Field-Tested)', float: 0.2245, seed: 611 },
+  { id: 'demo-13', type: 'incoming', name: '★ Skeleton Knife | Case Hardened (Field-Tested)', float: 0.2196, seed: 661, demoValue: 1290 },
+];
 
 // Buff163's lowest price, made up, for "Ignore trades under".
 export const DEMO_TRADE_PRICES = {
-  '★ M9 Bayonet | Lore (Field-Tested)': 471,
-  'M4A4 | The Emperor (Field-Tested)': 14.2,
-  'AWP | Atheris (Field-Tested)': 3.1,
-  'AK-47 | Neon Rider (Minimal Wear)': 58.3,
-  'AWP | Asiimov (Field-Tested)': 116,
-  'AK-47 | Vulcan (Minimal Wear)': 338,
-  'USP-S | Kill Confirmed (Minimal Wear)': 61.5,
   '★ Butterfly Knife | Doppler (Factory New)': null,
-  '★ Karambit | Gamma Doppler (Factory New)': null,
-  '★ Karambit | Doppler (Factory New)': null,
+  'AK-47 | Vulcan (Factory New)': 552,
+  'Glock-18 | Fade (Factory New)': 1540,
   '★ Sport Gloves | Vice (Field-Tested)': 905,
-  '★ Skeleton Knife | Case Hardened (Field-Tested)': 212,
+  '★ Skeleton Knife | Case Hardened (Field-Tested)': 1210,
 };
 
+const entryOf = ({ id, name, float, seed, paintIndex, stickers }, { type, at, tradeid }) => ({
+  assetid: id,
+  type,
+  marketHashName: name,
+  iconUrl: demoIconPath(name, PAINT_INDEX_PHASES[paintIndex]),
+  detectedAt: new Date(at).toISOString(),
+  tradeid,
+  floatValue: float,
+  paintSeed: seed,
+  ...(paintIndex != null ? { paintIndex } : {}),
+  ...(stickers ? { stickers: stickers.map(([stickerId, label], slot) => ({ stickerId, name: label, slot })) } : {}),
+  demo: true,
+});
+
 export function buildDemoTrades(now = Date.now()) {
-  return TRADES.map(([type, marketHashName, minutesAgo, floatValue, paintSeed, csfloatPrice, stickers, paintIndex], i) => ({
-    assetid: `demo-${i + 1}`,
-    type,
-    marketHashName,
-    iconUrl: demoIconPath(marketHashName, PAINT_INDEX_PHASES[paintIndex]),
-    detectedAt: new Date(now - minutesAgo * MIN).toISOString(),
-    tradeid: SWAP.includes(i + 1) ? 'demo-swap' : PAIR.includes(i + 1) ? 'demo-pair' : `demo-trade-${i + 1}`,
-    ...(PAIR.includes(i + 1) ? { tradeItems: PAIR.length } : {}),
-    ...(floatValue != null ? { floatValue } : {}),
-    ...(paintSeed != null ? { paintSeed } : {}),
-    ...(paintIndex != null ? { paintIndex } : {}),
-    ...(csfloatPrice != null ? { csfloatPrice } : {}),
-    ...(stickers.length ? { stickers: stickers.map(([stickerId, name, wear], slot) => ({ stickerId, name, slot, ...(wear ? { wear } : {}) })) } : {}),
-    // Outgoing ones carry the same stickers as the held demo item they match.
-    ...(type === 'outgoing' ? demoApplied(marketHashName) : {}),
-    demo: true,
-  }));
+  return [
+    ...DEALS.map((d) => ({
+      ...entryOf(d, { type: 'incoming', at: now - d.boughtDays * DAY, tradeid: `${d.id}-bought` }),
+      csfloatPrice: d.cost,
+    })),
+    ...DEALS.map((d) => ({
+      ...entryOf(d, { type: 'outgoing', at: now - d.soldMin * MIN, tradeid: `${d.id}-sold` }),
+      csfloatPrice: salePrice(d),
+    })),
+    ...SWAP.map((s) => ({
+      ...entryOf(s, { type: s.type, at: now - 210 * MIN, tradeid: 'demo-swap' }),
+      ...(s.type === 'outgoing' ? demoApplied(s.name) : {}),
+      ...(s.demoValue ? { demoValue: s.demoValue } : {}),
+    })),
+  ];
+}
+
+const isDeal = (e) => DEALS.some((d) => d.id === e.assetid);
+
+// A bought skin can't be sold before it is in the portfolio, so its sale stays
+// away until the visitor has added it (and goes again if that is undone).
+export function demoTradesToShow(pending, items) {
+  const held = new Set(items.filter((i) => !i.sold).map((i) => i.assetid));
+  return pending.filter((e) => e.type !== 'outgoing' || !isDeal(e) || held.has(e.assetid));
+}
+
+// What Portfolio's sell form starts on in the demo: the market that pays the
+// most, or for a skin without a price there, what its trade sells for.
+export function demoListing(item, prices) {
+  const [best] = sellPricesFor(prices, item, Date.now()).rows
+    .filter((r) => r.state === 'ok')
+    .sort((a, b) => b.net - a.net);
+  if (best) return { platform: best.id, price: best.priceUsd };
+  const deal = DEALS.find((d) => d.id === item.assetid);
+  return deal ? { platform: 'csfloat', price: salePrice(deal) } : null;
+}
+
+// What the tour waits for on Trades: 'add', then 'sell', then null.
+export function demoTradesLeft(shown) {
+  const { incoming, outgoing } = groupSwaps(
+    shown.filter((e) => e.type === 'incoming'), shown.filter((e) => e.type === 'outgoing'),
+  );
+  return incoming.length ? 'add' : outgoing.length ? 'sell' : null;
 }

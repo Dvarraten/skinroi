@@ -2,7 +2,7 @@
 import React from "react";
 import SteamIcon from "./SteamIcon";
 
-export default function DemoBanner({ theme, onLogin, onExit, onTour = null }) {
+export default function DemoBanner({ theme, onLogin, onSkip, onTour = null }) {
   return (
     <div data-demo-banner className={`shrink-0 px-4 md:px-8 py-2 border-b flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs ${theme.panelBorder}`}>
       <span data-amounts-visible className="font-mono text-warn">Demo</span>
@@ -15,12 +15,11 @@ export default function DemoBanner({ theme, onLogin, onExit, onTour = null }) {
             Show tour
           </button>
         )}
-        <button onClick={onExit} className={`${theme.subtext} ${theme.textHover} transition-colors`}>
-          Exit demo
+        <button onClick={onSkip} data-guide="skip-demo" className={`press h-7 px-3 rounded-lg font-medium ${theme.soft}`}>
+          Skip demo
         </button>
         <button
           onClick={onLogin}
-          data-guide="sign-in"
           className={`flex items-center gap-1.5 font-medium transition-colors ${theme.text} hover:opacity-80`}
         >
           <SteamIcon className="h-3.5 w-3.5" /> Sign in with Steam

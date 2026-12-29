@@ -27,24 +27,28 @@ in `public/landing/`). "Try the demo" sets `sessionStorage['skinroi-demo']`;
 `useItems(steamId, { demo })` then loads `utils/demoPortfolio.js` (sold history only:
 the Holding tab starts empty and links to Import Inventory, whose demo rows
 are the held demo skins and more, all picked and priced so it shows that the whole inventory comes in
-at once, then "Go to Portfolio"; skins from the incoming demo trades stay out of them, or they could be added twice; four carry the outgoing demo trades' asset ids) and never
+at once, then "Go to Portfolio"; skins from the incoming demo trades stay out of them, or they could be added twice; the gloves carry the asset id of the demo's swap) and never
 writes to localStorage or `/api/items` (production Redis is shared with local
 dev). The demo is all local data and shows instantly (no skeletons):
 `useSteamSync({ demo })` serves example incoming/outgoing trades
-(`utils/demoTrades.js`, outgoing ones match held demo items) and never calls
+(`utils/demoTrades.js`) and never calls
 the API, Portfolio gets made-up sell prices (`buildDemoSellPrices`), and every
 demo item's image is built in (`utils/demoImages.js`, copied from items.json;
-add a line there when adding a demo item). Logged-out Snipes starts with example
+add a line there when adding a demo item). Every price in the demo is filled in (the owner's wish), also in
+Portfolio's sell form (`demoListing`). Trades has three buys, and each one's sale shows under Outgoing
+first when the skin is added (`demoTradesToShow`): 3, 10 and 10 % profit after CSFloat's fee, bought more
+than 7 days ago so none is on trade hold when sold. The Glock-18 with four stickers has no market price
+on purpose, since the site doesn't price stickers. Logged-out Snipes starts with example
 deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 `GET /api/snipes?demo=1` once that has any: deals first seen 15+ min ago,
 without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
 The examples stay until some of those pass `DEMO_SNIPE_FILTERS` (every buy
 market, every sell market but Steam).
 The demo opens with its own tour (`components/DemoGuide.jsx`, steps and texts in `utils/demoGuide.js`):
-a small box that points at Import Inventory, the Add button, Portfolio, Trades (both tabs), Snipes and
-Analytics, found by `data-guide` / `data-nav-target`. It follows what the visitor does (importing and
-opening a page move it on), never blocks the page, and is off for the tab once closed (`skinroi-demo-guide-done`;
-"Show tour" in the demo strip brings it back). Scripts that film or photograph the demo set that key.
+a small box that points at Import Inventory, the Add button, Portfolio, Trades (both tabs and Recent activity), Snipes and
+Analytics, found by `data-guide` / `data-nav-target`. It follows what the visitor does (importing,
+adding and selling the three skins, and opening a page move it on), never blocks the page, and is off for the tab once closed (`skinroi-demo-guide-done`;
+"Show tour" in the demo strip brings it back). "Skip demo" (the strip and the tour's box) opens `StartChoice.jsx`: sign in with Steam or continue as guest. Scripts that film or photograph the demo set that key.
 Under the animation (below), the landing page has a guided tour (chapters Import, Trades, Portfolio, Sold,
 Analytics, Snipes beside a screenshot that changes every 7 s). Its screenshots
 (`public/landing/{import,snipes,portfolio,sold,trades,analytics}.webp`, `-light` for

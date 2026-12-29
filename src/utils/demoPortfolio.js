@@ -134,6 +134,9 @@ const SELL_PRICES = {
   'Desert Eagle | Blaze (Factory New)': [431.2, 438.0],
   'USP-S | Kill Confirmed (Minimal Wear)': [59.8, 58.9],
   '★ Sport Gloves | Vice (Field-Tested)': [1259.0, 1241.0],
+  // From the incoming trades. The Glock-18 there has none on purpose: a market
+  // price is for the skin alone, far under what its four stickers make it worth.
+  'AK-47 | Vulcan (Factory New)': [628.0, 639.8],
   'AK-47 | Slate (Field-Tested)': [4.48, 4.61],
   '★ Butterfly Knife | Doppler (Factory New)': [2165.0, 2198.0],
   '★ Specialist Gloves | Fade (Field-Tested)': [535.5, 541.0],
@@ -148,7 +151,7 @@ const SELL_PRICES = {
   '★ Butterfly Knife | Gamma Doppler (Factory New)|Emerald': [6390.0, 6480.0],
   '★ M9 Bayonet | Doppler (Factory New)|Ruby': [3120.0, 3185.0],
   'Glock-18 | Gamma Doppler (Factory New)|Emerald': [1240.0, 1275.0],
-  '★ Butterfly Knife | Doppler (Factory New)|Ruby': [7380.0, 7490.0],
+  '★ Butterfly Knife | Doppler (Factory New)|Ruby': [8540.0, 8634.0],
   '★ Karambit | Gamma Doppler (Factory New)|Emerald': [5260.0, 5340.0],
 };
 

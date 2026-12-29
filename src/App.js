@@ -45,10 +45,12 @@ import {
 } from './pages/lazyPages';
 import { lazyPage, whenIdle } from './utils/lazyPage';
 import { GUIDE_DONE_KEY } from './utils/demoGuide';
+import { demoTradesLeft, demoTradesToShow } from './utils/demoTrades';
 import { useSettingsSync } from './hooks/useSettingsSync';
 import { leaveDeletedAccount, takeDeletedNotice } from './utils/deleteAccount';
 import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
 import DemoBanner from './components/DemoBanner';
+import StartChoice from './components/StartChoice';
 import { importDone, markImportDone } from './utils/inventoryImport';
 import { useImportBadge } from './hooks/useImportBadge';
 import { useImportDismissed } from './hooks/useImportDismissed';
@@ -99,6 +101,8 @@ export default function CS2TradingTracker() {
     try { on ? sessionStorage.removeItem(GUIDE_DONE_KEY) : sessionStorage.setItem(GUIDE_DONE_KEY, '1'); } catch { /* ignore */ }
     setGuideState(on);
   };
+  // "Skip demo": the choice between signing in and guest mode.
+  const [startOpen, setStartOpen] = useState(false);
   const startDemo = () => { trackStat('demo'); setDemo(true); setGuide(true); };
   const continueAsGuest = () => {
     trackStat('guest');
@@ -277,7 +281,13 @@ export default function CS2TradingTracker() {
     settingsState.setSetting('balanceAdjust', value);
     toast({ message: 'Balance set', action: { label: 'Undo', onClick: () => settingsState.setSetting('balanceAdjust', balanceAdjust) } });
   };
-  const steamSync = useSteamSync({ demo });
+  const sync = useSteamSync({ demo });
+  // The demo's sales wait until the visitor has added the skins they are of.
+  const steamSync = useMemo(() => {
+    if (!demo) return sync;
+    const pending = demoTradesToShow(sync.pending, items);
+    return { ...sync, pending, outgoing: pending.filter((p) => p.type === 'outgoing') };
+  }, [demo, sync, items]);
   const {
     usdAmount, rmbAmount,
     exchangeRate, sidebarRate, lastUpdated, allRates, handleUsdChange, handleRmbChange,
@@ -502,7 +512,7 @@ export default function CS2TradingTracker() {
         <DemoBanner
           theme={themeStyles}
           onLogin={signIn}
-          onExit={() => { setDemo(false); openPage(null); }}
+          onSkip={() => setStartOpen(true)}
           onTour={guide ? null : () => setGuide(true)}
         />
       )}
@@ -696,11 +706,21 @@ export default function CS2TradingTracker() {
             theme={themeStyles}
             route={route}
             imported={items.some((i) => i.addedVia === 'steam-import' && !i.sold)}
+            trades={demoTradesLeft(steamSync.pending)}
             onNavigate={openPage}
-            onLogin={signIn}
+            onStart={() => setStartOpen(true)}
             onClose={() => setGuide(false)}
           />
         </Suspense>
+      )}
+      {demo && startOpen && (
+        <StartChoice
+          theme={themeStyles}
+          onClose={() => setStartOpen(false)}
+          onLogin={() => { setStartOpen(false); signIn(); }}
+          onGuest={() => { setStartOpen(false); continueAsGuest(); openPage(null); }}
+          onLeave={() => { setStartOpen(false); setDemo(false); openPage(null); }}
+        />
       )}
       {installOpen && <InstallApp theme={themeStyles} onClose={() => setInstallOpen(false)} />}
       {signInCode && <SignInCode theme={themeStyles} onClose={() => setSignInCode(false)} />}
