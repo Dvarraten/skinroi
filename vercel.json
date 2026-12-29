@@ -37,6 +37,10 @@
       "destination": "/api/items?skinPage=all"
     },
     {
+      "source": "/finishes/:slug",
+      "destination": "/api/items?skinPage=finish/:slug"
+    },
+    {
       "source": "/skins/:slug",
       "destination": "/api/items?skinPage=:slug"
     },

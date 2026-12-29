@@ -88,6 +88,17 @@ h1 ~ .tiles { margin: 24px 0 16px; }
 .name { padding: 8px 6px 0; font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .name small, .weapon small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); }
 .from { margin-top: auto; padding: 6px 6px 6px; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.tile[hidden], .filters[hidden] { display: none; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 24px; }
+.filters label { display: grid; gap: 4px; font-size: 12px; color: var(--sub); }
+.filters input, .filters select { height: 36px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: 14px; }
+.filters .check { display: flex; align-items: center; gap: 8px; height: 36px; }
+.filters .check input { height: auto; }
+.filters p { flex-basis: 100%; }
+.filters + .tiles { margin-top: 12px; }
+.panel > .verdict { margin: 0; padding: 0 12px 8px; font-size: 14px; color: var(--sub); }
+.guide td, .guide thead th { white-space: nowrap; }
+.guide tbody th { width: auto; }
 .weapons { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .weapon { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; }
 .weapon .pic { width: 76px; padding: 6px; flex: none; }
@@ -101,7 +112,29 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .top { grid-template-columns: 420px 1fr; gap: 36px; }
 }
 @media (max-width: 480px) {
-  .bar nav > a:first-child { display: none; }
-  th, td { padding: 10px; }
+  /* The links get a row of their own under the logo, however many there are. */
+  .bar { height: auto; flex-wrap: wrap; justify-content: flex-start; row-gap: 0; padding-top: 10px; padding-bottom: 4px; }
+  .bar nav { display: contents; }
+  .bar .button { margin-left: auto; }
+  .bar::after { content: ""; flex-basis: 100%; }
+  .bar nav > a:not(.button) { order: 1; padding: 8px 0; font-size: 13px; }
+  th, td { padding: 10px 6px; }
+  tbody th { width: auto; }
+  td em { display: block; margin-left: 0; }
+  .filters:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; }
+  .filters label:first-child, .filters p { grid-column: 1 / -1; }
+  .filters input:not([type=checkbox]), .filters select { width: 100%; }
+  .filters p:empty { display: none; }
+  .guide th, .guide td { padding: 9px 5px; font-size: 13px; }
+  .guide thead th { font-size: 12px; }
+  .guide tbody th { padding-left: 8px; }
   .tiles { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 380px) {
+  table { font-size: 13px; }
+  th, td { padding-left: 4px; padding-right: 4px; }
+  thead img { display: none; }
+  .guide th, .guide td { padding: 9px 3px; font-size: 12px; }
+  .guide thead th { font-size: 11px; white-space: normal; }
+  .guide tbody th { padding-left: 4px; }
 }
