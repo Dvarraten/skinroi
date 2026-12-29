@@ -14,7 +14,9 @@ import { FINISHES, SKINS, WEAPONS } from '../skin-pages/skins.js';
 import { listPaths } from '../skin-pages/lists.js';
 import { patternPaths } from '../pattern-pages/pages.js';
 import { caseValue } from '../skin-pages/items.js';
-import { SITE_MENUS } from '../../../src/shared/siteMenus.js';
+import { APP_MENU, SITE_MENUS } from '../../../src/shared/siteMenus.js';
+import { PAGE_PATHS } from '../../../src/shared/pagePaths.js';
+import { SUB_MENUS } from '../skin-pages/sidebar.js';
 import { itemPaths } from '../skin-pages/item-index.js';
 import { CASES, COLLECTIONS, STICKER_ROWS, STICKER_SETS } from '../skin-pages/items-data.js';
 
@@ -406,13 +408,42 @@ test('a case page still answers when the two price answers share no market', asy
   assert.ok(r.body.includes('Prices could not be loaded'));
 });
 
-test('the header links every public section, open menu or not', async () => {
+const sideOf = (body) => body.slice(body.indexOf('<aside'), body.indexOf('</aside>'));
+
+test('the sidebar links the app and every public section', async () => {
   const { body } = await call({ skinPage: 'cases' });
-  const header = body.slice(body.indexOf('<header>'), body.indexOf('</header>'));
-  for (const { links } of SITE_MENUS) for (const { href } of links) assert.ok(header.includes(`href="${href}"`), href);
-  assert.ok(header.includes('href="/cases" aria-current="page"'));
+  const side = sideOf(body);
   const { rewrites } = JSON.parse(fs.readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8'));
-  for (const { links } of SITE_MENUS) for (const { href } of links) assert.ok(rewrites.some((r) => r.source === href), href);
+  for (const { path, page } of APP_MENU) {
+    assert.ok(side.includes(`href="${path}"`), path);
+    assert.equal(path, page ? PAGE_PATHS[page] : '/');
+  }
+  for (const { href } of SITE_MENUS.flatMap((m) => m.links)) {
+    assert.ok(side.includes(`href="${href}"`), href);
+    assert.ok(rewrites.some((r) => r.source === href), href);
+  }
+  assert.ok(!side.includes('undefined'), 'a link without an icon');
+  assert.ok(side.includes('href="/cases" class="open" aria-current="page"'));
+});
+
+test('only the open section shows its buttons, with the open page marked', async () => {
+  const market = sideOf((await call({ skinPage: 'market/skinport' })).body);
+  assert.ok(market.includes('href="/markets/skinport" aria-current="page"'));
+  assert.ok(market.includes('href="/markets" class="open" aria-current="true"'));
+  assert.ok(!market.includes('href="/loadouts/red"'));
+  // A skin marks its weapon group, and an old case gets a button of its own.
+  assert.ok(sideOf((await call({ skinPage: 'ak-47-redline' })).body).includes('href="/skins#rifles" aria-current="true"'));
+  const old = CASES.at(-1);
+  assert.ok(sideOf((await call({ skinPage: `case/${old.slug}` })).body).includes(`href="/cases/${old.slug}" aria-current="page"`));
+  assert.ok(sideOf((await call({ skinPage: 'charms' })).body).includes('href="/stickers" class="open"'));
+});
+
+test('every section button leads to a section that is on the page', async () => {
+  const pages = { '/skins': { skinPage: 'all' }, '/best': { skinPage: 'best' }, '/armory': { skinPage: 'armory' }, '/patterns': { patternPage: 'all' } };
+  for (const [href] of Object.values(SUB_MENUS).flat()) {
+    const [path, id] = href.split('#');
+    if (id) assert.ok((await call(pages[path])).body.includes(`id="${id}"`), href);
+  }
 });
 
 test('every date is YYYY-MM-DD, so it can be shown and sorted', () => {

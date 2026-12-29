@@ -20,5 +20,5 @@ const ICONS = {
 
 export const SITE_LINKS = SITE_MENUS.map(({ heading, links }) => ({
   heading,
-  links: links.filter((l) => !l.headerOnly).map((l) => ({ ...l, icon: ICONS[l.href] || FileText })),
+  links: links.map((l) => ({ ...l, icon: ICONS[l.href] || FileText })),
 }));

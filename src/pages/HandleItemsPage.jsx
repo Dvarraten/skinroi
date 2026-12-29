@@ -100,6 +100,9 @@ export default function HandleItemsPage({
   extension = null,
   refreshState,
   onAdd,
+  // The open tab is App's, since the sidebar has the same tabs. null = not chosen yet.
+  tab: picked = null,
+  onTab: setTab,
 }) {
   // Trades under the limit in Settings are left out until the user asks for them.
   const [showIgnored, setShowIgnored] = useState(false);
@@ -113,11 +116,10 @@ export default function HandleItemsPage({
   );
   // Opens on the first tab with something waiting. The trades can arrive after
   // the page has opened, so the choice is made once there are any.
-  const [picked, setTab] = useState(null);
   const firstWaiting = incoming.length ? 'incoming' : outgoing.length ? 'outgoing' : swaps.length ? 'swaps' : null;
   useEffect(() => {
     if (!picked && firstWaiting) setTab(firstWaiting);
-  }, [picked, firstWaiting]);
+  }, [picked, firstWaiting, setTab]);
   const tab = picked || firstWaiting || 'incoming';
   const { toast } = useFeedback();
   const { leaving, exit } = useCardExit();
@@ -135,7 +137,7 @@ export default function HandleItemsPage({
     try { localStorage.setItem('skinroi-handle-sort', sortBy); } catch {}
   }, [sortBy]);
 
-  const switchTab = (next) => { setTab(next); setSearchTerm(''); };
+  useEffect(() => { setSearchTerm(''); }, [tab]);
 
   const activeItems = useMemo(
     () => items
@@ -306,10 +308,10 @@ export default function HandleItemsPage({
         {/* Tabs left, search + sort right, on one line above the cards. */}
         <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
           <div className={`flex items-center gap-6 w-full sm:w-auto border-b sm:border-b-0 ${theme.cardBorder}`}>
-            <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => switchTab('incoming')} guide="trades-incoming" theme={theme} badgeClass={theme.subtext} />
-            <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => switchTab('outgoing')} guide="trades-outgoing" theme={theme} badgeClass={theme.subtext} />
+            <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => setTab('incoming')} guide="trades-incoming" theme={theme} badgeClass={theme.subtext} />
+            <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => setTab('outgoing')} guide="trades-outgoing" theme={theme} badgeClass={theme.subtext} />
             {(swaps.length > 0 || tab === 'swaps') && (
-              <TabButton label="Swaps" count={swaps.length} isActive={tab === 'swaps'} onClick={() => switchTab('swaps')} theme={theme} badgeClass={theme.subtext} />
+              <TabButton label="Swaps" count={swaps.length} isActive={tab === 'swaps'} onClick={() => setTab('swaps')} theme={theme} badgeClass={theme.subtext} />
             )}
           </div>
           {(list.length > 0 || onAdd) && (
@@ -350,7 +352,7 @@ export default function HandleItemsPage({
             {...EMPTY[tab]}
             text={elsewhere.length ? `But ${elsewhere.map(([, count, label]) => `${count} ${label}`).join(' and ')} still waiting.` : EMPTY[tab].text}
             action={elsewhere.length > 0 && (
-              <button type="button" onClick={() => switchTab(elsewhere[0][0])} className={`h-8 px-3 rounded-lg text-xs font-medium ${theme.soft}`}>
+              <button type="button" onClick={() => setTab(elsewhere[0][0])} className={`h-8 px-3 rounded-lg text-xs font-medium ${theme.soft}`}>
                 Show {elsewhere[0][2]}
               </button>
             )}

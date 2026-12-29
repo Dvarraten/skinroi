@@ -10,6 +10,7 @@ import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
 import { EmptyState, Spinner, useFeedback } from "../components/feedback";
 import { parseItemName } from "../components/itemCardParts";
+import { WATCH_TABS } from "../utils/subMenus";
 import { Chip, Field, Input, SectionTitle, Segmented, Select, Slider, Switch } from "../components/ui";
 import { useListingWatch } from "../hooks/useListingWatch";
 import { useWatchResults } from "../hooks/useWatchResults";
@@ -28,11 +29,6 @@ const SORT_KEY = "skinroi-watch-sort";
 const FOR_SALE_KEY = "skinroi-watch-for-sale";
 // Sold, taken down or bought by the owner: nothing left to act on.
 const isOver = (r) => !!r && (r.state === "sold" || r.state === "gone" || !!r.boughtUsd);
-const TABS = [
-  { value: "alerts", label: "Alerts" },
-  { value: "results", label: "Results" },
-  { value: "daily", label: "Daily" },
-];
 
 function ago(ms, now) {
   const s = Math.max(0, Math.round((now - ms) / 1000));
@@ -42,7 +38,7 @@ function ago(ms, now) {
   return `${Math.floor(s / 86400)} d ago`;
 }
 
-export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) {
+export default function WatchPage({ theme, items, valueHistory, onLimitsSeen, tab, onTab }) {
   const { data, error, load, saveSettings } = useListingWatch();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -66,7 +62,6 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
     try { localStorage.setItem(FOR_SALE_KEY, forSale ? "0" : "1"); } catch {}
   };
 
-  const [tab, setTab] = useState("alerts");
   const [days, setDays] = useState(7);
   const { results: raw, error: resultsError, load: loadResults } = useWatchResults(days);
   const results = useMemo(() => raw && matchPurchases(raw, items), [raw, items]);
@@ -101,7 +96,7 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen }) 
       {data && <RateLimits theme={theme} limits={data.limits || []} now={now} />}
       {data && (
         <div className="mb-3">
-          <Segmented theme={theme} value={tab} onChange={setTab} options={TABS} ariaLabel="CSFloat Watch view" />
+          <Segmented theme={theme} value={tab} onChange={onTab} options={WATCH_TABS} ariaLabel="CSFloat Watch view" />
         </div>
       )}
       {data && tab !== "alerts" && !results && (resultsError ? (

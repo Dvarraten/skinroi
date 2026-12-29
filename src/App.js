@@ -1,4 +1,4 @@
-import React, { Suspense, useState, useEffect, useMemo } from 'react';
+import React, { Suspense, useCallback, useState, useEffect, useMemo } from 'react';
 import { themes } from './themes/themes';
 import './index.css';
 
@@ -13,6 +13,8 @@ import { useCsfloatAutoSync } from './hooks/useCsfloatAutoSync';
 import { useInventoryDetails } from './hooks/useInventoryDetails';
 import { useCsfloatDetails } from './hooks/useCsfloatDetails';
 import { useTradePrices } from './hooks/useTradePrices';
+import { groupSwaps } from './utils/swaps';
+import { subMenu } from './utils/subMenus';
 import { splitIgnored } from './utils/ignoredTrades';
 import { useSellPrices } from './hooks/useSellPrices';
 import { freshnessRows } from './utils/freshness';
@@ -349,6 +351,15 @@ export default function CS2TradingTracker() {
   useEffect(() => {
     document.title = showLanding ? LANDING_TITLE : pageTitle(route, trades.kept.length);
   }, [showLanding, route, trades.kept.length]);
+  // The open tab on Trades and CSFloat Watch, shared with the sidebar; starts over when the page is left.
+  const [openTab, setOpenTab] = useState(null);
+  const pageTab = openTab?.page === activePage ? openTab.tab : null;
+  const setPageTab = useCallback((tab) => setOpenTab({ page: activePage, tab }), [activePage]);
+  useEffect(() => () => setOpenTab(null), [activePage]);
+  const hasSwaps = useMemo(() => {
+    const side = (type) => trades.kept.filter((t) => t.type === type);
+    return groupSwaps(side('incoming'), side('outgoing')).swaps.length > 0;
+  }, [trades.kept]);
   const [chartPeriod, setChartPeriod] = useState('30d');
   // Dark is the default; a theme the user picked is kept in localStorage.
   // 'system' follows the OS (Settings page). (Older saved themes that no
@@ -474,6 +485,7 @@ export default function CS2TradingTracker() {
         theme={themeStyles}
         activePage={activePage}
         onNavigate={openPage}
+        subItems={subMenu(route, { tab: pageTab, hasSwaps, setTab: setPageTab, openPage })}
         pendingCount={trades.kept.length}
         watchWarning={watchLimits.unseen}
         showImport={showImportNav}
@@ -608,7 +620,7 @@ export default function CS2TradingTracker() {
 
       {activePage === 'recap' && !!user?.isAdmin && <DailyRecapPage theme={themeStyles} items={items} loading={itemsLoading} />}
 
-      {isWatchPage && <WatchPage theme={themeStyles} items={items} valueHistory={valueHistory} onLimitsSeen={watchLimits.markSeen} />}
+      {isWatchPage && <WatchPage tab={pageTab || 'alerts'} onTab={setPageTab} theme={themeStyles} items={items} valueHistory={valueHistory} onLimitsSeen={watchLimits.markSeen} />}
 
       {isConnectionsPage && <ConnectionsPage theme={themeStyles} signedIn={!!user} onLogin={signIn} />}
 
@@ -661,6 +673,8 @@ export default function CS2TradingTracker() {
       {/* ── Trades (pending Steam trades) ─────────────────────────────────── */}
       {isHandleItemsPage && (
         <HandleItemsPage
+          tab={pageTab}
+          onTab={setPageTab}
           theme={themeStyles}
           items={items}
           addItemDirect={addItemDirect}

@@ -134,7 +134,12 @@ answer alone was 3.4 MB in Dec 2026 and Vercel stops a response at 4.5 MB. A lin
 or sticker set shows its most expensive item (the owner's wish). The case return is an estimate
 (Valve's odds published for China, even floats), said on the page. No case opening or gambling features.
 
-The header's Tools and Explore menus and the sidebar's links are one list, `src/shared/siteMenus.js`.
+These pages have the app's sidebar (`skin-pages/sidebar.js`, a copy of `Sidebar.jsx` without React: change
+both; the links are one list, `src/shared/siteMenus.js`). The CDN gives everybody the same page, so theme, name, picture and the
+owner's links are filled in by `page.js` from localStorage, never by asking the server on each view. `SUB_MENUS` has the
+buttons under the open link; a page without a button of its own says which one to mark with `sub` in `layout()`.
+The document scrolls, not the sheet, so Back and anchors work; `.sheet::before` draws the fixed edge. The sidebar takes
+224px from 768px up, so a layout that needs width must count that in its media query.
 Changing `page.css` or `page.js` means a higher `?v=` in `render.js`.
 
 ## Portfolio tracker and inventory value

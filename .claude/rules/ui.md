@@ -21,6 +21,9 @@ Connections, Settings and Public Collection from the account menu. The owner's p
 are `PRIVATE_ITEMS` in `Sidebar.jsx`; on phones CSFloat Watch is a tab and the others are in the
 account menu. Page names have a capital on every word (Import Inventory).
 
+The sidebar shows the open page's tabs under its link (`utils/subMenus.js`), so the open tab of Trades and
+CSFloat Watch is held in App.js. The public pages have the same sidebar (`public-pages.md`).
+
 Every page has its own path. The addresses are in `src/shared/pagePaths.js`, since the server
 reads them for the sign-in, and the state is in `hooks/usePageRoute.js`. A new page needs a path
 there, a rewrite in `vercel.json` (`routes.test.js` checks it) and an entry in

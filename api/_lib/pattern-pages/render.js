@@ -61,6 +61,7 @@ export function patternPage(skin, base) {
   return layout({
     base,
     path,
+    sub: `/patterns#${skin.kind}`,
     canonical: `/patterns/${skin.main}`,
     title: `${skin.title} pattern list by ${fade ? 'fade' : 'blue'} %`,
     description: `The ${word} of every ${plain} pattern number from 0 to 1000, with the best ${TOP} ranked. Check your own pattern.`,
@@ -87,7 +88,7 @@ ${TRACK}`,
 const tile = (skin) => `<a class="tile" href="/patterns/${skin.slug}"><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.weapon)}</small>${esc(skin.title.split(' | ')[1])}</span><span class="from">${skin.kind === 'fade' ? 'Fade %' : 'Blue %'}</span></a>`;
 
 export function patternIndex(base) {
-  const group = (kind, heading) => `<section><h2>${heading}</h2><div class="tiles">${PATTERN_SKINS.filter((s) => s.kind === kind).map(tile).join('\n')}</div></section>`;
+  const group = (kind, heading) => `<section id="${kind}"><h2>${heading}</h2><div class="tiles">${PATTERN_SKINS.filter((s) => s.kind === kind).map(tile).join('\n')}</div></section>`;
   return layout({
     base,
     path: '/patterns',

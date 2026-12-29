@@ -7,6 +7,7 @@ import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { COLORS, GLOVE_COLORS, GUN_COLORS, KNIFE_FINISHES } from './colors.js';
 import { WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { TRACK, allRead, cheapest, esc, layout, readAt, rowsOf, usd } from './render.js';
+import { anchor } from './sidebar.js';
 import { SKINS, WEAPONS, WEARS, marketName } from './skins.js';
 
 const MARKET_LABEL = { skinport: 'Skinport', whitemarket: 'White.market' };
@@ -139,6 +140,7 @@ export function listPageFor(entry, prices, base) {
   return layout({
     base,
     path: `/best/${entry.slug}`,
+    sub: `/best#${anchor(entry.group)}`,
     index: !allRead(prices) || rows.length >= MIN_ROWS,
     title: listTitle(entry),
     description: first ? `${entry.name}: ${first.skin.title} at ${usd(first.cents)}. ${all.length > rows.length ? `Top ${rows.length} of ${all.length}` : `${rows.length} skins`}, ranked by current price.` : `${entry.name}, ranked by current price.`,
@@ -166,7 +168,7 @@ export function bestPage(prices, base) {
     crumbs: [{ name: 'Best and cheapest', path: '/best' }],
     body: `<h1>Cheapest and most expensive CS2 skins</h1>
 <p class="sub">Lists made from current prices. <a href="/loadouts">Complete loadouts</a></p>
-${['Knives', 'Gloves', 'Weapon skins'].map((group) => `<section><h2>${group}</h2><div class="weapons">${shown.filter(([l]) => l.group === group).map(([l, r]) => groupLink(`/best/${l.slug}`, l.name, face(r))).join('\n')}</div></section>`).join('\n')}
+${['Knives', 'Gloves', 'Weapon skins'].map((group) => `<section id="${anchor(group)}"><h2>${group}</h2><div class="weapons">${shown.filter(([l]) => l.group === group).map(([l, r]) => groupLink(`/best/${l.slug}`, l.name, face(r))).join('\n')}</div></section>`).join('\n')}
 <p class="note">${BASIS}${stamp(prices)}</p>
 ${TRACK}`,
   });

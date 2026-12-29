@@ -11,6 +11,8 @@ const STORAGE = [
   { name: "cs2-session", kind: "Cookie", why: "Keeps you signed in. Holds your Steam ID with a signature, nothing else.", lasts: "30 days or until you sign out" },
   { name: "cs2-theme, skinroi-currency, skinroi-settings, sort, view and filter settings", kind: "Local storage", why: "Remembers your choices (Dark or Light, currency, sorting, Snipes filters, the Settings page).", lasts: "Until you clear site data" },
   { name: "skinroi-signed-in", kind: "Local storage", why: "Says that someone is signed in (not who), so your portfolio can start loading at once.", lasts: "Until you sign out" },
+  { name: "skinroi-account", kind: "Local storage", why: "Your Steam name and the address of your picture, so the menu can show them on every page. Stays in your browser.", lasts: "Until you sign out" },
+  { name: "skinroi-menu-scroll", kind: "Session storage", why: "How far the menu was scrolled.", lasts: "Until you close the tab" },
   { name: "cs2-trading-items", kind: "Local storage", why: "Your portfolio when you use SkinROI as a guest, without an account.", lasts: "Until you clear site data" },
   { name: "cs2-auth-dismissed, onboarding and save stamps", kind: "Local storage", why: "Remembers that you chose guest mode, closed the checklist, or when the app last saved.", lasts: "Until you clear site data" },
   { name: "skinroi-trades-recent, skinroi-import-dismissed", kind: "Local storage", why: "The Recent activity list on Trades, and the Steam items you chose to hide on Import Inventory (by item id).", lasts: "Until you clear site data" },
