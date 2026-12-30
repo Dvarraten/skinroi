@@ -123,3 +123,16 @@ test('a price question writes no alert log', async () => {
     globalThis.fetch = realFetch;
   }
 });
+
+test('the on / off switch reaches the program, and asking for it writes nothing', async () => {
+  const redis = freshEnv();
+  redis.data.set(`skinroi:ext-secret:${'a'.repeat(64)}`, OWNER);
+  const push = (body) => call({ method: 'POST', body, headers: { authorization: `Bearer ${'a'.repeat(64)}` } });
+  assert.equal((await push({})).body.settings.on, true);
+  await call({ method: 'POST', body: { settings: { on: false } }, headers: session(OWNER) });
+  const before = redis.writes().length;
+  assert.equal((await push({})).body.settings.on, false);
+  assert.equal(redis.writes().length, before);
+  await push({ status: { off: true } });
+  assert.equal((await call({ headers: session(OWNER) })).body.status.off, true);
+});

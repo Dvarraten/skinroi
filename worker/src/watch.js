@@ -55,6 +55,9 @@ const REF_BATCH = 100;
 const ORDER_KEEP_MS = 48 * 60 * MIN;
 // SkinROI hears from the program at least this often (status on the page).
 const CHECK_IN_MS = 5 * MIN;
+// ... and asks for the settings this often, so the page's on / off switch works
+// soon. Without news for the page it is one small read there.
+const SETTINGS_MS = MIN;
 // An item's price trend, read once a day at most.
 const TREND_KEEP_MS = 24 * 60 * MIN;
 // How long an alert waits for it.
@@ -138,12 +141,19 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
   let discordError = null;
   let priceError = null;
   let lastCheckIn = 0;
+  let settingsAt = 0;
+  let saidOff = false; // the page knows the watch is off
   let lastRefCall = 0;
   let judging = Promise.resolve();
   let ordersOffUntil = 0;
   let ordersError = null;
   let gone = 0; // sold before they were announced, this round
   let risen = 0; // left out for their price trend, this round
+
+  const applySettings = (raw) => {
+    settings = cleanWatchSettings(raw);
+    settingsAt = now();
+  };
 
   const save = () => store.write({
     settings,
@@ -199,6 +209,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
   }
 
   async function judgeNow(l) {
+    if (!settings.on) return;
     // One already announced keeps its message up to date.
     if (!l.alertedAt && !liquidEnough(l)) return;
     const r = buffRef(l);
@@ -291,7 +302,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
     if (wantsHistory) followUp.seed(answer.history);
     wantsHistory = false;
     for (const a of sent) if (outbox.get(a.id) === a) outbox.delete(a.id);
-    settings = cleanWatchSettings(answer.settings);
+    applySettings(answer.settings);
     priceError = answer.warning || null;
     for (const [key, r] of Object.entries(answer.refs || {})) refs.set(key, { ...r, at: t });
     if (due.size) for (const l of waiting.values()) if (due.has(l.key)) await judge(l);
@@ -424,6 +435,8 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
     risen = 0;
     const fresh = await readFeed();
     await checkIn();
+    // Turned off just now.
+    if (!settings.on) return 'turned off';
     for (const l of [...waiting.values()]) await judge(l);
 
     // Trends and old alerts go along: they must never make the next feed late.
@@ -483,7 +496,42 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
       markSent(sentLimits);
       save();
       lastCheckIn = now();
-      settings = cleanWatchSettings(answer.settings);
+      applySettings(answer.settings);
+    },
+    // Whether the watch is turned on, asked at most once a minute. SkinROI out
+    // of reach: as it was last.
+    async isOn() {
+      if (now() - settingsAt >= SETTINGS_MS) {
+        try {
+          applySettings((await skinroi.watchCheckIn({})).settings);
+          save();
+        } catch (err) {
+          if (err instanceof NotPairedError) throw err;
+          log(`SkinROI: ${err.message || err}`);
+        }
+      }
+      if (settings.on && saidOff) {
+        saidOff = false;
+        // The next round tells the page that it runs again.
+        lastCheckIn = 0;
+      }
+      return settings.on;
+    },
+    // Turned off: forgets what was being looked at and tells the page, at once
+    // and then every 5 minutes. No calls to CSFloat.
+    async rest() {
+      waiting.clear();
+      round = 0;
+      if (saidOff && now() - lastCheckIn < CHECK_IN_MS) return;
+      const sent = [...outbox.values()];
+      const answer = await skinroi.watchCheckIn({
+        alerts: sent,
+        status: { account, checked, skipped, startedAt, discord: !!notify.enabled, off: true },
+      });
+      for (const a of sent) outbox.delete(a.id);
+      saidOff = true;
+      lastCheckIn = now();
+      applySettings(answer.settings);
     },
     settings: () => settings,
   };

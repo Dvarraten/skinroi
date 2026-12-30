@@ -514,3 +514,30 @@ test('the pace after a refusal', () => {
   assert.equal(paceAfterRefusal({ calls: 160, elapsedMs: 54 * 60_000, limit: 200 }), 150);
   assert.equal(paceAfterRefusal({ calls: 10, elapsedMs: 30 * 60_000, limit: 200 }), 60);
 });
+
+test('turned off on the page: no CSFloat calls and no messages until it is on again', async () => {
+  const settings = {};
+  const w = setup({ feed: [row(1, 150)], buff: 200, settings });
+  assert.equal(await w.watch.isOn(), true);
+  assert.deepEqual(w.checkIns, [{}], 'asking is a check-in without news');
+  settings.on = false;
+  assert.equal(await w.watch.isOn(), true, 'asked at most once a minute');
+  assert.equal(await w.watch.runRound(), 'turned off', 'a round under way stops when it hears of it');
+  assert.equal(w.sent.length, 0);
+  const calls = w.paths.length;
+  await w.watch.rest();
+  assert.equal(w.checkIns.at(-1).status.off, true);
+  const told = w.checkIns.length;
+  await w.watch.rest();
+  assert.equal(w.checkIns.length, told, 'the page is told once, then every 5 minutes');
+  w.advance(61_000);
+  assert.equal(await w.watch.isOn(), false);
+  assert.equal(w.paths.length, calls);
+  settings.on = true;
+  w.advance(61_000);
+  assert.equal(await w.watch.isOn(), true);
+  w.feed = [row(2, 150, { created_at: new Date(T0 + 120_000).toISOString() })];
+  await w.watch.runRound();
+  assert.deepEqual(w.sent.map((a) => a.id), ['2']);
+  assert.equal(w.checkIns.filter((c) => c.status).at(-1).status.off, undefined, 'the page hears that it runs again');
+});

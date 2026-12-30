@@ -113,10 +113,28 @@ if (discord.enabled) {
   );
 }
 
+// Sleeps, but not past the moment the watch is turned on or off on the page.
+async function sleepWhile(on, ms) {
+  const until = Date.now() + ms;
+  while (Date.now() < until && await watch.isOn() === on) await sleep(Math.min(until - Date.now(), 60_000));
+}
+
 let checkedAccount = false;
+let resting = false;
 for (;;) {
   const started = Date.now();
   try {
+    if (!await watch.isOn()) {
+      if (!resting) log('turned off on the CSFloat Watch page: no CSFloat calls, no messages');
+      resting = true;
+      await csf.close();
+      await watch.rest();
+      if (has('--once')) await shutdown(0);
+      await sleepWhile(false, 5 * 60_000);
+      continue;
+    }
+    if (resting) log('turned on again');
+    resting = false;
     const paused = gate.pausedUntil();
     if (paused) throw new CsfloatPausedError(paused);
     await csf.prepare();
@@ -135,7 +153,7 @@ for (;;) {
     const pausedUntil = err instanceof CsfloatPausedError ? err.until : null;
     await watch.report({ error: err.message || String(err), pausedUntil }).catch(() => {});
     if (pausedUntil && gate.perHour()) log(`new listings are read every ${Math.round(gate.gapMs() / 1000)} s from now on, to stay under CSFloat's limit`);
-    if (pausedUntil && !has('--once')) await sleep(Math.min(pausedUntil - Date.now(), 5 * 60_000));
+    if (pausedUntil && !has('--once')) await sleepWhile(true, Math.min(pausedUntil - Date.now(), 5 * 60_000)).catch(() => {});
     // A crashed browser is reopened next round.
     else if (!pausedUntil) await csf.close();
   }

@@ -193,6 +193,13 @@ heter **CSFloat watch**. Kraschar den startar den om efter en minut. Stäng
 fönstret för att stoppa den. Den kan bara köra när datorn är på, inte i viloläge.
 Ta bort autostarten: `npm run watch:autostart -- off`
 
+### Stänga av från sidan
+
+Knappen **Watch on** högst upp på **CSFloat watch** stänger av hela bevakningen:
+inga anrop till CSFloat och inga DM. Programmet frågar en gång i minuten, så det
+tar högst ett par minuter. Fönstret på datorn kan vara öppet, då går det att slå
+på igen från sidan. Valet finns kvar när datorn startas om.
+
 ### Om CSFloat bromsar
 
 När CSFloat svarar 429 eller kvoten tar slut pausar programmet och säger till på
