@@ -23,7 +23,7 @@ paths:
 
 Each unsold item shows the better of YouPin and CSFloat after fees; a click lists every market
 with a price, best first, with the Compare markets rows fetched when it opens
-(`hooks/useMarketRows.js`, 30 min in memory). Steam is listed last and never "best".
+(`hooks/useMarketRows.js`, 30 min in memory). Those replace our own YouPin / CSFloat price when they are newer or for the exact Doppler phase (`freshestOwnRows`), on the button too. Steam is listed last and never "best".
 
 YouPin comes from SteamDT (`loadSteamDtRows` in `snipes/reference.js`, the same 30 min cache and
 call gate as Snipes), added on each site `GET /api/items?sellPrices=1`. CSFloat is fetched by the
@@ -49,7 +49,7 @@ listing on 12 markets from CSMarketAPI (`api/_lib/market-prices.js`,
 market (CSMarketAPI's `market_link`, else our own search link). It costs 1
 credit per market per lookup (free plan 20,000 a month, no card, 429 when used
 up), so it only looks up when the user opens it, caches each item 30 min,
-stops at `CSMARKETAPI_DAILY_CREDITS` (default 640, shared with Snipes) and pauses 1 h after a 429.
+stops at `CSMARKETAPI_DAILY_CREDITS` (default 640, shared with Snipes) and pauses after a 429 (1 h when the month's credits are gone, 1 min for the per-minute limit). Only successful answers are charged. Pro ($9.99 a month, 20 million credits) changes nothing here by itself: raise `CSMARKETAPI_DAILY_CREDITS`, `CSMARKETAPI_SNIPES_DAILY_CREDITS` and `CSMARKETAPI_SNIPES_PER_ROUND`.
 `CSMARKETAPI_MARKETS` (comma list of their codes) picks the markets. The demo
 shows made-up rows (`buildDemoMarketRows`).
 

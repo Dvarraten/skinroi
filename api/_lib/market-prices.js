@@ -18,16 +18,20 @@
 //   - cache each item 30 min (their prices refresh every 4 to 15 min),
 //   - stop for the day at CSMARKETAPI_DAILY_CREDITS (default 640, about
 //     19,000 a month; Snipes may use up to CSMARKETAPI_SNIPES_DAILY_CREDITS
-//     of it, default 480) and pause 1 h after a 429 from them.
+//     of it, default 480) and pause after a 429 from them: 1 h when the
+//     month's credits are gone, 1 min for their per-minute limit.
+// Answers that aren't successful are free, so their credits go back.
 
 import { hit } from './rate-limit.js';
 import { getRedis } from './redis.js';
 import { getSessionSteamId } from './auth.js';
 import { isAdmin } from './stats.js';
+import { needsPhase } from './doppler-phase.js';
 
 const API = 'https://api.csmarketapi.com/v2/listings/latest/aggregate';
 const CACHE_TTL_S = 30 * 60;
 const PAUSE_S = 60 * 60;
+const RATE_PAUSE_S = 60;
 const DEFAULT_DAILY_CREDITS = 640;
 const MAX_NAME = 200;
 // New lookups one account gets a day, so nobody can use up the budget everyone
@@ -105,8 +109,11 @@ function safeLink(v) {
 }
 
 // Their answer → our rows, cheapest first, markets with nothing listed last.
-// Pure, so it can be tested.
-export function normalizeListings(body) {
+// A Doppler's row for another or an unknown phase than the one asked for is
+// flagged anyPhase, like YouPin's in sell-prices.js: without `phase` they answer
+// with the cheapest phase. Pure, so it can be tested.
+export function normalizeListings(body, { name = body?.market_hash_name, phase = null } = {}) {
+  const phased = needsPhase(name);
   const rows = [];
   for (const l of Array.isArray(body?.listings) ? body.listings : []) {
     const code = String(l?.market || '').toUpperCase();
@@ -124,6 +131,7 @@ export function normalizeListings(body) {
       link: safeLink(l.market_link),
       at: Number.isFinite(at) ? at : null,
       available: l.available !== false,
+      ...(phased && (!phase || l.phase !== phase) ? { anyPhase: true } : {}),
     });
   }
   const rank = (r) => (r.available && r.askUsd != null ? r.askUsd : Infinity);
@@ -152,8 +160,10 @@ export async function spendCredits(redis, credits, cap, now = Date.now()) {
 }
 
 // One latest-listings call. Throws an exposed error with a status on failure;
-// a 429 also pauses every CSMarketAPI call for an hour. 404 = no rows.
-export async function fetchLatest(redis, { name, phase, markets }, { env = process.env, fetchImpl = fetch } = {}) {
+// a 429 also pauses every CSMarketAPI call. 404 = no rows. The caller has
+// reserved the credits; an answer they don't charge for gives them back (a
+// timeout doesn't, since it may have been charged).
+export async function fetchLatest(redis, { name, phase, markets }, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
   const url = new URL(API);
   url.searchParams.set('market_hash_name', name);
   for (const m of markets) url.searchParams.append('markets', m);
@@ -167,15 +177,20 @@ export async function fetchLatest(redis, { name, phase, markets }, { env = proce
   } catch {
     throw fail(502, 'CSMarketAPI did not answer');
   }
+  if (!r.ok) await redis.incrby(creditsKey(now), -markets.length);
   if (r.status === 429) {
-    await redis.set(PAUSE_KEY, 1, { ex: PAUSE_S });
-    throw fail(429, 'CSMarketAPI limit reached (free plan: 20,000 credits a month); paused for an hour');
+    const { detail } = await r.json().catch(() => ({}));
+    const perMinute = /rate limit/i.test(String(detail || ''));
+    await redis.set(PAUSE_KEY, 1, { ex: perMinute ? RATE_PAUSE_S : PAUSE_S });
+    throw fail(429, perMinute
+      ? 'CSMarketAPI is busy; try again in a minute'
+      : "CSMarketAPI limit reached (this month's credits are used up); paused for an hour");
   }
   if (r.status === 401 || r.status === 403) throw fail(502, 'CSMarketAPI rejected the API key');
   if (r.status === 404) return [];
   if (!r.ok) throw fail(502, `CSMarketAPI answered ${r.status}`);
   const body = await r.json().catch(() => null);
-  return normalizeListings(body);
+  return normalizeListings(body, { name, phase });
 }
 
 // One Compare markets lookup: cache, then the daily budget, then CSMarketAPI.
@@ -184,7 +199,7 @@ export async function loadMarketPrices(redis, { name, phase, steamId = null }, {
   const cached = await redis.get(ck);
   if (cached && Array.isArray(cached.rows)) return { ...cached, cached: true };
 
-  if (await redis.get(PAUSE_KEY)) throw fail(429, 'CSMarketAPI is paused for an hour after a limit answer');
+  if (await redis.get(PAUSE_KEY)) throw fail(429, 'CSMarketAPI is paused after a limit answer; try again later');
   if (steamId && !isAdmin(steamId) && !hit(`compare:${steamId}`, LOOKUPS_PER_ACCOUNT, DAY_MS, now)) {
     throw fail(429, `You have compared ${LOOKUPS_PER_ACCOUNT} items today. Try again tomorrow.`);
   }
@@ -194,7 +209,7 @@ export async function loadMarketPrices(redis, { name, phase, steamId = null }, {
     throw fail(429, `Today's CSMarketAPI budget (${budget} credits) is used up; it resets at midnight UTC`);
   }
 
-  const rows = await fetchLatest(redis, { name, phase, markets }, { env, fetchImpl });
+  const rows = await fetchLatest(redis, { name, phase, markets }, { env, fetchImpl, now });
   const result = { name, phase: phase || null, rows, fetchedAt: now };
   await redis.set(ck, result, { ex: CACHE_TTL_S });
   return { ...result, cached: false };

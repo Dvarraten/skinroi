@@ -51,6 +51,26 @@ test('normalizeListings: cheapest available first, unsafe links dropped, stale r
   assert.equal(rows[3].available, false);
 });
 
+test('normalizeListings: a Doppler price for another or unknown phase is flagged', () => {
+  const name = '★ Karambit | Doppler (Factory New)';
+  const body = { market_hash_name: name, listings: [
+    { market: 'CSFLOAT', ask_price: 900, phase: 'Phase 2', listings: 3 },
+    { market: 'STEAMCOMMUNITY', ask_price: 1000, listings: 3 },
+  ] };
+  assert.deepEqual(normalizeListings(body, { name, phase: 'Phase 2' }).map((r) => !!r.anyPhase), [false, true]);
+  assert.deepEqual(normalizeListings(body, { name }).map((r) => !!r.anyPhase), [true, true]);
+  assert.ok(normalizeListings(answer).every((r) => !r.anyPhase));
+});
+
+test('a per-minute 429 pauses for a minute, not an hour', async () => {
+  globalThis.fetch = async () => new Response('{"detail":"Rate limit reached"}', { status: 429 });
+  const pauses = [];
+  const set = redis.set.bind(redis);
+  redis.set = (k, v, opts) => { if (k === 'skinroi:csm:pause') pauses.push(opts.ex); return set(k, v, opts); };
+  await assert.rejects(loadMarketPrices(redis, { name: 'A' }), /minute/);
+  assert.deepEqual(pauses, [60]);
+});
+
 test('configuredMarkets: env list wins, junk ignored', () => {
   assert.equal(configuredMarkets({}).length, 12);
   assert.deepEqual(configuredMarkets({ CSMARKETAPI_MARKETS: 'csfloat, skinport,,bad code!' }), ['CSFLOAT', 'SKINPORT']);

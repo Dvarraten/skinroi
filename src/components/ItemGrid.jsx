@@ -29,7 +29,7 @@ import FloatBar from "./FloatBar";
 import RarityLine from "./RarityLine";
 import MarketCompareModal from "./MarketCompareModal";
 import { useMarketRows } from "../hooks/useMarketRows";
-import { compareRows, ownMarketLink } from "../utils/marketCompare";
+import { compareRows, freshestOwnRows, mergeMarketRows } from "../utils/marketCompare";
 import { useBackCloses } from "../hooks/useBackCloses";
 
 // Marks the market that pays more after fees.
@@ -60,30 +60,12 @@ function shortUsd(v, wholeFrom = 1000) {
   return `$${a.toFixed(2)}`;
 }
 
-// Every market with a price, best after fees first: our own YouPin / CSFloat
-// prices, plus the other markets from CSMarketAPI when the server has a key
-// (fetched once the card opens, see hooks/useMarketRows.js).
-function mergeMarketRows(own, compare, cost, name) {
-  const mine = own.filter((r) => r.state === 'ok').map((r) => ({
-    market: r.id, label: r.label, askUsd: r.priceUsd, net: r.net, profit: r.net - cost,
-    anyPhase: r.anyPhase, age: r.age, link: ownMarketLink(r.id, name),
-  }));
-  const have = new Set(mine.map((r) => r.market));
-  const more = compareRows(compare, cost, name).rows
-    .filter((r) => r.priced && !have.has(r.market))
-    .map((r) => ({ ...r, age: r.at ? Date.now() - r.at : null }));
-  // Steam last: its funds can't be cashed out, so it is never "best".
-  return [...mine, ...more].sort((x, y) => (
-    (x.market === 'steam') - (y.market === 'steam')
-    || (x.net == null) - (y.net == null) || (y.net ?? y.askUsd) - (x.net ?? x.askUsd)
-  ));
-}
-
-function SellPricesCard({ item, rows, theme, compare, demo }) {
+function SellPricesCard({ item, rows, theme, compare, demo, onMarketRows }) {
   const { name } = sellPriceTarget(item);
   const more = useMarketRows(item, { enabled: compare, demo });
-  const list = mergeMarketRows(rows, more.rows, item.purchasePrice, name);
-  const best = list.find((r) => r.net != null && r.market !== 'steam')?.market;
+  useEffect(() => { if (more.rows.length) onMarketRows(more.rows); }, [more.rows, onMarketRows]);
+  const compared = compareRows(more.rows, item.purchasePrice, name).rows;
+  const { rows: list, best } = mergeMarketRows(freshestOwnRows(rows, compared), compared, item.purchasePrice, name);
   return (
     <div className="min-w-[340px] max-w-[92vw] p-1.5">
       <div className={`grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(58px,auto))] whitespace-nowrap gap-x-1 px-1.5 pt-0.5 pb-1.5 text-[11px] ${theme.subtext}`}>
@@ -145,11 +127,14 @@ function SellPricesCard({ item, rows, theme, compare, demo }) {
 
 function SellPriceRow({ item, sellPrices, theme }) {
   useSettings(); // own seller fees change what each market pays
-  const { rows, best } = sellPricesFor(sellPrices.prices, item, Date.now());
-  const priced = rows.filter((r) => r.state === 'ok');
+  const { rows } = sellPricesFor(sellPrices.prices, item, Date.now());
+  // What the card fetched when it was opened, so the button shows the same price.
+  const [marketRows, setMarketRows] = useState(null);
+  const compared = marketRows ? compareRows(marketRows, item.purchasePrice, item.itemName).rows : [];
+  const priced = freshestOwnRows(rows, compared).filter((r) => r.state === 'ok');
   // The one shown on the button: the market that pays more, or the only
   // priced one (no dot then, there's nothing to compare it with).
-  const top = priced.find((r) => r.id === best) || priced.reduce((a, b) => (!a || b.net > a.net ? b : a), null);
+  const top = priced.reduce((a, b) => (!a || b.net > a.net ? b : a), null);
   const profit = top ? top.net - item.purchasePrice : null;
   const light = theme.name === 'Light';
   return (
@@ -160,7 +145,7 @@ function SellPriceRow({ item, sellPrices, theme }) {
       className={`relative z-10 w-full min-w-0 overflow-hidden flex items-center min-h-[44px] px-2 py-1 rounded-lg text-left transition-colors ${
         light ? 'bg-[color:var(--t-hover)] hover:bg-[color:var(--t-active)]' : 'bg-white/[0.04] hover:bg-white/[0.08]'
       } focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-zinc-400`}
-      content={<SellPricesCard item={item} rows={rows} theme={theme} compare={!!sellPrices.compareMarkets} demo={!!sellPrices.demo} />}
+      content={<SellPricesCard item={item} rows={rows} theme={theme} compare={!!sellPrices.compareMarkets} demo={!!sellPrices.demo} onMarketRows={setMarketRows} />}
     >
       {top ? (
         // Laid out like the cost row over it: label and price left, market and profit right.

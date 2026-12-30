@@ -344,7 +344,8 @@ function repriceKept(d, { ref, dm, csm, feed }) {
   if (ref?.buff163) refs.buff163 = ref.buff163;
   if (!phased) {
     if (dm.get(d.name)) refs.dmarket = dmarketRef(dm.get(d.name), refs);
-    for (const [m, r] of Object.entries(csm.get(d.name) || {})) if (r) refs[m] = r;
+    // null here means the market has none for sale now, so its old price goes.
+    for (const [m, r] of Object.entries(csm.get(d.name) || {})) refs[m] = r;
   }
   refs.csfloat = withStats(csfloatRef(phased ? null : csm.get(d.name)?.csfloat, feed, d.market === 'csfloat' ? d.listingId : null), d.refs?.csfloat);
   if (d.itemLevel) {

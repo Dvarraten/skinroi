@@ -1,4 +1,4 @@
-import { compareRows, ownMarketLink } from './marketCompare';
+import { compareRows, freshestOwnRows, mergeMarketRows, ownMarketLink } from './marketCompare';
 import { buildDemoMarketRows } from './demoPortfolio';
 import { setFeeOverrides } from './platformFees';
 
@@ -39,4 +39,33 @@ test('demo rows exist for demo items, cheapest first', () => {
   const asks = rows.filter((r) => r.askUsd != null).map((r) => r.askUsd);
   expect([...asks].sort((a, b) => a - b)).toEqual(asks);
   expect(buildDemoMarketRows('Nope')).toEqual([]);
+});
+
+const HOUR = 3600000;
+const now = 100 * HOUR;
+const own = [
+  { id: 'youpin', label: 'YouPin', state: 'ok', priceUsd: 500, net: 495, age: HOUR / 2, anyPhase: true },
+  { id: 'csfloat', label: 'CSFloat', state: 'ok', priceUsd: 700, net: 686, age: 40 * HOUR, anyPhase: false },
+];
+const row = (market, askUsd, more) => ({ market, label: market, askUsd, available: true, at: now - HOUR / 10, ...more });
+
+test('a newer or phase-exact price from CSMarketAPI replaces our own', () => {
+  const { rows } = compareRows([row('youpin', 640), row('csfloat', 650), row('steam', 900)], 600, 'x');
+  const fresh = freshestOwnRows(own, rows, now);
+  expect(fresh.map((r) => [r.priceUsd, r.anyPhase])).toEqual([[640, false], [650, false]]);
+  const list = mergeMarketRows(fresh, rows, 600, 'x', now);
+  expect(list.rows.map((r) => r.market)).toEqual(['csfloat', 'youpin', 'steam']);
+  expect(list.best).toBe('csfloat');
+});
+
+test('our own price stays when it is newer or the only exact one', () => {
+  const older = compareRows([row('csfloat', 650, { at: now - 45 * HOUR })], 600, 'x').rows;
+  expect(freshestOwnRows(own, older, now)[1].priceUsd).toBe(700);
+  const anyPhase = compareRows([row('csfloat', 300, { anyPhase: true })], 600, 'x').rows;
+  expect(freshestOwnRows(own, anyPhase, now)[1].priceUsd).toBe(700);
+  expect(mergeMarketRows(own, [], 600, 'x', now).best).toBeNull(); // one exact, one any phase
+});
+
+test('Steam is never the best market', () => {
+  expect(compareRows([row('steam', 900), row('csfloat', 650)], 600, 'x').best).toBe('csfloat');
 });
