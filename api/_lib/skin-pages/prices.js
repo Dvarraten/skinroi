@@ -223,6 +223,7 @@ function compact({ at, prices }) {
 
 const warm = new Map(); // set -> { at, data }, per server instance
 const WARM_MS = 30 * 60_000;
+const MISSING_MS = 5 * 60_000; // as long, when there was no answer
 const SLOW_WAIT_MS = 4000; // a page doesn't wait while a slow market is being read; that goes on without it
 
 // A preview asks itself, since its own address may need a Vercel sign-in.
@@ -243,7 +244,7 @@ async function ownAnswer(set) {
 export async function loadSet(set) {
   if (isPreview() && !isCsmPart(set)) return ownAnswer(set);
   const held = warm.get(set);
-  if (held && Date.now() - held.at < WARM_MS) return held.data;
+  if (held && Date.now() - held.at < (held.data ? WARM_MS : MISSING_MS)) return held.data;
   let data = held?.data || null;
   const slow = !SETS[set];
   try {

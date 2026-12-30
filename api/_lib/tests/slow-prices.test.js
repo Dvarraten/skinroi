@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
-import { readSkinsCom, scaleOf } from '../skin-pages/slow-prices.js';
+import { readSkinsCom, scaleOf, startSlowParts } from '../skin-pages/slow-prices.js';
 import { resetSkinPricesForTests } from '../skin-pages/prices.js';
 import { SKINS, marketName } from '../skin-pages/skins.js';
 
@@ -138,4 +138,11 @@ test('a preview reads its own prices, under its own keys, and says how far it go
   const r = await call({ skinPrices: 'dmarket' });
   assert.equal(r.statusCode, 404);
   assert.ok(r.body.failed);
+});
+
+test('the sweep starts a part without anyone visiting a page', async () => {
+  listings = NAMES.map((name) => ({ market_name: name, purchase_price: 950 }));
+  await startSlowParts();
+  assert.deepEqual(pages, [0, 200]);
+  assert.deepEqual(calls, [100, 100, 50]);
 });

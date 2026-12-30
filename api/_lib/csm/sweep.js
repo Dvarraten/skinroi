@@ -326,7 +326,7 @@ export async function handleSweep(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (!isCron(req)) return res.status(401).json({ error: 'unauthorized' });
   try {
-    const result = await sweep();
+    const [result] = await Promise.all([sweep(), import('../skin-pages/slow-prices.js').then((m) => m.startSlowParts())]);
     console.log('[csm] sweep', JSON.stringify(result));
     if (result.stop) await reportError(new Error(`CSMarketAPI sweep stopped: ${result.stop.status}`), { where: 'csm sweep' });
     return res.status(result.ok ? 200 : 502).json(result);

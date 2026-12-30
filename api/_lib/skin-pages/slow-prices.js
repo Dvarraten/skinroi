@@ -22,9 +22,9 @@ import { knownMarketNames } from './skins.js';
 const DROP_MS = 48 * 3600_000;
 const KEEP_S = 7 * 86400;
 const NAMES_PER_CALL = 100;
-const WORK_MS = 14_000; // of the function's 30 s
+const CALL_TIMEOUT_MS = 7000;
 const NEXT_PART_MS = 5 * 60_000;
-const ROUND_MS = 12 * 3600_000; // a round that takes longer starts over
+const ROUND_MS = 24 * 3600_000; // a round that takes longer starts over
 const PAUSE_MS = 3600_000; // after an error
 const MIN_COMPARED = 200;
 
@@ -50,6 +50,7 @@ const SOURCES = {
     key: 'skinroi:dmprices:1',
     on: dmarketOn,
     freshMs: 6 * 3600_000,
+    workMs: 14_000, // of the function's 30 s
     gapMs: 250, // Snipes and the owner's account share the limit (20 calls a second)
     // Only names another market sells: the rest are mostly versions that don't exist.
     start: (others) => Object.keys(others).filter((name) => !needsPhase(name)),
@@ -66,12 +67,13 @@ const SOURCES = {
     key: 'skinroi:skinscom:1',
     on: () => true,
     freshMs: 12 * 3600_000, // about 340 calls a round
+    workMs: 20_000,
     gapMs: 500, // their limit is 120 calls a minute, and a minute's ban above it
     start: () => ({ cursor: '' }),
     async step({ cursor }, next) {
       const page = JSON.parse(await get(`https://trading-api.skins.com/trading/items?${new URLSearchParams({
         per_page: 200, auction: 'no', is_commodity: 'no', order: 'market_value', sort: 'asc', ...(cursor && { cursor }),
-      })}`));
+      })}`, {}, CALL_TIMEOUT_MS));
       readSkinsCom(page.data, next);
       return page.next_cursor && page.data.length ? { cursor: page.next_cursor } : null;
     },
@@ -96,16 +98,16 @@ export function scaleOf(prices, others) {
 const pause = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 async function work(market, data, others) {
-  const { start, step, gapMs, freshMs } = SOURCES[market];
+  const { start, step, workMs, gapMs, freshMs } = SOURCES[market];
   const started = Date.now();
   const kept = data.round && started - data.round.at < ROUND_MS ? data.round : null;
   const round = kept || { at: started, next: {}, left: start(others) };
   try {
-    while (round.left && Date.now() - started < WORK_MS) {
+    while (round.left && Date.now() - started < workMs) {
       round.left = await step(round.left, round.next);
       if (round.left) await pause(gapMs);
     }
-    if (round.left) return { ...data, round, wait: Date.now() + (isPreview() ? 0 : NEXT_PART_MS) };
+    if (round.left) return { ...data, round, failed: undefined, wait: Date.now() + (isPreview() ? 0 : NEXT_PART_MS) };
     const scale = scaleOf(round.next, others);
     if (!scale) throw new Error('the prices don\'t match the other markets, not shown');
     const prices = Object.fromEntries(Object.entries(round.next).map(([name, [cents, n]]) => [name, [Math.max(1, Math.round(cents * scale)), n]]));
@@ -115,6 +117,13 @@ async function work(market, data, others) {
     // A round that ended wrong starts over; one that was cut off goes on.
     return { ...data, round: round.left ? round : undefined, wait: Date.now() + PAUSE_MS, failed: String(err?.message).slice(0, 200) };
   }
+}
+
+// Visits to the pages start the parts, but on a quiet day they are too few for a round.
+// The sweep's runs, spread over the day, start one each. The part is read by the
+// request this makes, which goes on after loadSet has stopped waiting.
+export async function startSlowParts() {
+  for (const market of slowMarkets()) await loadSet(market).catch(() => null);
 }
 
 export async function handleSlowPrices(market, res, { readOnly = false } = {}) {
@@ -128,7 +137,8 @@ export async function handleSlowPrices(market, res, { readOnly = false } = {}) {
       return res.status(404).json({ reading: Boolean(reading), names: Object.keys(data.round?.next || {}).length, failed: data.failed });
     }
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
-    return res.status(404).json({ error: 'no prices right now' });
+    // How far the first round got, since the logs are the owner's only.
+    return res.status(404).json({ error: 'no prices right now', names: Object.keys(data.round?.next || {}).length, failed: data.failed });
   };
   if (!SOURCES[market].on()) return none();
   const redis = getRedis();
