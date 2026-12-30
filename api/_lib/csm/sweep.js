@@ -11,7 +11,7 @@
 // EVERY_H are the hours between reads if the credits were enough; `scale` stretches or
 // shrinks all of them alike until a day's reads cost what a day has, so the credits are
 // used but never passed, however the tiers grow. The 12 main markets are read each time,
-// the others with every read that comes FULL_H after the last one.
+// the others with a read that comes FULL_H (stretched alike) after the last such one.
 //
 // Vercel's free plan runs a cron once a day, at any minute of its hour, and allows 100 of
 // them: hence three for every hour. A run takes what is most overdue, for WORK_MS.
@@ -27,6 +27,8 @@ import { needsPhase } from '../doppler-phase.js';
 import { getRedis } from '../redis.js';
 import { reportError } from '../sentry.js';
 import { csmarketKey, PAUSE_KEY, requestListings } from '../market-prices.js';
+import { saveCatalogueDeals } from '../snipes/catalogue.js';
+import { minPriceCents } from '../snipes/min-price.js';
 import { CODES, MAIN_CODES } from './markets.js';
 import {
   KEEP_S, SHARDS, hash, loadPlan, packRecord, recordRef, rowsFromAnswer, savePlan, shardKey, shardOf, splitKey, storeDb, toMinutes, unpackRecord,
@@ -41,7 +43,7 @@ export const sweepKey = (now) => `skinroi:csm:sweep:${new Date(now).toISOString(
 const HOUR = 3600_000;
 const TIERS = ['new', 'hot', 'mid', 'cold', 'empty'];
 export const EVERY_H = { new: 48, hot: 1, mid: 8, cold: 48, empty: 168 };
-const FULL_H = { new: 168, hot: 24, mid: 168, cold: 168, empty: 168 };
+const FULL_H = { new: 168, hot: 4, mid: 168, cold: 168, empty: 168 };
 const NEW_TURN = 1.5; // an item never read: after hot ones that are this many intervals late
 const MIN_PRO_LIMIT = 1_000_000; // the free plan has 20,000: no sweep
 // 31 days of this stay under 20 million. The rest of a day's share is for what users
@@ -90,14 +92,12 @@ export function tierOf(rows) {
 // How much every interval is stretched so that a day's reads cost `credits`.
 export function scaleFor(tiers, credits) {
   const rest = CODES.length - MAIN_CODES.length;
-  let main = 0;
-  let full = 0;
+  let cost = 0;
   for (const tier of tiers) {
     if (tier === 'empty') continue; // not charged for
-    main += (24 / EVERY_H[tier]) * MAIN_CODES.length;
-    full += (24 / FULL_H[tier]) * rest;
+    cost += (24 / EVERY_H[tier]) * MAIN_CODES.length + (24 / FULL_H[tier]) * rest;
   }
-  return Math.min(10, Math.max(0.5, main / Math.max(credits - full, credits / 4)));
+  return Math.min(10, Math.max(0.5, cost / credits));
 }
 
 // entries: [{ key, tier, main, full }] (times in minutes, 0 = never) → what to read now,
@@ -113,7 +113,7 @@ export function pickDue(entries, { scale, credits, now }) {
   const picked = [];
   let left = credits;
   for (const [, entry] of due) {
-    const codes = entry.main && minutes - entry.full >= FULL_H[entry.tier] * 60 ? CODES : MAIN_CODES;
+    const codes = entry.main && minutes - entry.full >= FULL_H[entry.tier] * 60 * scale ? CODES : MAIN_CODES;
     if (codes.length > left) break;
     left -= codes.length;
     picked.push({ key: entry.key, codes, entry });
@@ -291,6 +291,7 @@ export async function sweep({ env = process.env, fetchImpl = fetch, now = Date.n
     if (stop?.status === 429) await redis.set(PAUSE_KEY, 1, { ex: /rate limit/i.test(String(stop.detail || '')) ? 60 : 3600 });
 
     const write = new Map();
+    const read = new Map(); // key → record, for Snipes
     const remove = new Map();
     for (const { key, codes, phase, body } of done) {
       const entry = byKey.get(key);
@@ -303,7 +304,11 @@ export async function sweep({ env = process.env, fetchImpl = fetch, now = Date.n
       entry.tier = tierOf(rows);
       const shard = shardOf(key);
       if (entry.tier === 'empty') remove.set(shard, [...(remove.get(shard) || []), key]);
-      else write.set(shard, { ...write.get(shard), [key]: packRecord({ main: now, full: whole ? now : old?.full || 0, rows }) });
+      else {
+        const record = { main: now, full: whole ? now : old?.full || 0, rows };
+        read.set(key, record);
+        write.set(shard, { ...write.get(shard), [key]: packRecord(record) });
+      }
     }
     if (done.length) {
       const pipe = db.pipeline();
@@ -315,8 +320,14 @@ export async function sweep({ env = process.env, fetchImpl = fetch, now = Date.n
       pipe.set(INDEX_KEY, packIndex(list, entries), { ex: KEEP_S });
       await pipe.exec();
     }
+    let deals = null;
+    try {
+      deals = await saveCatalogueDeals(db, read, { links: plan.links, now, minPriceUsd: minPriceCents() / 100 });
+    } catch (err) {
+      await reportError(err, { where: 'csm snipes' }); // the prices are saved all the same
+    }
     const tiers = Object.fromEntries(TIERS.map((t) => [t, entries.filter((e) => e.tier === t).length]));
-    return { ok: !stop, read: done.length, failed, spent, used: used + spent, daily: credits, scale: Math.round(scale * 100) / 100, held: held.size, tiers, ...(stop ? { stop } : {}) };
+    return { ok: !stop, read: done.length, failed, spent, used: used + spent, daily: credits, scale: Math.round(scale * 100) / 100, held: held.size, deals, tiers, ...(stop ? { stop } : {}) };
   } finally {
     await redis.del(LOCK_KEY);
   }

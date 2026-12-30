@@ -104,9 +104,23 @@ has no price for are cached 6 h.
 
 ## CSMarketAPI markets in Snipes
 
-With Pro these come from the sweep's saved prices (`prices.md`), and only names it lacks or has older than 2 h are
+With Pro, Snipes also searches the whole catalogue (`snipes/catalogue.js`): each time the sweep (`prices.md`) has
+read an item, every market's lowest ask is held against what the others pay. Before this Snipes only knew the
+items in DMarket's newest listings and CSFloat's feed, and was empty for long stretches.
+- Buying: all 35 markets but Steam, shops and trade sites too (some ask in their own balance; the page says so).
+- Selling: only markets where anyone can list and whose fee is in `platformFees.js` (`SNIPE_SELL_IDS` in
+  `src/shared/csmMarkets.js`). Without a known fee the profit would be made up. Steam is only for comparison.
+- With this many markets one ask is always far off, so the price limits at the top of the file decide whether a
+  deal is real. Loosen them only against real data.
+- The page starts with YouPin and Buff163 as sell markets, so deals that pay there (or on CSFloat) are kept first,
+  but every buy market has a few places.
+- The big markets are read about hourly and the small ones about every 4 h for liquid items, so a deal can be
+  gone: the row says how old the price is.
+- A Doppler is only a deal by phase.
+Prices for listings from DMarket and CSFloat also come from the saved prices, and only names they lack or have older than 2 h are
 looked up (8 a round, 25,000 credits a day). YouPin, Buff163 and Steam are taken from there too when newer than
-SteamDT's, so Snipes also works while SteamDT is down. The limits below are the free plan's.
+SteamDT's, so Snipes also works while SteamDT is down. The deal list in Redis is gzipped (`deal-list.js`).
+The limits below are the free plan's.
 
 CSMarketAPI markets in Snipes (`api/_lib/snipes/csmarket.js`, key in
 `CSMARKETAPI_KEY` or `CSMARKET_API_KEY`): Skinport, Market.CSGO, Waxpeer and
@@ -117,8 +131,8 @@ and no bulk call, so each push/scan looks up at most
 `CSMARKETAPI_SNIPES_PER_ROUND` (default 4) uncached (then stale) items, the ones whose
 cheapest listing is closest under what they sell for, keeps them 24 h (fresh 1 h)
 (`skinroi:snipes:csm:{name}`) and stops at `CSMARKETAPI_SNIPES_DAILY_CREDITS`
-(default 480 of the day's 640), of which an hour's share is released each hour of the UTC day (`pacedCap`): spent at once, they were gone soon after midnight and the page hid the prices an hour later. A price's age is when CSMarketAPI read the market, up to 6 h before our lookup. Dopplers are skipped. Page filters v6 add
-them as buy markets (`CSMARKET_MARKETS` in `src/utils/snipes.js`); fees in
+(default 480 of the day's 640), of which an hour's share is released each hour of the UTC day (`pacedCap`): spent at once, they were gone soon after midnight and the page hid the prices an hour later. A price's age is when CSMarketAPI read the market, up to 6 h before our lookup. Dopplers are skipped. Page filters v6 added
+them as buy markets, v7 all the others (`CSMARKET_MARKETS` in `src/utils/snipes.js`); fees in
 `platformFees.js` (Market.CSGO 5 %, Waxpeer 6 %, White.market 5 %,
 Buff.market and LIS-SKINS 1 %, editable in Settings). Icons in `src/assets/platforms/` (CSMarketAPI's icon set; Waxpeer's
 and LIS-SKINS' are their favicons).

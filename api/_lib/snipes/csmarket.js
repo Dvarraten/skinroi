@@ -18,6 +18,7 @@
 import {
   csmarketKey, dailyBudget, fetchLatest, spendCredits, MARKET_INFO,
 } from '../market-prices.js';
+import { SNIPE_SELL_IDS } from '../../../src/shared/csmMarkets.js';
 import { loadPlan, loadRecords, marketLink, recordRef } from '../csm/store.js';
 
 // With Pro every item's saved prices (csm/store.js) come first, and only items whose
@@ -42,6 +43,9 @@ export function snipeMarkets(env = process.env) {
 // What a lookup asks for: those and CSFloat, whose listings to buy come from
 // the extension's feed instead.
 const lookupMarkets = (env) => [...snipeMarkets(env).filter((m) => m.code !== 'CSFLOAT'), { code: 'CSFLOAT', id: 'csfloat' }];
+// Prices scan.js has from elsewhere, or that only come along from the saved records.
+const OWN = new Set(['youpin', 'buff163', 'dmarket', 'csfloat']);
+const EXTRA = Object.entries(MARKET_INFO).filter(([, { id }]) => SNIPE_SELL_IDS.includes(id) && !OWN.has(id)).map(([code, { id }]) => ({ code, id }));
 
 // Our market ids, for scan.js's list of sell markets.
 export function snipeMarketIds(env = process.env) {
@@ -102,7 +106,7 @@ export async function loadCsmarketRefs(redis, items, { env = process.env, fetchI
   const pro = Boolean(plan?.pro);
   for (const [n, record] of await loadRecords(names, now)) {
     if (record.main <= (age.get(n) || 0) || now - record.main > KEEP_S * 1000) continue;
-    refs.set(n, recordEntry(record, markets, n, plan.links));
+    refs.set(n, recordEntry(record, [...EXTRA, ...markets], n, plan.links));
     age.set(n, record.main);
     if (now - record.main < PRO_FRESH_MS) fresh.add(n);
   }
@@ -135,7 +139,7 @@ export async function loadCsmarketRefs(redis, items, { env = process.env, fetchI
     }
     const entry = {};
     for (const m of markets) entry[m.id] = rowToRef(r.value.find((row) => row.market === m.id), now);
-    refs.set(name, entry);
+    refs.set(name, { ...refs.get(name), ...entry });
     pipe.set(key(name), { ...entry, cachedAt: now }, { ex: KEEP_S });
   });
   if (results.some((r) => r.status === 'fulfilled')) await pipe.exec();

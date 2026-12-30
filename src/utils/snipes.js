@@ -4,22 +4,25 @@
 import { getPlatformFee } from "./platformFees";
 import { matchesItem } from "./itemSearch";
 import { liquidityParts, liquidityScore } from "../shared/liquidity.js";
+import { SNIPE_BUY_IDS, SNIPE_SELL_IDS } from "../shared/csmMarkets.js";
 
 // Sources the scanner reads listings from (shown in the scan status).
 export const SNIPE_MARKETS = ["csfloat", "dmarket"];
-// Markets the server adds from CSMarketAPI when it has a key (lowest ask,
-// buy order and listings per item; api/_lib/snipes/csmarket.js).
-export const CSMARKET_MARKETS = ["skinport", "marketcsgo", "waxpeer", "whitemarket"];
+// Markets with prices from CSMarketAPI (api/_lib/snipes/catalogue.js), added in filter
+// version 6 and 7.
+const ADDED_V6 = ["skinport", "marketcsgo", "waxpeer", "whitemarket"];
+const ADDED_V7 = SNIPE_BUY_IDS.filter((m) => !["csfloat", "dmarket", "youpin", "buff163", ...ADDED_V6].includes(m));
+export const CSMARKET_MARKETS = [...ADDED_V6, ...ADDED_V7];
 // Where a deal can be bought / sold. YouPin, Buff163 and the CSMarketAPI
 // markets' buys are the item's lowest ask there, not a specific listing.
 export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163", ...CSMARKET_MARKETS];
 // Steam is a sell market only for comparison: every deal carries its Steam
 // Market price (refs.steam), but the server never makes a deal from it, and
 // it is off by default because Steam funds can't be cashed out.
-export const SELL_MARKETS = ["youpin", "buff163", "csfloat", "dmarket", "steam", ...CSMARKET_MARKETS];
+export const SELL_MARKETS = [...SNIPE_SELL_IDS, "steam"];
 
 export const DEFAULT_SNIPE_FILTERS = {
-  version: 6,
+  version: 7,
   // Every market: most deals can be an item's lowest YouPin / Buff163 ask, so
   // leaving those out could open the page on an empty list.
   buyMarkets: BUY_MARKETS,
@@ -37,17 +40,16 @@ export const DEFAULT_SNIPE_FILTERS = {
   hideTradeLocked: false,
   hideStickered: false,
   maxAgeMin: 1440,
-  maxRefAgeMin: 60,
+  maxRefAgeMin: 120,          // liquid items are read about once an hour
   search: "",
   sortBy: "roi",
 };
 
-// The demo has no saved filters and few deals, so it also sells on every
-// market. Not Steam: it pays more on paper, but takes 15 % and its money
-// stays on Steam.
+// The demo has no saved filters. It sells on the three markets most people know:
+// a small market's higher ask makes a big profit on paper that few would believe.
 export const DEMO_SNIPE_FILTERS = {
   ...DEFAULT_SNIPE_FILTERS,
-  sellMarkets: SELL_MARKETS.filter((m) => m !== "steam"),
+  sellMarkets: ["youpin", "buff163", "csfloat"],
 };
 
 // Older saved filters. Version 1 (before buy/sell markets) maps the old
@@ -55,7 +57,8 @@ export const DEMO_SNIPE_FILTERS = {
 // had an "Extra buy cost" that is gone from the page. Version 5 brought new
 // defaults for min ROI, min profit, min liquidity and listing age, which
 // replace what was saved. Version 6 added the CSMarketAPI markets, which are
-// switched on as buy markets for everyone.
+// switched on as buy markets for everyone; version 7 the rest of them, and prices
+// up to 2 h old instead of 1 h.
 const RESET_IN_V5 = ["minRoi", "minProfit", "minLiquidity", "maxAgeMin"];
 
 export function migrateFilters(saved) {
@@ -72,7 +75,8 @@ export function migrateFilters(saved) {
   const buy = Array.isArray(next.buyMarkets) ? next.buyMarkets : DEFAULT_SNIPE_FILTERS.buyMarkets;
   return {
     ...next,
-    buyMarkets: [...new Set([...buy, ...CSMARKET_MARKETS])],
+    buyMarkets: [...new Set([...buy, ...(saved.version === 6 ? ADDED_V7 : CSMARKET_MARKETS)])],
+    ...(next.maxRefAgeMin === 60 ? { maxRefAgeMin: DEFAULT_SNIPE_FILTERS.maxRefAgeMin } : {}),
     version: DEFAULT_SNIPE_FILTERS.version,
   };
 }
