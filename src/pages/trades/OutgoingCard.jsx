@@ -106,6 +106,7 @@ export default function OutgoingCard({ entry, items, allActiveItems, priceRef, o
                 doneLabel="Sold"
                 disabled={confirming || !(saleAmt > 0) || !selected}
                 onClick={submit}
+                data-guide="trade-sell"
               >
                 Mark sold
               </ActionButton>

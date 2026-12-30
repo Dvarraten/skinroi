@@ -42,6 +42,12 @@ describe('guideView', () => {
   });
 });
 
+test('the step after a page is explained marks the menu button of the next one', () => {
+  const steps = GUIDE_STEPS.filter((s) => s.to && s.id !== 'import');
+  expect(steps.map((s) => [s.id, s.target, s.act])).toEqual(steps.map((s) => [s.id, `[data-nav-target="${s.to}"]`, true]));
+  expect(steps.map((s) => GUIDE_STEPS[guideStepFor(at(s.id), { route: s.to, imported: true, trades: 'add' })].page)).toEqual(steps.map((s) => s.to));
+});
+
 describe('placeGuide', () => {
   const box = { width: 320, height: 160 };
   const view = { width: 1440, height: 900 };

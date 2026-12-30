@@ -7,6 +7,7 @@ import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, DEMO_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
 } from "../utils/snipes";
 import { dealKey, loadMarks, NO_MARKS, saveMarks, withMark } from "../utils/snipeMarks";
+import { demoBuyLink } from "../utils/marketCompare";
 import { useFeedback } from "../components/feedback";
 import { marketIcon } from "../components/PlatformBadge";
 import { MARKET_LABEL } from "../shared/csmMarkets.js";
@@ -257,7 +258,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
               {/* Each deal is its own faint tile: the gap between them parts the rows */}
               {visible.length > 0 && <div className="flex flex-col gap-1 p-1">{visible.map((d) => (
                 <SnipeRow
-                  key={d.id} deal={d} theme={theme} money={money} now={now} onLogin={demo ? onLogin : null}
+                  key={d.id} deal={d} theme={theme} money={money} now={now} url={demo ? demoBuyLink(d) : d.url}
                   opened={!!marks.opened[dealKey(d)]} onOpen={() => mark("opened", d)}
                   hidden={isHidden(d)} onHide={() => hideDeal(d)} onUnhide={() => mark("hidden", d, false)}
                 />
@@ -362,11 +363,10 @@ function liquidityColor(score) {
   return LOSS_COLOR;
 }
 
-// onLogin is set in the demo: deals come without links, so the button asks
-// the visitor to sign in instead.
+// `url`: where Buy leads. The demo's deals have no listing, so there it is the skin on that market.
 // `opened`: its Buy link was used before, so the button says so. Hiding takes
 // the deal off the list until its price changes.
-function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden, onHide, onUnhide }) {
+function SnipeRow({ deal: d, theme, money, now, url, opened, onOpen, hidden, onHide, onUnhide }) {
   const liq = d.liquidity;
   const pts = liq.points;
   const liquidityDetail = [
@@ -428,18 +428,16 @@ function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden,
         </div>
       </div>
 
-      {onLogin || !d.url ? (
+      {!url ? (
         <button
-          onClick={onLogin || undefined}
-          disabled={!onLogin}
-          title="Sign in with Steam to get buy links"
+          disabled
           className={`${buyClass} ${theme.soft} disabled:opacity-40`}
         >
           Buy
         </button>
       ) : (
         <a
-          href={d.url} target="_blank" rel="noreferrer"
+          href={url} target="_blank" rel="noreferrer"
           onClick={onOpen}
           onAuxClick={(e) => { if (e.button === 1) onOpen(); }}
           title={opened ? "You have opened this deal" : undefined}

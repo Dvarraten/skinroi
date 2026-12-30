@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/pages/{LandingPage,PrivacyPage,CollectionPage,PublicCollectionPage,AboutPage}.jsx"
-  - "src/components/{DemoGuide,ShowcaseCard}.jsx"
+  - "src/components/{DemoGuide,ShowcaseCard,FreePages}.jsx"
   - "src/components/flow/**"
   - "src/utils/demo*.js"
   - "src/utils/legal.js"
@@ -45,12 +45,15 @@ than 7 days ago so none is on trade hold when sold. The Glock-18 with four stick
 on purpose, since the site doesn't price stickers. Logged-out Snipes starts with example
 deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 `GET /api/snipes?demo=1` once that has any: deals first seen 15+ min ago,
-without buy links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
+without the listings' links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
 The examples stay until some of those pass `DEMO_SNIPE_FILTERS` (every buy
 market, selling on YouPin, Buff163 or CSFloat).
+Buy in the demo opens the skin on the deal's market (`demoBuyLink`), never the sign-in: being sent there looked
+suspicious (the owner).
 The demo opens with its own tour (`components/DemoGuide.jsx`, steps and texts in `utils/demoGuide.js`):
-a small box that points at Import Inventory, the Add button, Portfolio, Trades (both tabs and Recent activity), Snipes and
-Analytics, found by `data-guide` / `data-nav-target`. It follows what the visitor does (importing,
+a small box beside what it explains (`about`), while the button to press (`target`, found by `data-guide` / `data-nav-target`)
+is ringed and moves a little. Every step marks a button, never a card or panel (the owner's wish): a step that only
+explains a page marks the next page in the menu. It follows what the visitor does (importing,
 adding and selling the three skins, and opening a page move it on), never blocks the page, and is off for the tab once closed (`skinroi-demo-guide-done`;
 "Show tour" in the demo strip brings it back). "Skip demo" (the strip and the tour's box) opens `StartChoice.jsx`: sign in with Steam or continue as guest. Scripts that film or photograph the demo set that key.
 Under the animation (below), the landing page has a guided tour (chapters Import, Trades, Portfolio, Sold,
@@ -65,6 +68,11 @@ Animation per part, all as long as the film), so it follows the theme; a wide an
 phone layout, paused off screen, no autoplay with reduced motion. A change to the
 cards shows there by itself. `npm run landing:video` films it to an MP4. "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
+The headline "You trade. It keeps track." is the owner's own slogan; one about profit after fees was turned
+down. The desktop Trades shots (`trades.webp`, `trades-light.webp`) are from when the demo had more trades: a new run
+gives a nearly empty page, so leave those two out. Under the tour, `components/FreePages.jsx` shows the public pages. It holds no prices, since they would
+be made up, and its trade up (ten Redlines, 50% for an Asiimov) and fade percentage are real. A new market in
+`csm/markets.js` needs its id there too, and a logo (a test compares them).
 
 ## Link preview
 
