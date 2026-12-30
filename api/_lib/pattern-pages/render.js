@@ -2,15 +2,17 @@
 // numbers worked out from the pattern number. No prices here.
 import { BLUE_TABLE } from '../../../src/shared/blueTable.js';
 import { MAX_SEED, patternPercent } from '../../../src/shared/patternPercent.js';
+import { encodeInspectItem } from '../../../src/shared/inspectLink.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { TRACK, cardRow, esc, fromPrice, layout, pageHead, rarity, summaryPanel, topWith, usd } from '../skin-pages/render.js';
+import { SKINS } from '../skin-pages/skins.js';
 import { PATTERN_SKINS, patternPageUrl } from './pages.js';
 
 const TOP = 50;
 const SIDE_LABELS = { playside: 'Playside', backside: 'Backside', top: 'Top', magazine: 'Magazine' };
 const steamImage = (skin, size) => `https://community.akamai.steamstatic.com/economy/image/${skin.image}/${size}`;
 const percent = (n) => `${n === 100 ? 100 : n.toFixed(1)}%`;
-const ASSETS = '<link rel="stylesheet" href="/pattern-tools/tools.css?v=5">\n<script type="module" src="/pattern-tools/checker.js?v=3"></script>';
+const ASSETS = '<link rel="stylesheet" href="/pattern-tools/tools.css?v=6">\n<script type="module" src="/pattern-tools/checker.js?v=4"></script>';
 
 const crumbs = (...trail) => `<nav class="crumbs" aria-label="Breadcrumb">${trail.map(([name, path]) => (path ? `<a href="${path}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`)).join('<i>/</i>')}</nav>`;
 const trailData = (base, ...trail) => ({
@@ -121,6 +123,18 @@ ${TRACK}`,
   });
 }
 
+// What the checker can be tried with: made-up items with real patterns. [slug, weapon id, paint, pattern, float, text]
+export const EXAMPLES = [
+  ['karambit-fade', 507, 38, 412, 0.0123, 'Fade'],
+  ['karambit-case-hardened', 507, 44, 387, 0.05, 'Blue gem'],
+  ['awp-dragon-lore', 9, 344, 210, 0.1652, 'Float'],
+];
+
+const exampleCards = () => `<div class="cards examples" data-examples>${EXAMPLES.map(([slug, defIndex, paintIndex, seed, float, text]) => {
+  const skin = SKINS.find((s) => s.slug === slug);
+  return `<button type="button" data-example="${encodeInspectItem({ defIndex, paintIndex, seed, float })}" disabled><img src="${steamImage(skin, '96fx72f')}" alt="" width="48" height="36"><span><small>Example: ${text}</small>${esc(skin.title.replace(' | ', ' '))}</span></button>`;
+}).join('')}</div>`;
+
 export function checkerPage(base) {
   const trail = [['Patterns', '/patterns'], ['Pattern checker', '/tools/pattern-checker']];
   return layout({
@@ -129,15 +143,20 @@ export function checkerPage(base) {
     title: 'CS2 float and pattern checker',
     description: 'Paste a CS2 inspect link to see the float, pattern number, fade %, blue gem % and Doppler phase. See your item in 3D, without Steam sign-in.',
     data: [trailData(base, ...trail)],
-    body: `${ASSETS}
+    body: `<link rel="stylesheet" href="/skin-pages/float-preview.css">
+${ASSETS}
 ${crumbs(['Patterns', '/patterns'], ['Pattern checker'])}
-${pageHead({ title: 'CS2 float and pattern checker', kind: 'Float, pattern, fade/blue % and your item in 3D' })}
-<noscript><p class="sub">The checker needs JavaScript. The <a href="/patterns">pattern tables</a> work without it.</p></noscript>
-<section class="panel tool"><h2>Inspect link</h2><form data-link-form><label class="sr" for="link">Inspect link</label><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="steam://…csgo_econ_action_preview…"><button class="button strong" disabled>Check</button></form>
-<div class="result" data-link-result aria-live="polite"></div></section>
-<section class="panel tool"><h2>Or describe the item</h2><form data-pick-form autocomplete="off"><div class="pick"><label for="pick-skin">Skin</label><input id="pick-skin" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pick-list" spellcheck="false" placeholder="karambit fade"><div id="pick-list" role="listbox" aria-label="Skins" hidden></div></div><label>Pattern<input name="seed" type="number" min="0" max="1000" inputmode="numeric" placeholder="0–1000"></label><label>Float<input name="float" type="text" inputmode="decimal" placeholder="0.01"></label><label class="check"><input name="stattrak" type="checkbox">StatTrak™</label><button class="button strong" disabled>Check</button></form>
-<div class="result" data-pick-result aria-live="polite"></div></section>
-<section><p class="note">Copy the inspect link from the item's menu in your Steam inventory. Old S…A…D links don't work.</p></section>
+${pageHead({
+      title: 'CS2 float and pattern checker',
+      kind: 'Float, pattern, fade/blue % and your item in 3D',
+      more: `<fieldset class="switch"><legend class="sr">Check by</legend><label><input type="radio" name="by" value="link" checked autocomplete="off">Inspect link</label><label><input type="radio" name="by" value="pick" autocomplete="off">Pick a skin</label></fieldset>
+<form data-link-form><div class="field"><label for="link">Inspect link, from the item's menu in your Steam inventory</label><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="steam://…csgo_econ_action_preview…"></div><button class="button strong" disabled>Check</button></form>
+<form data-pick-form autocomplete="off"><div class="pick"><label for="pick-skin">Skin</label><input id="pick-skin" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pick-list" spellcheck="false" placeholder="karambit fade"><div id="pick-list" role="listbox" aria-label="Skins" hidden></div></div><label>Pattern<input name="seed" type="number" min="0" max="1000" inputmode="numeric" placeholder="0–1000"></label><label>Float<input name="float" type="text" inputmode="decimal" placeholder="0.01"></label><label class="check"><input name="stattrak" type="checkbox">StatTrak™</label><button class="button strong" disabled>Check</button></form>
+<p class="message" data-message role="status"></p>
+<noscript><p class="note">The checker needs JavaScript. The <a href="/patterns">pattern tables</a> work without it.</p></noscript>
+${exampleCards()}`,
+    })}
+<div data-item></div>
 ${TRACK}`,
   });
 }

@@ -3,7 +3,7 @@
 // code in lib/ is a copy of src/shared (scripts/copy-pattern-lib.js).
 import { PAINT_INDEX_PHASES } from './lib/dopplerPhase.js';
 import { LINK_PROBLEMS, decodeInspectLink, encodeInspectItem } from './lib/inspectLink.js';
-import { patternKind, patternPercent } from './lib/patternPercent.js';
+import { MAX_SEED, patternKind, patternPercent } from './lib/patternPercent.js';
 import { WEAR_BANDS, floatColor, floatStep } from './lib/skinFacts.js';
 import { viewer } from './viewer.js';
 
@@ -18,28 +18,16 @@ const loadSkins = () => (skins ||= fetch('/pattern-tools/skins.json').then((r) =
 const loadBlue = () => (blue ||= import('./lib/blueTable.js').then((m) => m.BLUE_TABLE)
   .catch((err) => { blue = null; throw err; }));
 
-// The finish's picture from Steam. It shows the skin, not this copy's own
-// pattern or wear, and the text under it says so. Shown when the 3D view can't.
-// No picture is not an error.
-async function preview(defIndex, paintIndex, name) {
+// The finish's picture from Steam. It shows the skin, not this copy's own pattern or
+// wear. No picture is not an error.
+async function picture(defIndex, paintIndex) {
   const res = await fetch(`/pattern-tools/images/${defIndex}.json`).catch(() => null);
   const hash = res?.ok ? (await res.json())[paintIndex] : null;
-  if (!hash) return [];
-  const figure = element('figure', '');
-  figure.append(
-    element('img', '', { src: `https://community.akamai.steamstatic.com/economy/image/${hash}/512fx384f`, alt: name, width: '512', height: '384' }),
-    element('figcaption', 'Standard picture. Your copy\'s pattern and wear can look different.'),
-  );
-  return [figure];
+  return hash ? `https://community.akamai.steamstatic.com/economy/image/${hash}/512fx384f` : null;
 }
 
 async function pattern(name, seed) {
   return patternPercent(name, seed, patternKind(name) === 'blue' ? await loadBlue() : null);
-}
-
-function show(box, parts) {
-  box.textContent = '';
-  box.append(...parts);
 }
 
 function element(tag, text, attributes = {}) {
@@ -108,9 +96,83 @@ function patternBars(found) {
   return found.sides.map(([side, value]) => fact(`${side} blue`, `${value}%`, '', bar('blue-bar', value / 100)));
 }
 
-// second: what to ask the 3D view for when it can't show `target`.
+// The pattern's place among all of them, counted as on the skin's pattern page.
+async function rank(name, seed, percent) {
+  const table = patternKind(name) === 'blue' ? await loadBlue() : null;
+  let place = 1;
+  for (let other = 0; other <= MAX_SEED; other += 1) {
+    const its = patternPercent(name, other, table).percent;
+    if (its > percent || (its === percent && other < seed)) place += 1;
+  }
+  return place;
+}
+
+const statBoxes = (figures) => {
+  const list = element('dl', '', { class: 'stats' });
+  figures.filter(([, value]) => value).forEach(([name, value]) => {
+    const box = element('div', '');
+    box.append(element('dt', name), element('dd', value));
+    list.append(box);
+  });
+  return list;
+};
+
+const linkCard = (href, kind, title, image) => {
+  const link = element('a', '', { href });
+  const text = element('span', title);
+  text.prepend(element('small', kind));
+  if (image) link.append(element('img', '', { src: image.replace('512fx384f', '96fx72f'), alt: '', width: '48', height: '36' }));
+  link.append(text);
+  return link;
+};
+
+// The rarity and the lowest price as the skin's own page has them: taken from that page,
+// which the CDN keeps, so the two never disagree and no price list has to be downloaded.
+// Only a page for the item's own wear has its price: the skin's page shows its cheapest version.
+async function fromSkinPage(slug, version) {
+  let res = await fetch(`/skins/${slug}${version}`);
+  const exact = res.ok && version;
+  if (!res.ok && version) res = await fetch(`/skins/${slug}`);
+  if (!res.ok) return {};
+  const page = new DOMParser().parseFromString(await res.text(), 'text/html');
+  const kind = page.querySelector('.summary .kind');
+  const dot = kind?.querySelector('.dot');
+  return { dot, rarity: dot?.nextSibling?.textContent, price: exact && page.querySelector('.summary div.price') };
+}
+
+// The picture, which the 3D view takes the place of once it has loaded. `views` are what
+// to ask the view for, in order: the next one when it can't show the one before.
+function picturePanel(image, name, views, blue) {
+  const panel = element('section', '', { class: 'panel' });
+  const hero = element('div', '', { class: 'hero' });
+  if (image) hero.append(element('img', '', { src: image, alt: name || '', width: '512', height: '384' }));
+  const line = element('i', '');
+  const save = element('button', 'Loading 3D', { type: 'button', class: 'button', disabled: '' });
+  let figure = null;
+  const next = () => {
+    if (!views.length) {
+      save.replaceWith(element('p', image ? 'The 3D view did not load. This is the standard picture, not your copy.' : 'The 3D view did not load.', { class: 'note' }));
+      return [];
+    }
+    const [target, options] = views.shift();
+    figure = viewer(target, options, next, 'bg=transparent');
+    figure.addEventListener('loaded', () => {
+      hero.classList.add('in-3d');
+      save.textContent = 'Save picture';
+      save.disabled = false;
+      // Where its colours differ from the game's enough to matter for what a pattern is worth.
+      if (blue && !panel.querySelector('.note')) panel.append(element('p', 'The blue in 3D is close to the game, not exact.', { class: 'note' }));
+    });
+    return [figure];
+  };
+  save.addEventListener('click', () => figure.save());
+  panel.append(hero, line, save);
+  hero.append(...next());
+  return { panel, line };
+}
+
 // item: { defIndex, paintIndex, seed, float, statTrak }, seed and float null when not known.
-async function card(item, skin, target, options, second) {
+async function card(item, skin, views) {
   const { seed, float } = item;
   const name = skin ? skin[2] : null;
   // Paint 1482 is Case Hardened on the newer knife models. The blue table was
@@ -120,52 +182,81 @@ async function card(item, skin, target, options, second) {
   const phase = name?.includes('Doppler') ? PAINT_INDEX_PHASES[item.paintIndex] : null;
   const wear = float == null ? null : floatStep(float).band;
   const [min, max] = [skin?.[4] ?? 0, skin?.[5] ?? 1];
+  const image = skin && await picture(item.defIndex, item.paintIndex);
+  const { panel, line } = picturePanel(image, name, views, found?.kind === 'blue');
 
-  const chips = element('p', '', { class: 'chips' });
   // "★ StatTrak™ Karambit | Fade", as the markets write it.
   const fullName = item.statTrak && name ? (name.startsWith('★ ') ? `★ StatTrak™ ${name.slice(2)}` : `StatTrak™ ${name}`) : name;
-  if (wear) chips.append(element('span', WEARS[wear]));
-  if (phase) chips.append(element('span', phase));
-  if (found) chips.append(element('span', found.text, { class: found.kind }));
+  const kind = element('p', [wear && WEARS[wear], phase].filter(Boolean).join(' · '), { class: 'kind' });
+  const heading = element('div', '');
+  heading.append(element('h2', fullName || 'A skin we don\'t know yet'), kind);
 
   const facts = element('div', '', { class: 'facts' });
-  facts.append(element('h3', fullName || 'A skin we don\'t know yet'), chips);
-  if (float != null) {
-    facts.append(fact('Float', String(Number(float.toFixed(12))), skin?.[4] != null ? `This skin: ${min} to ${max}` : '', ...floatBar(float, min, max)));
-  }
-  if (seed != null) facts.append(fact('Pattern', `#${seed}`, newModel ? 'Blue is not known for this newer version of the finish' : ''));
+  if (float != null) facts.append(fact('Float', String(Number(float.toFixed(12))), '', ...floatBar(float, min, max)));
   if (found) facts.append(...patternBars(found));
+
+  const summary = element('section', '', { class: 'panel summary' });
+  summary.append(heading, statBoxes([
+    ['Pattern', seed != null && `#${seed}`],
+    ['Rank', found && `${(await rank(name, seed, found.percent)).toLocaleString('en-US')} of 1,001`],
+    ['Float range', skin?.[4] != null && `${min} – ${max}`],
+  ]), facts);
+  if (newModel) summary.append(element('p', 'Blue % is not known for this newer version of the finish.', { class: 'note' }));
+
   if (skin) {
-    const links = element('p', '', { class: 'actions' });
     const version = wear && skin[4] != null && float >= min && float <= max && (!item.statTrak || skin[6]) ? `/${item.statTrak ? 'stattrak-' : ''}${WEAR_SLUGS[wear]}` : '';
-    links.append(element('a', 'See prices', { class: 'button', href: `/skins/${skin[3]}${version}` }));
-    if (found) links.append(element('a', 'All patterns', { class: 'button', href: `/patterns/${skin[3]}` }));
-    facts.append(links);
+    const cards = element('div', '', { class: 'cards' });
+    cards.append(linkCard(`/skins/${skin[3]}${version}`, 'Prices', version ? 'Every market' : 'Every wear and market', image));
+    if (found) cards.append(linkCard(`/patterns/${skin[3]}`, 'Patterns', 'All 1,001 ranked', image));
+    summary.append(cards);
+    fromSkinPage(skin[3], version).then(({ dot, rarity, price }) => {
+      if (dot && rarity) {
+        line.style.background = dot.style.background;
+        kind.prepend(document.importNode(dot), rarity, ...(kind.textContent ? [element('span', '·')] : []));
+      }
+      // A page's price is its cheapest phase's, which a Ruby has nothing to do with.
+      if (price && !phase) {
+        // The markets' lowest is for an ordinary pattern, not for a rare one like this may be.
+        if (found) price.querySelector('small').textContent = 'Lowest price, any pattern';
+        heading.after(document.importNode(price, true));
+      }
+    }).catch(() => {});
   }
-  const still = () => (skin ? preview(item.defIndex, item.paintIndex, name) : []);
-  const box = element('div', '', { class: 'checked' });
-  box.append(viewer(target, options, second ? () => [viewer(...second, still)] : still), facts);
+  const box = element('div', '', { class: 'top still checked' });
+  box.append(panel, summary);
   return box;
 }
 
-async function checkLink(input, box, stale) {
+const itemBox = document.querySelector('[data-item]');
+const message = document.querySelector('[data-message]');
+const examples = document.querySelector('[data-examples]');
+
+// Either a checked item or what was wrong with the question.
+function answer(result) {
+  const text = typeof result === 'string';
+  message.textContent = text ? result : '';
+  itemBox.replaceChildren(...(text ? [] : [result]));
+  examples.hidden = !text;
+  // On a phone it lands under the form, out of sight.
+  if (!text && itemBox.getBoundingClientRect().top > window.innerHeight / 2) itemBox.scrollIntoView({ block: 'start' });
+}
+
+async function checkLink(input) {
   const item = decodeInspectLink(input);
-  if (item.problem) return show(box, [element('p', LINK_PROBLEMS[item.problem])]);
+  if (item.problem) return LINK_PROBLEMS[item.problem];
   const rows = await loadSkins();
   // Vanilla knives have paint 0.
   const skin = rows.find((r) => r[0] === item.defIndex && r[1] === item.paintIndex);
-  const result = await card(item, skin, { inspect: item.payload });
-  return stale() ? undefined : show(box, [result]);
+  return card(item, skin, [[{ inspect: item.payload }]]);
 }
 
 // A pattern page: the picture and the name are there already.
-async function checkSeed(name, seed, box, stale) {
+async function checkSeed(name, seed) {
   const found = await pattern(name, seed);
-  if (stale()) return;
-  if (!found) return show(box, ['Enter a whole number from 0 to 1000.']);
+  if (!found) return 'Enter a whole number from 0 to 1000.';
   const facts = element('div', '', { class: 'facts' });
   facts.append(fact('Pattern', `#${seed}`, ''), ...patternBars(found));
-  return show(box, [facts]);
+  return facts;
 }
 
 // ── Describing an item by hand ──────────────────────────────────────────────
@@ -244,47 +335,45 @@ function skinPicker(field, list) {
   });
 }
 
-async function checkPicked(data, box, stale) {
+async function checkPicked(data) {
   const skin = picked;
-  if (!skin) return show(box, ['Pick a skin from the list.']);
+  if (!skin) return 'Pick a skin from the list.';
   const text = String(data.get('float') || '').trim().replace(',', '.');
   const float = text ? Number(text) : null;
-  if (float != null && !(float >= skin[4] && float <= skin[5] && float > 0)) return show(box, [`The float of this skin is ${skin[4]} to ${skin[5]}.`]);
+  if (float != null && !(float >= skin[4] && float <= skin[5] && float > 0)) return `The float of this skin is ${skin[4]} to ${skin[5]}.`;
   const seed = data.get('seed') === '' ? null : Number(data.get('seed'));
   const item = { defIndex: skin[0], paintIndex: skin[1], seed, float, statTrak: data.has('stattrak') };
   // Without a float the view shows its own standard copy of the skin.
   const standard = [{ def: skin[0], paint: skin[1] }, seed ? { seed } : undefined];
-  const result = float == null
-    ? await card(item, skin, ...standard)
-    : await card(item, skin, { inspect: encodeInspectItem({ ...item, seed: seed || 0 }) }, undefined, standard);
-  return stale() ? undefined : show(box, [result]);
+  return card(item, skin, float == null ? [standard] : [[{ inspect: encodeInspectItem({ ...item, seed: seed || 0 }) }], standard]);
 }
 
 // A slower, older check must not overwrite a newer one.
-function onSubmit(form, box, run) {
-  let latest = 0;
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const mine = ++latest;
-    const stale = () => mine !== latest;
-    run(new FormData(form), stale).catch(() => !stale() && show(box, ['Something could not be loaded. Try again.']));
-  });
+let latest = 0;
+async function run(check, tell) {
+  const mine = ++latest;
+  const result = await check().catch(() => 'Something could not be loaded. Try again.');
+  if (mine === latest) tell(result);
 }
 
-const linkForm = document.querySelector('[data-link-form]');
-if (linkForm) {
-  const box = document.querySelector('[data-link-result]');
-  onSubmit(linkForm, box, (data, stale) => checkLink(linkForm.querySelector('input').value, box, stale));
-  linkForm.querySelector('button').disabled = false;
-}
+const onSubmit = (form, check, tell) => form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  run(() => check(new FormData(form)), tell);
+});
+
 const seedForm = document.querySelector('[data-seed-form]');
 if (seedForm) {
   const box = document.querySelector('[data-result]');
-  onSubmit(seedForm, box, (data, stale) => checkSeed(seedForm.dataset.name, Number(data.get('seed')), box, stale));
+  onSubmit(seedForm, (data) => checkSeed(seedForm.dataset.name, Number(data.get('seed'))), (result) => box.replaceChildren(result));
 }
 if (pickForm) {
-  const box = document.querySelector('[data-pick-result]');
+  const linkForm = document.querySelector('[data-link-form]');
+  onSubmit(linkForm, () => checkLink(linkForm.querySelector('input').value), answer);
   skinPicker(document.getElementById('pick-skin'), document.getElementById('pick-list'));
-  onSubmit(pickForm, box, (data, stale) => checkPicked(data, box, stale));
-  pickForm.querySelector('button.strong').disabled = false;
+  onSubmit(pickForm, checkPicked, answer);
+  examples.addEventListener('click', (event) => {
+    const example = event.target.closest('button');
+    if (example) run(() => checkLink(example.dataset.example), answer);
+  });
+  document.querySelectorAll('.head button:disabled').forEach((button) => { button.disabled = false; });
 }
