@@ -4,6 +4,7 @@
 // again when the source's gate is free.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { unpackDeals } from '../snipes/deal-list.js';
 import { freshEnv } from './helpers.js';
 import { ingestListings } from '../snipes/scan.js';
 import { loadSteamDtRows } from '../snipes/reference.js';
@@ -44,7 +45,7 @@ test('deals stay for 24 h, not 30 min', async () => {
   const redis = freshEnv();
   redis.data.set('skinroi:snipes:deals', [deal('a', 15, 5 * HOUR), deal('b', 15, 25 * HOUR)]);
   await withEnv({ STEAMDT_API_KEY: null, CSPRICEAPI_KEY: null, SNIPES_DEAL_TTL_HOURS: null }, () => ingestListings('csfloat', []));
-  const ids = redis.data.get('skinroi:snipes:deals').map((d) => d.id);
+  const ids = unpackDeals(redis.data.get('skinroi:snipes:deals')).map((d) => d.id);
   assert.deepEqual(ids, ['a']);
 });
 
@@ -56,9 +57,9 @@ test('a kept deal takes the newest cached price and goes when it is no longer a 
   redis.data.set(`skinroi:snipes:sdt:${NAME}`, { youpin: row, buff163: row, steam: null, at: Date.now() });
   // Default bar: 2 % under, so $15.50 under $16 (3 %) is still a deal.
   await withEnv({ STEAMDT_API_KEY: 'k', CSPRICEAPI_KEY: null, SNIPES_MIN_DISCOUNT_PCT: null }, () => ingestListings('csfloat', []));
-  assert.deepEqual(redis.data.get('skinroi:snipes:deals').map((d) => d.id).sort(), ['cheap', 'close']);
+  assert.deepEqual(unpackDeals(redis.data.get('skinroi:snipes:deals')).map((d) => d.id).sort(), ['cheap', 'close']);
   await withEnv({ STEAMDT_API_KEY: 'k', CSPRICEAPI_KEY: null, SNIPES_MIN_DISCOUNT_PCT: '5' }, () => ingestListings('csfloat', []));
-  const deals = redis.data.get('skinroi:snipes:deals');
+  const deals = unpackDeals(redis.data.get('skinroi:snipes:deals'));
   assert.deepEqual(deals.map((d) => d.id), ['cheap'], '$15.50 is no longer 5 % under $16 with SNIPES_MIN_DISCOUNT_PCT=5');
   assert.ok(Math.abs(deals[0].refs.youpin.askUsd - 16) < 0.01);
 });
@@ -74,7 +75,7 @@ test('CSFloat\'s sell price comes from CSMarketAPI, for new and kept deals', asy
   redis.data.set(`skinroi:snipes:csfl:${NAME}`, { listings: [], sales: 40, steamVolume: 200, steamPriceUsd: 25, at: Date.now() });
   const listing = { id: 'dm', market: 'dmarket', listingId: 'dm', name: NAME, phase: null, priceUsd: 18, marketInfo: {}, stickers: [] };
   await withEnv({ STEAMDT_API_KEY: 'k', CSMARKETAPI_KEY: 'k', CSPRICEAPI_KEY: null, SNIPES_MIN_DISCOUNT_PCT: null }, () => ingestListings('csfloat', [listing]));
-  const deals = new Map(redis.data.get('skinroi:snipes:deals').map((d) => [d.id, d]));
+  const deals = new Map(unpackDeals(redis.data.get('skinroi:snipes:deals')).map((d) => [d.id, d]));
   assert.equal(deals.get('dm').refs.csfloat.askUsd, 22);
   assert.equal(deals.get('dm').refs.csfloat.steamVolume, 200);
   assert.equal(deals.get('kept').refs.csfloat.askUsd, 22);
@@ -90,7 +91,7 @@ test('a kept deal loses a market\'s price once CSMarketAPI says nothing is for s
   const row = { sell: 133.2, sellCount: 900, bid: 125, bidCount: 50 };
   redis.data.set(`skinroi:snipes:sdt:${NAME}`, { youpin: row, buff163: row, steam: null, at: Date.now() });
   await withEnv({ STEAMDT_API_KEY: 'k', CSMARKETAPI_KEY: 'k', CSPRICEAPI_KEY: null, SNIPES_MIN_DISCOUNT_PCT: null }, () => ingestListings('csfloat', []));
-  const [kept] = redis.data.get('skinroi:snipes:deals');
+  const [kept] = unpackDeals(redis.data.get('skinroi:snipes:deals'));
   assert.equal(kept.id, 'kept');
   assert.equal(kept.refs.skinport, null);
 });

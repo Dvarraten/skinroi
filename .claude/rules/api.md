@@ -174,5 +174,6 @@ the warm instance's copy when `meta.updatedAt` matches. The extension polls ever
 | `skinroi:csm:pause`              | CSMarketAPI paused after a 429 (1 h TTL)          |
 | `skinroi:csm:all:{s0..s3,i0,i1}`, `skinroi:csm:index` | Every item's CSMarketAPI prices and when each was read (14 d TTL), about 12 MB, in the backup database when there is one |
 | `skinroi:csm:plan`, `:sweep:{day}`, `:sweep:lock` | The key's plan, the sweep's credits that day, one run at a time |
+| `skinroi:csm:deals`              | Snipes' best deals from the whole catalogue, gzipped (6 h TTL), with the prices |
 | `skinroi:csm:held`               | Item names someone holds, without whose (14 d TTL), so not in `accountKeys` |
 | `skinroi:snipes:csm:{name}`      | Skinport / Market.CSGO / Waxpeer / White.market refs for Snipes (fresh 1 h, kept 24 h) |

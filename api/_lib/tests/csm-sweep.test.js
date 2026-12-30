@@ -95,7 +95,7 @@ test('a whole day of reads costs no more than the day has, and liquid items come
   assert.ok(scale > 1);
   // As after a week of running: read at any time within their interval.
   const spread = (hours, i) => Math.max(1, toMinutes(NOW) - Math.floor(((i * 7919) % 1000) / 1000 * hours * 60));
-  let entries = tiers.map((tier, i) => ({ key: String(i), tier, main: spread(EVERY_H[tier] * scale, i), full: spread(tier === 'hot' ? 24 : 168, i + 1) }));
+  let entries = tiers.map((tier, i) => ({ key: String(i), tier, main: spread(EVERY_H[tier] * scale, i), full: spread((tier === 'hot' ? 4 : 168) * scale, i + 1) }));
   const reads = { hot: 0, mid: 0, cold: 0, empty: 0 };
   let used = 0;
   for (let step = 0; step < 72; step += 1) {
@@ -137,7 +137,7 @@ test('a read of the main markets keeps the others\' last prices', async () => {
   await run([LIQUID]);
   await run([LIQUID], NOW + 2 * HOUR);
   calls = [];
-  await run([LIQUID], NOW + 4 * HOUR);
+  await run([LIQUID], NOW + 3 * HOUR);
   assert.equal(calls[0].markets.length, MAIN_CODES.length);
   const record = unpackRecord(redis.data.get(shardKey(shardOf(LIQUID)))[LIQUID]);
   assert.equal(Object.keys(record.rows).length, CODES.length);

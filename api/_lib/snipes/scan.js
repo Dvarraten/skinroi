@@ -20,6 +20,9 @@ import {
 } from './liquidity.js';
 import { csfloatRef, loadFeedInfo, mergeFeed } from './csfloat-lowest.js';
 import { loadRecords, newestBooks } from '../csm/store.js';
+import { loadCatalogueDeals } from './catalogue.js';
+import { minPriceCents } from './min-price.js';
+import { packDeals, unpackDeals } from './deal-list.js';
 
 const DEALS_KEY = 'skinroi:snipes:deals';
 const META_KEY = 'skinroi:snipes:meta';
@@ -34,7 +37,7 @@ const SCAN_INTERVAL_MS = 90 * 1000;
 // drops the ones no longer under them, and a listing seen again is updated.
 const dealTtlMs = () => (Number(process.env.SNIPES_DEAL_TTL_HOURS) > 0 ? Number(process.env.SNIPES_DEAL_TTL_HOURS) : 24) * 60 * 60 * 1000;
 // Every write of the deal list costs its full size in Upstash bandwidth (the
-// free plan's 10 GB/month ran out at 500), so keep it short.
+// free plan's 10 GB/month ran out at 500, before they were gzipped), so keep it short.
 const MAX_DEALS = 250;
 // Server keeps anything at least this far under the best sell price
 // (before fees; SNIPES_MIN_DISCOUNT_PCT, default 2). Fees, ROI and the exact
@@ -69,9 +72,7 @@ const SEARCH_URLS = {
   buff163: (name) => `https://buff.163.com/market/csgo#tab=selling&page_num=1&search=${encodeURIComponent(name)}`,
 };
 
-export function minPriceCents() {
-  return parseInt(process.env.SNIPES_MIN_PRICE_CENTS || '200', 10);
-}
+export { minPriceCents };
 
 // The last deal list this warm instance read or wrote, tagged with the
 // meta.updatedAt it belongs to. Reading the small meta key first and reusing
@@ -84,7 +85,7 @@ async function readDeals(redis) {
     return { deals: dealsCache.deals, meta };
   }
   const raw = await redis.get(DEALS_KEY);
-  const deals = Array.isArray(raw) ? raw : [];
+  const deals = unpackDeals(raw);
   if (meta?.updatedAt) dealsCache = { updatedAt: meta.updatedAt, deals };
   return { deals, meta };
 }
@@ -209,7 +210,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}) 
   const ttl = dealTtlMs();
   const byId = new Map(
     (Array.isArray(previous) ? previous : [])
-      .filter((d) => now - d.seenAt < ttl)
+      .filter((d) => now - d.seenAt < ttl && !d.catalogue)
       .map((d) => [d.id, d]),
   );
   // Kept deals' items are priced again too, from the caches (and refreshed
@@ -324,6 +325,8 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}) 
     .sort((a, b) => b.seenAt - a.seenAt)
     .slice(0, MAX_DEALS)
     .map(slimDeal);
+  // Beside those, the best of the whole catalogue (catalogue.js), taken anew each time.
+  for (const d of await loadCatalogueDeals(now)) if (!byId.has(d.id)) deals.push(slimDeal(d));
 
   const meta = {
     ...(prevMeta || {}),
@@ -337,7 +340,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}) 
     // (souvenir, wear, non-skin, container, volume, liquidity).
     skipped,
   };
-  await redis.mset({ [DEALS_KEY]: deals, [META_KEY]: meta });
+  await redis.mset({ [DEALS_KEY]: packDeals(deals), [META_KEY]: meta });
   dealsCache = { updatedAt: now, deals };
   return { checked: listings.length, priced: priceable.length, matched: fresh.length };
 }

@@ -8,7 +8,9 @@ import {
 } from "../utils/snipes";
 import { dealKey, loadMarks, NO_MARKS, saveMarks, withMark } from "../utils/snipeMarks";
 import { useFeedback } from "../components/feedback";
-import { PLATFORM_CONFIG } from "../components/PlatformBadge";
+import { marketIcon } from "../components/PlatformBadge";
+import { MARKET_LABEL } from "../shared/csmMarkets.js";
+import { SHOP_IDS } from "../shared/marketShops.js";
 import { panelFrame, panelInset } from "../components/Panel";
 import { parseItemName } from "../components/itemCardParts";
 import MarketMenu from "../components/MarketMenu";
@@ -35,12 +37,12 @@ const COL = {
   buy: "w-14 shrink-0",
   hide: "w-7 shrink-0",
 };
-const MARKET_LABELS = {
-  csfloat: "CSFloat", dmarket: "DMarket", youpin: "YouPin", buff163: "Buff163", steam: "Steam",
-  skinport: "Skinport", marketcsgo: "Market.CSGO", waxpeer: "Waxpeer", whitemarket: "White.market",
-};
+const MARKET_LABELS = { ...MARKET_LABEL, youpin: "YouPin" };
 
-const MARKET_TITLES = { steam: "Steam Market: 15% fee, Steam funds can't be cashed out" };
+const MARKET_TITLES = {
+  steam: "Steam Market: 15% fee, Steam funds can't be cashed out",
+  ...Object.fromEntries([...SHOP_IDS].map((m) => [m, "Shop or trade site: the price may be in the site's own balance"])),
+};
 
 const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
@@ -400,13 +402,13 @@ function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden,
           {d.tradeLocked && (
             <span className="flex items-center gap-0.5 text-warn"><Lock size={11} /> Trade locked</span>
           )}
-          <span title="Seen">{ago(d.seenAt, now)}</span>
+          <span title={d.readAt ? "When the market's price was read" : "Seen"}>{ago(d.readAt || d.seenAt, now)}</span>
         </div>
       </div>
 
       {/* Phones: the numbers go on their own line under the name. */}
       <div className="order-2 lg:order-none w-full lg:w-auto flex justify-between lg:justify-start gap-x-3">
-        <PriceCell theme={theme} price={money(d.priceUsd)} market={d.market} />
+        <PriceCell theme={theme} price={money(d.priceUsd)} market={d.market} title={MARKET_TITLES[d.market]} />
         <PriceCell theme={theme} price={money(d.ref.priceUsd)} market={d.refMarket} />
 
         <div className={`${COL.liquidity} flex items-center lg:justify-center gap-1.5`} title={liquidityDetail || undefined}>
@@ -461,11 +463,11 @@ function SnipeRow({ deal: d, theme, money, now, onLogin, opened, onOpen, hidden,
 
 // A price after the logo of the market it's on (name on hover). Logos start at
 // the column's left edge, so they line up from row to row.
-function PriceCell({ theme, price, market }) {
+function PriceCell({ theme, price, market, title }) {
   const label = MARKET_LABELS[market] || market;
   return (
-    <div className={`${COL.price} flex items-center gap-1 min-[1400px]:gap-1.5 whitespace-nowrap`} title={label}>
-      <img src={PLATFORM_CONFIG[market]?.icon} alt={label} className="w-4 h-4 rounded-sm object-contain shrink-0" />
+    <div className={`${COL.price} flex items-center gap-1 min-[1400px]:gap-1.5 whitespace-nowrap`} title={title ? `${label}. ${title}` : label}>
+      <img src={marketIcon(market)} alt={label} className="w-4 h-4 rounded-sm object-contain shrink-0" />
       <span className={`text-[13px] font-mono leading-5 ${theme.text}`}>{price}</span>
     </div>
   );
@@ -519,7 +521,7 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
         label={label}
         value={f[key]}
         onChange={set(key)}
-        options={list.map((m) => ({ value: m, label: MARKET_LABELS[m], icon: PLATFORM_CONFIG[m]?.icon, title: MARKET_TITLES[m] }))}
+        options={list.map((m) => ({ value: m, label: MARKET_LABELS[m], icon: marketIcon(m), title: MARKET_TITLES[m] }))}
       />
     </Field>
   );
