@@ -52,7 +52,7 @@ function SiteLinks({ rowClass, headingClass }) {
 function SubMenu({ theme, items }) {
   if (!items.length) return null;
   return (
-    <ul className={`nav-tree mt-0.5 mb-1 ${theme.sidebarLine}`}>
+    <ul className={"ml-[26px] mt-0.5 mb-1"}>
       {items.map(({ label, current, onOpen }) => (
         <li key={label}>
           <button

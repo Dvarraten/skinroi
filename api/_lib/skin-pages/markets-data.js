@@ -1,4 +1,4 @@
-// What /markets and /tools/fee-calculator say about each marketplace. Every value
+// What /markets says about each marketplace. Every value
 // comes from the marketplace's own pages (`sources`), seen only as web search
 // excerpts. A source is [name, address, the page's own date if it has one].
 // What could not be confirmed is null and shown as "Not confirmed": never fill
@@ -40,7 +40,7 @@ export const MARKETS = [
     slug: 'dmarket', name: 'DMarket', domain: 'dmarket.com',
     fee: '2% to 10%',
     feeNote: 'Higher for items that sell slowly.',
-    calc: { rate: 0.02, max: 0.1, note: 'by how fast the item sells' },
+    calc: { rate: 0.02, max: 0.1 },
     hold: 'Locked until Steam’s trade protection ends.',
     payout: 'Skrill, PayPal, Payoneer and others.',
     payoutFee: 'Set by the payment provider, shown before you withdraw.',
@@ -97,7 +97,7 @@ export const MARKETS = [
     slug: 'waxpeer', name: 'Waxpeer', domain: 'waxpeer.com',
     fee: '2% or 6%',
     feeNote: '2% with the mobile app connected, 6% without.',
-    calc: { rate: 0.02, max: 0.06, note: '2% with their mobile app' },
+    calc: { rate: 0.02, max: 0.06 },
     hold: 'Held until trade protection ends, about 7 days.',
     payout: 'ID check needed. Usually 24 hours, up to 3 business days.',
     payoutFee: null,
@@ -121,7 +121,7 @@ export const MARKETS = [
     slug: 'cs-deals', name: 'CS.Deals', domain: 'cs.deals',
     fee: '2%',
     feeNote: 'One of its pages says 1%.',
-    calc: { rate: 0.02, note: 'one page says 1%' },
+    calc: { rate: 0.02 },
     hold: 'Paid after trade protection, about 7 to 8 days.',
     payout: null,
     payoutFee: 'Free according to the fee page.',

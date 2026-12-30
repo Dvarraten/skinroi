@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
-import { decodeInspectLink } from '../../../src/shared/inspectLink.js';
+import { decodeInspectLink, encodeInspectItem } from '../../../src/shared/inspectLink.js';
 import { PATTERN_SKINS, patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
-import { patternRows } from '../pattern-pages/render.js';
+import { patternIndex, patternRows } from '../pattern-pages/render.js';
 import { SKINS } from '../skin-pages/skins.js';
 
 // Test vectors from @vlydev/cs2-masked-inspect-ts (MIT).
@@ -32,6 +32,15 @@ test('an inspect link is read with or without the steam:// part', () => {
   assert.equal(decodeInspectLink(`S76561198000000000A123D${PLAIN}`).payload, PLAIN);
   const keyed = decodeInspectLink(`steam://run/730//+csgo_econ_action_preview%20${KEYED}`);
   assert.deepEqual([keyed.defIndex, keyed.paintIndex, keyed.seed], [5031, 1399, 359]);
+});
+
+test('an item described by hand becomes data the 3D view can read', () => {
+  const item = { defIndex: 9, paintIndex: 38, seed: 921, float: 0.018139643594622612, statTrak: true };
+  const payload = encodeInspectItem(item);
+  assert.deepEqual(decodeInspectLink(payload), { ...item, payload });
+  // The same item, float bits and checksum as the published test vector.
+  const { float } = decodeInspectLink(PLAIN);
+  assert.equal(encodeInspectItem({ defIndex: 60, paintIndex: 440, seed: 353, float }).slice(2, -8), '183C20B80338E9A3C5DD0340E102');
 });
 
 test('links that can\'t be read say why', () => {
@@ -60,8 +69,9 @@ test('a blue gem page shows both sides', async () => {
   assert.ok(body.includes('Best: pattern <strong>'));
 });
 
-test('the checker, the list and unknown addresses', async () => {
+test('the checker, the list and unknown addresses', async (t) => {
   assert.ok((await call({ patternPage: 'checker' })).body.includes('data-link-form'));
+  t.mock.method(global, 'fetch', async () => { throw new Error('no prices'); });
   assert.ok((await call({ patternPage: 'all' })).body.includes('/patterns/karambit-fade'));
   assert.equal((await call({ patternPage: 'ak-47-redline' })).statusCode, 404);
   assert.equal((await call({ patternPage: 'all' }, 'POST')).statusCode, 405);
@@ -101,4 +111,12 @@ test('the 3D view\'s site may be framed', () => {
   const read = (path) => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
   const [, origin] = read('public/pattern-tools/viewer.js').match(/const ORIGIN = '(.+)';/);
   assert.ok(read('vercel.json').includes(`frame-src ${origin};`));
+});
+
+test('the list goes from the most to the least expensive skin', () => {
+  const prices = { at: {}, prices: { '★ Karambit | Fade (Factory New)': { skinport: [200000, 1] }, 'AWP | Fade (Factory New)': { skinport: [90000, 1] }, 'MP7 | Fade (Factory New)': { skinport: [3000, 1] } } };
+  const body = patternIndex('https://www.skinroi.com', prices);
+  const at = ['karambit-fade', 'awp-fade', 'mp7-fade', 'aug-amber-fade'].map((slug) => body.indexOf(`href="/patterns/${slug}"`));
+  assert.ok(at[0] > 0);
+  assert.deepEqual(at, [...at].sort((a, b) => a - b));
 });

@@ -19,10 +19,10 @@ export function viewer(target, options, fallback) {
   frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
   frame.src = KEY ? `${EMBED}?key=${KEY}` : EMBED;
   const caption = document.createElement('figcaption');
-  caption.textContent = `3D view by cstema.lt${target.inspect ? ', which gets your link' : ''}. Close to the game, not exact.`;
+  caption.textContent = `3D view by cstema.lt${target.inspect ? ', which gets the item\'s details' : ''}. Close to the game, not exact.`;
   const save = document.createElement('button');
   save.type = 'button';
-  save.className = 'button strong';
+  save.className = 'button';
   save.textContent = 'Save picture';
   save.disabled = true;
   figure.append(frame, caption, save);

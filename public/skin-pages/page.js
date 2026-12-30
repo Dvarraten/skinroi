@@ -156,9 +156,27 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-first], [data-rows]'), function (box) {
       if (box !== list) limited(box, Array.prototype.slice.call(box.children));
     });
+    // From 768px the sheet scrolls and not the document (page.css). The browser then neither
+    // keeps its place for Back nor scrolls it with the keyboard until something in it has focus.
+    var sheet = document.querySelector('.sheet');
+    if (matchMedia('(min-width: 768px)').matches) {
+      sheet.tabIndex = -1;
+      if (document.activeElement === document.body) sheet.focus({ preventScroll: true });
+      var arrival = performance.getEntriesByType('navigation')[0];
+      var place = window.history.state && window.history.state.scroll;
+      if (place && arrival && arrival.type !== 'navigate') {
+        sheet.scrollTop = place;
+        return;
+      }
+    }
     // Shorter lists above it have moved the section the address points to.
     var target = window.location.hash.length > 1 && document.getElementById(window.location.hash.slice(1));
     if (target) target.scrollIntoView();
+  });
+
+  window.addEventListener('pagehide', function () {
+    var sheet = document.querySelector('.sheet');
+    try { window.history.replaceState(Object.assign({}, window.history.state, { scroll: sheet.scrollTop }), ''); } catch (e) { /* not now */ }
   });
 
   if (signedIn || /^(localhost|127\.|\[::1\])/.test(window.location.hostname)) return;

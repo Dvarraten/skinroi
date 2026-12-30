@@ -7,7 +7,6 @@
 //   /armory              the Armory   /api/items?skinPage=armory
 //   /portfolio-tracker   the tracker  /api/items?skinPage=portfolio-tracker
 //   /markets, /markets/{market}        markets, market/{market}
-//   /tools/fee-calculator              fee-calculator
 //   /finishes/fade       one finish       /api/items?skinPage=finish/fade
 //   /best, /best/{list}  price lists      /api/items?skinPage=best, best/{list}
 //   /loadouts(/{colour}) loadouts         /api/items?skinPage=loadouts, loadouts/{colour}
@@ -23,7 +22,7 @@ import { appBaseUrl } from '../auth.js';
 import { armoryPage } from './armory.js';
 import { findItemPage } from './item-index.js';
 import { itemPage } from './items.js';
-import { feeCalculatorPage, marketPage, marketsPage } from './markets.js';
+import { marketPage, marketsPage } from './markets.js';
 import { marketBySlug } from './markets-data.js';
 import { bestPage, listBySlug, listPageFor, listPaths, loadoutBySlug, loadoutPage, loadoutsPage } from './lists.js';
 import { trackerPage } from './portfolio.js';
@@ -39,7 +38,6 @@ const finishOfSlug = (slug) => (slug.startsWith('finish/') ? finishBySlug(slug.s
 function fixedPage(slug) {
   if (slug === 'portfolio-tracker') return trackerPage;
   if (slug === 'markets') return marketsPage;
-  if (slug === 'fee-calculator') return feeCalculatorPage;
   const market = slug.startsWith('market/') && marketBySlug(slug.slice(7));
   return market ? (base) => marketPage(market, base) : null;
 }

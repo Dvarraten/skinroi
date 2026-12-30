@@ -10,7 +10,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { ARMORY, ARMORY_HEADING, ARMORY_NOTICE, ARMORY_READ, ARMORY_STALE_FROM } from './armory-data.js';
-import { TRACK, esc, layout, marketNames, readAt, rowsOf, cheapest, usd } from './render.js';
+import { TRACK, esc, layout, marketNames, rowsOf, cheapest, usd } from './render.js';
 import { SKINS, WEARS, marketName } from './skins.js';
 
 // The Armory Pass in Steam's US store; the game files give its 40 credits.
@@ -121,7 +121,7 @@ export function armoryPage(prices, base) {
 
   const table = `<section class="panel"><h2>Value per Armory credit</h2><div class="scroll"><table class="armory">
 <thead><tr><th scope="col">Reward</th><th scope="col">Per credit</th><th scope="col">Credits</th><th scope="col">Average</th><th scope="col">Typical</th></tr></thead>
-<tbody>${rows.map(({ reward, value, perCredit }) => `<tr><th scope="row"><a class="reward" href="#${reward.slug}"><span class="pic">${picture(face(reward, value.from), '192fx144f', 64, 48)}</span><span><u>${esc(title(reward))}</u><small>${KIND[reward.kind]}${value.from.some((c) => !c) ? ` · ${value.from.filter(Boolean).length}/${reward.pool.length} for sale` : ''}</small></span></a></th><td data-label="Per credit"><strong>${money(perCredit == null ? null : (value.partial ? Math.floor : Math.round)(perCredit), value.partial)}</strong></td><td data-label="Credits">${reward.credits}</td><td data-label="Average">${money(value.average, value.partial)}</td><td data-label="Typical">${value.partial ? '<span class="none">–</span>' : money(value.median)}</td></tr>`).join('\n')}</tbody>
+<tbody>${rows.map(({ reward, value, perCredit }) => `<tr><th scope="row"><a class="reward" href="#${reward.slug}"><span class="pic">${picture(face(reward, value.from), '192fx144f', 64, 48)}</span><span><b>${esc(title(reward))}</b><small>${KIND[reward.kind]}${value.from.some((c) => !c) ? ` · ${value.from.filter(Boolean).length}/${reward.pool.length} for sale` : ''}</small></span></a></th><td data-label="Per credit"><strong>${money(perCredit == null ? null : (value.partial ? Math.floor : Math.round)(perCredit), value.partial)}</strong></td><td data-label="Credits">${reward.credits}</td><td data-label="Average">${money(value.average, value.partial)}</td><td data-label="Typical">${value.partial ? '<span class="none">–</span>' : money(value.median)}</td></tr>`).join('\n')}</tbody>
 </table></div></section>`;
 
   const sections = rows.map(({ reward, value }) => `<section id="${reward.slug}"><h2>${esc(title(reward))}</h2>
@@ -139,7 +139,6 @@ export function armoryPage(prices, base) {
 <p class="sub">${answer}</p>
 <p class="sub"><strong>${esc(ARMORY_HEADING)}.</strong> ${Date.now() >= Date.parse(ARMORY_STALE_FROM) ? 'This list is probably out of date.' : esc(ARMORY_NOTICE)}</p>
 ${table}
-${prices ? `<p class="note">Lowest listings, read ${readAt(prices)}.</p>` : ''}
 ${sections}
 <section id="method"><h2>How it is estimated</h2>
 <p>Lowest listings on ${marketNames(prices)}, after seller fees. Typical is the median. “min.” counts items or wears with no listing as $0, and is listed after the full figures.</p>

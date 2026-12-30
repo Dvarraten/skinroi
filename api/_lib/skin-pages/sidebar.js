@@ -7,7 +7,6 @@ import { ARMORY } from './armory-data.js';
 import { COLORS } from './colors.js';
 import { ICONS } from './icons.js';
 import { CASES, COLLECTIONS } from './items-data.js';
-import { MARKETS } from './markets-data.js';
 import { GROUPS } from './skins.js';
 
 const NEWEST = 8;
@@ -23,17 +22,15 @@ const icon = (name, size = 16) => `<svg viewBox="0 0 24 24" width="${size}" heig
 // section of that page. A long list (cases, collections) shows the newest.
 export const SUB_MENUS = {
   '/skins': [...GROUPS.map((g) => [`/skins#${anchor(g)}`, g.replace('heavy', 'Heavy')]), ['/skins#finishes', 'Finishes']],
-  '/markets': MARKETS.map((m) => [`/markets/${m.slug}`, m.name.replace(' Community', '')]),
   '/cases': CASES.slice(0, NEWEST).map((c) => [`/cases/${c.slug}`, c.title]),
   '/collections': COLLECTIONS.slice(0, NEWEST).map((c) => [`/collections/${c.slug}`, c.title.replace(/ Collection$/, '')]),
-  '/stickers': [['/charms', 'Charms'], ['/agents', 'Agents']],
   '/patterns': [['/patterns#fade', 'Fade Skins'], ['/patterns#blue', 'Blue Gem Skins']],
   '/best': [['/best#knives', 'Knives'], ['/best#gloves', 'Gloves'], ['/best#weapon-skins', 'Weapon Skins']],
   '/loadouts': ['cheap', ...COLORS].map((c) => [`/loadouts/${c}`, c === 'cheap' ? 'Cheapest' : cap(c)]),
   '/armory': ARMORY.map((r) => [`/armory#${r.slug}`, r.title.replace(/^The /, '')]),
 };
 // Pages whose address doesn't start with their section's.
-const PARENTS = { '/finishes': '/skins', '/charms': '/stickers', '/agents': '/stickers' };
+const PARENTS = { '/finishes': '/skins' };
 
 // The link in the menu a page belongs under: "/skins/ak-47" → "/skins".
 export function sectionOf(path) {

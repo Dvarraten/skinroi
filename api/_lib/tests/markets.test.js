@@ -1,4 +1,4 @@
-// The marketplace pages and the fee calculator: no prices, so no market or
+// The marketplace pages: no prices, so no market or
 // Redis call, and the fees agree with the app's except where listed.
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,7 +32,6 @@ test('every marketplace has a page with its sources, at no cost', async () => {
     assert.ok(/<title>.{1,60}<\/title>/.test(r.body), m.slug);
   }
   assert.equal((await call('markets')).statusCode, 200);
-  assert.equal((await call('fee-calculator')).statusCode, 200);
   assert.equal((await call('market/gamerpay')).statusCode, 404);
   assert.equal(asked, 0);
 });
@@ -43,7 +42,7 @@ test('a fee that changes with the price is applied from its limit', () => {
   assert.equal(afterFee(calc, 1000), 94000);
 });
 
-test('the calculator’s base rates match the app’s', () => {
+test('the base rates match the app’s', () => {
   const app = { 'cs-money': 'csmoney', 'white-market': 'whitemarket', 'market-csgo': 'marketcsgo', 'cs-deals': 'csdeals' };
   for (const m of MARKETS) {
     if (!m.calc) continue;

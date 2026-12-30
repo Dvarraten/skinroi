@@ -8,7 +8,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { AGENT_ROWS, CASES, CHARM_ROWS, COLLECTIONS, STICKER_ROWS, STICKER_SETS } from './items-data.js';
-import { MARKET, TRACK, allRead, cheapest, esc, layout, lowest, marketMark, marketNames, marketTable, offers, readAt, rowsOf, tile, usd } from './render.js';
+import { MARKET, TRACK, allRead, cheapest, esc, layout, lowest, marketMark, marketNames, marketTable, offers, roi, rowsOf, tile, usd } from './render.js';
 import { SKINS, WEARS, marketName } from './skins.js';
 
 const KEY_CENTS = 249;
@@ -101,8 +101,6 @@ function rareKind(box) {
 
 // ── Parts ───────────────────────────────────────────────────────────────────
 
-// What a set's tile says at the bottom: its most expensive item and how many it has.
-const setLine = (size, top) => (top ? `top ${usd(top)}<small>${size}</small>` : `<small>${size}</small>`);
 // A tile that leads to a case, collection or sticker set.
 const setTile = ({ href, title, image, alt, small, line, top }) => `<a class="tile" href="${href}" data-name="${esc(title.toLowerCase())}" data-price="${top ? top / 100 : ''}"><span class="pic">${img(image, alt, '256fx192f', 256, 192)}</span><span class="name"><small>${esc(small) || NOT_DATED}</small>${esc(title)}</span><span class="from">${line}</span></a>`;
 
@@ -120,9 +118,11 @@ const filters = (noun, sorts) => `<form class="filters" data-noun="${noun}" hidd
 <label>Sort<select name="sort">${sorts.map(([value, text]) => `<option value="${value}">${text}</option>`).join('')}</select></label>
 <p class="note" role="status"></p>
 </form>`;
+// Sets by the item in their picture, whose price isn't said.
+const BY_TOP = [['high', 'Most expensive item'], ['name', 'Name']];
 const BY_PRICE = [['high', 'Price, high to low'], ['low', 'Price, low to high'], ['name', 'Name']];
 const byCents = (get) => (a, b) => (get(b) ?? -1) - (get(a) ?? -1);
-const readNote = (prices) => (prices ? `<p class="note">Lowest listings on ${marketNames(prices)}, read ${readAt(prices)}.</p>` : '');
+const readNote = (prices) => (prices ? `<p class="note">Lowest listings on ${marketNames(prices)}.</p>` : '');
 const noPrices = (prices) => (prices ? '' : '<p class="sub">Prices could not be loaded. Try again soon.</p>');
 // Without a single price there is little here; without prices at all, say nothing.
 const indexed = (prices, priced) => !allRead(prices) || priced;
@@ -149,15 +149,15 @@ function casesPage(prices, base) {
     body: `<h1>CS2 cases<small>Price and what one opening gives back</small></h1>
 <p class="sub">${'Every opening also needs a $2.49 key.'} <a href="#method">How it is estimated</a></p>
 ${noPrices(prices)}
-${filters('cases', [['', 'Newest'], ['back', 'Most back for the cost'], ['chance', 'Profit chance'], ...BY_PRICE])}
+${filters('cases', [['', 'Newest'], ['back', 'Average ROI'], ['chance', 'Profit chance'], ...BY_PRICE])}
 <div class="panel"><div class="scroll"><table class="armory">
-<thead><tr><th scope="col">Case</th><th scope="col">Price</th><th scope="col">Average back</th><th scope="col">Typical back</th><th scope="col">Profit chance</th></tr></thead>
-<tbody data-list>${rows.map(({ box, top, value, own }) => `<tr data-name="${esc(`${box.title} ${rareKind(box)}`.toLowerCase())}" data-price="${own ? own.cents / 100 : ''}" data-back="${value ? value.average / value.cost : ''}" data-chance="${value?.back ?? ''}"><th scope="row"><a class="reward" href="/cases/${box.slug}"><span class="pic">${img(top?.skin.image || box.image, top?.skin.title || box.title, '128fx96f', 64, 48)}</span><span><u>${esc(box.title)}</u><small>${esc(rareKind(box))} · ${day(box.date)}</small></span></a></th><td data-label="Price"><strong>${money(own?.cents)}</strong></td><td data-label="Average back">${money(value?.average)}${value ? `<small>${Math.round((value.average / value.cost) * 100)}% of cost</small>` : ''}</td><td data-label="Typical back">${money(value?.typical)}</td><td data-label="Profit chance">${value ? percent(value.back) : '<span class="none">No price</span>'}</td></tr>`).join('\n')}</tbody>
+<thead><tr><th scope="col">Case</th><th scope="col">Price</th><th scope="col">Average ROI</th><th scope="col">Typical back</th><th scope="col">Profit chance</th></tr></thead>
+<tbody data-list>${rows.map(({ box, top, value, own }) => `<tr data-name="${esc(`${box.title} ${rareKind(box)}`.toLowerCase())}" data-price="${own ? own.cents / 100 : ''}" data-back="${value ? value.average / value.cost : ''}" data-chance="${value?.back ?? ''}"><th scope="row"><a class="reward" href="/cases/${box.slug}"><span class="pic">${img(top?.skin.image || box.image, top?.skin.title || box.title, '128fx96f', 64, 48)}</span><span><b>${esc(box.title)}</b><small>${esc(rareKind(box))} · ${day(box.date)}</small></span></a></th><td data-label="Price"><strong>${money(own?.cents)}</strong></td><td data-label="Average ROI">${value ? roi(value.average / value.cost - 1) : '<span class="none">No price</span>'}</td><td data-label="Typical back">${money(value?.typical)}</td><td data-label="Profit chance">${value ? percent(value.back) : '<span class="none">No price</span>'}</td></tr>`).join('\n')}</tbody>
 </table></div></div>
 ${readNote(prices)}
 <section id="method"><h2>How it is estimated</h2>
 <p>Odds Valve published for China: 79.92%, 15.98%, 3.2%, 0.64% and 0.26% for a knife or gloves. 10% StatTrak™, even floats.</p>
-<p>Back is the lowest listing after seller fees. Typical is the median. A Doppler counts as its cheapest phase.</p></section>`,
+<p>Average ROI is what an opening gives back on average, after seller fees, compared with the case and key: -40% means $6 back for every $10. Typical back is the median. A Doppler counts as its cheapest phase.</p></section>`,
   });
 }
 
@@ -184,10 +184,10 @@ function casePage(box, prices, base) {
 <section class="panel"><div class="hero">${img(box.image, box.title, '512fx384f', 512, 384)}</div></section>
 <div class="lead"><h1>${esc(box.title)}<small>CS2 case, released ${day(box.date)}</small></h1>
 <p>${own ? `From <strong>${usd(own.cents)}</strong> on ${MARKET[own.market].label}.` : prices ? 'Not for sale on the markets we check.' : 'Prices could not be loaded. Try again soon.'}</p>
-${value ? `<dl class="stats"><div><dt>Case and key</dt><dd>${usd(value.cost)}</dd></div><div><dt>Typical back</dt><dd>${usd(value.typical)}</dd></div><div><dt>Average back</dt><dd>${usd(value.average)}</dd></div><div><dt>Profit chance</dt><dd>${percent(value.back)}</dd></div></dl>` : ''}
+${value ? `<dl class="stats"><div><dt>Case and key</dt><dd>${usd(value.cost)}</dd></div><div><dt>Typical back</dt><dd>${usd(value.typical)}</dd></div><div><dt>Average ROI</dt><dd>${roi(value.average / value.cost - 1)}</dd></div><div><dt>Profit chance</dt><dd>${percent(value.back)}</dd></div></dl>` : ''}
 <p>${[value && '<a href="/cases#method">How it is estimated</a>', ...inCollections.map((c) => `<a href="/collections/${c.slug}">${esc(c.title)}</a>`)].filter(Boolean).join(' · ')}</p></div>
 </div>
-${own ? marketTable('Case price', { name: box.title, rows: rowsOf(prices, box.title), best: own }, prices) : ''}
+${own ? marketTable('Case price', { name: box.title, rows: rowsOf(prices, box.title), best: own }) : ''}
 <section class="panel"><h2>Drop odds</h2><div class="scroll"><table>
 <thead><tr><th scope="col">Rarity</th><th scope="col">Chance</th><th scope="col">Skins</th></tr></thead>
 <tbody>${odds.map((t) => `<tr><th scope="row"><i class="dot" style="background:${RARITY_COLORS[t]}"></i>${t === 7 ? (rareKind(box) === 'Gloves' ? 'Gloves' : 'Knife') : RARITIES[t]}</th><td>${((ODDS[t] / total) * 100).toFixed(2)}%</td><td>${t === 7 ? box.rare.length : box.items.filter((i) => i[1] === t).length}</td></tr>`).join('\n')}</tbody>
@@ -211,10 +211,10 @@ function collectionsPage(prices, base) {
     body: `<h1>CS2 collections</h1>
 <p class="sub">${COLLECTIONS.length} collections, newest first.</p>
 ${noPrices(prices)}
-${filters('collections', [['', 'Newest'], ...BY_PRICE])}
+${filters('collections', [['', 'Newest'], ...BY_TOP])}
 <div class="tiles" data-list data-first="60">${COLLECTIONS.map((c) => {
     const top = topSkin(c.items.map((i) => i[0]), prices);
-    return setTile({ href: `/collections/${c.slug}`, title: c.title, image: top?.skin.image || '', alt: top?.skin.title || c.title, small: day(c.date), top: top?.cents, line: setLine(count(c.items.length, 'skin'), top?.cents) });
+    return setTile({ href: `/collections/${c.slug}`, title: c.title, image: top?.skin.image || '', alt: top?.skin.title || c.title, small: day(c.date), top: top?.cents, line: `<small>${count(c.items.length, 'skin')}</small>` });
   }).join('\n')}</div>
 ${readNote(prices)}`,
   });
@@ -256,7 +256,6 @@ function stickerText(name, event) {
 }
 const eventOf = (name) => stickerLabel(name).split(' | ').slice(1).join(' | ');
 const stickerLabel = (name) => name.replace(/^Sticker \| /, '');
-const OTHERS = '<p class="sub"><a href="/charms">Charms</a> · <a href="/agents">Agents</a></p>';
 
 function topSticker(set, prices) {
   const rows = set.items.map((i) => ({ row: STICKER_ROWS[i], cents: priceOf(prices, STICKER_ROWS[i][0])?.cents }));
@@ -272,12 +271,11 @@ function stickersPage(prices, base) {
     crumbs: [{ name: 'Stickers', path: '/stickers' }],
     body: `<h1>CS2 stickers</h1>
 <p class="sub">By capsule and collection.</p>
-${OTHERS}
 ${noPrices(prices)}
-${filters('sets', [['', 'Newest'], ...BY_PRICE])}
+${filters('sets', [['', 'Newest'], ...BY_TOP])}
 <div class="tiles" data-list data-first="60">${STICKER_SETS.map((set) => {
     const top = topSticker(set, prices);
-    return setTile({ href: `/stickers/${set.slug}`, title: set.title, image: top.row[1], alt: top.row[0], small: day(set.date), top: top.cents, line: setLine(count(set.items.length, 'sticker'), top.cents) });
+    return setTile({ href: `/stickers/${set.slug}`, title: set.title, image: top.row[1], alt: top.row[0], small: day(set.date), top: top.cents, line: `<small>${count(set.items.length, 'sticker')}</small>` });
   }).join('\n')}</div>
 ${readNote(prices)}`,
   });

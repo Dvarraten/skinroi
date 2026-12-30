@@ -31,7 +31,7 @@
 .tu-notice:empty { display: none; }
 .tu-error button { margin-top: 8px; }
 .tu-rows { list-style: none; padding: 0; }
-.tu-row { margin-top: 12px; padding: 10px; border-radius: 10px; background: var(--row); border: 1px solid var(--line); }
+.tu-row { margin-top: 12px; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--rarity) 9%, transparent); border: 1px solid color-mix(in srgb, var(--rarity) 40%, var(--line)); }
 .tu-skin { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .tu-skin .tu-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; color: var(--sub); font-family: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
 .tu-skin .tu-x:hover { background: var(--soft); color: var(--text); }
@@ -48,13 +48,23 @@
 .tu-stats dt { font-size: 12px; color: var(--sub); }
 .tu-stats dd { margin: 2px 0 0; font-size: 19px; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .tu-gain { color: var(--profit); }
+.tu-loss { color: var(--loss); }
+.tu-stats .tu-up, .tu-stats .tu-down { color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.tu-up { --tone: var(--profit); }
+.tu-down { --tone: var(--loss); }
+/* A chance as a bar: the calculator's outcomes in their rarity's colour, a profit in green. */
+.tu-bar { display: block; height: 5px; max-width: 260px; margin-top: 7px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.tu-bar i { display: block; height: 100%; border-radius: 3px; background: var(--profit); }
+.tu-outcomes .tu-bar i { min-width: 3px; background: var(--rarity); }
+table.cases .tu-bar { max-width: 110px; }
 .tu-notes { padding: 4px 12px 8px; font-size: 13px; color: var(--sub); }
 .tu-notes p:empty { display: none; }
 .tu-notes p { margin-top: 4px; }
 
 .tu-outcomes { list-style: none; padding: 0; }
 .tu-outcomes li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 6px; border-top: 1px solid var(--line); font-size: 14px; }
-.tu-outcomes a { display: flex; align-items: center; min-height: 40px; font-weight: 600; }
+.tu-outcomes a { display: flex; align-items: center; min-height: 40px; font-weight: 600; text-decoration: none; }
+.tu-outcomes a:hover { color: var(--sub); }
 .tu-numbers { flex: none; text-align: right; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
 .tu-numbers strong { display: block; font-size: 15px; color: var(--text); }
 .tu-numbers span { display: block; }
@@ -65,13 +75,25 @@
 
 @media (min-width: 901px) { table.cases th[scope="row"] { width: 40%; } }
 table.cases a { display: flex; align-items: center; gap: 12px; min-height: 40px; text-decoration: none; }
-table.cases u { text-decoration-color: var(--sub); }
 table.cases img { flex: none; width: 64px; height: auto; padding: 4px; border-radius: 8px; background: var(--picture); }
 table.cases a strong { display: block; font-weight: 600; }
 table.cases a small { display: block; font-size: 12px; color: var(--sub); }
 table.cases td { vertical-align: middle; white-space: nowrap; }
-.tu-how ul { padding: 0 12px 10px 30px; font-size: 14px; }
-.tu-how li + li { margin-top: 6px; }
+.tu-how ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px; padding: 0; list-style: none; }
+.tu-how li { padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--rarity) 10%, transparent); font-size: 14px; }
+.tu-how h3 { margin: 0 0 4px; font-size: 15px; color: var(--text); }
+.tu-how h3::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; background: var(--rarity); }
+
+/* The rarities as steps up to a knife. */
+.tu-ladder { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 20px 0 0; padding: 0; list-style: none; }
+.tu-ladder li { padding: 10px 12px; border-radius: 10px; border-bottom: 3px solid var(--rarity); background: color-mix(in srgb, var(--rarity) 20%, var(--card)); transition: opacity 200ms; }
+.tu-ladder .off { opacity: 0.4; }
+.tu-ladder strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.tu-ladder small { font-size: 12px; color: var(--sub); }
+.tu-slots { display: flex; gap: 4px; margin: 12px 6px 0; }
+.tu-slots i { flex: 1; height: 8px; border-radius: 4px; background: var(--line); transition: background-color 200ms; }
+.tu-slots .on { background: var(--rarity); }
+@media (max-width: 900px) { .tu-ladder { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tu-ladder li:last-child { grid-column: 1 / -1; } }
 .crumbs a, footer a { display: inline-block; padding: 10px 0; }
 .crumbs { margin-bottom: 10px; }
 footer .wrap { align-items: center; }
