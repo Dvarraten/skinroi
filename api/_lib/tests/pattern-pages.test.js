@@ -6,7 +6,7 @@ import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
 import { decodeInspectLink, encodeInspectItem } from '../../../src/shared/inspectLink.js';
 import { PATTERN_SKINS, patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
-import { patternIndex, patternRows } from '../pattern-pages/render.js';
+import { EXAMPLES, patternIndex, patternRows } from '../pattern-pages/render.js';
 import { SKINS } from '../skin-pages/skins.js';
 
 // Test vectors from @vlydev/cs2-masked-inspect-ts (MIT).
@@ -89,6 +89,18 @@ test('skins with the same ranking point to one page', async () => {
   assert.ok(body.includes('<link rel="canonical" href="https://www.skinroi.com/patterns/butterfly-knife-fade">'));
   assert.ok(!patternPaths().includes('/patterns/bayonet-fade'));
   assert.ok(patternPaths().includes('/patterns/butterfly-knife-fade'));
+});
+
+test('the checker\'s examples are skins it knows, with a float they can have', async () => {
+  const rows = JSON.parse(readFileSync(new URL('../../../public/pattern-tools/skins.json', import.meta.url)));
+  const { body } = await call({ patternPage: 'checker' });
+  const links = [...body.matchAll(/data-example="([^"]+)"/g)].map(([, link]) => decodeInspectLink(link));
+  assert.equal(links.length, EXAMPLES.length);
+  links.forEach((item, i) => {
+    const row = rows.find((r) => r[0] === item.defIndex && r[1] === item.paintIndex);
+    assert.equal(row?.[3], EXAMPLES[i][0]);
+    assert.ok(item.float >= row[4] && item.float <= row[5]);
+  });
 });
 
 test('the files the build requires are deployed', () => {

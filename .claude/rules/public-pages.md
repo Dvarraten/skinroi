@@ -210,7 +210,10 @@ the history must read it through the CDN, one weapon at a time, never per page v
 `/api/items?patternPage=`) reuse the skin pages' shell. Only fade and blue gem skins get a page:
 Doppler phases are on the skin pages, and a page without a number of its own is thin to Google.
 The 3D view after a check is cstema.lt's free embed (`public/pattern-tools/viewer.js`): it gets the
-link by message, so the privacy policy names it. It shows the standard picture if the embed fails.
+link by message, so the privacy policy names it. The standard picture is there until the view has loaded, and stays if it fails.
+A checked item is drawn like the top of a skin's page. Its rarity and lowest price are read out of that page's HTML
+(`fromSkinPage` in `checker.js`: `.summary .kind`, `.summary .price`), so a change to `summaryPanel()` shows there too, or breaks it.
+Dopplers get no price, since the page's is the cheapest phase's. The view's blue is not exact, and the page says so for blue skins.
 Rendering it ourselves would mean hosting about 12 GB of Valve's game files.
 The checker reads the inspect link in the browser (`src/shared/inspectLink.js`), so Steam is never
 asked; old S…A…D links can't be read at all. The link's checksum is not compared, since real links

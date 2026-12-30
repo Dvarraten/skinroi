@@ -1,7 +1,7 @@
 // The 3D view of one exact item (pattern, float, stickers, charm), in a frame
 // run by someone else. ChainSkins' viewer speaks the same messages: to switch,
 // change the three values here (their embed path is /embed and needs a key),
-// frame-src in vercel.json, the caption below and the privacy policy.
+// frame-src in vercel.json and the privacy policy.
 const ORIGIN = 'https://skins.cstema.lt';
 const EMBED = `${ORIGIN}/embed/`;
 const KEY = '';
@@ -12,7 +12,7 @@ const LOAD_MS = 60000;
 // target: { inspect: link } or { def, paint }. `fallback` makes what to show
 // instead when the viewer doesn't answer or can't show the item. The figure's
 // change({ float }) changes the item shown, without loading it again; show(target, options)
-// shows another one. `settings` go in the frame's address. A 'loaded' event says it is there.
+// shows another one, and save() downloads a picture of it. `settings` go in the frame's address. A 'loaded' event says it is there.
 export function viewer(target, options, fallback, settings = '') {
   const figure = document.createElement('figure');
   const frame = document.createElement('iframe');
@@ -21,14 +21,7 @@ export function viewer(target, options, fallback, settings = '') {
   frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
   const query = [KEY && `key=${KEY}`, settings].filter(Boolean).join('&');
   frame.src = query ? `${EMBED}?${query}` : EMBED;
-  const caption = document.createElement('figcaption');
-  caption.textContent = `3D view by cstema.lt${target.inspect ? ', which gets the item\'s details' : ''}. Close to the game, not exact.`;
-  const save = document.createElement('button');
-  save.type = 'button';
-  save.className = 'button';
-  save.textContent = 'Save picture';
-  save.disabled = true;
-  figure.append(frame, caption, save);
+  figure.append(frame);
 
   // The link is sent as a message, so it isn't part of any address.
   const send = (message) => frame.contentWindow?.postMessage(message, ORIGIN);
@@ -72,7 +65,6 @@ export function viewer(target, options, fallback, settings = '') {
     }
     if (type === 'cs3d:loaded') {
       clearTimeout(timer);
-      save.disabled = false;
       ready = true;
       if (waiting) figure.change(waiting);
       waiting = null;
@@ -92,7 +84,7 @@ export function viewer(target, options, fallback, settings = '') {
     clearInterval(nudge);
     window.removeEventListener('message', onMessage);
   }
-  save.addEventListener('click', () => send({ type: 'cs3d:screenshot' }));
+  figure.save = () => send({ type: 'cs3d:screenshot' });
   window.addEventListener('message', onMessage);
   wait(ANSWER_MS);
   // Without a referrer the viewer only says it is ready once it has heard from us.
