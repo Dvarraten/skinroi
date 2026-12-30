@@ -120,6 +120,7 @@ const show = (n) => (n === 100 ? '100%' : `${n.toFixed(1)}%`);
 
 // → { kind, percent, text: "Fade 96.4%", detail: "Playside 97.7%, backside 12.0%" }
 // or null when it isn't such a skin or the seed (or blue table) is missing.
+// Blue also has `sides`: [["Playside", 97.7], …].
 // `percent` for blue is the side people price by: the playside, on the AK-47
 // the top of the gun.
 export function patternPercent(name, seed, blueTable = null) {
@@ -137,5 +138,5 @@ export function patternPercent(name, seed, blueTable = null) {
   const values = Object.entries(sides).map(([side, row]) => [side, readBlue(row, seed)]);
   const percent = values[0][1];
   const parts = values.map(([side, v], i) => `${i ? SIDES[side].toLowerCase() : SIDES[side]} ${show(v)}`);
-  return { kind, percent, text: `Blue ${show(percent)}`, detail: `${parts.join(', ')} blue` };
+  return { kind, percent, text: `Blue ${show(percent)}`, detail: `${parts.join(', ')} blue`, sides: values.map(([side, v]) => [SIDES[side], v]) };
 }

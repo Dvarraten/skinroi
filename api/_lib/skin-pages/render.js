@@ -1,7 +1,6 @@
 // The HTML of the public skin pages. Plain strings, no React: search engines and
 // visitors get the finished page, with the prices in it. The look is in
 // public/skin-pages/page.css (the site's Dark and Light colours).
-import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { needsPhase } from '../../../src/shared/dopplerPhase.js';
 import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
@@ -19,18 +18,14 @@ export const MARKET = {
   skinport: {
     label: 'Skinport',
     // Skinport's own address for an item: its name without other than a-z and 0-9.
-    // The seller fees are only shown for markets that say theirs (markets-data.js).
-    fee: true,
     link: (name, phase) => `https://skinport.com/item/${dashed(name.replace(/™/g, ''))}${phase ? `+${dashed(phase)}` : ''}`,
   },
   whitemarket: {
     label: 'White.market',
-    fee: true,
     link: (name, phase) => `https://white.market/item?appId=730&nameHash=${encodeURIComponent(name)}${phase ? `&csgoPhase=${phase.toUpperCase().replace(/^PHASE /, 'PHASE').replace(' ', '_')}` : ''}`,
   },
   lisskins: {
     label: 'LIS-SKINS',
-    feeNote: 'Fee not confirmed',
     // Read off the addresses in their file: spaces and | ( ) : ? become one dash, other
     // signs stay (28 of 27,940 differ).
     link: (name, phase) => `https://lis-skins.com/market/csgo/${encodeURIComponent((phase ? name.replace('Doppler', `Doppler ${phase}`) : name)
@@ -38,25 +33,20 @@ export const MARKET = {
   },
   dmarket: {
     label: 'DMarket',
-    feeNote: 'Fee 2% to 10%',
     link: (name) => `https://dmarket.com/ingame-items/item-list/csgo-skins?title=${encodeURIComponent(name)}`,
   },
   skins: {
     label: 'Skins.com',
-    feeNote: 'Fee not confirmed',
     // One address per skin, with the phase but not the wear or StatTrak™ (from their
     // sitemap). A Doppler as a whole has none.
     link: (name, phase) => (!phase && needsPhase(name) ? 'https://skins.com/market' : `https://skins.com/item/${`${name.replace(/ \([^)]*\)$/, '').replace(/^(★ )?(StatTrak™|Souvenir) /, '')} ${phase || ''}`
       .toLowerCase().replace(/[^a-z0-9_\s-]/g, '').trim().replace(/\s+/g, '-')}`),
   },
 };
-// The markets whose prices only come from CSMarketAPI. The seller fee is shown where
-// markets-data.js has one flat fee read on the market's own page.
-const WITH_FEE = ['csmoney', 'buff163', 'csdeals'];
+// The markets whose prices only come from CSMarketAPI. 
 for (const { id, label } of Object.values(MARKET_INFO)) {
   MARKET[id] ||= {
     label,
-    ...(WITH_FEE.includes(id) ? { fee: true } : { feeNote: SHOP_IDS.has(id) ? 'Shop or trade site' : id === 'steam' ? 'Steam balance only' : 'Fee not confirmed' }),
     link: (name) => csmLink(id, name),
   };
 }
@@ -104,8 +94,8 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=9">
-<script src="/skin-pages/page.js?v=9"></script>
+<link rel="stylesheet" href="/skin-pages/page.css?v=10">
+<script src="/skin-pages/page.js?v=10"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
 <body>
@@ -115,7 +105,7 @@ ${sidebar({ path, sub, name: crumbs.at(-1)?.name })}
 ${crumbs.length ? `<nav class="crumbs" aria-label="Breadcrumb">${trail.map((c, i) => (i === trail.length - 1 ? `<span aria-current="page">${esc(c.name)}</span>` : `<a href="${c.path}">${esc(c.name)}</a>`)).join('<i>/</i>')}</nav>` : ''}
 ${body}
 </main>
-<footer><div class="wrap"><span>© ${new Date().getUTCFullYear()} SkinROI</span><span>Not affiliated with Valve, Steam or any marketplace.</span><a href="/charms">Charms</a><a href="/agents">Agents</a><a href="/portfolio-tracker">Portfolio tracker</a><a href="/privacy">Privacy and Cookies</a></div></footer>
+<footer><div class="wrap"><span>© ${new Date().getUTCFullYear()} SkinROI</span><span>Not affiliated with Valve, Steam or any marketplace.</span><a href="/portfolio-tracker">Portfolio tracker</a><a href="/privacy">Privacy and Cookies</a></div></footer>
 </div>
 ${tabBar()}
 </body>
@@ -146,20 +136,9 @@ export function offers(skin, prices, variants = skin.variants) {
   }));
 }
 export const lowest = (all) => all.filter((o) => o.best).reduce((a, b) => (!a || b.best.cents < a.best.cents ? b : a), null);
-const fromPrice = (skin, prices) => lowest(offers(skin, prices, skin.variants.slice(0, 1)))?.best.cents ?? null;
+export const fromPrice = (skin, prices) => lowest(offers(skin, prices, skin.variants.slice(0, 1)))?.best.cents ?? null;
 
-const DAY_MS = 86400_000;
-// When the markets' own files were read. CSMarketAPI's prices are read item by item, so
-// the oldest of those is said too; the market table has each one's own time.
-export function readAt(prices) {
-  const oldest = Math.min(...Object.values(prices.at));
-  const text = new Date(oldest).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const days = prices.oldest ? Math.ceil((oldest - prices.oldest) / DAY_MS) : 0;
-  return `<time datetime="${new Date(oldest).toISOString()}">${text} UTC</time>${days > 0 ? `, some up to ${plural(days, 'day')} earlier` : ''}`;
-}
-const shortTime = (ms) => `<time datetime="${new Date(ms).toISOString()}">${new Date(ms).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time>`;
-
-const marketHead = (m) => `<img src="/skin-pages/${m}.webp" alt="" width="16" height="16">${MARKET[m].label}`;
+const marketHead = (m) => `<img src="/skin-pages/${m}.webp" alt="" width="24" height="24">${MARKET[m].label}`;
 const outLink = (href, text) => (!href ? text : `<a href="${esc(href)}" rel="nofollow noopener" target="_blank">${text}</a>`);
 
 // The markets a table with a column each has room for: the ones that are cheapest most
@@ -183,19 +162,18 @@ function priceTable(caption, first, offered, all, label, href) {
 </table></div></section>`;
 }
 
-// One item on every market, cheapest first. Markets whose prices could be read but
-// that don't have it come last.
-export function marketTable(caption, offer, prices) {
+// One item on every market that has it, cheapest first. A long list starts short (page.js).
+export function marketTable(caption, offer) {
   const rows = [...offer.rows].sort((a, b) => a.cents - b.cents);
   const low = cheapest(rows);
-  const without = Object.keys(MARKET).filter((m) => prices.at[m] && !rows.some((r) => r.market === m));
-  const few = without.length <= MANY_MARKETS;
-  return `<section class="panel"><h2>${esc(caption)}</h2><div class="scroll"><table class="markets">
-<thead><tr><th scope="col">Market</th><th scope="col">Price</th><th scope="col">Listings</th><th scope="col">Seller gets</th><th scope="col">Read</th></tr></thead>
-<tbody>${rows.map((r) => `<tr><th scope="row">${outLink(MARKET[r.market].link(offer.name), marketHead(r.market))}</th><td><strong>${usd(r.cents)}</strong>${r === low && rows.length > 1 ? '<em>Lowest</em>' : ''}</td><td>${r.listings ? r.listings.toLocaleString('en-US') : '<span class="none">–</span>'}</td><td>${MARKET[r.market].fee ? usd(Math.round(r.cents * (1 - getPlatformFee(r.market, undefined, r.cents / 100)))) : `<span class="none">${MARKET[r.market].feeNote}</span>`}</td><td>${shortTime(r.row[2] || prices.at[r.market])}</td></tr>`).join('\n')}
-${few ? without.map((m) => `<tr><th scope="row">${marketHead(m)}</th><td class="none" colspan="4">No listing</td></tr>`).join('\n') : ''}</tbody>
-</table></div>${few ? '' : `<p class="note">No listing on ${list(without.map((m) => MARKET[m].label), 'or')}.</p>`}</section>`;
+  return `<section class="panel"><h2>${esc(caption)}</h2><table class="markets">
+<thead><tr><th scope="col">Market</th><th scope="col">Price</th><th scope="col">Listings</th></tr></thead>
+<tbody${rows.length > 12 ? ' data-first="10"' : ''}>${rows.map((r) => `<tr${r === low && rows.length > 1 ? ' class="low"' : ''}><th scope="row">${outLink(MARKET[r.market].link(offer.name), marketHead(r.market))}</th><td><strong>${usd(r.cents)}</strong>${r === low && rows.length > 1 ? '<em>Lowest</em>' : ''}</td><td>${r.listings ? r.listings.toLocaleString('en-US') : '<span class="none">–</span>'}</td></tr>`).join('\n')}</tbody>
+</table></section>`;
 }
+
+// What a share of the cost gained or lost is, as a coloured pill: "-38%". `least` = it may be more.
+export const roi = (share, least = false) => `<b class="roi ${share >= 0 ? 'up' : share >= -0.25 ? 'mid' : 'down'}">${least ? 'min. ' : ''}${share > 0 ? '+' : ''}${Math.round(share * 100)}%</b>`;
 
 // Each phase in the cheapest of these wears.
 function phaseOffers(skin, prices, variant = skin.variants[0].variant, wears = skin.variants[0].wears) {
@@ -211,7 +189,7 @@ function phaseOffers(skin, prices, variant = skin.variants[0].variant, wears = s
 }
 
 // The market a price is from: its logo and name.
-export const marketMark = (market) => `<img class="mark" src="/skin-pages/${market}.webp" alt="" width="14" height="14">${MARKET[market].label}`;
+export const marketMark = (market) => `<img class="mark" src="/skin-pages/${market}.webp" alt="" width="18" height="18">${MARKET[market].label}`;
 
 // ── Pages ───────────────────────────────────────────────────────────────────
 
@@ -306,7 +284,7 @@ function listPage({ base, path, sub, name, heading, skins, prices, crumbs, title
 <p class="sub">${plural(skins.length, 'CS2 (CS:GO) skin')}${low ? `, ${usd(fromPrice(low, prices))} to ${usd(fromPrice(priced[0], prices))}` : ''}.</p>
 ${filters(skins)}
 <div class="tiles" data-list data-first="60">${byPrice.map((s) => tile(s, prices)).join('\n')}</div>
-${prices ? `<p class="note">Lowest price, no StatTrak™ or Souvenir. Read ${readAt(prices)}.</p>` : ''}
+${prices ? `<p class="note">Lowest price, no StatTrak™ or Souvenir.</p>` : ''}
 ${TRACK}`,
   });
 }
@@ -361,7 +339,6 @@ export function skinPage(skin, prices, base) {
 <p>${answer}</p>
 <p>${rarity ? `${rarity}. ` : ''}${esc(wearText(skin))}</p>
 ${floatBar(skin)}
-${prices ? `<p class="note">Read ${readAt(prices)}.${skin.minFloat == null ? '' : ' Open a wear for every market, its listings and what the seller gets.'}</p>` : ''}
 ${sourceLinks(skin)}
 ${finish ? `<p><a href="/finishes/${finish.slug}">All ${esc(finish.name)} skins and prices</a></p>` : ''}
 ${patternPageUrl(skin) ? `<p><a href="${patternPageUrl(skin)}">${esc(plain)} patterns</a></p>` : ''}</div>
@@ -371,7 +348,7 @@ ${markets.length ? skin.variants.filter(({ variant }) => all.some((o) => o.varia
     const offered = all.filter((o) => o.variant === variant);
     const title = `${variant === 'Normal' ? '' : `${variant} `}${plain} price`;
     return skin.minFloat == null
-      ? marketTable(title, offered[0], prices)
+      ? marketTable(title, offered[0])
       : priceTable(`${title} by wear`, 'Wear', offered, markets, (o) => o.wear, (o) => versionPath(skin, variant, o.wear));
   }).join('\n') : ''}
 ${wearGuide(skin, plain, all)}
@@ -434,7 +411,7 @@ export function versionPage({ skin, variant, wear }, prices, base) {
     index: !allRead(prices) || Boolean(best && image),
     title: fitTitle(`${plain} (${wear}) - CS2 Skin Price`, `${plain} (${wear}) - CS2 Price`, `${plain} ${wear} CS2 Price`, `${plain} (${short}) - CS2 Price`, `${plain} (${short})`),
     description: best
-      ? `${plain} (${wear}) from ${usd(best.cents)} on ${MARKET[best.market].label}. Lowest price on ${nameMarkets(offer.rows.map((r) => r.market))}, with listings and seller fees.`
+      ? `${plain} (${wear}) from ${usd(best.cents)} on ${MARKET[best.market].label}. Lowest price on ${nameMarkets(offer.rows.map((r) => r.market))}.`
       : `${plain} (${wear}) in CS2: float range, other wears and prices.`,
     image,
     crumbs: [
@@ -449,10 +426,9 @@ export function versionPage({ skin, variant, wear }, prices, base) {
 <p>${answer}</p>
 <p>Float ${float.from} to ${float.to}.</p>
 ${floatBar(skin, float)}
-${versionLinks(skin, all, offer)}
-${prices ? `<p class="note">Read ${readAt(prices)}.</p>` : ''}</div>
+${versionLinks(skin, all, offer)}</div>
 </div>
-${best ? marketTable(`${plain} (${wear}) price by market`, offer, prices) : ''}
+${best ? marketTable(`${plain} (${wear}) price by market`, offer) : ''}
 ${phases.length ? `<div id="phases">${priceTable('Price by phase', 'Phase', phases, phaseMarkets, (o) => o.phase)}</div>` : ''}
 ${TRACK}
 <section><h2>More ${esc(skin.weapon)} skins</h2><div class="tiles">${related(skin, prices).map((s) => tile(s, prices)).join('\n')}</div><p><a href="/skins/${skin.slug}">All ${esc(skin.title.replace(' | ', ' '))} prices</a> · <a href="/skins/${skin.weaponSlug}">All ${esc(skin.weapon)} skins and prices</a></p></section>`,
@@ -492,9 +468,9 @@ export function startPage(prices, base) {
     base,
     path: '/skins',
     title: 'CS2 skin prices for every weapon, knife and glove',
-    description: `Prices for ${SKINS.length} CS2 skins: the lowest listing for every wear, StatTrak™ and Doppler phase, and what a seller gets after fees.`,
+    description: `Prices for ${SKINS.length} CS2 skins: the lowest listing for every wear, StatTrak™ and Doppler phase.`,
     body: `<h1>CS2 skin prices</h1>
-<p class="sub">Lowest price per wear, and what you get after fees.</p>
+<p class="sub">Lowest price for every wear, on every market.</p>
 ${GROUPS.map((group) => `<section id="${anchor(group)}"><h2>${group}</h2><div class="weapons">${WEAPONS.filter((w) => w.group === group).map((w) => {
     const face = w.skins.reduce((a, b) => ((fromPrice(b, prices) || 0) > (fromPrice(a, prices) || 0) ? b : a));
     return `<a class="weapon" href="/skins/${w.slug}"><span class="pic"><img src="${steamImage(face, '128fx96f')}" alt="" width="128" height="96" loading="lazy"></span><span>${esc(w.name)}<small>${plural(w.skins.length, 'skin')}</small></span></a>`;
@@ -529,7 +505,7 @@ export function sitemap(base, prices, itemPrices, more = []) {
   // combination that may exist there would be thousands of empty pages.
   const versions = prices ? listed.flatMap((s) => offers(s, prices).filter((o) => o.wear && o.best).map((o) => versionPath(s, o.variant, o.wear))) : [];
   const paths = [
-    '/', '/skins', '/armory', '/portfolio-tracker', '/markets', '/tools/fee-calculator', '/tools/trade-up-calculator',
+    '/', '/skins', '/armory', '/portfolio-tracker', '/markets', '/tools/trade-up-calculator',
     ...MARKETS.map((m) => `/markets/${m.slug}`),
     ...itemPaths(allRead(itemPrices) ? itemPrices : null),
     ...patternPaths(),

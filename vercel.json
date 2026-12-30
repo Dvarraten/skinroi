@@ -95,6 +95,13 @@
     { "path": "/api/items?sweepPrices=71", "schedule": "25 23 * * *" },
     { "path": "/api/items?sweepPrices=72", "schedule": "45 23 * * *" }
   ],
+  "redirects": [
+    {
+      "source": "/tools/fee-calculator",
+      "destination": "/markets",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/steam-image/:path*",
@@ -151,10 +158,6 @@
     {
       "source": "/markets/:slug",
       "destination": "/api/items?skinPage=market/:slug"
-    },
-    {
-      "source": "/tools/fee-calculator",
-      "destination": "/api/items?skinPage=fee-calculator"
     },
     {
       "source": "/skins",

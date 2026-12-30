@@ -255,10 +255,12 @@ function rowNode(row) {
     fields.append(element('label', { class: 'tu-check' }, box, 'Souvenir'));
   }
 
-  return element('li', { class: 'tu-row' },
+  const li = element('li', { class: 'tu-row' },
     element('div', { class: 'tu-skin' }, picture(skin),
       element('span', { class: 'tu-name' }, element('strong', {}, skin.name), element('small', {}, skin.set.name)), remove),
     fields, warn);
+  li.style.setProperty('--rarity', rarityColors[skin.tier] || 'transparent');
+  return li;
 }
 
 function renderRows() {
@@ -298,8 +300,13 @@ function outcomeNode(o, cost, afterFees) {
   const numbers = element('span', { class: 'tu-numbers' },
     element('strong', {}, percent(o.chance)),
     element('span', {}, value == null ? 'No listing' : usd(value)));
-  if (value != null && cost != null) numbers.append(element('span', value > cost ? { class: 'tu-gain' } : {}, signed(value - cost)));
-  return element('li', {}, picture(o.skin), name, numbers);
+  if (value != null && cost != null) numbers.append(element('span', { class: value > cost ? 'tu-gain' : 'tu-loss' }, signed(value - cost)));
+  const bar = element('i', {});
+  bar.style.width = `${o.chance * 100}%`;
+  name.append(element('i', { class: 'tu-bar' }, bar));
+  const li = element('li', {}, picture(o.skin), name, numbers);
+  li.style.setProperty('--rarity', rarityColors[o.skin.tier] || 'transparent');
+  return li;
 }
 
 function showResult() {
@@ -315,8 +322,9 @@ function showResult() {
   $('cost').textContent = cost == null ? '–' : usd(cost);
   $('value').textContent = `${unpriced > 0 ? 'min. ' : ''}${usd(average)}`;
   $('diff').textContent = difference == null ? '–' : `${signed(difference)}${cost > 0 ? ` (${difference > 0 ? '+' : ''}${percent(difference / cost)})` : ''}`;
-  $('diff').className = difference > 0 ? 'tu-gain' : '';
+  $('tone').className = difference == null ? '' : difference > 0 ? 'tu-up' : 'tu-down';
   $('ahead').textContent = ahead == null ? '–' : percent(ahead);
+  $('ahead-bar').style.width = `${(ahead || 0) * 100}%`;
   const missing = rows.filter((r) => r.price == null && priceOf(r.skin, inputKind(r, statTrak), r.float).price == null);
   $('need').textContent = missing.length ? `No listing: type a price for ${missing.map((r) => `${r.skin.name} (${WEAR_NAMES[wearOf(r.float, r.skin)]})`).join(', ')}.` : '';
   // The listing is the cheapest copy of the wear, seldom one with a low float.
@@ -336,6 +344,15 @@ function update() {
   typeButtons.forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.st === '1') === statTrak)));
   $('status').textContent = status();
   $('actions').hidden = !rows.length;
+  // The contract's slots, and the step of the rarities it is on, in the rarity's colour.
+  const tier = rows[0]?.skin.tier;
+  root.style.setProperty('--rarity', rarityColors[tier] || 'transparent');
+  $('slots').replaceChildren(...Array.from({ length: tier == null ? 10 : contractSize(tier) }, (_, i) => element('i', i < total() ? { class: 'on' } : {})));
+  const result = tier === COVERT ? 7 : tier + 1;
+  document.querySelectorAll('.tu-ladder li').forEach((li) => {
+    li.classList.toggle('on', Number(li.dataset.tier) === tier || Number(li.dataset.tier) === result);
+    li.classList.toggle('off', tier != null && !li.classList.contains('on'));
+  });
   // A link leaves out what can't be used, so there is none to copy until that is put right.
   $('copy').disabled = rows.length > 0 && (total() > contractSize(rows[0].skin.tier) || rows.some((r) => inputProblem(r, rows[0].skin.tier, statTrak)));
   $('address').hidden = true;

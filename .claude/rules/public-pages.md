@@ -116,8 +116,8 @@ when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which 
 CDN keeps and the pages read; Redis (`skinroi:skinprices:2`) is only read when the CDN
 has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
 prices gets no column. CSMarketAPI's part is six answers (`?skinPrices=csm-s0…`, 3 MB each: Vercel stops at 4.5 MB), kept 4 h.
-With more than 6 markets the tables with a column each show the 6 most useful ones; a wear's page has them all, with the
-time each was read, since some are up to a week old. `npm start` has no rewrites: use `vercel dev`. A preview deployment asks the markets
+With more than 6 markets the tables with a column each show the 6 most useful ones; a wear's page has them all. The owner
+wants price pages short: no "Seller gets" and no time the prices were read, though some are up to a week old. `npm start` has no rewrites: use `vercel dev`. A preview deployment asks the markets
 itself, under its own keys (`skinroi:preview:…`); for DMarket and Skins.com, open `/api/items?skinPrices=dmarket` and
 `=skins` on it once, which reload until the round is read.
 
@@ -128,10 +128,10 @@ rarity is 5 times rarer than the one below; say so wherever the figure is shown.
 When too little of a reward is for sale (common for its stickers) the figure is a minimum, with
 unlisted items as $0: always marked "min.", and never ranked among or named as a full value.
 
-`/markets`, `/markets/{market}` and `/tools/fee-calculator` (`skin-pages/markets.js`) show facts from
+`/markets` and `/markets/{market}` (`skin-pages/markets.js`) show facts from
 `markets-data.js`, not prices. Each value must come from the marketplace's own page, listed as a
 source; unconfirmed ones stay `null`, and a source shows its own date or "undated", never the day
-someone looked. The calculator only takes a fee read on the site's own page and not in doubt. The
+someone looked. The fee calculator was removed (the owner: no use for it); its address leads to `/markets`. The
 fees there are separate from `utils/platformFees.js`, which the app uses; a test compares the base
 rates. No verdicts, gambling sites or closed sites (GamerPay, BitSkins).
 
@@ -151,14 +151,15 @@ its cheapest wear, never StatTrak™ or Souvenir, and pages say so. The data has
 (look at the pictures before adding one). A weapon with no skin of a colour is left out of that loadout.
 The one-weapon lists stay short, have a by-wear table and link `/skins/{weapon}`, whose title does not
 say cheapest, so the two don't compete. One page per colour holds all its budgets, since separate pages per
-budget would be near copies. A list under 3 items, or a loadout missing a slot, is noindex.
+budget would be near copies. `/loadouts` shows each colour's most expensive set (the owner's wish). A list under 3 items, or a loadout missing a slot, is noindex.
 
 `/cases`, `/collections`, `/stickers` (with a page each) and `/charms`, `/agents` are these pages too
 (`skin-pages/items.js`). Their names are a snapshot in `items-data.js`: run
 `node scripts/build-item-pages.js` when Valve adds a case, collection, sticker or charm. Cases, stickers,
 charms and agents have their own price answer (`?skinPrices=items`, `skinroi:itemprices:1`): the skins'
 answer alone was 3.4 MB in Dec 2026 and Vercel stops a response at 4.5 MB. A link to a case, collection
-or sticker set shows its most expensive item (the owner's wish). The case return is an estimate
+or sticker set shows its most expensive item (the owner's wish). Those pictures' prices are not shown on the lists
+(the owner's wish). `roi()` in `render.js` is the coloured ROI of cases and trade ups: what comes back against the cost, minus 100%. The case return is an estimate
 (Valve's odds published for China, even floats), said on the page. No case opening or gambling features.
 
 These pages have the app's sidebar (`skin-pages/sidebar.js`, a copy of `Sidebar.jsx` without React: change
@@ -167,7 +168,8 @@ you do from the landing page; others get "Track your skins". `LANDING_LINK` open
 visitors in the demo or guest mode. The app itself always shows its links, since the demo and guests need them. The CDN gives everybody the same page, so theme, name, picture and the
 owner's links are filled in by `page.js` from localStorage, never by asking the server on each view. `SUB_MENUS` has the
 buttons under the open link; a page without a button of its own says which one to mark with `sub` in `layout()`.
-The document scrolls, not the sheet, so Back and anchors work; `.sheet::before` draws the fixed edge. The sidebar takes
+From 768px the sheet scrolls, not the document, like the app, so the scrollbar looks the same and sits in the same place on
+every page (the owner saw the difference). `page.js` therefore gives the sheet focus, for the keyboard, and restores its place on Back. The sidebar takes
 224px from 768px up, so a layout that needs width must count that in its media query.
 Changing `page.css` or `page.js` means a higher `?v=` in `render.js`.
 
@@ -206,8 +208,9 @@ The checker reads the inspect link in the browser (`src/shared/inspectLink.js`),
 asked; old S…A…D links can't be read at all. The link's checksum is not compared, since real links
 don't all match the published formula. Fade skins with identical rankings share one canonical page.
 Anything `scripts/build.js` requires needs its own exception in `.vercelignore`. The browser runs a copy of `src/shared` made before
-`npm start` / `npm run build` (`scripts/copy-pattern-lib.js`, not committed). No prices there: no
+`npm start` / `npm run build` (`scripts/copy-pattern-lib.js`, not committed). `/patterns` is sorted by the skins' own lowest price; no
 allowed source prices single patterns.
+An item described by hand is written as inspect data (`encodeInspectItem`), which is how the 3D view gets its float.
 
 ## Trade up calculator
 

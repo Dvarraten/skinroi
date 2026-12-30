@@ -39,7 +39,7 @@ const GLOVES = /Gloves|Hand Wraps/;
 const KNIVES = /Knife|Bayonet|Karambit|Shadow Daggers/;
 const RIFLES = ['AK-47', 'M4A4', 'M4A1-S', 'AWP', 'AUG', 'SG 553', 'FAMAS', 'Galil AR', 'SSG 08', 'SCAR-20', 'G3SG1'];
 const PISTOLS = ['Desert Eagle', 'USP-S', 'Glock-18', 'P250', 'P2000', 'Five-SeveN', 'Tec-9', 'CZ75-Auto', 'Dual Berettas', 'R8 Revolver', 'Zeus x27'];
-export const GROUPS = ['Rifles', 'Pistols', 'Knives', 'Gloves', 'SMGs and heavy'];
+export const GROUPS = ['Knives', 'Gloves', 'Rifles', 'Pistols', 'SMGs and heavy'];
 function groupOf(weapon) {
   if (GLOVES.test(weapon)) return 'Gloves';
   if (KNIVES.test(weapon)) return 'Knives';

@@ -88,3 +88,38 @@ export function decodeInspectLink(input) {
     payload: text,
   };
 }
+
+// ── Writing one ─────────────────────────────────────────────────────────────
+
+function crc32(bytes) {
+  let crc = ~0;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let i = 0; i < 8; i += 1) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return ~crc >>> 0;
+}
+
+// The data of an item somebody describes, for the 3D view, which reads the same format:
+// weapon, paint, float, pattern and StatTrak™.
+export function encodeInspectItem({ defIndex, paintIndex, seed, float, statTrak = false }) {
+  const view = new DataView(new ArrayBuffer(4));
+  view.setFloat32(0, float);
+  const body = [];
+  const varint = (value) => {
+    let left = value;
+    for (; left > 127; left = Math.floor(left / 128)) body.push((left % 128) + 128);
+    body.push(left);
+  };
+  const field = (number, value) => { varint(number * 8); varint(value); };
+  field(3, defIndex);
+  field(4, paintIndex);
+  field(7, view.getUint32(0));
+  field(8, seed);
+  if (statTrak) { field(9, 0); field(10, 0); }
+  const bytes = [0, ...body];
+  const crc = crc32(bytes);
+  const check = ((crc & 0xffff) ^ Math.imul(body.length, crc)) >>> 0;
+  const all = [...bytes, check >>> 24, (check >>> 16) & 255, (check >>> 8) & 255, check & 255];
+  return all.map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+}

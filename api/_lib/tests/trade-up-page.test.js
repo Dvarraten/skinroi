@@ -48,7 +48,7 @@ test('the page has its title, address, rules and knife contracts', async () => {
   assert.ok(description.length < 155, description);
   for (const part of [
     `<link rel="canonical" href="https://www.skinroi.com${PATH}">`, '"BreadcrumbList"', '<noscript>',
-    'How trade ups work', 'Knife and glove trade ups', 'read <time datetime="2026-12-29T08:00:00.000Z">',
+    'How trade ups work', 'Knife and glove trade ups', 'Average ROI',
   ]) assert.ok(r.body.includes(part), part);
   assert.equal(redis.calls.length, 0);
 });

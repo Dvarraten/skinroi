@@ -97,13 +97,13 @@ test('every wear of a skin has a page with all markets', async () => {
   for (const part of [
     '<title>AK-47 Redline (Field-Tested) - CS2 Skin Price</title>',
     '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline/field-tested">',
-    'From <strong>$24.10</strong> on White.market.', '$23.22', 'Float 0.15 to 0.38.', '>405<', 'Fee not confirmed',
+    'From <strong>$24.10</strong> on White.market.', 'Float 0.15 to 0.38.', '>405<',
     'href="/skins/ak-47-redline/stattrak-field-tested"',
   ]) assert.ok(r.body.includes(part), part);
   assert.ok(!r.body.includes('noindex'));
   const statTrak = (await call({ skinPage: 'ak-47-redline/stattrak-field-tested' })).body;
   assert.ok(statTrak.includes('From <strong>$54.11</strong> on Skinport.'));
-  assert.equal(statTrak.match(/colspan="4">No listing/g).length, 2, 'the other two markets are listed without a price');
+  for (const gone of ['Seller gets', 'Read']) assert.ok(!r.body.includes(gone), `${gone}: the owner wants the page short`);
   assert.ok((await call({ skinPage: 'ak-47-redline/minimal-wear' })).body.includes('noindex'), 'nobody sells it');
   const doppler = (await call({ skinPage: 'karambit-doppler/factory-new' })).body;
   assert.ok(doppler.includes('https://lis-skins.com/market/csgo/%E2%98%85-karambit-doppler-phase-1-factory-new/'));
@@ -253,7 +253,7 @@ test('the sitemap has every page once, all with plain addresses', async () => {
   answers = {}; // no prices: every skin is listed
   const { body } = await call({ skinSitemap: '1' });
   const urls = [...body.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-  const fixed = 7 + MARKETS.length; // home, /skins, /armory, /portfolio-tracker, /markets, the two calculators
+  const fixed = 6 + MARKETS.length; // home, /skins, /armory, /portfolio-tracker, /markets, the calculator
   const before = fixed + itemPaths(null).length + patternPaths().length;
   assert.equal(urls.length, before + WEAPONS.length + FINISHES.length + SKINS.length + listPaths(null).length);
   assert.equal(new Set(urls).size, urls.length);
@@ -487,14 +487,14 @@ test('the sidebar links the app and every public section', async () => {
 
 test('only the open section shows its buttons, with the open page marked', async () => {
   const market = sideOf((await call({ skinPage: 'market/skinport' })).body);
-  assert.ok(market.includes('href="/markets/skinport" aria-current="page"'));
+  assert.ok(!market.includes('href="/markets/skinport"'), 'the marketplaces have no buttons');
   assert.ok(market.includes('href="/markets" class="open" aria-current="true"'));
   assert.ok(!market.includes('href="/loadouts/red"'));
   // A skin marks its weapon group, and an old case gets a button of its own.
   assert.ok(sideOf((await call({ skinPage: 'ak-47-redline' })).body).includes('href="/skins#rifles" aria-current="true"'));
   const old = CASES.at(-1);
   assert.ok(sideOf((await call({ skinPage: `case/${old.slug}` })).body).includes(`href="/cases/${old.slug}" aria-current="page"`));
-  assert.ok(sideOf((await call({ skinPage: 'charms' })).body).includes('href="/stickers" class="open"'));
+  assert.ok(sideOf((await call({ skinPage: 'charms' })).body).includes('href="/charms" class="open"'));
 });
 
 test('every section button leads to a section that is on the page', async () => {

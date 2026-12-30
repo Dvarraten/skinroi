@@ -3,7 +3,7 @@
 // should read without running it, with the knife and glove contracts worked out.
 import { aheadChance, contractToHash, evaluate, openCatalog, priceOf, wearsOf, WEAR_NAMES, COVERT } from '../../../src/shared/tradeUp.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
-import { TRACK, esc, layout, marketNames, readAt, usd } from '../skin-pages/render.js';
+import { TRACK, esc, layout, marketNames, roi, usd } from '../skin-pages/render.js';
 import { skinBySlug } from '../skin-pages/skins.js';
 import { tradeUpData } from './data.js';
 
@@ -54,24 +54,31 @@ function caseTable(prices) {
   if (!rows.length) return '';
   const min = (row) => (row.minimum ? 'min. ' : '');
   return `<section class="panel"><h2>Knife and glove trade ups</h2><table class="cases">
-<thead><tr><th scope="col">Case and contract</th><th scope="col">Cost</th><th scope="col">Average back</th><th scope="col">Of cost</th><th scope="col">Profit chance</th></tr></thead>
-<tbody data-first="12">${rows.map((r) => `<tr><th scope="row"><a href="${esc(r.hash)}" data-contract><img src="https://community.akamai.steamstatic.com/economy/image/${skinBySlug(r.face.slug).image}/128fx96f" alt="" width="64" height="48" loading="lazy"><span><strong><u>${esc(r.crate)}</u></strong><small>5 × ${esc(r.skin.name)} (${WEAR_NAMES[r.wear]})</small></span></a></th><td data-label="Cost">${usd(r.cost)}</td><td data-label="Average back">${min(r)}${usd(r.net)}</td><td data-label="Of cost">${min(r)}${Math.round(r.share * 100)}%</td><td data-label="Profit chance">${min(r)}${Math.round(r.ahead * 100)}%</td></tr>`).join('\n')}</tbody>
+<thead><tr><th scope="col">Case and contract</th><th scope="col">Cost</th><th scope="col">Average back</th><th scope="col">Average ROI</th><th scope="col">Profit chance</th></tr></thead>
+<tbody data-first="12">${rows.map((r) => `<tr><th scope="row"><a href="${esc(r.hash)}" data-contract><img src="https://community.akamai.steamstatic.com/economy/image/${skinBySlug(r.face.slug).image}/128fx96f" alt="" width="64" height="48" loading="lazy"><span><strong>${esc(r.crate)}</strong><small>5 × ${esc(r.skin.name)} (${WEAR_NAMES[r.wear]})</small></span></a></th><td data-label="Cost">${usd(r.cost)}</td><td data-label="Average back">${min(r)}${usd(r.net)}</td><td data-label="Average ROI">${roi(r.share - 1, r.minimum)}</td><td data-label="Profit chance">${min(r)}${Math.round(r.ahead * 100)}%<i class="tu-bar"><i style="width:${Math.round(r.ahead * 100)}%"></i></i></td></tr>`).join('\n')}</tbody>
 </table></section>
-<p class="note">Lowest listings on ${marketNames(prices)}, read ${readAt(prices)}. Average back is after seller fees and over many contracts; one contract gives one item. Five copies can cost more than the lowest listing.</p>`;
+<p class="note">Lowest listings on ${marketNames(prices)}. Average ROI is after seller fees and over many contracts; one contract gives one item. Five copies can cost more than the lowest listing.</p>`;
 }
 
+// [rarity whose colour it has, heading, text]
 const HOW = [
-  'Ten skins of one rarity give one skin of the next rarity.',
-  'Five Covert skins give a knife or gloves from the case of one of them.',
-  'Chance: each skin you put in is one ticket for its collection. That collection\'s next-rarity skins share it equally.',
-  'StatTrak™ can\'t be mixed with other skins and gives StatTrak™ (never gloves). Souvenir counts as a normal skin, and the result is normal.',
-  'Float: average (float − min) ÷ (max − min) of the inputs, then min + average × (max − min) of the result. Valve has not published the float formula or the odds; both come from players\' tests and guides.',
-  'How a knife finish or Doppler phase is picked is not known. We count every finish as equally likely and a Doppler at its cheapest phase.',
+  [3, '10 skins give 1', 'Ten skins of one rarity give one skin of the next rarity.'],
+  [7, 'Knife or gloves', 'Five Covert skins give a knife or gloves from the case of one of them.'],
+  [2, 'Your odds', 'Each skin you put in is one ticket for its collection. That collection\'s next-rarity skins share it equally.'],
+  [4, 'Float', 'Average (float − min) ÷ (max − min) of the inputs, then min + average × (max − min) of the result. Valve has not published the float formula or the odds; both come from players\' tests and guides.'],
+  [6, 'StatTrak™ and Souvenir', 'StatTrak™ can\'t be mixed with other skins and gives StatTrak™ (never gloves). Souvenir counts as a normal skin, and the result is normal.'],
+  [5, 'Not known', 'How a knife finish or Doppler phase is picked. We count every finish as equally likely and a Doppler at its cheapest phase.'],
 ];
+
+// The rarities from the bottom up, with how many of one give the next. trade-up.js marks
+// the step the contract is on.
+const STEPS = [[0, 'Consumer'], [1, 'Industrial'], [2, 'Mil-Spec'], [3, 'Restricted'], [4, 'Classified'], [COVERT, 'Covert'], [7, 'Knife or gloves']];
+const LADDER = `<ol class="tu-ladder">${STEPS.map(([tier, name]) => `<li data-tier="${tier}" style="--rarity:${RARITY_COLORS[tier]}"><strong>${name}</strong><small>${tier === 7 ? 'The top' : `${tier === COVERT ? 5 : 10} give 1`}</small></li>`).join('')}</ol>`;
 
 const TOOL = `<section class="panel tu-tool" aria-label="Your contract" data-tool>
 <div class="tu-head"><div class="tu-type" role="group" aria-label="Type"><button type="button" data-st="0" aria-pressed="true" disabled>Normal</button><button type="button" data-st="1" aria-pressed="false" disabled>StatTrak™</button></div>
 <p class="tu-status" data-status aria-live="polite">Loading skins…</p></div>
+<div class="tu-slots" data-slots aria-hidden="true">${'<i></i>'.repeat(10)}</div>
 <div class="tu-search"><label for="tu-q">Add a skin</label><input id="tu-q" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="tu-list" autocomplete="off" spellcheck="false" placeholder="ak redline" disabled><div id="tu-list" role="listbox" aria-label="Skins" hidden></div></div>
 <p class="tu-notice" data-notice role="status"></p>
 <div class="tu-error" data-error hidden><p>The skins could not be loaded.</p><button type="button" class="button" data-retry>Try again</button></div>
@@ -79,7 +86,7 @@ const TOOL = `<section class="panel tu-tool" aria-label="Your contract" data-too
 </section>
 <div data-result hidden>
 <section class="panel"><h2>Result</h2>
-<dl class="tu-stats"><div><dt>Cost</dt><dd data-cost></dd></div><div><dt>Average result</dt><dd data-value></dd></div><div><dt>Difference</dt><dd data-diff></dd></div><div><dt>Profit chance</dt><dd data-ahead></dd></div></dl>
+<dl class="tu-stats"><div><dt>Cost</dt><dd data-cost></dd></div><div><dt>Average result</dt><dd data-value></dd></div><div data-tone><dt>Difference</dt><dd data-diff></dd></div><div><dt>Profit chance</dt><dd data-ahead></dd><i class="tu-bar"><i data-ahead-bar></i></i></div></dl>
 <div class="tu-notes"><label class="tu-check"><input type="checkbox" data-fees checked>After seller fees</label>
 <p data-need></p><p data-low></p><p data-unpriced></p><p data-average></p></div></section>
 <section class="panel"><h2>Outcomes</h2><ul class="tu-outcomes" data-outcomes></ul><button type="button" class="button tu-more" data-more hidden></button></section>
@@ -98,17 +105,18 @@ export function tradeUpPage(prices, base) {
       '@type': 'BreadcrumbList',
       itemListElement: trail.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${base}${path}` })),
     }],
-    body: `<link rel="stylesheet" href="/trade-up/trade-up.css?v=4">
-<script type="module" src="/trade-up/trade-up.js?v=2"></script>
+    body: `<link rel="stylesheet" href="/trade-up/trade-up.css?v=5">
+<script type="module" src="/trade-up/trade-up.js?v=3"></script>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/skins">Skin prices</a><i>/</i><span aria-current="page">Trade-up calculator</span></nav>
 <h1>CS2 trade up calculator</h1>
-<p class="sub">Odds, float and value of a contract, at the lowest listings.</p>
+<p class="sub">Trade ten skins for one of the next rarity, or five Covert for a knife or gloves.</p>
+${LADDER}
 <noscript><p class="sub">The calculator needs JavaScript.</p></noscript>
 <div id="trade-up" data-rarity="${RARITY_COLORS.join(',')}">
 ${TOOL}
 </div>
 ${caseTable(prices)}
-<section class="panel tu-how"><h2>How trade ups work</h2><ul>${HOW.map((text) => `<li>${esc(text)}</li>`).join('')}</ul></section>
+<section class="panel tu-how"><h2>How trade ups work</h2><ul>${HOW.map(([tier, name, text]) => `<li style="--rarity:${RARITY_COLORS[tier]}"><h3>${name}</h3><p>${esc(text)}</p></li>`).join('')}</ul></section>
 ${TRACK}`,
   });
 }
