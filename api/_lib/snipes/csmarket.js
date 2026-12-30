@@ -11,7 +11,9 @@
 // deals are looked up, each answer is cached 1 h (the page hides sell prices
 // older than its "price age" filter, 60 min by default), and Snipes stops
 // for the day at CSMARKETAPI_SNIPES_DAILY_CREDITS (default 480), leaving the
-// rest of the day's budget for Compare markets (market-prices.js).
+// rest of the day's budget for Compare markets (market-prices.js). Those are
+// handed out through the day (pacedCap): all at once they were gone within a
+// few hours after midnight UTC, and the prices too old to show an hour later.
 
 import {
   csmarketKey, dailyBudget, fetchLatest, spendCredits, MARKET_INFO,
@@ -42,7 +44,14 @@ export function snipeMarketIds(env = process.env) {
 
 const intEnv = (v, d) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d);
 
-// A normalized CSMarketAPI row → a sell-market ref like DMarket's.
+// How much of the day's cap may be spent by now: an hour's share more for
+// every hour. What a quiet night leaves unspent is there in the morning.
+export function pacedCap(cap, now) {
+  return Math.floor((cap * (new Date(now).getUTCHours() + 1)) / 24);
+}
+
+// A normalized CSMarketAPI row → a sell-market ref like DMarket's. updatedAt is
+// when CSMarketAPI read the market (it can be hours ago), not when we asked.
 export function rowToRef(row, at) {
   if (!row || row.available === false || row.askUsd == null) return null;
   return {
@@ -53,7 +62,7 @@ export function rowToRef(row, at) {
     bidCount: row.bidVolume ?? null,
     volume24h: row.volume24h ?? null,
     url: row.link || null,
-    updatedAt: at,
+    updatedAt: row.at ? Math.min(row.at, at) : at,
   };
 }
 
@@ -77,7 +86,7 @@ export async function loadCsmarketRefs(redis, items, { env = process.env, fetchI
   });
 
   const perRound = intEnv(env.CSMARKETAPI_SNIPES_PER_ROUND, 4);
-  const cap = Math.min(intEnv(env.CSMARKETAPI_SNIPES_DAILY_CREDITS, 480), dailyBudget(env));
+  const cap = pacedCap(Math.min(intEnv(env.CSMARKETAPI_SNIPES_DAILY_CREDITS, 480), dailyBudget(env)), now);
   // No entry first, then stale ones, each by priority.
   const missing = [...items]
     .filter((i) => !fresh.has(i.name))
@@ -93,7 +102,7 @@ export async function loadCsmarketRefs(redis, items, { env = process.env, fetchI
     due.push(name);
   }
   const results = await Promise.allSettled(
-    due.map((name) => fetchLatest(redis, { name, markets: markets.map((m) => m.code) }, { env, fetchImpl })),
+    due.map((name) => fetchLatest(redis, { name, markets: markets.map((m) => m.code) }, { env, fetchImpl, now })),
   );
   const pipe = redis.pipeline();
   results.forEach((r, i) => {

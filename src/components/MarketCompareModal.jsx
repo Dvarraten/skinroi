@@ -123,7 +123,7 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
                           )}
                         </span>
                       </td>
-                      <td className={`px-2 py-2 text-right font-mono group-hover/row:bg-zinc-500/10 ${theme.text}`}>{r.priced ? usd(r.askUsd) : "—"}</td>
+                      <td className={`px-2 py-2 text-right font-mono group-hover/row:bg-zinc-500/10 ${theme.text}`} title={r.priced && r.at ? `Updated ${formatAge(Date.now() - r.at)}` : undefined}>{r.priced ? `${usd(r.askUsd)}${r.anyPhase ? "*" : ""}` : "—"}</td>
                       <td
                         className={`px-2 py-2 text-right font-mono hidden sm:table-cell group-hover/row:bg-zinc-500/10 ${theme.textSecondary}`}
                         title={r.fee != null ? `${Math.round(r.fee * 1000) / 10}% seller fee` : r.priced ? "Fee not known for this market (set it in Settings)" : undefined}
@@ -162,6 +162,7 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
 
         <p className={`px-3 pt-2 pb-1 text-[11px] ${theme.subtext}`}>
           {demo ? "Example prices. " : ""}
+          {rows.some((r) => r.priced && r.anyPhase) ? "* Lowest of any Doppler phase. " : ""}
           {state.fetchedAt ? `From CSMarketAPI, checked ${formatAge(Date.now() - state.fetchedAt)}.` : "From CSMarketAPI."}
         </p>
       </div>

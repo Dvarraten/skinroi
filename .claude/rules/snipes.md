@@ -113,7 +113,7 @@ and no bulk call, so each push/scan looks up at most
 `CSMARKETAPI_SNIPES_PER_ROUND` (default 4) uncached (then stale) items, the ones whose
 cheapest listing is closest under what they sell for, keeps them 24 h (fresh 1 h)
 (`skinroi:snipes:csm:{name}`) and stops at `CSMARKETAPI_SNIPES_DAILY_CREDITS`
-(default 480 of the day's 640). Dopplers are skipped. Page filters v6 add
+(default 480 of the day's 640), of which an hour's share is released each hour of the UTC day (`pacedCap`): spent at once, they were gone soon after midnight and the page hid the prices an hour later. A price's age is when CSMarketAPI read the market, up to 6 h before our lookup. Dopplers are skipped. Page filters v6 add
 them as buy markets (`CSMARKET_MARKETS` in `src/utils/snipes.js`); fees in
 `platformFees.js` (Market.CSGO 5 %, Waxpeer 6 %, White.market 5 %,
 Buff.market and LIS-SKINS 1 %, editable in Settings). Icons in `src/assets/platforms/` (CSMarketAPI's icon set; Waxpeer's

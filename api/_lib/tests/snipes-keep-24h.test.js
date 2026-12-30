@@ -81,6 +81,20 @@ test('CSFloat\'s sell price comes from CSMarketAPI, for new and kept deals', asy
   assert.ok(!redis.writes().some(([, k]) => String(k).includes('csfwant')));
 });
 
+test('a kept deal loses a market\'s price once CSMarketAPI says nothing is for sale there', async () => {
+  const redis = freshEnv();
+  const d = deal('kept', 15, HOUR);
+  d.refs.skinport = { priceUsd: 30, askUsd: 30, updatedAt: Date.now() - 20 * HOUR };
+  redis.data.set('skinroi:snipes:deals', [d]);
+  redis.data.set(`skinroi:snipes:csm:${NAME}`, { skinport: null, csfloat: null, cachedAt: Date.now() });
+  const row = { sell: 133.2, sellCount: 900, bid: 125, bidCount: 50 };
+  redis.data.set(`skinroi:snipes:sdt:${NAME}`, { youpin: row, buff163: row, steam: null, at: Date.now() });
+  await withEnv({ STEAMDT_API_KEY: 'k', CSMARKETAPI_KEY: 'k', CSPRICEAPI_KEY: null, SNIPES_MIN_DISCOUNT_PCT: null }, () => ingestListings('csfloat', []));
+  const [kept] = redis.data.get('skinroi:snipes:deals');
+  assert.equal(kept.id, 'kept');
+  assert.equal(kept.refs.skinport, null);
+});
+
 test('stale SteamDT rows are used and fetched again after missing names', async () => {
   const redis = freshEnv();
   const now = Date.now();
