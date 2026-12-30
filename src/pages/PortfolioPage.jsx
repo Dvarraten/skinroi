@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Page } from '../components/PageHeader';
 import ItemGrid from '../components/ItemGrid';
-import TabsAndSearchbar, { TabButton } from '../components/TabsAndSearchbar';
+import TabsAndSearchbar, { PageTabs } from '../components/TabsAndSearchbar';
 import PortfolioHero from '../components/PortfolioHero';
 import SellPriceStatus from '../components/SellPriceStatus';
 import { ItemGridSkeleton } from '../components/Skeleton';
@@ -67,25 +67,23 @@ export default function PortfolioPage({
         loading={loading}
       />
 
-      <div className={`mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-b ${theme.cardBorder}`}>
-        <TabButton
-          label="Holding" count={loading ? '' : stats.totalActiveCount}
-          isActive={portfolioTab === 'active'} onClick={() => setPortfolioTab('active')}
+      <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <PageTabs
           theme={theme}
-          badgeClass={theme.subtext}
-        />
-        <TabButton
-          label="Sold" count={loading ? '' : stats.totalSoldCount}
-          isActive={portfolioTab === 'sold'} onClick={() => setPortfolioTab('sold')}
-          theme={theme}
-          badgeClass={theme.subtext}
+          ariaLabel="Items to show"
+          value={portfolioTab}
+          onChange={setPortfolioTab}
+          tabs={[
+            { value: 'active', label: 'Holding', count: loading ? '' : stats.totalActiveCount },
+            { value: 'sold', label: 'Sold', count: loading ? '' : stats.totalSoldCount },
+          ]}
         />
         {!loading && portfolioTab === 'active' && (
           <SellPriceStatus sellPrices={sellPrices} hasItems={stats.totalActiveCount > 0} />
         )}
       </div>
 
-      <div className="mt-4">
+      <div className="mt-3">
         <TabsAndSearchbar
           theme={theme}
           activeTab={portfolioTab}
