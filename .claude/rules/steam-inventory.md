@@ -35,8 +35,8 @@ inventory it reads each poll (`{ inventory: { pages, complete } }` to
 ids changed or hourly) into `skinroi:steaminv-ext:{steamId}` (7 d): used first
 From 0.9.4 it also sends ctx 16, the items on trade hold (`protected`, read in the same poll already, so no
 extra Steam request). Only the owner's own browser can read those. The server answers them apart, as
-`held` (added to a server read while the copy is under 70 min old), and only Import lists them, so the
-badge, the forum post and the detail backfill see what they always did. Update Inventory counts an item
+`held` (added to a server read while the copy is under 70 min old). Only Import lists them and the detail
+backfill reads them; the badge and the forum post don't count them. Update Inventory counts an item
 found among them as skipped, not gone. Their asset id
 changes when the hold ends: items imported while locked are marked `importedOnHold` and claim the released
 copy by name and float. The same claim covers items added from Trades, whose entry can carry the sender's asset id. Import leaves out locked items that are waiting on Trades. Imported ones carry no
@@ -65,9 +65,17 @@ older mark). An item that left in a trade still waiting on Trades says "Traded",
 has its CSFloat price filled in, and the trade is cleared with it. Its header links to
 Import when Steam has untracked items.
 `useInventoryDetails` (App.js) uses the same request to fill in float, paint
-seed, Doppler phase and stickers on unsold items that lack them (by assetid,
+seed, Doppler phase and stickers on unsold items that lack them, held ones included (by assetid,
 or by name only when exactly one item and one free copy share it; never
-overwrites), at most every 6 h per account (`utils/inventoryDetails.js`).
+overwrites), at most every 6 h per account, 30 min while a new skin lacks its float
+(`utils/inventoryDetails.js`).
+
+A trade offer names an item by the sender's asset id, but Steam gives it a new one in our inventory and
+another when the hold ends, so an item from Trades rarely matches by assetid. Steam's trade history
+has both ids: from 0.9.5 the extension sends the pairs (`tradedFrom`), rows carry the sender's as
+`fromAssetid`, and that tells equal copies of a stack apart. It only works during the hold. New entries
+on Trades get their details from the same copy on the server (`withInventoryDetails`, one Redis read of
+the whole inventory, so only while a skin from the last 30 min has no float).
 
 ## Doppler phase
 

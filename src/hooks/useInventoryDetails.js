@@ -1,15 +1,19 @@
 // Fills in float, paint seed, Doppler phase and stickers on portfolio items
-// that lack them, from the user's public Steam inventory (the same request
+// that lack them, from the user's Steam inventory (the same request
 // as "Import from Steam", cached 10 min on the server). Runs once after the
-// portfolio has loaded, and at most every 6 h per account, and only when some
-// unsold item is missing details. A private inventory or a Steam error is
+// portfolio has loaded, and at most every 6 h per account (30 min while a skin
+// from the last 8 days has no float, so a new trade gets it the same day), and
+// only when some unsold item is missing details. A private inventory or a Steam error is
 // ignored: the cards simply stay as they are. See utils/inventoryDetails.js
 // for the matching rules.
 import { useEffect, useRef } from 'react';
 import { planDetailBackfill, applyDetailPatches, needsDetails } from '../utils/inventoryDetails';
+import { hasWear } from '../shared/skinFacts';
 
 const BASE = process.env.REACT_APP_STEAM_SYNC_URL || '';
 const MIN_GAP_MS = 6 * 60 * 60 * 1000;
+const NEW_GAP_MS = 30 * 60 * 1000;
+const NEW_MS = 8 * 24 * 60 * 60 * 1000;
 const stampKey = (steamId) => `skinroi-inv-details-${steamId}`;
 
 function readStamp(steamId) {
@@ -27,7 +31,9 @@ export function useInventoryDetails({ steamId, enabled, items, setItems }) {
     if (!enabled || !steamId || ranFor.current === steamId) return;
     ranFor.current = steamId;
     if (!items.some(needsDetails)) return;
-    if (Date.now() - readStamp(steamId) < MIN_GAP_MS) return;
+    const waiting = items.some((it) => needsDetails(it) && it.floatValue == null
+      && Date.now() - it.acquiredAt < NEW_MS && hasWear(it.itemName));
+    if (Date.now() - readStamp(steamId) < (waiting ? NEW_GAP_MS : MIN_GAP_MS)) return;
 
     (async () => {
       try {
@@ -37,7 +43,7 @@ export function useInventoryDetails({ steamId, enabled, items, setItems }) {
         writeStamp(steamId);
         // Signed out or switched account meanwhile: drop the answer.
         if (ranFor.current !== steamId || !Array.isArray(data?.items)) return;
-        const rows = data.items;
+        const rows = [...data.items, ...(data.held || [])];
         // Plan against the latest items, so nothing changed meanwhile is lost.
         setItems((prev) => applyDetailPatches(prev, planDetailBackfill(prev, rows)));
       } catch {

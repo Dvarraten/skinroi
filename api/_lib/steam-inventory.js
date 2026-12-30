@@ -17,6 +17,7 @@
 import { hit } from './rate-limit.js';
 import { getRedis } from './redis.js';
 import { paintIndexFromIcon } from './doppler-phase.js';
+import { hasWear } from '../../src/shared/skinFacts.js';
 
 const CACHE_TTL_S = 10 * 60;
 const PAGE_SIZE = 2000;
@@ -94,7 +95,9 @@ const listOf = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'obj
 // like can't be priced or sold, so they don't belong in a portfolio.
 // `held`: the pages are the items on trade hold. Those are all tradeable things,
 // whatever Steam says while they are locked, and are marked `tradeHold`.
-export function normalizeInventory(pages, { held = false } = {}) {
+// `tradedFrom`: { asset id: the sender's id for it }, from the extension; the
+// row carries it as `fromAssetid`.
+export function normalizeInventory(pages, { held = false, tradedFrom = null } = {}) {
   const descs = new Map();
   const props = new Map();
   for (const page of pages) {
@@ -115,6 +118,8 @@ export function normalizeInventory(pages, { held = false } = {}) {
         type: d.type || '',
       };
       if (held) row.tradeHold = true;
+      const from = tradedFrom && Object.hasOwn(tradedFrom, row.assetid) ? tradedFrom[row.assetid] : null;
+      if (typeof from === 'string' && /^\d{1,32}$/.test(from)) row.fromAssetid = from;
       if (Number.isFinite(p.floatValue)) row.floatValue = p.floatValue;
       if (Number.isFinite(p.paintSeed)) row.paintSeed = p.paintSeed;
       // Doppler phase: Steam names all phases alike, but each has its own icon.
@@ -246,7 +251,9 @@ export async function saveExtensionInventory(steamId, payload) {
     .slice(0, MAX_PAGES)
     .filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
   if (!pages.length) return 0;
-  const items = normalizeInventory(pages);
+  // From 0.9.5, see tradedFromIds in the extension.
+  const tradedFrom = payload.tradedFrom && typeof payload.tradedFrom === 'object' ? payload.tradedFrom : null;
+  const items = normalizeInventory(pages, { tradedFrom });
   const result = {
     items,
     total: Number(pages[0].total_inventory_count) || null,
@@ -258,7 +265,7 @@ export async function saveExtensionInventory(steamId, payload) {
   // Steam didn't answer: then the list saved last stays, while it is recent.
   if (Array.isArray(payload.protected)) {
     const pagesHeld = payload.protected.slice(0, MAX_PAGES).filter((p) => p && typeof p === 'object' && Array.isArray(p.assets));
-    result.held = notListed(normalizeInventory(pagesHeld, { held: true }), items);
+    result.held = notListed(normalizeInventory(pagesHeld, { held: true, tradedFrom }), items);
     result.heldAt = result.fetchedAt;
   } else {
     const before = fromExtension(await redis.get(extKey(steamId)), EXT_MAX_AGE_MS);
@@ -275,4 +282,28 @@ export async function saveExtensionInventory(steamId, payload) {
   }
   await redis.set(extKey(steamId), result, { ex: EXT_TTL_S });
   return result.items.length;
+}
+
+const DETAILS = ['floatValue', 'paintSeed', 'paintIndex', 'stickers', 'keychains'];
+
+// A received trade entry that should have a float but has none.
+export const lacksFloat = (entry) => entry.type === 'incoming' && entry.floatValue == null
+  && hasWear(entry.marketHashName);
+
+// Fills in what trade entries lack from the extension's inventory copy, which
+// includes the items on trade hold. Only by asset id, never by name. Costs one
+// Redis read, so call it only when some entry lacks its float.
+export async function withInventoryDetails(steamId, entries) {
+  const copy = fromExtension(await getRedis().get(extKey(steamId)), EXT_MAX_AGE_MS);
+  if (!copy) return entries;
+  const rows = [...copy.items, ...(copy.held || [])];
+  const byId = new Map(rows.filter((r) => r.fromAssetid).map((r) => [r.fromAssetid, r]));
+  for (const r of rows) byId.set(r.assetid, r);
+  return entries.map((entry) => {
+    const row = lacksFloat(entry) ? byId.get(String(entry.assetid)) : null;
+    if (!row || row.name !== entry.marketHashName) return entry;
+    const add = {};
+    for (const k of DETAILS) if (row[k] != null && (entry[k] == null || entry[k].length === 0)) add[k] = row[k];
+    return Object.keys(add).length ? { ...entry, ...add } : entry;
+  });
 }

@@ -53,3 +53,25 @@ test('a Doppler that already has a float still gets its phase', () => {
   const named = '★ Karambit | Doppler Phase 2 (Factory New)';
   expect(planDetailBackfill([item(1, named, { assetid: '9', floatValue: 0.01 })], [row('9', name, { paintIndex: 419 })]).size).toBe(0);
 });
+
+test('an item from a trade is found by the id the sender had for it, also among several copies', () => {
+  const rows = [
+    row('51', AK, { fromAssetid: '1', floatValue: 0.21, paintSeed: 5, tradeHold: true }),
+    row('52', AK, { fromAssetid: '2', floatValue: 0.33, tradeHold: true }),
+  ];
+  const p = planDetailBackfill([item(1, AK, { assetid: '2', tradeid: 't' }), item(2, AK, { assetid: '1', tradeid: 't' })], rows);
+  expect(p.get(1)).toEqual({ floatValue: 0.33 });
+  expect(p.get(2)).toEqual({ floatValue: 0.21, paintSeed: 5 });
+});
+
+test('an item from a trade whose id is gone is found by name only when it is certain', () => {
+  const traded = item(1, AK, { assetid: '1', tradeid: 't' });
+  const rows = [row('8', AK, { floatValue: 0.3 }), row('9', AK, { floatValue: 0.21 })];
+  expect(planDetailBackfill([traded], [rows[1]]).get(1)).toEqual({ floatValue: 0.21 });
+  expect(planDetailBackfill([traded], rows).size).toBe(0);
+  // The other copy belongs to an item that knows its float.
+  expect(planDetailBackfill([traded, item(2, AK, { assetid: '2', floatValue: 0.3 })], rows).get(1)).toEqual({ floatValue: 0.21 });
+  // Not from a trade, or in a storage unit: it may not be this copy.
+  expect(planDetailBackfill([{ ...traded, tradeid: undefined }], [rows[1]]).size).toBe(0);
+  expect(planDetailBackfill([{ ...traded, inStorage: true }], [rows[1]]).size).toBe(0);
+});

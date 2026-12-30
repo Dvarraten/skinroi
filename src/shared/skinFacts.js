@@ -49,3 +49,7 @@ export function skinFacts(table, itemName) {
   const [tier, minFloat = null, maxFloat = null] = row;
   return { tier, rarity: RARITIES[tier], minFloat, maxFloat };
 }
+
+// Skins, knives and gloves have a wear in the name and with it a float; agents,
+// cases and stickers have neither.
+export const hasWear = (name) => /\((?:Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/.test(name || '');
