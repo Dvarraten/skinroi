@@ -80,7 +80,12 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen, ta
   return (
     <Page>
       <PageHeader theme={theme} title="CSFloat Watch" hint="New listings that are cheap right now.">
-        {data && <Status theme={theme} status={data.status} now={now} />}
+        {data && (
+          <div className="flex items-start justify-between sm:justify-end gap-5">
+            <Status theme={theme} status={data.status} on={data.settings.on} now={now} />
+            <OnSwitch theme={theme} settings={data.settings} onSave={saveSettings} />
+          </div>
+        )}
       </PageHeader>
 
       {error && !data && (
@@ -148,28 +153,55 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen, ta
   );
 }
 
-function Status({ theme, status, now }) {
+// Turns the whole watch on or off, saved at once. The program asks for the
+// settings every minute.
+function OnSwitch({ theme, settings, onSave }) {
+  const { toast } = useFeedback();
+  const [saving, setSaving] = useState(false);
+  const change = async (on) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSave({ ...settings, on });
+      toast(on ? "Watch turned on. It starts within 2 minutes if the program is running." : "Watch turned off. It stops within 2 minutes.");
+    } catch (err) {
+      toast(`Could not save: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="shrink-0 -mt-1.5">
+      <Switch theme={theme} checked={settings.on} onChange={change} label={settings.on ? "Watch on" : "Watch off"} />
+    </div>
+  );
+}
+
+function Status({ theme, status, on, now }) {
   const running = status && now - status.at < RUNNING_MS;
   const paused = running && status.pausedUntil > now;
-  const color = !running ? LOSS_COLOR : paused || status.error ? WARN_COLOR : PROFIT_COLOR;
+  const off = running && !on;
+  const color = !on ? undefined : !running ? LOSS_COLOR : paused || status.error ? WARN_COLOR : PROFIT_COLOR;
   const text = !status ? "Not started"
+    : off ? (status.off ? "Off, no alerts" : "Turning off")
     : !running ? `Stopped, last seen ${ago(status.at, now)}`
+      : status.off ? "Turning on"
       : paused ? `Paused by CSFloat for ${Math.ceil((status.pausedUntil - now) / 60000)} min`
         : `Running, ${status.checked} listings checked`;
   return (
     <div className={`text-xs sm:text-right ${theme.subtext}`}>
       <p className={`flex items-center sm:justify-end gap-2 ${theme.textSecondary}`}>
-        <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
+        <span className="h-2 w-2 rounded-full shrink-0 bg-zinc-500" style={{ backgroundColor: color }} />
         {text}
       </p>
-      {running && (
+      {running && !status.off && (
         <p className="mt-0.5">
           {status.account ? `CSFloat account: ${status.account}` : "Not signed in to CSFloat"}
           {!status.discord && " · Discord is not set up"}
           {status.skipped > 0 && ` · ${status.skipped} not fully checked in time`}
         </p>
       )}
-      {running && status.error && !paused && (
+      {running && !off && status.error && !paused && (
         <p className="mt-0.5 flex items-start sm:justify-end gap-1.5 text-warn">
           <AlertTriangle size={12} className="mt-0.5 shrink-0" /> <span className="max-w-md">{status.error}</span>
         </p>
@@ -283,13 +315,14 @@ function SettingsPanel({ theme, settings, onSave }) {
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
   const parsed = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, typeof v === "string" ? parseFloat(v) : v]));
   const valid = Object.values(parsed).every((v) => typeof v === "boolean" || Number.isFinite(v));
-  const dirty = Object.keys(settings).some((k) => parsed[k] !== settings[k]);
+  // On / off has its own switch, which may have changed since the form opened.
+  const dirty = Object.keys(settings).some((k) => k !== "on" && parsed[k] !== settings[k]);
 
   const submit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      setForm(toForm(await onSave(cleanWatchSettings(parsed))));
+      setForm(toForm(await onSave(cleanWatchSettings({ ...parsed, on: settings.on }))));
       toast("Filters saved. The watch uses them within 5 minutes.");
     } catch (err) {
       toast(`Could not save: ${err.message}`);

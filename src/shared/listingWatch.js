@@ -6,6 +6,8 @@
 // Prices in USD, percentages as whole numbers. Same filters as the CSFloat
 // search the watch was built from (category Normal, Buy Now, newest first).
 export const DEFAULT_WATCH_SETTINGS = {
+  // The whole watch. Off: no calls to CSFloat and no messages.
+  on: true,
   minPrice: 100.67,
   maxPrice: 2080.54,
   maxFloat: 0.36,

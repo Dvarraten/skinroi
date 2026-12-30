@@ -237,6 +237,7 @@ function cleanStatus(s, now) {
     pausedUntil: num(s.pausedUntil),
     error: str(s.error, 300),
     discord: s.discord === true,
+    off: s.off === true,
     startedAt: num(s.startedAt),
   };
 }

@@ -40,6 +40,9 @@ only a few copies. Buy orders per float on Buff163 / YouPin would be better, but
 (CSPriceAPI's top plan) or the user's own login. Rules and defaults are
 in `src/shared/listingWatch.js` (`minLiquidity`, 0 = any: items under the
 score, or without one, get no alert and no CSFloat lookup), profit after fees in `utils/watchProfit.js`.
+`on` in the settings is the page's switch for the whole watch: the program asks for the settings every
+minute (`isOn`, a check-in without news, one small read), and while it is off it closes the CSFloat browser,
+makes no CSFloat calls and sends nothing (`rest`, status `off`).
 Alerts go out as Discord DMs from the owner's own bot (`worker/src/discord.js`;
 later lookups edit the message). The message shows a SkinROI item card (Dark), drawn by
 `worker/src/card.js` in a headless browser of its own (HTML → PNG, about 0.2 s, colours from
