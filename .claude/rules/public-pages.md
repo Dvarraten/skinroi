@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/pages/{LandingPage,PrivacyPage,CollectionPage,PublicCollectionPage,AboutPage}.jsx"
-  - "src/components/{DemoGuide,ShowcaseCard}.jsx"
+  - "src/components/{DemoGuide,ShowcaseCard,FreePages}.jsx"
   - "src/components/flow/**"
   - "src/utils/demo*.js"
   - "src/utils/legal.js"
@@ -65,6 +65,11 @@ Animation per part, all as long as the film), so it follows the theme; a wide an
 phone layout, paused off screen, no autoplay with reduced motion. A change to the
 cards shows there by itself. `npm run landing:video` films it to an MP4. "Continue without an account" is guest mode
 (`localStorage['cs2-auth-dismissed']`).
+The headline "You trade. It keeps track." is the owner's own slogan; one about profit after fees was turned
+down. The desktop Trades shots (`trades.webp`, `trades-light.webp`) are from when the demo had more trades: a new run
+gives a nearly empty page, so leave those two out. Under the tour, `components/FreePages.jsx` shows the public pages. It holds no prices, since they would
+be made up, and its trade up (ten Redlines, 50% for an Asiimov) and fade percentage are real. A new market in
+`csm/markets.js` needs its id there too, and a logo (a test compares them).
 
 ## Link preview
 

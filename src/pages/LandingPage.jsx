@@ -1,19 +1,16 @@
 // Landing page for logged-out visitors: an animation of how it works, a guided
-// tour of the working app (Import, Trades, Portfolio, Sold, Analytics, Snipes), the markets
-// priced, and the ways in (Steam sign-in, demo, guest). Screenshots in
+// tour of the working app (Import, Trades, Portfolio, Sold, Analytics, Snipes), the public
+// price pages and tools, and the ways in (Steam sign-in, demo, guest). Screenshots in
 // public/landing/ come from the demo: `npm run landing:shots` (Dark and
 // Light sets).
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import SteamIcon from "../components/SteamIcon";
-import csfloatLogo from "../assets/platforms/csfloat.webp";
-import youpinLogo from "../assets/platforms/youpin.webp";
-import buffLogo from "../assets/platforms/buff163.webp";
-import dmarketLogo from "../assets/platforms/dmarket.webp";
 import Logo from "../components/Logo";
 import { EXTENSION_PAGE_URL } from "../utils/extension";
 import { panelFrame, panelInset } from "../components/Panel";
 import FlowAnimation from "../components/flow/FlowAnimation";
+import FreePages, { MARKET_COUNT } from "../components/FreePages";
 
 const SHOTS = `${process.env.PUBLIC_URL || ""}/landing`;
 const TOUR_MS = 7000;
@@ -37,7 +34,7 @@ const CHAPTERS = [
     id: "portfolio",
     title: "Portfolio",
     line: "See what your skins are worth",
-    text: "Compare what you paid with the lowest prices on YouPin and CSFloat, and see what you would earn after fees if you sold now.",
+    text: `See what each skin would make you if you sold it now on YouPin or CSFloat, or open it to compare ${MARKET_COUNT} markets.`,
     alt: "Portfolio page: holding value, profit curve and item cards with sell prices",
   },
   {
@@ -63,20 +60,21 @@ const CHAPTERS = [
   },
 ];
 
-const MARKETS = [
-  { name: "CSFloat", logo: csfloatLogo },
-  { name: "YouPin", logo: youpinLogo },
-  { name: "Buff163", logo: buffLogo },
-  { name: "DMarket", logo: dmarketLogo },
-];
-
 // No price is decided yet: everything is free while in beta.
 const PLAN_POINTS = [
-  "Portfolio tracking with fees and ROI",
+  "Your whole Steam inventory, imported at once",
+  "Steam trades picked up by the browser extension",
+  "Profit and ROI on every skin you sell",
   "Snipes: skins listed under market price",
-  "Trade sync with the browser extension",
-  "One-click Steam inventory import",
+  `Prices compared on ${MARKET_COUNT} markets`,
+  "A public page to show off your skins",
   "Export to Google Sheets, Excel or CSV",
+];
+
+const HEADER_LINKS = [
+  { href: "/skins", label: "Skin Prices" },
+  { href: "/tools/pattern-checker", label: "Pattern Checker" },
+  { href: "/tools/trade-up-calculator", label: "Trade Up Calculator" },
 ];
 
 const prefersReducedMotion = () =>
@@ -208,10 +206,13 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto">
-      <header>
-        <div className="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center">
+      <header className="px-4 md:px-8">
+        <div className="max-w-7xl mx-auto h-16 flex items-center">
           <Logo theme={theme} />
           <div className="ml-auto flex items-center gap-5">
+            {HEADER_LINKS.map(({ href, label }) => (
+              <a key={href} href={href} className={`hidden md:block text-[13px] font-medium ${theme.subtext} ${theme.textHover} transition-colors`}>{label}</a>
+            ))}
             <button onClick={onDemo} className={`text-[13px] font-medium ${theme.subtext} ${theme.textHover} transition-colors`}>
               Demo
             </button>
@@ -229,10 +230,10 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
           <div className="grid lg:grid-cols-[minmax(0,1fr)_auto] gap-6 lg:gap-12 lg:items-end">
             <div>
               <h1 id="landing-title" className={`text-[2.5rem] md:text-[3.5rem] xl:text-6xl font-semibold tracking-[-0.035em] leading-[1.04] ${theme.text}`} style={{ textWrap: "balance" }}>
-                Track your CS2 skin profit,<br className="hidden md:block" /> without the spreadsheet.
+                You trade.<br /> It keeps track.
               </h1>
               <p className={`mt-5 max-w-[56ch] text-[15px] leading-relaxed ${theme.subtext}`}>
-                Import your Steam inventory in one go. After that, trades add themselves, fees are deducted, and Snipes finds the cheapest skins under market price.
+                SkinROI is a portfolio for your CS2 skins. It picks up your Steam trades, works out your profit on every sale and finds skins listed under market price.
               </p>
             </div>
             <div className="flex flex-col gap-3 lg:items-end">
@@ -275,20 +276,18 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
           </div>
         </section>
 
-        {/* Markets priced */}
-        <section className="max-w-7xl mx-auto pt-24 md:pt-28" aria-labelledby="landing-markets">
-          <div className="grid lg:grid-cols-[17rem_minmax(0,1fr)] gap-6 lg:gap-12 lg:items-center">
-            <h2 id="landing-markets" className={`text-2xl md:text-3xl font-semibold tracking-[-0.025em] leading-tight ${theme.text}`} style={{ textWrap: "balance" }}>
-              Priced where you trade
+        {/* The public pages: prices and tools, open to everyone */}
+        <section className="max-w-7xl mx-auto pt-24 md:pt-32" aria-labelledby="landing-free">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 lg:gap-12">
+            <h2 id="landing-free" className={`text-2xl md:text-3xl font-semibold tracking-[-0.025em] leading-tight ${theme.text}`} style={{ textWrap: "balance" }}>
+              Check a skin before you buy it
             </h2>
-            <ul className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-              {MARKETS.map((m) => (
-                <li key={m.name} className={`flex items-center gap-3 h-14 px-4 rounded-xl ${theme.card}`}>
-                  <img src={m.logo} alt="" className="h-6 w-6 rounded-md object-contain" />
-                  <span className={`text-sm font-medium ${theme.textSecondary}`}>{m.name}</span>
-                </li>
-              ))}
-            </ul>
+            <p className={`max-w-[52ch] text-sm leading-relaxed ${theme.subtext}`}>
+              Prices and tools for every CS2 skin. No account needed.
+            </p>
+          </div>
+          <div className="mt-6 md:mt-8">
+            <FreePages theme={theme} />
           </div>
         </section>
 
@@ -329,7 +328,8 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
         <div className={`max-w-7xl mx-auto flex flex-wrap gap-x-6 gap-y-2 text-xs ${theme.subtext}`}>
           <span>© {new Date().getFullYear()} SkinROI</span>
           <span>Not affiliated with Valve, Steam or any marketplace.</span>
-          <a href="/skins" className={theme.textHover}>CS2 skin prices</a>
+          <a href="/skins" className={theme.textHover}>Skin Prices</a>
+          <a href="/markets" className={theme.textHover}>Marketplaces</a>
           <a href="/privacy" className={theme.textHover}>Privacy and Cookies</a>
           <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={theme.textHover}>Chrome extension</a>
           <button onClick={onDemo} className={`ml-auto ${theme.textHover}`}>Try the demo</button>
