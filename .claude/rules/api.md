@@ -136,6 +136,7 @@ the warm instance's copy when `meta.updatedAt` matches. The extension polls ever
 | `skinroi:skinprices:2`           | Prices for the public skin pages, gzipped (7 d TTL) |
 | `skinroi:skinprices:2:lock`      | One fetch of those prices at a time (60 s TTL)    |
 | `skinroi:dmprices:1` / `:lock`   | DMarket's prices for those pages and how far the next round got, gzipped (7 d TTL) / 60 s |
+| `skinroi:skinscom:1` / `:lock` | The same for Skins.com |
 | `skinroi:pricehist:{market}:{group}:{year}` | Every item's price per day (hash, field `MM-DD`), in the backup database when there is one |
 | `skinroi:pricehist:saved`        | Which days each market is saved for, and total bytes (hash) |
 | `skinroi:settings:{steamId}`     | Settings page values that follow the account      |

@@ -97,18 +97,20 @@ listing get no table. `www.skinroi.com` is the main address (`APP_URL`, `robots.
 `skinroi.com` only redirects there.
 Prices are public there, so only sources a marketplace itself offers openly may be used, and only the
 owner adds one. In use: Skinport's public API, White.market's partner export, LIS-SKINS' price file
-(`market_export_json/csgo.json`) and DMarket's API with the site's own keys. LIS-SKINS and DMarket were added
-because the owner asked; nobody has confirmed that they allow public display. Never YouPin, Buff163, SteamDT or
+(`market_export_json/csgo.json`), DMarket's API with the site's own keys and Skins.com's API, whose docs offer
+the listings without a key. LIS-SKINS, DMarket and Skins.com were added because the owner asked; nobody has
+confirmed that they allow public display. Never YouPin, Buff163, SteamDT or
 CSMarketAPI. Looked at in December 2026 and left out:
 - CSFloat: `api/v1/listings/price-list` answers without a key but isn't in their docs, and their terms forbid
   automated collection and using their data for a competing service.
-- Avan.market, Skins.com, Buff.market: an API, but it needs an account's key (Avan: after $10 spent; Buff.market:
+- Avan.market, Buff.market: an API, but it needs an account's key (Avan: after $10 spent; Buff.market:
   also fixed IP addresses, which Vercel doesn't have).
 - PirateSwap: no API of its own to use, and its terms forbid public display. CS.MONEY, SkinSwap, Skin.land: no
   public API found, and they block servers.
-- Skin.place: has API docs at api.skin.place, not read.
-DMarket has no file with every price, so its prices are read 100 names at a time in parts
-(`dmarket-prices.js`) and only shown when they agree with the other markets.
+- Skin.place: its API is for shops that let users sell to it, needs a key and has no market prices.
+DMarket and Skins.com have no file with every price, so theirs are read in parts of 14 s, five minutes apart
+(`slow-prices.js`), and only shown when they agree with the other markets. Skins.com is about 340 calls a round;
+above 120 a minute it bans the address for a minute.
 The others are one file for all items, fetched at most every 6 h (30 min, then ever longer,
 when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which the
 CDN keeps and the pages read; Redis (`skinroi:skinprices:2`) is only read when the CDN

@@ -37,6 +37,13 @@ export const MARKET = {
     feeNote: 'Fee 2% to 10%',
     link: (name) => `https://dmarket.com/ingame-items/item-list/csgo-skins?title=${encodeURIComponent(name)}`,
   },
+  skins: {
+    label: 'Skins.com',
+    feeNote: 'Fee not confirmed',
+    // One address per skin, with the phase but not the wear or StatTrak™ (from their sitemap).
+    link: (name, phase) => `https://skins.com/item/${`${name.replace(/ \([^)]*\)$/, '').replace(/^(★ )?(StatTrak™|Souvenir) /, '')} ${phase || ''}`
+      .toLowerCase().replace(/[^a-z0-9_\s-]/g, '').trim().replace(/\s+/g, '-')}`,
+  },
 };
 const PHASES = ['Ruby', 'Sapphire', 'Black Pearl', 'Emerald', 'Phase 1', 'Phase 2', 'Phase 3', 'Phase 4'];
 const RELATED = 6;

@@ -1,13 +1,13 @@
 // Prices for the public skin pages (/skins/…). Anyone can read them, so only
 // sources a marketplace itself offers openly may be added: Skinport's public API
 // (docs.skinport.com), White.market's partner export (api.white.market/docs_partner)
-// and LIS-SKINS' price file, none with a key, and DMarket's API (dmarket-prices.js).
+// and LIS-SKINS' price file, none with a key, and the APIs in slow-prices.js.
 // Which markets were looked at and why the others are out: .claude/rules/public-pages.md.
 //
 //   GET /api/items?skinPrices=1       every skin's lowest price per market
 //   GET /api/items?skinPrices=items   the same for cases, stickers, charms and agents
 //   GET /api/items?skinPrices=all     every item's, compact, for Import Inventory
-//   GET /api/items?skinPrices=dmarket DMarket's, which takes many calls (dmarket-prices.js)
+//   GET /api/items?skinPrices=dmarket|skins  markets that take many calls (slow-prices.js)
 //
 // Skins and items are two answers, since one with everything and its links
 // would pass Vercel's 4.5 MB limit.
@@ -27,9 +27,9 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { sellPriceTarget } from '../../../src/shared/dopplerPhase.js';
 import { appBaseUrl } from '../auth.js';
 import { getRedis } from '../redis.js';
-import { dmarketOn, handleDmarketPrices } from './dmarket-prices.js';
 import { itemMarketNames } from './item-index.js';
 import { knownMarketNames } from './skins.js';
+import { handleSlowPrices, slowMarkets } from './slow-prices.js';
 
 // The number goes up when the list of names grows, so a saved copy without
 // them isn't served.
@@ -52,8 +52,8 @@ const cents = (v) => {
 };
 const count = (v) => Math.max(0, Math.trunc(Number(v)) || 0);
 
-export async function get(url, headers = {}) {
-  const r = await fetch(url, { headers: { Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+export async function get(url, headers = {}, timeout = FETCH_TIMEOUT_MS) {
+  const r = await fetch(url, { headers: { Accept: 'application/json', ...headers }, signal: AbortSignal.timeout(timeout) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.text();
 }
@@ -167,7 +167,7 @@ export async function handleSkinPrices(req, res) {
     return res.status(405).json({ error: 'method not allowed' });
   }
   // Other parameters would each get their own copy in the CDN's cache.
-  if (req.query.skinPrices === 'dmarket' && Object.keys(req.query).length === 1) return handleDmarketPrices(req, res);
+  if (slowMarkets().includes(req.query.skinPrices) && Object.keys(req.query).length === 1) return handleSlowPrices(req.query.skinPrices, res);
   const set = Object.hasOwn(SETS, req.query.skinPrices) ? SETS[req.query.skinPrices] : null;
   if (Object.keys(req.query).length > 1 || !set) return res.status(400).json({ error: 'unknown parameter' });
 
@@ -214,33 +214,41 @@ function compact({ at, prices }) {
 
 const warm = new Map(); // set -> { at, data }, per server instance
 const WARM_MS = 30 * 60_000;
+const SLOW_WAIT_MS = 4000; // a page doesn't wait while a slow market is being read; that goes on without it
 
 export async function loadSet(set) {
   const held = warm.get(set);
   if (held && Date.now() - held.at < WARM_MS) return held.data;
   let data = held?.data || null;
+  const slow = !SETS[set];
   try {
-    data = JSON.parse(await get(`${appBaseUrl()}/api/items?skinPrices=${set}`));
+    data = JSON.parse(await get(`${appBaseUrl()}/api/items?skinPrices=${set}`, {}, slow ? SLOW_WAIT_MS : undefined));
   } catch (err) {
     console.error(`[skin-pages] prices (${set}) unavailable:`, err?.message);
-    // The pages do without DMarket, so it isn't asked for again by each of them.
-    if (set !== 'dmarket') return data;
+    // The pages do without a slow market, so it isn't asked for again by each of them.
+    if (!slow) return data;
   }
   warm.set(set, { at: Date.now(), data });
   return data;
 }
 
-let merged = null; // { skins, dmarket, data }: the last answer with both
+let merged = null; // { parts, data }: the last answer with every market
 
 // The prices for a page, through the CDN; null when there are none.
 export async function loadSkinPrices(set = '1') {
-  if (set !== '1' || !dmarketOn()) return loadSet(set);
-  const [skins, dmarket] = await Promise.all([loadSet('1'), loadSet('dmarket')]);
-  if (!skins || !dmarket) return skins;
-  if (merged?.skins !== skins || merged.dmarket !== dmarket) {
-    const prices = { ...skins.prices };
-    for (const [name, row] of Object.entries(dmarket.prices)) prices[name] = { ...prices[name], dmarket: row };
-    merged = { skins, dmarket, data: { at: { ...skins.at, dmarket: dmarket.at }, prices } };
+  if (set !== '1') return loadSet(set);
+  const markets = slowMarkets();
+  const parts = await Promise.all(['1', ...markets].map(loadSet));
+  const [skins, ...slow] = parts;
+  if (!skins || !slow.some(Boolean)) return skins;
+  if (merged?.parts.length !== parts.length || parts.some((p, i) => p !== merged.parts[i])) {
+    const data = { at: { ...skins.at }, prices: { ...skins.prices } };
+    slow.forEach((answer, i) => {
+      if (!answer) return;
+      data.at[markets[i]] = answer.at;
+      for (const [name, row] of Object.entries(answer.prices)) data.prices[name] = { ...data.prices[name], [markets[i]]: row };
+    });
+    merged = { parts, data };
   }
   return merged.data;
 }
