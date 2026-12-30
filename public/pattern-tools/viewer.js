@@ -11,14 +11,16 @@ const LOAD_MS = 60000;
 
 // target: { inspect: link } or { def, paint }. `fallback` makes what to show
 // instead when the viewer doesn't answer or can't show the item. The figure's
-// change({ float }) changes the item shown, without loading it again.
-export function viewer(target, options, fallback) {
+// change({ float }) changes the item shown, without loading it again; show(target, options)
+// shows another one. `settings` go in the frame's address. A 'loaded' event says it is there.
+export function viewer(target, options, fallback, settings = '') {
   const figure = document.createElement('figure');
   const frame = document.createElement('iframe');
   frame.title = '3D view of the item';
   frame.allow = 'fullscreen';
   frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-  frame.src = KEY ? `${EMBED}?key=${KEY}` : EMBED;
+  const query = [KEY && `key=${KEY}`, settings].filter(Boolean).join('&');
+  frame.src = query ? `${EMBED}?${query}` : EMBED;
   const caption = document.createElement('figcaption');
   caption.textContent = `3D view by cstema.lt${target.inspect ? ', which gets the item\'s details' : ''}. Close to the game, not exact.`;
   const save = document.createElement('button');
@@ -31,11 +33,21 @@ export function viewer(target, options, fallback) {
   // The link is sent as a message, so it isn't part of any address.
   const send = (message) => frame.contentWindow?.postMessage(message, ORIGIN);
   // The last change made before the item was there.
+  let answered = false;
   let ready = false;
   let waiting = null;
   figure.change = (changes) => {
     if (ready) send({ type: 'cs3d:set', options: changes });
     else waiting = changes;
+  };
+  figure.show = (nextTarget, nextOptions) => {
+    [target, options] = [nextTarget, nextOptions];
+    waiting = null;
+    // Not listening yet: it is asked for this one when it is.
+    if (!answered) return;
+    ready = false;
+    send({ type: 'cs3d:load', target, options });
+    wait(LOAD_MS);
   };
   let timer = null;
   let nudge = null;
@@ -54,6 +66,7 @@ export function viewer(target, options, fallback) {
     const { type, dataUrl } = event.data || {};
     if (type === 'cs3d:ready') {
       clearInterval(nudge);
+      answered = true;
       send({ type: 'cs3d:load', target, options });
       wait(LOAD_MS);
     }
@@ -63,6 +76,7 @@ export function viewer(target, options, fallback) {
       ready = true;
       if (waiting) figure.change(waiting);
       waiting = null;
+      figure.dispatchEvent(new Event('loaded'));
     }
     if (type === 'cs3d:error') giveUp();
     if (type === 'cs3d:screenshot' && dataUrl?.startsWith('data:image/png')) {

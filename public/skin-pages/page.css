@@ -129,8 +129,8 @@ main button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px;
 .top { display: grid; gap: 24px; }
 .top .panel { margin-top: 0; align-self: start; overflow: hidden; }
 .top .panel > i { display: block; height: 2px; margin: 6px 6px 0; border-radius: 2px; }
-.hero { background: var(--picture); border-radius: 10px; display: grid; place-items: center; padding: 20px; }
-.hero img { width: 100%; max-width: 400px; height: auto; }
+.hero { background: var(--picture); border-radius: 10px; display: grid; place-items: center; padding: 12px; }
+.hero img { width: 100%; max-width: 340px; height: auto; }
 .lead { display: grid; gap: 14px; align-content: center; max-width: 62ch; }
 
 table.armory .reward { display: flex; align-items: center; gap: 12px; text-decoration: none; }
@@ -279,7 +279,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 }
 /* Two columns need this much beside the sidebar. */
 @media (min-width: 1024px) {
-  .top { grid-template-columns: 420px 1fr; gap: 36px; }
+  .top { grid-template-columns: 380px 1fr; gap: 36px; }
 }
 @media (max-width: 600px) {
   /* Each row leads to a page with every market. */

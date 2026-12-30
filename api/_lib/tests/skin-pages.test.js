@@ -18,7 +18,8 @@ import { caseValue } from '../skin-pages/items.js';
 import { APP_MENU, SITE_MENUS } from '../../../src/shared/siteMenus.js';
 import { PAGE_PATHS } from '../../../src/shared/pagePaths.js';
 import { SUB_MENUS } from '../skin-pages/sidebar.js';
-import { decodeInspectLink } from '../../../src/shared/inspectLink.js';
+import { PAINT_INDEX_PHASES } from '../../../src/shared/dopplerPhase.js';
+import { floatPreview } from '../skin-pages/float-preview.js';
 import { itemPaths } from '../skin-pages/item-index.js';
 import { CASES, COLLECTIONS, STICKER_ROWS, STICKER_SETS } from '../skin-pages/items-data.js';
 
@@ -193,7 +194,7 @@ test('Doppler phases get their own prices and links', async () => {
   const { body } = await call({ skinPage: 'karambit-doppler' });
   assert.ok(body.includes('Ruby (Factory New)'));
   assert.ok(body.includes('https://skinport.com/item/karambit-doppler-factory-new+ruby'));
-  assert.ok(!body.includes('Black Pearl'));
+  assert.ok(!body.includes('Black Pearl ('));
   assert.ok(body.includes('From <strong>$1,083.21</strong>'));
 });
 
@@ -519,16 +520,24 @@ test('every case title says CS2, also the long ones', async () => {
   }
 });
 
-test('the float preview covers the wear of the page, on the skins that have it', async () => {
+test('the float preview covers the wears of the page, on every skin the 3D view has', async () => {
   const page = async (path) => (await call({ skinPage: path })).body;
-  const range = (html) => html.match(/<input type="range" min="([\d.]+)" max="([\d.]+)"/)?.slice(1).map(Number);
-  assert.deepEqual(range(await page('ak-47-redline')), [0.1, 0.7]);
-  assert.deepEqual(range(await page('ak-47-redline/minimal-wear')), [0.1, 0.149]);
-  const html = await page('ak-47-redline/stattrak-field-tested');
-  assert.deepEqual(range(html), [0.15, 0.379]);
-  const item = decodeInspectLink(html.match(/data-item="(\w+)"/)[1]);
-  assert.deepEqual([item.defIndex, item.paintIndex, item.statTrak], [7, 282, true]);
-  assert.ok(!(await page('ak-47-asiimov')).includes('Float preview'));
+  const wears = (html) => [...html.matchAll(/data-from="([\d.]+)" data-to="([\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.deepEqual(wears(await page('ak-47-redline')), [[0.1, 0.15], [0.15, 0.38], [0.38, 0.45], [0.45, 0.7]]);
+  assert.deepEqual(wears(await page('ak-47-redline/minimal-wear')), [[0.1, 0.15]]);
+  assert.ok((await page('ak-47-redline/stattrak-field-tested')).includes('data-stattrak'));
+  assert.ok((await page('karambit-doppler')).includes('<option>Black Pearl</option>'));
+  assert.ok(!(await page('pp-bizon-judgement-of-anubis')).includes('Float preview'));
+
   const rows = JSON.parse(fs.readFileSync(new URL('../../../public/pattern-tools/skins.json', import.meta.url)));
-  assert.ok(rows.some((r) => r[0] === 7 && r[1] === 282 && r[3] === 'ak-47-redline'));
+  for (const skin of SKINS) {
+    const html = floatPreview(skin);
+    if (!html) continue;
+    // What the browser looks up, one per phase it offers.
+    const paints = rows.filter((r) => r[3] === skin.slug).map((r) => PAINT_INDEX_PHASES[r[1]]);
+    assert.ok(paints.length, skin.slug);
+    for (const [, phase] of html.matchAll(/<option>(.+?)<\/option>/g)) assert.ok(paints.includes(phase), `${skin.slug} ${phase}`);
+    const widths = [...html.matchAll(/width:([\d.]+)%/g)].map((m) => Number(m[1]));
+    assert.ok(Math.abs(widths.reduce((a, b) => a + b, 0) - 100) < 0.1 && Math.min(...widths) > 7, skin.slug);
+  }
 });

@@ -95,7 +95,7 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=10">
+<link rel="stylesheet" href="/skin-pages/page.css?v=11">
 <script src="/skin-pages/page.js?v=10"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
@@ -240,6 +240,9 @@ function floatBar(skin, { from, to } = { from: skin.minFloat, to: skin.maxFloat 
   return `<div class="float" aria-hidden="true"><div><span style="left:${pct(from)};width:${pct(to - from)}"></span></div>${WEAR_BANDS.map((b) => `<b style="left:${pct((b.from + b.to) / 2)}">${b.short}</b>`).join('')}</div>`;
 }
 
+// The skin's picture, with the slider that turns it into the 3D view at a float.
+const picture = (skin, image, preview) => `<section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i>${preview}</section>`;
+
 export const tile = (skin, prices) => {
   const from = fromPrice(skin, prices);
   const statTrak = skin.variants.some((v) => v.variant === 'StatTrak™');
@@ -333,18 +336,18 @@ export function skinPage(skin, prices, base) {
   const phaseMarkets = markets.filter((m) => phases.some((o) => o.rows.some((r) => r.market === m)));
   const image = skin.image ? steamImage(skin, '512fx384f') : null;
   const finish = finishOf(skin);
+  const preview = floatPreview(skin);
 
   const body = `<div class="top">
-<section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i></section>
+${picture(skin, image, preview)}
 <div class="lead"><h1>${nb(esc(skin.title))}<small>CS2 (CS:GO) skin prices${skin.minFloat == null ? '' : ' by wear'}</small></h1>
 <p>${answer}</p>
 <p>${rarity ? `${rarity}. ` : ''}${esc(wearText(skin))}</p>
-${floatBar(skin)}
+${preview ? '' : floatBar(skin)}
 ${sourceLinks(skin)}
 ${finish ? `<p><a href="/finishes/${finish.slug}">All ${esc(finish.name)} skins and prices</a></p>` : ''}
 ${patternPageUrl(skin) ? `<p><a href="${patternPageUrl(skin)}">${esc(plain)} patterns</a></p>` : ''}</div>
 </div>
-${floatPreview(skin)}
 ${phases.length ? priceTable(`${plain} price by phase`, 'Phase', phases, phaseMarkets, (o) => `${o.phase} (${o.wear})`, (o) => `${versionPath(skin, 'Normal', o.wear)}#phases`) : ''}
 ${markets.length ? skin.variants.filter(({ variant }) => all.some((o) => o.variant === variant && o.best)).map(({ variant }) => {
     const offered = all.filter((o) => o.variant === variant);
@@ -400,6 +403,7 @@ export function versionPage({ skin, variant, wear }, prices, base) {
   const float = { from: Math.max(from, skin.minFloat), to: Math.min(to, skin.maxFloat) };
   const image = skin.image ? steamImage(skin, '512fx384f') : null;
   const path = versionPath(skin, variant, wear);
+  const preview = floatPreview(skin, { variant, wear });
   const phases = phaseOffers(skin, prices, variant, [wear]);
   const phaseMarkets = Object.keys(MARKET).filter((m) => phases.some((o) => o.rows.some((r) => r.market === m)));
   const answer = best
@@ -423,14 +427,13 @@ export function versionPage({ skin, variant, wear }, prices, base) {
     ],
     data: best && image ? [product(skin, offer, image)] : [],
     body: `<div class="top">
-<section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i></section>
+${picture(skin, image, preview)}
 <div class="lead"><h1>${nb(esc(plain))}<small>${wear}, CS2 (CS:GO) skin price</small></h1>
 <p>${answer}</p>
 <p>Float ${float.from} to ${float.to}.</p>
-${floatBar(skin, float)}
+${preview ? '' : floatBar(skin, float)}
 ${versionLinks(skin, all, offer)}</div>
 </div>
-${floatPreview(skin, { variant, wear })}
 ${best ? marketTable(`${plain} (${wear}) price by market`, offer) : ''}
 ${phases.length ? `<div id="phases">${priceTable('Price by phase', 'Phase', phases, phaseMarkets, (o) => o.phase)}</div>` : ''}
 ${TRACK}

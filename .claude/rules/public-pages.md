@@ -211,8 +211,9 @@ Anything `scripts/build.js` requires needs its own exception in `.vercelignore`.
 `npm start` / `npm run build` (`scripts/copy-pattern-lib.js`, not committed). `/patterns` is sorted by the skins' own lowest price; no
 allowed source prices single patterns.
 The float preview on a skin's pages (`skin-pages/float-preview.js`, `public/skin-pages/float-preview.js`) is the same
-view with a slider (`cs3d:set`): a trial on the skins in `PREVIEWS` only. It loads on a click or a drag, never by itself,
-since a first gun is up to 45 MB for the visitor.
+view in the place of the skin's picture, with a slider under it (`cs3d:set`): one picture of the item, not two (the owner). It loads on a click or a drag, never by itself, since a first gun is up to 45 MB for the
+visitor. The view's catalogue lacks the skins in `NOT_IN_VIEW`; a new skin may be missing there for a while, and then the panel
+says that the view did not load. Narrow wears are drawn wider than they are, so the slider isn't one even scale.
 An item described by hand is written as inspect data (`encodeInspectItem`), which is how the 3D view gets its float.
 
 ## Trade up calculator
