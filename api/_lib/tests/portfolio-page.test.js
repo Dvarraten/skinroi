@@ -24,7 +24,7 @@ test('the price list for inventories has items that no page has', async () => {
   };
   const all = await call({ skinPrices: 'all' });
   assert.equal(all.statusCode, 200);
-  assert.deepEqual(all.body.prices, { 'Fracture Case': [150, 0], 'Sticker | Nobody': [0, 20] });
+  assert.deepEqual(all.body.prices, { 'Fracture Case': [150, 0, 0], 'Sticker | Nobody': [0, 20, 0] });
   assert.match(all.getHeader('Cache-Control'), /s-maxage=/);
   assert.ok(redis.data.has('skinroi:skinprices:all:1') && !redis.data.has('skinroi:skinprices:2'));
   global.fetch = realFetch;

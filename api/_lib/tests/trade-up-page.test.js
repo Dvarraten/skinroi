@@ -34,7 +34,7 @@ beforeEach(() => {
   resetSkinPricesForTests();
   prices = PRICES;
   console.error = () => {};
-  global.fetch = async () => (prices ? new Response(JSON.stringify(prices)) : new Response('no', { status: 503 }));
+  global.fetch = async (url) => (prices && !url.endsWith('=skins') ? new Response(JSON.stringify(prices)) : new Response('no', { status: 503 }));
 });
 afterEach(() => { global.fetch = realFetch; console.error = realError; });
 

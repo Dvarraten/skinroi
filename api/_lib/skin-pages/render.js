@@ -2,10 +2,12 @@
 // visitors get the finished page, with the prices in it. The look is in
 // public/skin-pages/page.css (the site's Dark and Light colours).
 import { getPlatformFee } from '../../../src/utils/platformFees.js';
+import { needsPhase } from '../../../src/shared/dopplerPhase.js';
 import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
-import { FINISHES, GROUPS, SKINS, WEAPONS, WEARS, finishOf, marketName, weaponBySlug } from './skins.js';
+import { FINISHES, GROUPS, SKINS, WEAPONS, WEARS, finishOf, marketName, versionPath, weaponBySlug } from './skins.js';
 import { MARKETS } from './markets-data.js';
+import { LANDING_LINK } from '../../../src/shared/siteMenus.js';
 import { patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
 import { itemPaths, skinSources } from './item-index.js';
 import { anchor, sidebar, tabBar } from './sidebar.js';
@@ -13,11 +15,37 @@ import { anchor, sidebar, tabBar } from './sidebar.js';
 export const MARKET = {
   skinport: {
     label: 'Skinport',
-    home: 'https://skinport.com',
     // Skinport's own address for an item: its name without other than a-z and 0-9.
+    // The seller fees are only shown for markets that say theirs (markets-data.js).
+    fee: true,
     link: (name, phase) => `https://skinport.com/item/${dashed(name.replace(/™/g, ''))}${phase ? `+${dashed(phase)}` : ''}`,
   },
-  whitemarket: { label: 'White.market', home: 'https://white.market', link: (name, phase, row) => row[2] || null },
+  whitemarket: {
+    label: 'White.market',
+    fee: true,
+    link: (name, phase) => `https://white.market/item?appId=730&nameHash=${encodeURIComponent(name)}${phase ? `&csgoPhase=${phase.toUpperCase().replace(/^PHASE /, 'PHASE').replace(' ', '_')}` : ''}`,
+  },
+  lisskins: {
+    label: 'LIS-SKINS',
+    feeNote: 'Fee not confirmed',
+    // Read off the addresses in their file: spaces and | ( ) : ? become one dash, other
+    // signs stay (28 of 27,940 differ).
+    link: (name, phase) => `https://lis-skins.com/market/csgo/${encodeURIComponent((phase ? name.replace('Doppler', `Doppler ${phase}`) : name)
+      .toLowerCase().replace(/™|龍王/g, '').replace(/[\s|():?-]+/g, '-').replace(/^-+|-+$/g, '')).replace(/'/g, '%27')}/`,
+  },
+  dmarket: {
+    label: 'DMarket',
+    feeNote: 'Fee 2% to 10%',
+    link: (name) => `https://dmarket.com/ingame-items/item-list/csgo-skins?title=${encodeURIComponent(name)}`,
+  },
+  skins: {
+    label: 'Skins.com',
+    feeNote: 'Fee not confirmed',
+    // One address per skin, with the phase but not the wear or StatTrak™ (from their
+    // sitemap). A Doppler as a whole has none.
+    link: (name, phase) => (!phase && needsPhase(name) ? 'https://skins.com/market' : `https://skins.com/item/${`${name.replace(/ \([^)]*\)$/, '').replace(/^(★ )?(StatTrak™|Souvenir) /, '')} ${phase || ''}`
+      .toLowerCase().replace(/[^a-z0-9_\s-]/g, '').trim().replace(/\s+/g, '-')}`),
+  },
 };
 const PHASES = ['Ruby', 'Sapphire', 'Black Pearl', 'Emerald', 'Phase 1', 'Phase 2', 'Phase 3', 'Phase 4'];
 const RELATED = 6;
@@ -28,7 +56,9 @@ export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt
 export const nb = (html) => html.replace(/\b[A-Z][A-Za-z0-9]*-(?:\d+|S)\b/g, '<span class="nb">$&</span>');
 export const usd = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
-const list = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
+const list = (words, last = 'and') => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${last} ${words.at(-1)}`);
+// "Skinport, White.market and LIS-SKINS": the markets these prices are from.
+export const marketNames = (prices, last) => list(Object.keys(MARKET).filter((m) => prices?.at[m]).map((m) => MARKET[m].label), last);
 const steamImage = (skin, size) => `https://community.akamai.steamstatic.com/economy/image/${skin.image}/${size}`;
 // Data for search engines sits in a <script>, so "</script>" may not appear in it.
 const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
@@ -58,8 +88,8 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=7">
-<script src="/skin-pages/page.js?v=7"></script>
+<link rel="stylesheet" href="/skin-pages/page.css?v=8">
+<script src="/skin-pages/page.js?v=8"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
 <body>
@@ -77,7 +107,7 @@ ${tabBar()}
 `;
 }
 
-export const TRACK = `<section class="panel track"><div><h2>Own CS2 skins?</h2><p>Track what you paid and what you have made. Free.</p></div><a class="button strong" href="/?utm_source=skin-page">Try SkinROI</a></section>`;
+export const TRACK = `<section class="panel track"><div><h2>Own CS2 skins?</h2><p>Track what you paid and what you have made. Free.</p></div><a class="button strong" href="${esc(LANDING_LINK)}">Track your skins</a></section>`;
 
 // ── Prices ──────────────────────────────────────────────────────────────────
 
@@ -104,29 +134,39 @@ export function readAt(prices) {
   return `<time datetime="${new Date(oldest).toISOString()}">${text} UTC</time>`;
 }
 
-function priceCell(market, offer, phase) {
-  const hit = offer.rows.find((r) => r.market === market);
-  if (!hit) return '<td class="none">No listing</td>';
-  const net = Math.round(hit.cents * (1 - getPlatformFee(market, undefined, hit.cents / 100)));
-  const link = MARKET[market].link(offer.name, phase, hit.row);
-  const price = `<strong>${usd(hit.cents)}</strong>`;
-  const best = offer.rows.length > 1 && hit === offer.best;
-  return `<td${best ? ' class="best"' : ''}>${link ? `<a href="${esc(link)}" rel="nofollow noopener" target="_blank">${price}</a>` : price}${best ? '<em>Lowest</em>' : ''}<small>${hit.listings ? `${plural(hit.listings, 'listing')}, ` : ''}${usd(net)} to the seller</small></td>`;
-}
+const marketHead = (m) => `<img src="/skin-pages/${m}.webp" alt="" width="16" height="16">${MARKET[m].label}`;
+const outLink = (href, text) => `<a href="${esc(href)}" rel="nofollow noopener" target="_blank">${text}</a>`;
 
-export function priceTable(caption, first, offered, markets, label) {
-  return `<section class="panel"><h2>${esc(caption)}</h2><div class="scroll"><table>
-<thead><tr><th scope="col">${first}</th>${markets.map((m) => `<th scope="col"><img src="/skin-pages/${m}.webp" alt="" width="16" height="16">${MARKET[m].label}</th>`).join('')}</tr></thead>
-<tbody>${offered.map((o) => `<tr><th scope="row">${esc(label(o))}</th>${markets.map((m) => priceCell(m, o, o.phase)).join('')}</tr>`).join('\n')}</tbody>
+// One row per wear or phase: the lowest price, then every market's. With `href` (each
+// row has a page of its own) phones only show the lowest.
+function priceTable(caption, first, offered, markets, label, href) {
+  return `<section class="panel"><h2>${esc(caption)}</h2><div class="scroll"><table class="prices${href ? ' linked' : ''}">
+<thead><tr><th scope="col">${first}</th><th scope="col">Lowest</th>${markets.map((m) => `<th scope="col">${marketHead(m)}</th>`).join('')}</tr></thead>
+<tbody>${offered.map((o) => `<tr><th scope="row">${href ? `<a href="${href(o)}">${esc(label(o))}</a>` : esc(label(o))}</th><td>${o.best ? `<strong>${usd(o.best.cents)}</strong><small>${marketMark(o.best.market)}</small>` : '<span class="none">No listing</span>'}</td>${markets.map((m) => {
+    const hit = o.rows.find((r) => r.market === m);
+    return hit ? `<td>${outLink(MARKET[m].link(o.name, o.phase), usd(hit.cents))}</td>` : '<td class="none">–</td>';
+  }).join('')}</tr>`).join('\n')}</tbody>
 </table></div></section>`;
 }
 
-function phaseOffers(skin, prices) {
+// One item on every market, cheapest first. Markets whose prices could be read but
+// that don't have it come last.
+export function marketTable(caption, offer, prices) {
+  const rows = [...offer.rows].sort((a, b) => a.cents - b.cents);
+  const without = Object.keys(MARKET).filter((m) => prices.at[m] && !rows.some((r) => r.market === m));
+  return `<section class="panel"><h2>${esc(caption)}</h2><div class="scroll"><table class="markets">
+<thead><tr><th scope="col">Market</th><th scope="col">Price</th><th scope="col">Listings</th><th scope="col">Seller gets</th></tr></thead>
+<tbody>${rows.map((r, i) => `<tr><th scope="row">${outLink(MARKET[r.market].link(offer.name), marketHead(r.market))}</th><td><strong>${usd(r.cents)}</strong>${i === 0 && rows.length > 1 ? '<em>Lowest</em>' : ''}</td><td>${r.listings ? r.listings.toLocaleString('en-US') : '<span class="none">–</span>'}</td><td>${MARKET[r.market].fee ? usd(Math.round(r.cents * (1 - getPlatformFee(r.market, undefined, r.cents / 100)))) : `<span class="none">${MARKET[r.market].feeNote}</span>`}</td></tr>`).join('\n')}
+${without.map((m) => `<tr><th scope="row">${marketHead(m)}</th><td class="none" colspan="3">No listing</td></tr>`).join('\n')}</tbody>
+</table></div></section>`;
+}
+
+// Each phase in the cheapest of these wears.
+function phaseOffers(skin, prices, variant = skin.variants[0].variant, wears = skin.variants[0].wears) {
   if (!/\bDoppler\b/.test(skin.name)) return [];
   return PHASES.map((phase) => {
-    // The cheapest wear of the phase, without StatTrak™.
-    const all = skin.variants[0].wears.map((wear) => {
-      const name = marketName(skin.name, 'Normal', wear);
+    const all = wears.map((wear) => {
+      const name = marketName(skin.name, variant, wear);
       const rows = rowsOf(prices, `${name}|${phase}`);
       return { phase, wear, name, rows, best: cheapest(rows) };
     });
@@ -179,10 +219,10 @@ function wearGuide(skin, plain, all) {
 </table></div></section>`;
 }
 
-function floatBar(skin) {
+function floatBar(skin, { from, to } = { from: skin.minFloat, to: skin.maxFloat }) {
   if (skin.minFloat == null) return '';
   const pct = (v) => `${Math.round(v * 1000) / 10}%`;
-  return `<div class="float" aria-hidden="true"><div><span style="left:${pct(skin.minFloat)};width:${pct(skin.maxFloat - skin.minFloat)}"></span></div>${WEAR_BANDS.map((b) => `<b style="left:${pct((b.from + b.to) / 2)}">${b.short}</b>`).join('')}</div>`;
+  return `<div class="float" aria-hidden="true"><div><span style="left:${pct(from)};width:${pct(to - from)}"></span></div>${WEAR_BANDS.map((b) => `<b style="left:${pct((b.from + b.to) / 2)}">${b.short}</b>`).join('')}</div>`;
 }
 
 export const tile = (skin, prices) => {
@@ -241,6 +281,24 @@ function sourceLinks(skin) {
   return links.length ? `<p>From ${list(links)}.</p>` : '';
 }
 
+// One product for Google: one version, priced across the markets. A price range across
+// wears or StatTrak™ is not allowed (public-pages.md).
+const product = (skin, offer, image) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: offer.name,
+  image,
+  category: `Counter-Strike 2 ${skin.weapon} skin`,
+  description: `${skin.title.replace(' | ', ' ')}${RARITIES[skin.tier] ? `, ${RARITIES[skin.tier]}` : ''}. ${wearText(skin)}`,
+  offers: {
+    '@type': 'AggregateOffer',
+    priceCurrency: 'USD',
+    lowPrice: (offer.best.cents / 100).toFixed(2),
+    highPrice: (Math.max(...offer.rows.map((r) => r.cents)) / 100).toFixed(2),
+    offerCount: Math.max(1, offer.rows.reduce((n, r) => n + r.listings, 0)),
+  },
+});
+
 const groupAnchor = (weapon) => `/skins#${anchor(weapon.group)}`;
 
 export function skinPage(skin, prices, base) {
@@ -267,16 +325,19 @@ export function skinPage(skin, prices, base) {
 <p>${answer}</p>
 <p>${rarity ? `${rarity}. ` : ''}${esc(wearText(skin))}</p>
 ${floatBar(skin)}
-${prices ? `<p class="note">Read ${readAt(prices)}. "To the seller" is after fees.</p>` : ''}
+${prices ? `<p class="note">Read ${readAt(prices)}.${skin.minFloat == null ? '' : ' Open a wear for its listings and what the seller gets.'}</p>` : ''}
 ${sourceLinks(skin)}
 ${finish ? `<p><a href="/finishes/${finish.slug}">All ${esc(finish.name)} skins and prices</a></p>` : ''}
 ${patternPageUrl(skin) ? `<p><a href="${patternPageUrl(skin)}">${esc(plain)} patterns</a></p>` : ''}</div>
 </div>
-${phases.length ? priceTable(`${plain} price by phase`, 'Phase', phases, phaseMarkets, (o) => `${o.phase} (${o.wear})`) : ''}
-${markets.length ? skin.variants.filter(({ variant }) => all.some((o) => o.variant === variant && o.best)).map(({ variant }) => priceTable(
-    variant === 'Normal' ? `${plain} price${skin.minFloat == null ? '' : ' by wear'}` : `${variant} ${plain} price`,
-    skin.minFloat == null ? 'Version' : 'Wear', all.filter((o) => o.variant === variant), markets, (o) => o.wear || 'Vanilla',
-  )).join('\n') : ''}
+${phases.length ? priceTable(`${plain} price by phase`, 'Phase', phases, phaseMarkets, (o) => `${o.phase} (${o.wear})`, (o) => `${versionPath(skin, 'Normal', o.wear)}#phases`) : ''}
+${markets.length ? skin.variants.filter(({ variant }) => all.some((o) => o.variant === variant && o.best)).map(({ variant }) => {
+    const offered = all.filter((o) => o.variant === variant);
+    const title = `${variant === 'Normal' ? '' : `${variant} `}${plain} price`;
+    return skin.minFloat == null
+      ? marketTable(title, offered[0], prices)
+      : priceTable(`${title} by wear`, 'Wear', offered, markets, (o) => o.wear, (o) => versionPath(skin, variant, o.wear));
+  }).join('\n') : ''}
 ${wearGuide(skin, plain, all)}
 ${TRACK}
 <section><h2>More ${esc(skin.weapon)} skins</h2><div class="tiles">${related(skin, prices).map((s) => tile(s, prices)).join('\n')}</div><p><a href="/skins/${skin.weaponSlug}">All ${esc(skin.weapon)} skins and prices</a></p></section>`;
@@ -298,28 +359,67 @@ ${TRACK}
       `${plain} price in CS2`,
     ),
     description: best
-      ? `${plain} from ${usd(best.best.cents)}. Lowest price for every wear${extras.length ? ` and ${list(extras)}` : ''} on ${list(labels)}, and what the seller gets after fees.`
+      ? `${plain} from ${usd(best.best.cents)}. Lowest price for every wear${extras.length ? ` and ${list(extras)}` : ''} on ${list(labels)}.`
       : `${plain} in CS2: rarity, float range, wears and prices.`,
     image,
     crumbs: [{ name: skin.weapon, path: `/skins/${skin.weaponSlug}` }, { name: skin.title, path: `/skins/${skin.slug}` }],
-    // One product: the cheapest version, priced across the markets. Google does
-    // not allow a price range across wears or StatTrak™ (public-pages.md).
-    data: best && image ? [{
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: best.name,
-      image,
-      category: `Counter-Strike 2 ${skin.weapon} skin`,
-      description: `${plain}${rarity ? `, ${rarity}` : ''}. ${wearText(skin)}`,
-      offers: {
-        '@type': 'AggregateOffer',
-        priceCurrency: 'USD',
-        lowPrice: (best.best.cents / 100).toFixed(2),
-        highPrice: (Math.max(...best.rows.map((r) => r.cents)) / 100).toFixed(2),
-        offerCount: Math.max(1, best.rows.reduce((n, r) => n + r.listings, 0)),
-      },
-    }] : [],
+    data: best && image ? [product(skin, best, image)] : [],
     body,
+  });
+}
+
+// The other wears and kinds of the skin, with their price: how you get from one to the next.
+const versionLinks = (skin, all, open) => skin.variants.map(({ variant }) => {
+  const shown = all.filter((o) => o.variant === variant && (o.best || o === open));
+  return shown.length ? `<nav class="versions" aria-label="${variant} wears"><span>${variant}</span>${shown.map((o) => `<a href="${versionPath(skin, variant, o.wear)}"${o === open ? ' aria-current="page"' : ''}>${o.wear}<small>${o.best ? usd(o.best.cents) : 'No listing'}</small></a>`).join('')}</nav>` : '';
+}).join('\n');
+
+// One wear of a skin, StatTrak™ and Souvenir apart: /skins/ak-47-redline/field-tested.
+export function versionPage({ skin, variant, wear }, prices, base) {
+  const all = offers(skin, prices);
+  const offer = all.find((o) => o.variant === variant && o.wear === wear);
+  const { best } = offer;
+  const kind = variant === 'Normal' ? '' : `${variant} `;
+  const plain = `${kind}${skin.title.replace(' | ', ' ')}`;
+  const { from, to, short } = WEAR_BANDS[WEARS.indexOf(wear)];
+  const float = { from: Math.max(from, skin.minFloat), to: Math.min(to, skin.maxFloat) };
+  const image = skin.image ? steamImage(skin, '512fx384f') : null;
+  const path = versionPath(skin, variant, wear);
+  const phases = phaseOffers(skin, prices, variant, [wear]);
+  const phaseMarkets = Object.keys(MARKET).filter((m) => phases.some((o) => o.rows.some((r) => r.market === m)));
+  const answer = best
+    ? `From <strong>${usd(best.cents)}</strong> on ${MARKET[best.market].label}.`
+    : prices ? 'Not for sale on the markets we check.' : 'Prices could not be loaded. Try again soon.';
+  return layout({
+    base,
+    path,
+    sub: groupAnchor(weaponBySlug(skin.weaponSlug)),
+    // A version nobody sells has nothing the skin's own page doesn't say.
+    index: !allRead(prices) || Boolean(best && image),
+    title: fitTitle(`${plain} (${wear}) - CS2 Skin Price`, `${plain} (${wear}) - CS2 Price`, `${plain} ${wear} CS2 Price`, `${plain} (${short}) - CS2 Price`, `${plain} (${short})`),
+    description: best
+      ? `${plain} (${wear}) from ${usd(best.cents)} on ${MARKET[best.market].label}. Lowest price on ${list(offer.rows.map((r) => MARKET[r.market].label))}, with listings and seller fees.`
+      : `${plain} (${wear}) in CS2: float range, other wears and prices.`,
+    image,
+    crumbs: [
+      { name: skin.weapon, path: `/skins/${skin.weaponSlug}` },
+      { name: skin.title, path: `/skins/${skin.slug}` },
+      { name: `${kind}${wear}`, path },
+    ],
+    data: best && image ? [product(skin, offer, image)] : [],
+    body: `<div class="top">
+<section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i></section>
+<div class="lead"><h1>${nb(esc(plain))}<small>${wear}, CS2 (CS:GO) skin price</small></h1>
+<p>${answer}</p>
+<p>Float ${float.from} to ${float.to}.</p>
+${floatBar(skin, float)}
+${versionLinks(skin, all, offer)}
+${prices ? `<p class="note">Read ${readAt(prices)}.</p>` : ''}</div>
+</div>
+${best ? marketTable(`${plain} (${wear}) price by market`, offer, prices) : ''}
+${phases.length ? `<div id="phases">${priceTable('Price by phase', 'Phase', phases, phaseMarkets, (o) => o.phase)}</div>` : ''}
+${TRACK}
+<section><h2>More ${esc(skin.weapon)} skins</h2><div class="tiles">${related(skin, prices).map((s) => tile(s, prices)).join('\n')}</div><p><a href="/skins/${skin.slug}">All ${esc(skin.title.replace(' | ', ' '))} prices</a> · <a href="/skins/${skin.weaponSlug}">All ${esc(skin.weapon)} skins and prices</a></p></section>`,
   });
 }
 
@@ -380,13 +480,18 @@ export function missingPage(base) {
   });
 }
 
-// A skin counts as unsold only when every market's prices are there: one that is
-// down would otherwise drop the skins only it lists.
-export const allRead = (prices) => Boolean(prices) && Object.keys(MARKET).every((m) => prices.at[m]);
+// A skin counts as unsold only when the prices of the markets that are always there
+// were read: one that is down would otherwise drop the skins only it lists. The
+// others may be blocked or without a key for long, so they are not waited for.
+const STEADY = ['skinport', 'whitemarket'];
+export const allRead = (prices) => Boolean(prices) && STEADY.every((m) => prices.at[m]);
 
 // Skins nobody sells are noindex (skinPage), so they are left out here too.
 export function sitemap(base, prices, itemPrices, more = []) {
   const listed = allRead(prices) ? SKINS.filter((s) => lowest(offers(s, prices))) : SKINS;
+  // Of the versions only the ones for sale, also when a market is missing: with every
+  // combination that may exist there would be thousands of empty pages.
+  const versions = prices ? listed.flatMap((s) => offers(s, prices).filter((o) => o.wear && o.best).map((o) => versionPath(s, o.variant, o.wear))) : [];
   const paths = [
     '/', '/skins', '/armory', '/portfolio-tracker', '/markets', '/tools/fee-calculator', '/tools/trade-up-calculator',
     ...MARKETS.map((m) => `/markets/${m.slug}`),
@@ -395,6 +500,7 @@ export function sitemap(base, prices, itemPrices, more = []) {
     ...WEAPONS.map((w) => `/skins/${w.slug}`),
     ...FINISHES.map((f) => `/finishes/${f.slug}`),
     ...listed.map((s) => `/skins/${s.slug}`),
+    ...versions,
     ...more,
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `<url><loc>${esc(base + p)}</loc></url>`).join('\n')}\n</urlset>\n`;

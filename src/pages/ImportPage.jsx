@@ -2,7 +2,7 @@
 // menu, with a red dot, until the first import or "Hide from menu"). Reads the
 // public Steam inventory (GET /api/inventory/state?steamInventory=1, cached
 // 10 min on the server; the demo has its own example rows), shows what the
-// items are worth on Skinport and White.market, lets the user filter and pick
+// items are worth on the public pages' markets, lets the user filter and pick
 // them, type what each cost, and adds them in one go.
 // Dismiss hides picked items from the list (hooks/useImportDismissed.js).
 import React, { useEffect, useMemo, useRef, useState } from "react";

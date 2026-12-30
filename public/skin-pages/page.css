@@ -8,7 +8,7 @@
   --page: #151517; --card: #202023; --card-hover: #2a2a2e; --picture: #111113; --line: #323237;
   --text: #f7f7f8; --sub: #a0a0a8; --row: rgb(255 255 255 / 0.03);
   --soft: #3b3b41; --soft-hover: #4b4b52; --primary: #ffffff; --on-primary: #000000; --profit: #22c55e;
-  --shell: #0c0c0d; --side-text: #f7f7f8; --side-sub: #a0a0a8; --side-line: #323237; --side-open: rgb(255 255 255 / 0.07);
+  --shell: #0c0c0d; --side-text: #f7f7f8; --side-sub: #a0a0a8; --side-line: #323237; --side-tree: #4a4a52; --side-open: rgb(255 255 255 / 0.07);
   --side-hover: rgb(255 255 255 / 0.06); --side-soft: #38383f; --side-soft-hover: #45454d;
 }
 :root.light {
@@ -16,7 +16,7 @@
   --page: #d3dae3; --card: #f5f7fa; --card-hover: #ffffff; --picture: #e6ebf1; --line: rgb(27 42 65 / 0.16);
   --text: #142033; --sub: #414e61; --row: rgb(31 75 130 / 0.045);
   --soft: #f5f7fa; --soft-hover: #ffffff; --primary: #1f4b82; --on-primary: #ffffff; --profit: #0f6b3a;
-  --shell: #1b2a41; --side-text: #f4f6f9; --side-sub: #c3cede; --side-line: rgb(255 255 255 / 0.18); --side-open: rgb(255 255 255 / 0.1);
+  --shell: #1b2a41; --side-text: #f4f6f9; --side-sub: #c3cede; --side-line: rgb(255 255 255 / 0.18); --side-tree: rgb(255 255 255 / 0.3); --side-open: rgb(255 255 255 / 0.1);
   --side-hover: rgb(255 255 255 / 0.07); --side-soft: #30435f; --side-soft-hover: #3b5073;
 }
 
@@ -41,7 +41,11 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
 #menu svg { flex: none; }
 #menu nav > a:hover, #menu li a:hover { color: var(--side-text); background: var(--side-hover); }
 #menu nav > a.open { color: var(--side-text); background: var(--side-open); }
-#menu ul { margin: 2px 0 4px 17px; padding: 0 0 0 9px; list-style: none; border-left: 1px solid var(--side-line); }
+/* The open page's buttons as a tree: .nav-tree in src/index.css. */
+#menu ul { margin: 2px 0 4px 17px; padding: 0; list-style: none; }
+#menu li { position: relative; padding-left: 14px; }
+#menu li::before { content: ""; position: absolute; left: 0; top: -4px; width: 12px; height: 20px; border: solid var(--side-tree); border-width: 0 0 1px 1px; border-bottom-left-radius: 9px; }
+#menu li:not(:last-child)::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 1px solid var(--side-tree); }
 #menu li a { display: block; height: 30px; padding: 0 10px; border-radius: 8px; line-height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #menu li a[aria-current] { color: var(--side-text); }
 .tools { display: flex; align-items: center; gap: 2px; }
@@ -54,7 +58,9 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
 .side .button { justify-content: center; background: var(--side-soft); color: var(--side-text); }
 .side .button:hover { background: var(--side-soft-hover); }
 :root:not(.light) .side .on-light, :root.light .side .on-dark { display: none; }
-:root:not(.signed-in) .member, :root.signed-in .guest { display: none; }
+/* The app's own pages are only for someone who has been in through the landing page and
+   signed in; everybody else has "Track your skins", which leads there. */
+:root:not(.signed-in) :is(.member, #menu nav.app, .tabbar), :root.signed-in .guest { display: none; }
 
 @media (min-width: 768px) {
   .side { position: fixed; z-index: 21; inset: 0 auto 0 0; width: 224px; display: flex; flex-direction: column; padding: 16px 12px; }
@@ -62,6 +68,7 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
   /* Scrolls on a low screen, so the account row stays in view. */
   #menu { display: flex; flex-direction: column; flex: 1; min-height: 0; position: static; width: auto; height: auto; margin: 0 -4px; padding: 0 4px; border: 0; background: none; color: inherit; overflow-y: auto; }
   #menu nav + nav { margin: 16px 0 12px; }
+  :root:not(.signed-in) #menu nav.app + nav { margin-top: 0; }
   #menu nav.owner { margin: auto 0 12px; }
   .side .menu-button { display: none; }
   .tools { margin-bottom: 8px; padding: 0 2px; }
@@ -72,12 +79,13 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
 }
 @media (max-width: 767px) {
   /* The app's top bar and tabs. */
-  html { scroll-padding: 60px 0 64px; }
-  body { padding-bottom: 57px; }
+  html { scroll-padding: 60px 0 8px; }
+  :root.signed-in { scroll-padding-bottom: 64px; }
+  :root.signed-in body { padding-bottom: 57px; }
   .side { position: sticky; z-index: 20; top: 0; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; border-bottom: 1px solid var(--side-line); }
   .tools { margin-left: auto; }
   .account span { display: none; }
-  #menu { position: fixed; inset: 60px 12px auto auto; width: 264px; max-height: calc(100vh - 136px); max-height: calc(100dvh - 136px); margin: 0; padding: 10px; overflow-y: auto; border: 1px solid var(--side-line); border-radius: 12px; background: var(--shell); color: inherit; box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); }
+  #menu { position: fixed; inset: 60px 12px auto auto; width: 264px; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); margin: 0; padding: 10px; overflow-y: auto; border: 1px solid var(--side-line); border-radius: 12px; background: var(--shell); color: inherit; box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); }
   /* The tabs have these. */
   #menu nav.app { display: none; }
   #menu nav.owner { margin-top: 12px; }
@@ -170,6 +178,21 @@ td strong { font-weight: 600; }
 td small { display: block; font-size: 12px; color: var(--sub); }
 td em { margin-left: 8px; font-size: 12px; font-style: normal; color: var(--profit); }
 .none { color: var(--sub); font-weight: 400; }
+td a { text-decoration: none; }
+td a:hover { text-decoration: underline; }
+.prices td { white-space: nowrap; }
+.prices tbody th { width: auto; }
+.prices.linked tbody th a { font-weight: 600; }
+.markets tbody th { width: auto; }
+.markets th a { font-weight: 600; }
+.markets th img { margin-right: 8px; border-radius: 4px; vertical-align: -3px; }
+/* The wears of a skin on the page of one of them. */
+.versions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.versions span { flex: 0 0 100%; font-size: 12px; color: var(--sub); }
+.versions a { padding: 6px 10px; border-radius: 8px; background: var(--card); font-size: 13px; font-weight: 600; line-height: 1.35; text-decoration: none; }
+.versions a:hover { background: var(--card-hover); }
+.versions a[aria-current] { box-shadow: inset 0 0 0 1px var(--sub); }
+.versions small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); font-variant-numeric: tabular-nums; }
 .dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; }
 .mark { display: inline-block; margin-right: 5px; border-radius: 3px; vertical-align: -2px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
@@ -247,6 +270,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 /* Two columns need this much beside the sidebar. */
 @media (min-width: 1024px) {
   .top { grid-template-columns: 420px 1fr; gap: 36px; }
+}
+@media (max-width: 600px) {
+  /* Each row leads to a page with every market. */
+  .prices.linked :is(th, td):nth-child(n+3) { display: none; }
 }
 @media (max-width: 480px) {
   th, td { padding: 10px 6px; }

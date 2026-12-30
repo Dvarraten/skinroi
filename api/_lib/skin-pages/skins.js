@@ -62,6 +62,22 @@ export const FINISHES = ['Fade', 'Doppler', 'Gamma Doppler', 'Case Hardened', 'M
 export const finishBySlug = (slug) => FINISHES.find((f) => f.slug === slug) || null;
 export const finishOf = (skin) => FINISHES.find((f) => f.skins.includes(skin)) || null;
 
+// One version of a skin (its variant and wear) has a page of its own at
+// /skins/{skin}/{version}: "field-tested", "stattrak-field-tested". A knife without
+// wear has none, since its skin page is already about one version.
+export const versionSlug = (variant, wear) => `${variant === 'Normal' ? '' : `${variant.replace('™', '')} `}${wear}`.toLowerCase().replace(/ /g, '-');
+export const versionPath = (skin, variant, wear) => (wear ? `/skins/${skin.slug}/${versionSlug(variant, wear)}` : `/skins/${skin.slug}`);
+// "ak-47-redline/field-tested" → { skin, variant, wear }, or null.
+export function versionBySlug(slug) {
+  const [skinSlug, version, more] = slug.split('/');
+  const skin = version && more === undefined ? skinBySlug(skinSlug) : null;
+  for (const { variant, wears } of skin?.variants || []) {
+    const wear = wears.find((w) => w && versionSlug(variant, w) === version);
+    if (wear) return { skin, variant, wear };
+  }
+  return null;
+}
+
 let names = null;
 // Every market name a page shows (skins, and the Armory's case, charms and
 // stickers), so the prices of everything else are dropped.

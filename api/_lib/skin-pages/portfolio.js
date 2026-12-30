@@ -27,7 +27,7 @@ export function trackerPage(base) {
     body: `${ASSETS}
 <div class="intro"><h1>CS2 inventory value and portfolio tracker</h1>
 <p class="sub">See what your CS2 (CS:GO) inventory is worth, what you paid and what you've made. Free.</p>
-<p class="actions"><a class="button strong" href="${SIGN_IN}">Sign in through Steam</a><a class="button" href="/?utm_source=portfolio-tracker">Try without signing in</a></p>
+<p class="actions"><a class="button strong" href="${SIGN_IN}">Sign in through Steam</a><a class="button" href="/?landing=1&amp;utm_source=portfolio-tracker">Try without signing in</a></p>
 <p class="note">Your Steam inventory has to be public.</p></div>
 ${FEATURES.map(([file, heading, text, alt]) => `<section><h2>${heading}</h2><p class="sub">${text}</p>${shot(file, alt)}</section>`).join('\n')}
 <p class="note">Pictures show example data.</p>
