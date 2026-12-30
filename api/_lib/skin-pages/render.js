@@ -2,6 +2,7 @@
 // visitors get the finished page, with the prices in it. The look is in
 // public/skin-pages/page.css (the site's Dark and Light colours).
 import { getPlatformFee } from '../../../src/utils/platformFees.js';
+import { needsPhase } from '../../../src/shared/dopplerPhase.js';
 import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { FINISHES, GROUPS, SKINS, WEAPONS, WEARS, finishOf, marketName, versionPath, weaponBySlug } from './skins.js';
@@ -40,9 +41,10 @@ export const MARKET = {
   skins: {
     label: 'Skins.com',
     feeNote: 'Fee not confirmed',
-    // One address per skin, with the phase but not the wear or StatTrak™ (from their sitemap).
-    link: (name, phase) => `https://skins.com/item/${`${name.replace(/ \([^)]*\)$/, '').replace(/^(★ )?(StatTrak™|Souvenir) /, '')} ${phase || ''}`
-      .toLowerCase().replace(/[^a-z0-9_\s-]/g, '').trim().replace(/\s+/g, '-')}`,
+    // One address per skin, with the phase but not the wear or StatTrak™ (from their
+    // sitemap). A Doppler as a whole has none.
+    link: (name, phase) => (!phase && needsPhase(name) ? 'https://skins.com/market' : `https://skins.com/item/${`${name.replace(/ \([^)]*\)$/, '').replace(/^(★ )?(StatTrak™|Souvenir) /, '')} ${phase || ''}`
+      .toLowerCase().replace(/[^a-z0-9_\s-]/g, '').trim().replace(/\s+/g, '-')}`),
   },
 };
 const PHASES = ['Ruby', 'Sapphire', 'Black Pearl', 'Emerald', 'Phase 1', 'Phase 2', 'Phase 3', 'Phase 4'];
