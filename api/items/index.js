@@ -27,6 +27,8 @@
 // /api/items?backup=1 — daily cron: copy portfolios to the backup database
 //                       (see _lib/backup.js)
 // /api/items?savePrices=1 — daily cron: save every item's price (see _lib/price-history.js)
+// /api/items?sweepPrices=1 — cron: every item's prices from CSMarketAPI Pro, the
+//                       liquid ones most often (see _lib/csm/sweep.js)
 import { getSessionSteamId } from '../_lib/auth.js';
 import { handleSellPrices } from '../_lib/sell-prices.js';
 import { handleConnections } from '../_lib/connections.js';
@@ -35,6 +37,7 @@ import { handleValueHistory } from '../_lib/value-history.js';
 import { handleSettings, settingsKey } from '../_lib/settings.js';
 import { handleBackup } from '../_lib/backup.js';
 import { handleSavePrices } from '../_lib/price-history.js';
+import { handleSweep } from '../_lib/csm/sweep.js';
 import { handleCollection, handleCollectionPreview, handlePublicCollection } from '../_lib/collection.js';
 import { withPortfolioPhase } from '../_lib/doppler-phase.js';
 import { countData, dataLeft } from '../_lib/rate-limit.js';
@@ -65,6 +68,7 @@ async function handler(req, res) {
   if (req.query?.history) return handleValueHistory(req, res);
   if (req.query?.backup) return handleBackup(req, res);
   if (req.query?.savePrices) return handleSavePrices(req, res);
+  if (req.query?.sweepPrices) return handleSweep(req, res);
   if (req.query?.collection) return handleCollection(req, res);
   if (req.query?.collectionPreview) return handleCollectionPreview(req, res);
   if (req.query?.publicCollection) return handlePublicCollection(req, res);

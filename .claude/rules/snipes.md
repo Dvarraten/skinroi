@@ -104,6 +104,10 @@ has no price for are cached 6 h.
 
 ## CSMarketAPI markets in Snipes
 
+With Pro these come from the sweep's saved prices (`prices.md`), and only names it lacks or has older than 2 h are
+looked up (8 a round, 25,000 credits a day). YouPin, Buff163 and Steam are taken from there too when newer than
+SteamDT's, so Snipes also works while SteamDT is down. The limits below are the free plan's.
+
 CSMarketAPI markets in Snipes (`api/_lib/snipes/csmarket.js`, key in
 `CSMARKETAPI_KEY` or `CSMARKET_API_KEY`): Skinport, Market.CSGO, Waxpeer and
 White.market (`CSMARKETAPI_SNIPES_MARKETS`, their codes) are extra buy and sell

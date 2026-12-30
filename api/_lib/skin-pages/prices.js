@@ -1,5 +1,6 @@
-// Prices for the public skin pages (/skins/…). Anyone can read them, so only
-// sources a marketplace itself offers openly may be added: Skinport's public API
+// Prices for the public skin pages (/skins/…). Every other market comes from
+// CSMarketAPI (csm/public.js), which the owner has approved for these pages. The
+// sources here are the ones a marketplace itself offers openly: Skinport's public API
 // (docs.skinport.com), White.market's partner export (api.white.market/docs_partner)
 // and LIS-SKINS' price file, none with a key, and the APIs in slow-prices.js.
 // Which markets were looked at and why the others are out: .claude/rules/public-pages.md.
@@ -7,6 +8,7 @@
 //   GET /api/items?skinPrices=1       every skin's lowest price per market
 //   GET /api/items?skinPrices=items   the same for cases, stickers, charms and agents
 //   GET /api/items?skinPrices=all     every item's, compact, for Import Inventory
+//   GET /api/items?skinPrices=csm-…   CSMarketAPI's markets (csm/public.js)
 //   GET /api/items?skinPrices=dmarket|skins  markets that take many calls (slow-prices.js)
 //
 // Skins and items are two answers, since one with everything and its links
@@ -26,6 +28,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { sellPriceTarget } from '../../../src/shared/dopplerPhase.js';
 import { appBaseUrl } from '../auth.js';
+import { addCsmParts, handleCsmPart, isCsmPart, partsOf } from '../csm/public.js';
 import { getRedis } from '../redis.js';
 import { itemMarketNames } from './item-index.js';
 import { knownMarketNames } from './skins.js';
@@ -172,6 +175,7 @@ export async function handleSkinPrices(req, res) {
   }
   // Other parameters would each get their own copy in the CDN's cache.
   if (slowMarkets().includes(req.query.skinPrices) && Object.keys(req.query).length === 1) return handleSlowPrices(req.query.skinPrices, res);
+  if (isCsmPart(req.query.skinPrices) && Object.keys(req.query).length === 1) return handleCsmPart(req.query.skinPrices, res);
   const set = Object.hasOwn(SETS, req.query.skinPrices) ? SETS[req.query.skinPrices] : null;
   if (Object.keys(req.query).length > 1 || !set) return res.status(400).json({ error: 'unknown parameter' });
 
@@ -230,19 +234,20 @@ async function ownAnswer(set) {
     status(code) { status = code; return res; },
     json(data) { body = data; return res; },
   };
-  if (SETS[set]) await handleSkinPrices({ method: 'GET', query: { skinPrices: set } }, res);
+  if (isCsmPart(set)) await handleCsmPart(set, res);
+  else if (SETS[set]) await handleSkinPrices({ method: 'GET', query: { skinPrices: set } }, res);
   else await handleSlowPrices(set, res, { readOnly: true });
   return status === 200 ? body : null;
 }
 
 export async function loadSet(set) {
-  if (isPreview()) return ownAnswer(set);
+  if (isPreview() && !isCsmPart(set)) return ownAnswer(set);
   const held = warm.get(set);
   if (held && Date.now() - held.at < WARM_MS) return held.data;
   let data = held?.data || null;
   const slow = !SETS[set];
   try {
-    data = JSON.parse(await get(`${appBaseUrl()}/api/items?skinPrices=${set}`, {}, slow ? SLOW_WAIT_MS : undefined));
+    data = isPreview() ? await ownAnswer(set) : JSON.parse(await get(`${appBaseUrl()}/api/items?skinPrices=${set}`, {}, slow ? SLOW_WAIT_MS : undefined));
   } catch (err) {
     console.error(`[skin-pages] prices (${set}) unavailable:`, err?.message);
     // The pages do without a slow market, so it isn't asked for again by each of them.
@@ -252,25 +257,27 @@ export async function loadSet(set) {
   return data;
 }
 
-let merged = null; // { parts, data }: the last answer with every market
+const merged = new Map(); // set -> { parts, data }: the last answer with every market
 
 // The prices for a page, through the CDN; null when there are none.
 export async function loadSkinPrices(set = '1') {
-  if (set !== '1') return loadSet(set);
-  const markets = slowMarkets();
-  const parts = await Promise.all(['1', ...markets].map(loadSet));
-  const [skins, ...slow] = parts;
-  if (!skins || !slow.some(Boolean)) return skins;
-  if (merged?.parts.length !== parts.length || parts.some((p, i) => p !== merged.parts[i])) {
-    const data = { at: { ...skins.at }, prices: { ...skins.prices } };
-    slow.forEach((answer, i) => {
-      if (!answer) return;
-      data.at[markets[i]] = answer.at;
-      for (const [name, row] of Object.entries(answer.prices)) data.prices[name] = { ...data.prices[name], [markets[i]]: row };
-    });
-    merged = { parts, data };
-  }
-  return merged.data;
+  if (set !== '1' && set !== 'items') return loadSet(set);
+  const markets = set === '1' ? slowMarkets() : [];
+  const parts = await Promise.all([set, ...markets, ...partsOf(set === '1' ? 's' : 'i')].map(loadSet));
+  const [first, ...more] = parts;
+  if (!first || !more.some(Boolean)) return first;
+  const held = merged.get(set);
+  if (held && held.parts.length === parts.length && parts.every((p, i) => p === held.parts[i])) return held.data;
+  const data = { at: { ...first.at }, prices: { ...first.prices } };
+  markets.forEach((market, i) => {
+    const answer = more[i];
+    if (!answer) return;
+    data.at[market] = answer.at;
+    for (const [name, row] of Object.entries(answer.prices)) data.prices[name] = { ...data.prices[name], [market]: row };
+  });
+  const whole = addCsmParts(data, more.slice(markets.length));
+  merged.set(set, { parts, data: whole });
+  return whole;
 }
 
 // Both answers as one, for pages that show skins beside cases. Null unless both
@@ -280,11 +287,12 @@ export async function loadAllPrices() {
   if (!skins || !items) return null;
   // The older of the two reads, per market; a market missing from either is missing.
   const at = Object.fromEntries(Object.keys(skins.at).filter((m) => items.at[m]).map((m) => [m, Math.min(skins.at[m], items.at[m])]));
-  return Object.keys(at).length ? { at, prices: { ...items.prices, ...skins.prices } } : null;
+  const oldest = Math.min(skins.oldest || Infinity, items.oldest || Infinity);
+  return Object.keys(at).length ? { at, prices: { ...items.prices, ...skins.prices }, ...(oldest < Infinity ? { oldest } : {}) } : null;
 }
 
 export function resetSkinPricesForTests() {
   warm.clear();
-  merged = null;
+  merged.clear();
   answers.clear();
 }

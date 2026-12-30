@@ -35,6 +35,8 @@ import { csgoTraderAsks, loadSteamDtRows, steamDtCacheKey } from './snipes/refer
 import { isAdmin } from './stats.js';
 import { sellPriceTarget, needsPhase } from './doppler-phase.js';
 import { csmarketKey } from './market-prices.js';
+import { loadRecords, recordRef } from './csm/store.js';
+import { noteHeld } from './csm/sweep.js';
 
 // Markets the extension pushes. YouPin is added server-side on GET.
 export const MARKETS = ['csfloat'];
@@ -131,6 +133,23 @@ export async function youpinPrices(redis, targets, steamId = null) {
   return { prices, status: warning ? { ok: false, error: warning, at: now } : { ok: true, at: now } };
 }
 
+// With CSMarketAPI Pro: its YouPin and CSFloat prices where they are newer than ours, or
+// for the exact Doppler phase where ours is for any.
+export function withSavedPrices(prices, targets, records) {
+  const out = { ...prices };
+  for (const t of targets) {
+    const record = records.get(t.key);
+    if (!record || (needsPhase(t.name) && !t.phase)) continue;
+    for (const [market, code] of [['youpin', 'YOUPIN'], ['csfloat', 'CSFLOAT']]) {
+      const ref = recordRef(record, code);
+      const ours = out[t.key]?.[market];
+      const better = ref && (!(ours?.priceUsd > 0) || !ours.at || ours.anyPhase || ref.updatedAt > ours.at);
+      if (better) out[t.key] = { ...out[t.key], [market]: { priceUsd: ref.priceUsd, count: ref.count, at: ref.updatedAt, checkedAt: ref.updatedAt } };
+    }
+  }
+  return out;
+}
+
 function toPrice(v) {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : null;
@@ -174,7 +193,7 @@ export async function handleSellPrices(req, res) {
   const names = targets.map((t) => t.key);
 
   if (req.method === 'GET') {
-    const prices = { ...(stored?.prices || {}) };
+    let prices = { ...(stored?.prices || {}) };
     const status = { ...(stored?.status || {}) };
     // The extension only needs names + its own markets; skip SteamDT for it.
     if (!bearer) {
@@ -183,6 +202,8 @@ export async function handleSellPrices(req, res) {
         prices[name] = { ...(prices[name] || {}), youpin: entry };
       }
       status.youpin = youpin.status;
+      prices = withSavedPrices(prices, targets, await loadRecords(names));
+      if (csmarketKey()) await noteHeld(redis, steamId, names, { all: isAdmin(steamId) });
     }
     // compareMarkets tells the site to offer Compare markets (market-prices.js).
     return res.json({ names, targets, prices, status, compareMarkets: !!csmarketKey() });

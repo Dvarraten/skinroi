@@ -3,6 +3,7 @@
 import { setRedisForTests } from '../redis.js';
 import { resetRateLimitsForTests } from '../rate-limit.js';
 import { resetAuthCachesForTests } from '../auth.js';
+import { resetCsmForTests } from '../csm/store.js';
 
 process.env.SESSION_SECRET = 'test-session-secret';
 process.env.APP_URL = 'https://www.skinroi.com';
@@ -76,6 +77,7 @@ export function freshEnv() {
   setRedisForTests(redis);
   resetRateLimitsForTests();
   resetAuthCachesForTests();
+  resetCsmForTests();
   return redis;
 }
 

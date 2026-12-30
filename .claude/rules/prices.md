@@ -1,5 +1,7 @@
 ---
 paths:
+  - "api/_lib/csm/**"
+  - "src/shared/marketShops.js"
   - "api/_lib/{sell-prices,market-prices,connections,csfloat-trades,secret-box}.js"
   - "src/hooks/{useSellPrices,useMarketRows,useCsfloat*,useConnections}.js"
   - "src/utils/{sellPrices,marketCompare,platformFees,platforms,connections,csfloatDetails}.js"
@@ -15,15 +17,16 @@ paths:
 - YouPin comes from SteamDT on the server. Never use the user's own YouPin session.
 - CSFloat listings come from the extension or the worker, since CSFloat answers 429 "too many IPs"
   to Vercel. Every such call goes through the shared queue (`extension.md`).
-- The public skin pages only show markets that offer their prices openly themselves (`public-pages.md`).
-- CSMarketAPI costs credits per lookup, so it is only asked when the user opens something, or
-  within the Snipes budget (`snipes.md`).
+- The public pages show markets that offer their prices openly themselves, and CSMarketAPI's
+  (the owner's decision, `public-pages.md`).
+- CSMarketAPI costs credits per lookup. The owner pays for Pro (20 million a month) and has not approved
+  usage billing above it, so every call counts against one of the daily limits below.
 
 ## Sell prices on Portfolio
 
 Each unsold item shows the better of YouPin and CSFloat after fees; a click lists every market
 with a price, best first, with the Compare markets rows fetched when it opens
-(`hooks/useMarketRows.js`, 30 min in memory). Those replace our own YouPin / CSFloat price when they are newer or for the exact Doppler phase (`freshestOwnRows`), on the button too. Steam is listed last and never "best".
+(`hooks/useMarketRows.js`, 30 min in memory). The server also puts the sweep's YouPin / CSFloat price in place of ours when it is newer (`withSavedPrices`). Those replace our own YouPin / CSFloat price when they are newer or for the exact Doppler phase (`freshestOwnRows`), on the button too. Steam is listed last and never "best".
 
 YouPin comes from SteamDT (`loadSteamDtRows` in `snipes/reference.js`, the same 30 min cache and
 call gate as Snipes), added on each site `GET /api/items?sellPrices=1`. CSFloat is fetched by the
@@ -38,18 +41,41 @@ Phase 2") or its paint index; CSFloat filters by `paint_index`. When the phase i
 has nothing for it), and always for YouPin (SteamDT has no per-phase prices), the price is the lowest
 of any phase, flagged `anyPhase` and shown with a `*`; nothing is called best then.
 
+## CSMarketAPI: every item, liquid ones most often
+
+`api/_lib/csm/sweep.js` reads all ~33,000 names (a Doppler also per phase) in turn and `csm/store.js` keeps
+the answers for Compare markets, Portfolio, Snipes and the public pages. There is no bulk call, and one
+round on every market costs about 1.2 million credits, so not everything can be fresh:
+- Tier by the Snipes liquidity score: 75 and up, and what anyone holds in Portfolio, about every hour;
+  50 to 74 every 8 h; the rest every 2 days; nobody sells it once a week. All of them are stretched or
+  shrunk alike (`scaleFor`) so a day costs what the day has. More held items make every tier slower,
+  never dearer.
+- 12 main markets each time, the other 24 once a day for liquid items and once a week for the rest: they are
+  mostly small sites and trade sites.
+- Limits: 600,000 a day for the sweep and 38,000 for lookups and Snipes stay under 20 million in 31 days.
+  The day's share also follows what `/v2/account` says is left of the month, so billing is never reached.
+- Pro is seen by the sweep from `/v2/account`; nothing is set in Vercel. On the free plan the sweep does
+  nothing and the old limits (`CSMARKETAPI_*`) apply.
+- Vercel's free plan runs a cron once a day at any minute of its hour, hence 72 of them (of 100 allowed). A full
+  run used 1.8 s of CPU for 1,344 items in a test; the plan has 4 CPU hours a month and stops the site when they are used up,
+  so check Usage in Vercel before making runs longer or more frequent.
+- A price is dated when CSMarketAPI read the market, up to 6 h before our call.
+- The market order in `csm/markets.js` is part of the saved format: only add at the end.
+- `src/shared/marketShops.js`: shops and trade sites, never called lowest or best.
+GamerPay is left out (bankrupt).
+
 ## Compare markets
 
 Compare markets (Portfolio card / list ⋯ menu, shown when the server has
 `CSMARKETAPI_KEY`; `compareMarkets` in the sell-prices answer): one item's lowest
-listing on 12 markets from CSMarketAPI (`api/_lib/market-prices.js`,
+listing on every market CSMarketAPI has (12 on the free plan) (`api/_lib/market-prices.js`,
 `GET /api/items?marketPrices=1&name=&phase=`, `src/components/MarketCompareModal.jsx`,
 `utils/marketCompare.js`): price, after-fee price and profit where
 `platformFees.js` knows the fee, listings, and a link to the item on that
 market (CSMarketAPI's `market_link`, else our own search link). It costs 1
 credit per market per lookup (free plan 20,000 a month, no card, 429 when used
-up), so it only looks up when the user opens it, caches each item 30 min,
-stops at `CSMARKETAPI_DAILY_CREDITS` (default 640, shared with Snipes) and pauses after a 429 (1 h when the month's credits are gone, 1 min for the per-minute limit). Only successful answers are charged. Pro ($9.99 a month, 20 million credits) changes nothing here by itself: raise `CSMARKETAPI_DAILY_CREDITS`, `CSMARKETAPI_SNIPES_DAILY_CREDITS` and `CSMARKETAPI_SNIPES_PER_ROUND`.
+up), so it uses the sweep's price when that is under 30 min old, else looks up when the user opens it, caches each item 30 min,
+stops at `CSMARKETAPI_DAILY_CREDITS` (default 640, shared with Snipes) and pauses after a 429 (1 h when the month's credits are gone, 1 min for the per-minute limit). Only successful answers are charged. With Pro the limit is `PRO_DAILY_CREDITS` and the variable is not used.
 `CSMARKETAPI_MARKETS` (comma list of their codes) picks the markets. The demo
 shows made-up rows (`buildDemoMarketRows`).
 

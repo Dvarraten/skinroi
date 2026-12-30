@@ -42,8 +42,7 @@ function BestTag({ show }) {
 // and what it makes over cost. A click (or tap) shows each market's lowest
 // listing, its after-fee price and profit, best first.
 function MarketIcon({ id, size = 14, className = "" }) {
-  const icon = PLATFORM_CONFIG[id]?.icon;
-  if (!icon) return null;
+  const icon = PLATFORM_CONFIG[id]?.icon || `/skin-pages/${id}.webp`;
   return <img src={icon} alt="" style={{ width: size, height: size }} className={`rounded-sm object-contain shrink-0 ${className}`} />;
 }
 
