@@ -109,11 +109,10 @@ const setTile = ({ href, title, image, alt, small, line, top }) => `<a class="ti
 // A sticker, charm or agent: it has no page of its own, so it leads to the
 // market that has it cheapest.
 function marketTile({ name, image, tier, label, small, search = `${label} ${small}` }, prices) {
-  const rows = rowsOf(prices, name).sort((a, b) => a.cents - b.cents);
-  const [best] = rows;
+  const best = priceOf(prices, name);
   const found = best && MARKET[best.market].link(name);
   const [el, attrs] = found ? ['a', ` href="${esc(found)}" rel="nofollow noopener" target="_blank"`] : ['div', ''];
-  return `<${el} class="tile"${attrs} data-name="${esc(search.toLowerCase())}" data-price="${rows[0] ? rows[0].cents / 100 : ''}"><span class="pic">${img(image, name, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name"><small>${esc(small)}</small>${esc(label)}</span><span class="from">${best ? `from ${usd(best.cents)}<small>${marketMark(best.market)}</small>` : '<span class="none">No listing</span>'}</span></${el}>`;
+  return `<${el} class="tile"${attrs} data-name="${esc(search.toLowerCase())}" data-price="${best ? best.cents / 100 : ''}"><span class="pic">${img(image, name, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name"><small>${esc(small)}</small>${esc(label)}</span><span class="from">${best ? `from ${usd(best.cents)}<small>${marketMark(best.market)}</small>` : '<span class="none">No listing</span>'}</span></${el}>`;
 }
 
 const filters = (noun, sorts) => `<form class="filters" data-noun="${noun}" hidden>

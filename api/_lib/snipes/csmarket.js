@@ -18,7 +18,13 @@
 import {
   csmarketKey, dailyBudget, fetchLatest, spendCredits, MARKET_INFO,
 } from '../market-prices.js';
+import { loadPlan, loadRecords, marketLink, recordRef } from '../csm/store.js';
 
+// With Pro every item's saved prices (csm/store.js) come first, and only items whose
+// record is old or missing are looked up, within the PRO_ limits.
+const PRO_FRESH_MS = 2 * 60 * 60 * 1000;
+const PRO_PER_ROUND = 8;
+const PRO_DAILY = 25_000;
 // Fresh for 1 h; kept 24 h and still used after that. Stale items are looked
 // up again (after items with no entry) when the round and day have credits.
 const FRESH_MS = 60 * 60 * 1000;
@@ -66,6 +72,14 @@ export function rowToRef(row, at) {
   };
 }
 
+// A saved record as an entry like a lookup's.
+function recordEntry(record, markets, name, links) {
+  return Object.fromEntries(markets.map(({ id, code }) => {
+    const ref = recordRef(record, code);
+    return [id, ref && { ...ref, url: marketLink(links, code, name) }];
+  }));
+}
+
 // items: [{ name, priority }] (higher priority first). Returns
 // { refs: Map(name → { [marketId]: ref | null }), warning }.
 export async function loadCsmarketRefs(redis, items, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
@@ -84,9 +98,17 @@ export async function loadCsmarketRefs(redis, items, { env = process.env, fetchI
     age.set(n, cachedAt || 0);
     if (now - (cachedAt || 0) < FRESH_MS) fresh.add(n);
   });
+  const plan = await loadPlan(redis, now);
+  const pro = Boolean(plan?.pro);
+  for (const [n, record] of await loadRecords(names, now)) {
+    if (record.main <= (age.get(n) || 0) || now - record.main > KEEP_S * 1000) continue;
+    refs.set(n, recordEntry(record, markets, n, plan.links));
+    age.set(n, record.main);
+    if (now - record.main < PRO_FRESH_MS) fresh.add(n);
+  }
 
-  const perRound = intEnv(env.CSMARKETAPI_SNIPES_PER_ROUND, 4);
-  const cap = pacedCap(Math.min(intEnv(env.CSMARKETAPI_SNIPES_DAILY_CREDITS, 480), dailyBudget(env)), now);
+  const perRound = pro ? PRO_PER_ROUND : intEnv(env.CSMARKETAPI_SNIPES_PER_ROUND, 4);
+  const cap = pacedCap(pro ? PRO_DAILY : Math.min(intEnv(env.CSMARKETAPI_SNIPES_DAILY_CREDITS, 480), dailyBudget(env)), now);
   // No entry first, then stale ones, each by priority.
   const missing = [...items]
     .filter((i) => !fresh.has(i.name))

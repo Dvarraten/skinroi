@@ -7,6 +7,9 @@ import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { FINISHES, GROUPS, SKINS, WEAPONS, WEARS, finishOf, marketName, versionPath, weaponBySlug } from './skins.js';
 import { MARKETS } from './markets-data.js';
+import { SHOP_IDS } from '../../../src/shared/marketShops.js';
+import { MARKET_INFO } from '../csm/markets.js';
+import { csmLink } from '../csm/public.js';
 import { LANDING_LINK } from '../../../src/shared/siteMenus.js';
 import { patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
 import { itemPaths, skinSources } from './item-index.js';
@@ -47,6 +50,17 @@ export const MARKET = {
       .toLowerCase().replace(/[^a-z0-9_\s-]/g, '').trim().replace(/\s+/g, '-')}`),
   },
 };
+// The markets whose prices only come from CSMarketAPI. The seller fee is shown where
+// markets-data.js has one flat fee read on the market's own page.
+const WITH_FEE = ['csmoney', 'buff163', 'csdeals'];
+for (const { id, label } of Object.values(MARKET_INFO)) {
+  MARKET[id] ||= {
+    label,
+    ...(WITH_FEE.includes(id) ? { fee: true } : { feeNote: SHOP_IDS.has(id) ? 'Shop or trade site' : id === 'steam' ? 'Steam balance only' : 'Fee not confirmed' }),
+    link: (name) => csmLink(id, name),
+  };
+}
+const MANY_MARKETS = 6; // columns in a table, and names in a sentence
 const PHASES = ['Ruby', 'Sapphire', 'Black Pearl', 'Emerald', 'Phase 1', 'Phase 2', 'Phase 3', 'Phase 4'];
 const RELATED = 6;
 
@@ -58,7 +72,9 @@ export const usd = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimu
 const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
 const list = (words, last = 'and') => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${last} ${words.at(-1)}`);
 // "Skinport, White.market and LIS-SKINS": the markets these prices are from.
-export const marketNames = (prices, last) => list(Object.keys(MARKET).filter((m) => prices?.at[m]).map((m) => MARKET[m].label), last);
+// "35 markets" when there are too many to name.
+const nameMarkets = (ids, last) => (ids.length > MANY_MARKETS ? `${ids.length} markets` : list(ids.map((m) => MARKET[m].label), last));
+export const marketNames = (prices, last) => nameMarkets(Object.keys(MARKET).filter((m) => prices?.at[m]), last);
 const steamImage = (skin, size) => `https://community.akamai.steamstatic.com/economy/image/${skin.image}/${size}`;
 // Data for search engines sits in a <script>, so "</script>" may not appear in it.
 const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
@@ -88,8 +104,8 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=8">
-<script src="/skin-pages/page.js?v=8"></script>
+<link rel="stylesheet" href="/skin-pages/page.css?v=9">
+<script src="/skin-pages/page.js?v=9"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
 <body>
@@ -115,7 +131,11 @@ export const rowsOf = (prices, key) => Object.entries(prices?.prices[key] || {})
   .filter(([market]) => MARKET[market])
   .map(([market, row]) => ({ market, cents: row[0], listings: row[1], row }));
 
-export const cheapest = (rows) => rows.reduce((a, b) => (!a || b.cents < a.cents ? b : a), null);
+// A shop's or trade site's price only counts when no market has the item.
+export const cheapest = (rows) => {
+  const markets = rows.filter((r) => !SHOP_IDS.has(r.market));
+  return (markets.length ? markets : rows).reduce((a, b) => (!a || b.cents < a.cents ? b : a), null);
+};
 
 // Every version of a skin with a price: [{ variant, wear, name, rows, best }].
 export function offers(skin, prices, variants = skin.variants) {
@@ -128,18 +148,32 @@ export function offers(skin, prices, variants = skin.variants) {
 export const lowest = (all) => all.filter((o) => o.best).reduce((a, b) => (!a || b.best.cents < a.best.cents ? b : a), null);
 const fromPrice = (skin, prices) => lowest(offers(skin, prices, skin.variants.slice(0, 1)))?.best.cents ?? null;
 
+const DAY_MS = 86400_000;
+// When the markets' own files were read. CSMarketAPI's prices are read item by item, so
+// the oldest of those is said too; the market table has each one's own time.
 export function readAt(prices) {
   const oldest = Math.min(...Object.values(prices.at));
   const text = new Date(oldest).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  return `<time datetime="${new Date(oldest).toISOString()}">${text} UTC</time>`;
+  const days = prices.oldest ? Math.ceil((oldest - prices.oldest) / DAY_MS) : 0;
+  return `<time datetime="${new Date(oldest).toISOString()}">${text} UTC</time>${days > 0 ? `, some up to ${plural(days, 'day')} earlier` : ''}`;
 }
+const shortTime = (ms) => `<time datetime="${new Date(ms).toISOString()}">${new Date(ms).toLocaleString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time>`;
 
 const marketHead = (m) => `<img src="/skin-pages/${m}.webp" alt="" width="16" height="16">${MARKET[m].label}`;
-const outLink = (href, text) => `<a href="${esc(href)}" rel="nofollow noopener" target="_blank">${text}</a>`;
+const outLink = (href, text) => (!href ? text : `<a href="${esc(href)}" rel="nofollow noopener" target="_blank">${text}</a>`);
+
+// The markets a table with a column each has room for: the ones that are cheapest most
+// often, then the ones that have the most.
+function columns(offered, markets) {
+  if (markets.length <= MANY_MARKETS) return markets;
+  const score = (m) => offered.reduce((n, o) => n + (o.best?.market === m ? 100 : 0) + (o.rows.some((r) => r.market === m) ? 1 : 0), 0);
+  return markets.map((m) => [score(m), m]).sort((a, b) => b[0] - a[0]).slice(0, MANY_MARKETS).map(([, m]) => m);
+}
 
 // One row per wear or phase: the lowest price, then every market's. With `href` (each
 // row has a page of its own) phones only show the lowest.
-function priceTable(caption, first, offered, markets, label, href) {
+function priceTable(caption, first, offered, all, label, href) {
+  const markets = columns(offered, all);
   return `<section class="panel"><h2>${esc(caption)}</h2><div class="scroll"><table class="prices${href ? ' linked' : ''}">
 <thead><tr><th scope="col">${first}</th><th scope="col">Lowest</th>${markets.map((m) => `<th scope="col">${marketHead(m)}</th>`).join('')}</tr></thead>
 <tbody>${offered.map((o) => `<tr><th scope="row">${href ? `<a href="${href(o)}">${esc(label(o))}</a>` : esc(label(o))}</th><td>${o.best ? `<strong>${usd(o.best.cents)}</strong><small>${marketMark(o.best.market)}</small>` : '<span class="none">No listing</span>'}</td>${markets.map((m) => {
@@ -153,12 +187,14 @@ function priceTable(caption, first, offered, markets, label, href) {
 // that don't have it come last.
 export function marketTable(caption, offer, prices) {
   const rows = [...offer.rows].sort((a, b) => a.cents - b.cents);
+  const low = cheapest(rows);
   const without = Object.keys(MARKET).filter((m) => prices.at[m] && !rows.some((r) => r.market === m));
+  const few = without.length <= MANY_MARKETS;
   return `<section class="panel"><h2>${esc(caption)}</h2><div class="scroll"><table class="markets">
-<thead><tr><th scope="col">Market</th><th scope="col">Price</th><th scope="col">Listings</th><th scope="col">Seller gets</th></tr></thead>
-<tbody>${rows.map((r, i) => `<tr><th scope="row">${outLink(MARKET[r.market].link(offer.name), marketHead(r.market))}</th><td><strong>${usd(r.cents)}</strong>${i === 0 && rows.length > 1 ? '<em>Lowest</em>' : ''}</td><td>${r.listings ? r.listings.toLocaleString('en-US') : '<span class="none">–</span>'}</td><td>${MARKET[r.market].fee ? usd(Math.round(r.cents * (1 - getPlatformFee(r.market, undefined, r.cents / 100)))) : `<span class="none">${MARKET[r.market].feeNote}</span>`}</td></tr>`).join('\n')}
-${without.map((m) => `<tr><th scope="row">${marketHead(m)}</th><td class="none" colspan="3">No listing</td></tr>`).join('\n')}</tbody>
-</table></div></section>`;
+<thead><tr><th scope="col">Market</th><th scope="col">Price</th><th scope="col">Listings</th><th scope="col">Seller gets</th><th scope="col">Read</th></tr></thead>
+<tbody>${rows.map((r) => `<tr><th scope="row">${outLink(MARKET[r.market].link(offer.name), marketHead(r.market))}</th><td><strong>${usd(r.cents)}</strong>${r === low && rows.length > 1 ? '<em>Lowest</em>' : ''}</td><td>${r.listings ? r.listings.toLocaleString('en-US') : '<span class="none">–</span>'}</td><td>${MARKET[r.market].fee ? usd(Math.round(r.cents * (1 - getPlatformFee(r.market, undefined, r.cents / 100)))) : `<span class="none">${MARKET[r.market].feeNote}</span>`}</td><td>${shortTime(r.row[2] || prices.at[r.market])}</td></tr>`).join('\n')}
+${few ? without.map((m) => `<tr><th scope="row">${marketHead(m)}</th><td class="none" colspan="4">No listing</td></tr>`).join('\n') : ''}</tbody>
+</table></div>${few ? '' : `<p class="note">No listing on ${list(without.map((m) => MARKET[m].label), 'or')}.</p>`}</section>`;
 }
 
 // Each phase in the cheapest of these wears.
@@ -325,7 +361,7 @@ export function skinPage(skin, prices, base) {
 <p>${answer}</p>
 <p>${rarity ? `${rarity}. ` : ''}${esc(wearText(skin))}</p>
 ${floatBar(skin)}
-${prices ? `<p class="note">Read ${readAt(prices)}.${skin.minFloat == null ? '' : ' Open a wear for its listings and what the seller gets.'}</p>` : ''}
+${prices ? `<p class="note">Read ${readAt(prices)}.${skin.minFloat == null ? '' : ' Open a wear for every market, its listings and what the seller gets.'}</p>` : ''}
 ${sourceLinks(skin)}
 ${finish ? `<p><a href="/finishes/${finish.slug}">All ${esc(finish.name)} skins and prices</a></p>` : ''}
 ${patternPageUrl(skin) ? `<p><a href="${patternPageUrl(skin)}">${esc(plain)} patterns</a></p>` : ''}</div>
@@ -359,7 +395,7 @@ ${TRACK}
       `${plain} price in CS2`,
     ),
     description: best
-      ? `${plain} from ${usd(best.best.cents)}. Lowest price for every wear${extras.length ? ` and ${list(extras)}` : ''} on ${list(labels)}.`
+      ? `${plain} from ${usd(best.best.cents)}. Lowest price for every wear${extras.length ? ` and ${list(extras)}` : ''} on ${labels.length > MANY_MARKETS ? `${labels.length} markets` : list(labels)}.`
       : `${plain} in CS2: rarity, float range, wears and prices.`,
     image,
     crumbs: [{ name: skin.weapon, path: `/skins/${skin.weaponSlug}` }, { name: skin.title, path: `/skins/${skin.slug}` }],
@@ -398,7 +434,7 @@ export function versionPage({ skin, variant, wear }, prices, base) {
     index: !allRead(prices) || Boolean(best && image),
     title: fitTitle(`${plain} (${wear}) - CS2 Skin Price`, `${plain} (${wear}) - CS2 Price`, `${plain} ${wear} CS2 Price`, `${plain} (${short}) - CS2 Price`, `${plain} (${short})`),
     description: best
-      ? `${plain} (${wear}) from ${usd(best.cents)} on ${MARKET[best.market].label}. Lowest price on ${list(offer.rows.map((r) => MARKET[r.market].label))}, with listings and seller fees.`
+      ? `${plain} (${wear}) from ${usd(best.cents)} on ${MARKET[best.market].label}. Lowest price on ${nameMarkets(offer.rows.map((r) => r.market))}, with listings and seller fees.`
       : `${plain} (${wear}) in CS2: float range, other wears and prices.`,
     image,
     crumbs: [

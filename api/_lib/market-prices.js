@@ -21,52 +21,35 @@
 //     of it, default 480) and pause after a 429 from them: 1 h when the
 //     month's credits are gone, 1 min for their per-minute limit.
 // Answers that aren't successful are free, so their credits go back.
+// With Pro (csm/sweep.js sees that by itself) every market is asked for, a saved price
+// under 30 min old is used instead, and the limits are PRO_DAILY_CREDITS.
 
 import { hit } from './rate-limit.js';
 import { getRedis } from './redis.js';
 import { getSessionSteamId } from './auth.js';
 import { isAdmin } from './stats.js';
 import { needsPhase } from './doppler-phase.js';
+import { CODES, MAIN_CODES, MARKET_INFO } from './csm/markets.js';
+import { isPro, loadPlan, loadRecords, recordRows } from './csm/store.js';
+
+export { MARKET_INFO };
 
 const API = 'https://api.csmarketapi.com/v2/listings/latest/aggregate';
 const CACHE_TTL_S = 30 * 60;
 const PAUSE_S = 60 * 60;
 const RATE_PAUSE_S = 60;
 const DEFAULT_DAILY_CREDITS = 640;
+// With Pro: lookups here and in Snipes, beside what csm/sweep.js reads by itself. Must
+// stay within ON_DEMAND there, or the month's credits could run out.
+const PRO_DAILY_CREDITS = 38_000;
+// A saved price this young is as good as asking again.
+const SAVED_FRESH_MS = 30 * 60 * 1000;
 const MAX_NAME = 200;
 // New lookups one account gets a day, so nobody can use up the budget everyone
 // shares. The owner, whose key it is, has no limit here.
 const LOOKUPS_PER_ACCOUNT = 20;
+const LOOKUPS_PER_ACCOUNT_PRO = 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-// CSMarketAPI code → our id (matches platformFees.js / PLATFORM_CONFIG where
-// we have one) and label.
-export const MARKET_INFO = {
-  CSFLOAT: { id: 'csfloat', label: 'CSFloat' },
-  YOUPIN: { id: 'youpin', label: 'Youpin' },
-  BUFF163: { id: 'buff163', label: 'Buff163' },
-  BUFFMARKET: { id: 'buffmarket', label: 'Buff.market' },
-  STEAMCOMMUNITY: { id: 'steam', label: 'Steam' },
-  SKINPORT: { id: 'skinport', label: 'Skinport' },
-  MARKETCSGO: { id: 'marketcsgo', label: 'Market.CSGO' },
-  WAXPEER: { id: 'waxpeer', label: 'Waxpeer' },
-  DMARKET: { id: 'dmarket', label: 'DMarket' },
-  CSMONEY: { id: 'csmoney', label: 'CS.MONEY' },
-  WHITEMARKET: { id: 'whitemarket', label: 'White.market' },
-  LISSKINS: { id: 'lisskins', label: 'LIS-SKINS' },
-  SKINBARON: { id: 'skinbaron', label: 'SkinBaron' },
-  CSDEALS: { id: 'csdeals', label: 'CS.Deals' },
-  TRADEIT: { id: 'tradeit', label: 'Tradeit' },
-  SKINSWAP: { id: 'skinswap', label: 'SkinSwap' },
-  SKINS: { id: 'skins', label: 'Skins.com' },
-};
-
-// Markets where you can list an item and wait for a buyer, the ones worth
-// comparing for a sale. 12 credits per lookup.
-const DEFAULT_MARKETS = [
-  'CSFLOAT', 'YOUPIN', 'BUFF163', 'STEAMCOMMUNITY', 'SKINPORT', 'MARKETCSGO',
-  'WAXPEER', 'DMARKET', 'CSMONEY', 'WHITEMARKET', 'LISSKINS', 'BUFFMARKET',
-];
 
 const PHASES = ['Phase 1', 'Phase 2', 'Phase 3', 'Phase 4', 'Ruby', 'Sapphire', 'Black Pearl', 'Emerald'];
 
@@ -75,14 +58,16 @@ export function csmarketKey(env = process.env) {
   return env.CSMARKETAPI_KEY || env.CSMARKET_API_KEY || null;
 }
 
-export function configuredMarkets(env = process.env) {
+// Every market with Pro, else the 12 main ones (12 credits a lookup).
+export function configuredMarkets(env = process.env, pro = false) {
   const list = String(env.CSMARKETAPI_MARKETS || '')
     .split(',').map((s) => s.trim().toUpperCase()).filter(Boolean);
-  const picked = (list.length ? list : DEFAULT_MARKETS).filter((m) => /^[A-Z0-9]{2,20}$/.test(m));
+  const picked = (list.length ? list : pro ? CODES : MAIN_CODES).filter((m) => /^[A-Z0-9]{2,20}$/.test(m));
   return [...new Set(picked)];
 }
 
-export function dailyBudget(env = process.env) {
+export function dailyBudget(env = process.env, pro = false) {
+  if (pro) return PRO_DAILY_CREDITS;
   const n = Number(env.CSMARKETAPI_DAILY_CREDITS);
   return Number.isFinite(n) && n >= 0 ? n : DEFAULT_DAILY_CREDITS;
 }
@@ -90,7 +75,7 @@ export function dailyBudget(env = process.env) {
 const day = (now) => new Date(now).toISOString().slice(0, 10);
 const cacheKey = (name, phase) => `skinroi:csm:${name}${phase ? `|${phase}` : ''}`;
 const creditsKey = (now) => `skinroi:csm:credits:${day(now)}`;
-const PAUSE_KEY = 'skinroi:csm:pause';
+export const PAUSE_KEY = 'skinroi:csm:pause';
 
 const num = (v) => {
   const n = Number(v);
@@ -159,52 +144,67 @@ export async function spendCredits(redis, credits, cap, now = Date.now()) {
   return true;
 }
 
-// One latest-listings call. Throws an exposed error with a status on failure;
-// a 429 also pauses every CSMarketAPI call. 404 = no rows. The caller has
-// reserved the credits; an answer they don't charge for gives them back (a
-// timeout doesn't, since it may have been charged).
-export async function fetchLatest(redis, { name, phase, markets }, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
+// The call itself: { status, body }. Throws when there is no answer.
+export async function requestListings({ name, phase, markets }, { env = process.env, fetchImpl = fetch } = {}) {
   const url = new URL(API);
   url.searchParams.set('market_hash_name', name);
   for (const m of markets) url.searchParams.append('markets', m);
   url.searchParams.set('currency', 'USD');
   if (phase) url.searchParams.set('phase', phase);
   url.searchParams.set('key', csmarketKey(env));
+  const r = await fetchImpl(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+  return { status: r.status, body: await r.json().catch(() => null) };
+}
 
-  let r;
+// One latest-listings call as our rows. Throws an exposed error with a status on failure;
+// a 429 also pauses every CSMarketAPI call. 404 = no rows. The caller has
+// reserved the credits; an answer they don't charge for gives them back (a
+// timeout doesn't, since it may have been charged).
+export async function fetchLatest(redis, { name, phase, markets }, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
+  let answer;
   try {
-    r = await fetchImpl(url, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(8000) });
+    answer = await requestListings({ name, phase, markets }, { env, fetchImpl });
   } catch {
     throw fail(502, 'CSMarketAPI did not answer');
   }
-  if (!r.ok) await redis.incrby(creditsKey(now), -markets.length);
-  if (r.status === 429) {
-    const { detail } = await r.json().catch(() => ({}));
-    const perMinute = /rate limit/i.test(String(detail || ''));
+  const { status, body } = answer;
+  const ok = status >= 200 && status < 300;
+  if (!ok) await redis.incrby(creditsKey(now), -markets.length);
+  if (status === 429) {
+    const perMinute = /rate limit/i.test(String(body?.detail || ''));
     await redis.set(PAUSE_KEY, 1, { ex: perMinute ? RATE_PAUSE_S : PAUSE_S });
     throw fail(429, perMinute
       ? 'CSMarketAPI is busy; try again in a minute'
       : "CSMarketAPI limit reached (this month's credits are used up); paused for an hour");
   }
-  if (r.status === 401 || r.status === 403) throw fail(502, 'CSMarketAPI rejected the API key');
-  if (r.status === 404) return [];
-  if (!r.ok) throw fail(502, `CSMarketAPI answered ${r.status}`);
-  const body = await r.json().catch(() => null);
+  if (status === 401 || status === 403) throw fail(502, 'CSMarketAPI rejected the API key');
+  if (status === 404) return [];
+  if (!ok) throw fail(502, `CSMarketAPI answered ${status}`);
   return normalizeListings(body, { name, phase });
 }
 
 // One Compare markets lookup: cache, then the daily budget, then CSMarketAPI.
 export async function loadMarketPrices(redis, { name, phase, steamId = null }, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
+  // With Pro most items are read often enough by themselves (csm/sweep.js).
+  const pro = await isPro(redis, now);
+  const key = phase ? `${name}|${phase}` : name;
+  const record = pro ? (await loadRecords([key], now)).get(key) : null;
+  if (record && now - record.main < SAVED_FRESH_MS) {
+    const { links } = await loadPlan(redis, now);
+    return { name, phase: phase || null, rows: recordRows(record, name, phase, links, now), fetchedAt: record.main, cached: true };
+  }
+
   const ck = cacheKey(name, phase);
   const cached = await redis.get(ck);
   if (cached && Array.isArray(cached.rows)) return { ...cached, cached: true };
 
   if (await redis.get(PAUSE_KEY)) throw fail(429, 'CSMarketAPI is paused after a limit answer; try again later');
-  if (steamId && !isAdmin(steamId) && !hit(`compare:${steamId}`, LOOKUPS_PER_ACCOUNT, DAY_MS, now)) {
-    throw fail(429, `You have compared ${LOOKUPS_PER_ACCOUNT} items today. Try again tomorrow.`);
+  const perAccount = pro ? LOOKUPS_PER_ACCOUNT_PRO : LOOKUPS_PER_ACCOUNT;
+  if (steamId && !isAdmin(steamId) && !hit(`compare:${steamId}`, perAccount, DAY_MS, now)) {
+    throw fail(429, `You have compared ${perAccount} items today. Try again tomorrow.`);
   }
-  const markets = configuredMarkets(env);
-  const budget = dailyBudget(env);
+  const markets = configuredMarkets(env, pro);
+  const budget = dailyBudget(env, pro);
   if (!(await spendCredits(redis, markets.length, budget, now))) {
     throw fail(429, `Today's CSMarketAPI budget (${budget} credits) is used up; it resets at midnight UTC`);
   }

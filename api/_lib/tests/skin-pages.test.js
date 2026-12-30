@@ -103,7 +103,7 @@ test('every wear of a skin has a page with all markets', async () => {
   assert.ok(!r.body.includes('noindex'));
   const statTrak = (await call({ skinPage: 'ak-47-redline/stattrak-field-tested' })).body;
   assert.ok(statTrak.includes('From <strong>$54.11</strong> on Skinport.'));
-  assert.equal(statTrak.match(/colspan="3">No listing/g).length, 2, 'the other two markets are listed without a price');
+  assert.equal(statTrak.match(/colspan="4">No listing/g).length, 2, 'the other two markets are listed without a price');
   assert.ok((await call({ skinPage: 'ak-47-redline/minimal-wear' })).body.includes('noindex'), 'nobody sells it');
   const doppler = (await call({ skinPage: 'karambit-doppler/factory-new' })).body;
   assert.ok(doppler.includes('https://lis-skins.com/market/csgo/%E2%98%85-karambit-doppler-phase-1-factory-new/'));
@@ -200,8 +200,9 @@ test('many pages ask each market once and Redis once', async () => {
   for (const slug of ['all', 'ak-47', 'ak-47-redline', 'karambit-doppler', 'awp-asiimov']) await call({ skinPage: slug });
   assert.equal(asked.filter((h) => h === 'api.skinport.com').length, 1);
   // Skins.com, which answers nothing here, is an answer of its own (it reads the first to compare) and is left alone after that.
-  assert.equal(asked.filter((h) => h === 'www.skinroi.com').length, 3);
-  assert.equal(redis.calls.length, 6);
+  // The four parts of CSMarketAPI's prices (csm/public.js) are answers of their own too.
+  assert.equal(asked.filter((h) => h === 'www.skinroi.com').length, 7);
+  assert.equal(redis.calls.length, 10);
   // Another region without the CDN's copy reads the saved one.
   await call({ skinPrices: '1' });
   assert.equal(asked.filter((h) => h === 'api.skinport.com').length, 1);

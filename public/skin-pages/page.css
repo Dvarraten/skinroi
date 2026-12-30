@@ -168,6 +168,7 @@ section > p.sub + .tiles { margin-top: 12px; }
 .float b { position: absolute; top: 12px; transform: translateX(-50%); font-size: 11px; font-weight: 400; color: var(--sub); }
 
 .scroll { overflow-x: auto; }
+.scroll + .note { padding: 4px 14px 10px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 11px 14px; vertical-align: top; }
 thead th { font-size: 12px; font-weight: 400; color: var(--sub); white-space: nowrap; }

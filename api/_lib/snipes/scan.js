@@ -19,6 +19,7 @@ import {
   filterLiquid, hasBookData, isLiquidEnough, liquidityScore, loadIlliquid, markIlliquid,
 } from './liquidity.js';
 import { csfloatRef, loadFeedInfo, mergeFeed } from './csfloat-lowest.js';
+import { loadRecords, newestBooks } from '../csm/store.js';
 
 const DEALS_KEY = 'skinroi:snipes:deals';
 const META_KEY = 'skinroi:snipes:meta';
@@ -49,6 +50,7 @@ const SOURCES = {
   dmarket: fetchDmarketListings,
 };
 const RATE_LIMIT_PAUSE_MS = 15 * 60 * 1000;
+const BOOK_MAX_AGE_MS = 24 * 60 * 60 * 1000; // as long as SteamDT's are used
 
 // Markets an item can be sold on. CSFloat's price is the cheapest CSFloat
 // listing of the same item (see csfloat-lowest.js); DMarket's is its lowest
@@ -227,6 +229,12 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}) 
     }
   }
 
+  // With CSMarketAPI Pro: YouPin and Buff163 (also per Doppler phase) where the saved
+  // prices are newer than SteamDT's, or SteamDT has none.
+  for (const [key, record] of await loadRecords(allWanted.map((w) => w.key), now)) {
+    if (now - record.main < BOOK_MAX_AGE_MS) refs.set(key, newestBooks(refs.get(key) || {}, record));
+  }
+
   // DMarket's lowest ask per item, as one more market to sell on.
   const dmNames = [...new Set(allWanted.filter((w) => !needsPhase(w.name)).map((w) => w.name))];
   const dm = await loadDmarketRefs(redis, dmNames).catch((e) => ({ refs: new Map(), warning: `DMarket prices: ${e.message}` }));
@@ -270,7 +278,7 @@ async function priceAndStore(redis, listings, now, sourcePatch, metaPatch = {}) 
     // Steam volume come from CSFloat's feed.
     const csfloatStats = {
       sales: feedInfo.get(key)?.sales ?? l.marketInfo?.quantity ?? null,
-      steamVolume: feedInfo.get(key)?.steamVolume ?? l.marketInfo?.steamVolume ?? null,
+      steamVolume: feedInfo.get(key)?.steamVolume ?? l.marketInfo?.steamVolume ?? refs.get(key)?.steam?.volume ?? null,
     };
     const stats = { ...base, csfloat: csfloatStats };
     if (!isLiquidEnough(stats)) {

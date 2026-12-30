@@ -19,16 +19,11 @@ const BASE = process.env.REACT_APP_STEAM_SYNC_URL || "";
 const usd = (n) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 function MarketName({ market, label, theme }) {
-  const icon = PLATFORM_CONFIG[market]?.icon;
+  // Markets only this list has: the public pages' logos, named by our id.
+  const icon = PLATFORM_CONFIG[market]?.icon || `/skin-pages/${market}.webp`;
   return (
     <span className={`flex items-center gap-2 min-w-0 ${theme.text}`}>
-      {icon ? (
-        <img src={icon} alt="" className="w-4 h-4 rounded-sm object-contain shrink-0" />
-      ) : (
-        <span className={`w-4 h-4 rounded-sm shrink-0 grid place-items-center text-[9px] font-semibold bg-zinc-500/15 ${theme.subtext}`}>
-          {label.slice(0, 1)}
-        </span>
-      )}
+      <img src={icon} alt="" className="w-4 h-4 rounded-sm object-contain shrink-0" />
       <span className="truncate">{label}</span>
     </span>
   );

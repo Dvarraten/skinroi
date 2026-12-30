@@ -95,12 +95,12 @@ so Google sees one page per list.
 Any skin can be Souvenir since the Souvenir-O-Matic (2026), so versions without a
 listing get no table. `www.skinroi.com` is the main address (`APP_URL`, `robots.txt`, Search Console);
 `skinroi.com` only redirects there.
-Prices are public there, so only sources a marketplace itself offers openly may be used, and only the
-owner adds one. In use: Skinport's public API, White.market's partner export, LIS-SKINS' price file
+Prices are public there, so only the owner adds a source. In use: CSMarketAPI's 36 markets (`csm/public.js`; the
+owner approved showing all of them on 2026-12-30), and read from the markets themselves, which wins where both have a price: Skinport's public API, White.market's partner export, LIS-SKINS' price file
 (`market_export_json/csgo.json`), DMarket's API with the site's own keys and Skins.com's API, whose docs offer
 the listings without a key. LIS-SKINS, DMarket and Skins.com were added because the owner asked; nobody has
-confirmed that they allow public display. Never YouPin, Buff163, SteamDT or
-CSMarketAPI. Looked at in December 2026 and left out:
+confirmed that they allow public display. YouPin and Buff163 only come from CSMarketAPI, never
+from SteamDT. Looked at as sources of their own in December 2026 and left out:
 - CSFloat: `api/v1/listings/price-list` answers without a key but isn't in their docs, and their terms forbid
   automated collection and using their data for a competing service.
 - Avan.market, Buff.market: an API, but it needs an account's key (Avan: after $10 spent; Buff.market:
@@ -115,7 +115,9 @@ The others are one file for all items, fetched at most every 6 h (30 min, then e
 when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which the
 CDN keeps and the pages read; Redis (`skinroi:skinprices:2`) is only read when the CDN
 has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
-prices gets no column. `npm start` has no rewrites: use `vercel dev`. A preview deployment asks the markets
+prices gets no column. CSMarketAPI's part is six answers (`?skinPrices=csm-s0…`, 3 MB each: Vercel stops at 4.5 MB), kept 4 h.
+With more than 6 markets the tables with a column each show the 6 most useful ones; a wear's page has them all, with the
+time each was read, since some are up to a week old. `npm start` has no rewrites: use `vercel dev`. A preview deployment asks the markets
 itself, under its own keys (`skinroi:preview:…`); for DMarket and Skins.com, open `/api/items?skinPrices=dmarket` and
 `=skins` on it once, which reload until the round is read.
 

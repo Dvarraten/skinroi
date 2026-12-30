@@ -2,6 +2,7 @@
 // marketplaces (CSMarketAPI via /api/items?marketPrices=1, see
 // api/_lib/market-prices.js), with the after-fee price and profit where we
 // know the market's fee.
+import { SHOP_IDS } from "../shared/marketShops.js";
 import { getPlatformFee, hasKnownFee } from "./platformFees";
 
 // Our own item links, used when CSMarketAPI sends none (and in the demo).
@@ -25,7 +26,7 @@ export function ownMarketLink(market, name) {
 export function compareRows(rows, cost, name) {
   const out = (rows || []).map((r) => {
     const priced = r.available !== false && r.askUsd != null;
-    const known = hasKnownFee(r.market);
+    const known = hasKnownFee(r.market) && !SHOP_IDS.has(r.market);
     const fee = priced && known ? getPlatformFee(r.market, undefined, r.askUsd) : null;
     const net = fee != null ? Math.round(r.askUsd * (1 - fee) * 100) / 100 : null;
     return {
