@@ -49,6 +49,9 @@ export const PLATFORM_CONFIG = {
   other:    { label: "Other",    icon: null         },
 };
 
+// Markets only CSMarketAPI has: the public pages' logos, named by our id.
+export const marketIcon = (id) => PLATFORM_CONFIG[id]?.icon || `/skin-pages/${id}.webp`;
+
 export function PlatformBadge({ platform, size = "sm" }) {
   if (!platform) return null;
   const key = platform.toLowerCase();

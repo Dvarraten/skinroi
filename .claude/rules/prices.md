@@ -50,7 +50,7 @@ round on every market costs about 1.2 million credits, so not everything can be 
   50 to 74 every 8 h; the rest every 2 days; nobody sells it once a week. All of them are stretched or
   shrunk alike (`scaleFor`) so a day costs what the day has. More held items make every tier slower,
   never dearer.
-- 12 main markets each time, the other 24 once a day for liquid items and once a week for the rest: they are
+- 12 main markets each time, the other 24 about every 4 h for liquid items (Snipes buys there) and once a week for the rest: they are
   mostly small sites and trade sites.
 - Limits: 600,000 a day for the sweep and 38,000 for lookups and Snipes stay under 20 million in 31 days.
   The day's share also follows what `/v2/account` says is left of the month, so billing is never reached.

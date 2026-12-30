@@ -142,3 +142,12 @@ test("Steam is off by default and nets out its 15% fee when picked", () => {
   // 130 / 1.15 - 80 ≈ 33.04
   expect(e.profitUsd).toBeCloseTo(130 / 1.15 - 80);
 });
+
+test("version 6 filters keep their choices and get only the markets added since", () => {
+  const m = migrateFilters({ version: 6, buyMarkets: ["csfloat"], sellMarkets: ["youpin"], maxRefAgeMin: 60 });
+  expect(m.buyMarkets).toContain("skinvault");
+  expect(m.buyMarkets).toContain("csmoney");
+  expect(m.buyMarkets).not.toContain("skinport");
+  expect(m.sellMarkets).toEqual(["youpin"]);
+  expect(m.maxRefAgeMin).toBe(120);
+});

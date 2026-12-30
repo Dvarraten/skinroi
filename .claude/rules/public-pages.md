@@ -47,7 +47,7 @@ deals (`utils/demoSnipes.js`, labelled "Example deals") and swaps them for
 `GET /api/snipes?demo=1` once that has any: deals first seen 15+ min ago,
 without the listings' links, CDN-cached 60 s, never rescans (`api/_lib/snipes/demo.js`).
 The examples stay until some of those pass `DEMO_SNIPE_FILTERS` (every buy
-market, every sell market but Steam).
+market, selling on YouPin, Buff163 or CSFloat).
 Buy in the demo opens the skin on the deal's market (`demoBuyLink`), never the sign-in: being sent there looked
 suspicious (the owner).
 The demo opens with its own tour (`components/DemoGuide.jsx`, steps and texts in `utils/demoGuide.js`):
