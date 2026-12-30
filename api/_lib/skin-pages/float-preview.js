@@ -32,11 +32,11 @@ export function floatPreview(skin, { variant = 'Normal', wear } = {}) {
   const phases = phasesOf(skin.name);
   return `${ASSETS}
 <div class="preview" role="group" aria-label="Float preview" data-skin="${skin.slug}"${variant === 'StatTrak™' ? ' data-stattrak' : ''}>
-<div class="head"><output><b>${from.toFixed(3)}</b> <span>${bands[0].name}</span></output>${phases.length ? `<select aria-label="Phase" autocomplete="off">${phases.map((p) => `<option>${p}</option>`).join('')}</select>` : ''}<button type="button" class="button">Show in 3D</button></div>
+<div class="head"><output><b>${from.toFixed(3)}</b> <span>${bands[0].name}</span></output>${phases.length ? `<select aria-label="Phase" autocomplete="off">${phases.map((p) => `<option>${p}</option>`).join('')}</select>` : ''}<button type="button" class="button" title="Downloads up to 45 MB the first time">Show in 3D</button></div>
 <div class="float-scale${wear ? ' one' : ''}">
 <div class="wears" aria-hidden="true">${bands.map((b, i) => `<span class="${b.short}" style="width:${Math.round((parts[i] / whole) * 10000) / 100}%" data-from="${b.from}" data-to="${b.to}" data-name="${b.name}"${b.to === skin.maxFloat ? ' data-last' : ''}><i></i>${wear ? '' : b.short}<small>${b.from}</small></span>`).join('')}<small>${to}</small></div>
 <input type="range" min="0" max="1000" value="0" aria-label="Float" autocomplete="off">
 </div>
-<p class="note" role="status">3D view by cstema.lt, up to 45 MB the first time. Close to the game, not exact.${patternPageUrl(skin) ? ' Shows pattern 1.' : ''}</p>
+<p class="note" role="status">${patternPageUrl(skin) ? 'The 3D view shows pattern 1.' : ''}</p>
 </div>`;
 }

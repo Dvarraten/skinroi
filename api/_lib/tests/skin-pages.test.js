@@ -78,11 +78,10 @@ test('a skin page has every market, the lowest price and a canonical address', a
   assert.match(r.getHeader('Cache-Control'), /s-maxage=43200/);
   for (const part of [
     '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline">',
-    'From <strong>$24.10</strong> on White.market (Field-Tested)',
+    '<strong>$24.10</strong>', 'Open on White.market', '<small>Field-Tested</small>', '<dd>0.1 – 0.7</dd>',
     '$25.24', '$26.00', 'https://skinport.com/item/ak-47-redline-field-tested',
     'https://lis-skins.com/market/csgo/ak-47-redline-field-tested/', 'href="/skins/ak-47-redline/field-tested"',
     'https://skinport.com/item/stattrak-ak-47-redline-field-tested',
-    'no Factory New',
   ]) assert.ok(r.body.includes(part), part);
   // The product data is the cheapest version alone, never a range across versions.
   const product = [...r.body.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)]
@@ -99,12 +98,12 @@ test('every wear of a skin has a page with all markets', async () => {
   for (const part of [
     '<title>AK-47 Redline (Field-Tested) - CS2 Skin Price</title>',
     '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline/field-tested">',
-    'From <strong>$24.10</strong> on White.market.', 'Float 0.15 to 0.38.', '>405<',
+    '<strong>$24.10</strong>', 'Open on White.market', '<dd>0.15 – 0.38</dd>', '>405<',
     'href="/skins/ak-47-redline/stattrak-field-tested"',
   ]) assert.ok(r.body.includes(part), part);
   assert.ok(!r.body.includes('noindex'));
   const statTrak = (await call({ skinPage: 'ak-47-redline/stattrak-field-tested' })).body;
-  assert.ok(statTrak.includes('From <strong>$54.11</strong> on Skinport.'));
+  assert.ok(statTrak.includes('<strong>$54.11</strong>') && statTrak.includes('Open on Skinport'));
   for (const gone of ['Seller gets', 'Read']) assert.ok(!r.body.includes(gone), `${gone}: the owner wants the page short`);
   assert.ok((await call({ skinPage: 'ak-47-redline/minimal-wear' })).body.includes('noindex'), 'nobody sells it');
   const doppler = (await call({ skinPage: 'karambit-doppler/factory-new' })).body;
@@ -195,7 +194,7 @@ test('Doppler phases get their own prices and links', async () => {
   assert.ok(body.includes('Ruby (Factory New)'));
   assert.ok(body.includes('https://skinport.com/item/karambit-doppler-factory-new+ruby'));
   assert.ok(!body.includes('Black Pearl ('));
-  assert.ok(body.includes('From <strong>$1,083.21</strong>'));
+  assert.ok(body.includes('<small>Lowest price</small><strong>$1,083.21</strong>'));
 });
 
 test('many pages ask each market once and Redis once', async () => {

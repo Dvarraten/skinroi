@@ -25,8 +25,8 @@ let sources = null;
 export function skinSources(name) {
   if (!sources) {
     sources = new Map();
-    const add = (skin, path, title) => sources.set(skin, [...(sources.get(skin) || []), { path, title }]);
-    for (const c of CASES) for (const skin of new Set([...c.items.map((i) => i[0]), ...c.rare])) add(skin, `/cases/${c.slug}`, c.title);
+    const add = (skin, path, title, image) => sources.set(skin, [...(sources.get(skin) || []), { path, title, image }]);
+    for (const c of CASES) for (const skin of new Set([...c.items.map((i) => i[0]), ...c.rare])) add(skin, `/cases/${c.slug}`, c.title, c.image);
     for (const c of COLLECTIONS) for (const [skin] of c.items) add(skin, `/collections/${c.slug}`, c.title);
   }
   // A knife is in many cases; a few links say enough.
