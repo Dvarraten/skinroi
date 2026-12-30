@@ -1,6 +1,6 @@
 // Portfolio's toolbar: search, the Filter button, the segmented sort control,
-// grid / list, and the page's own right-hand `actions`. TabButton is the text
-// tab used above it and on Trades.
+// grid / list, and the page's own right-hand `actions`. PageTabs is the page's
+// tabs above it and on Trades.
 import React from "react";
 import { Search, SlidersHorizontal, LayoutGrid, List, X } from "lucide-react";
 import { SlideThumb, useSlideThumb } from "./ui";
@@ -20,25 +20,36 @@ const SORTS = {
   ],
 };
 
-export function TabButton({ label, count, isActive, onClick, theme, badgeClass, guide }) {
-  // Text tab marked by a 2px accent line, like the nav and Analytics periods.
-  // Put tabs in a row with a bottom border; the line sits on that border.
+// The page's own tabs (Holding / Sold, Incoming / Outgoing / Swaps): one filled track with a
+// selection that slides, a step taller than the toolbar beside it. Fills the width on phones.
+// tabs: [{ value, label, count, guide? }].
+export function PageTabs({ theme, tabs, value, onChange, ariaLabel }) {
+  const [ref, thumb] = useSlideThumb(`${value}:${tabs.map((t) => `${t.value}${t.count}`).join()}`);
   return (
-    <button
-      onClick={onClick}
-      aria-pressed={isActive}
-      data-guide={guide}
-      className={`relative py-2.5 text-[13px] font-medium transition-colors flex items-center gap-1.5 group ${
-        isActive ? theme.text : `${theme.subtext} ${theme.textHover}`
-      }`}
-    >
-      <span>{label}</span>
-      <span data-amounts-visible className={`text-[11px] font-mono ${badgeClass}`}>{count}</span>
-      <span
-        className={`absolute -bottom-px left-0 h-[2px] w-full rounded-full origin-left transition-transform duration-200 ${isActive ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"}`}
-        style={{ backgroundColor: "var(--accent)" }}
-      />
-    </button>
+    <div ref={ref} role="group" aria-label={ariaLabel} className={`relative flex w-full sm:w-auto rounded-xl p-1 ${theme.card}`}>
+      <SlideThumb theme={theme} style={thumb} className="rounded-lg" />
+      {tabs.map((t) => {
+        const on = t.value === value;
+        return (
+          <button
+            key={t.value}
+            type="button"
+            onClick={() => onChange(t.value)}
+            aria-pressed={on}
+            data-on={on}
+            data-guide={t.guide}
+            className={`relative flex-1 sm:flex-none flex items-center justify-center gap-2 h-8 px-3.5 rounded-lg text-[13px] font-semibold whitespace-nowrap transition-colors ${
+              on ? theme.text : `${theme.subtext} ${theme.textHover}`
+            }`}
+          >
+            {t.label}
+            {t.count !== '' && t.count != null && (
+              <span data-amounts-visible className={`text-xs font-mono font-medium ${theme.subtext}`}>{t.count}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -99,8 +110,8 @@ export default function TabsAndSearchbar({
             type="button"
             onClick={onToggleFilters}
             aria-expanded={filtersOpen}
-            className={`shrink-0 flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-colors ${theme.cardBorder} ${
-              filtersOpen || filterCount ? theme.navActive : `${theme.subtext} ${theme.textHover}`
+            className={`shrink-0 flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-xs font-medium transition-colors ${
+              filtersOpen || filterCount ? theme.navActive : `${theme.card} ${theme.subtext} ${theme.textHover}`
             }`}
           >
             <SlidersHorizontal size={13} /> Filter{filterCount > 0 && <span data-amounts-visible className="font-mono">{filterCount}</span>}
@@ -109,7 +120,7 @@ export default function TabsAndSearchbar({
       </div>
 
       {/* Segmented sort control */}
-      <div ref={sortRef} className={`relative flex items-center rounded-lg border p-0.5 ${theme.cardBorder}`}>
+      <div ref={sortRef} className={`relative flex items-center rounded-lg p-[3px] ${theme.card}`}>
         <SlideThumb theme={theme} style={sortThumb} />
         {sorts.map((sort) => (
           <button
@@ -129,7 +140,7 @@ export default function TabsAndSearchbar({
 
       {/* View toggle */}
       {setViewMode && (
-        <div ref={viewRef} className={`relative flex items-center rounded-lg border p-0.5 ${theme.cardBorder}`}>
+        <div ref={viewRef} className={`relative flex items-center rounded-lg p-[3px] ${theme.card}`}>
           <SlideThumb theme={theme} style={viewThumb} />
           <button
             onClick={() => setViewMode('grid')}

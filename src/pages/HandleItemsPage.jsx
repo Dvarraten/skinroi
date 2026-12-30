@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Puzzle, Check } from 'lucide-react';
-import { TabButton } from '../components/TabsAndSearchbar';
+import { PageTabs } from '../components/TabsAndSearchbar';
 import { Page } from '../components/PageHeader';
 import { AddButton, Input, Segmented } from '../components/ui';
 import { ConnectExtensionButton } from '../components/ConnectExtension';
@@ -306,16 +306,20 @@ export default function HandleItemsPage({
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_240px] xl:gap-5 min-[1700px]:grid-cols-[minmax(0,1fr)_330px]">
         <div className="min-w-0">
         {/* Tabs left, search + sort right, on one line above the cards. */}
-        <div className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-3 sm:border-b ${theme.cardBorder} mb-5`}>
-          <div className={`flex items-center gap-6 w-full sm:w-auto border-b sm:border-b-0 ${theme.cardBorder}`}>
-            <TabButton label="Incoming" count={incoming.length} isActive={tab === 'incoming'} onClick={() => setTab('incoming')} guide="trades-incoming" theme={theme} badgeClass={theme.subtext} />
-            <TabButton label="Outgoing" count={outgoing.length} isActive={tab === 'outgoing'} onClick={() => setTab('outgoing')} guide="trades-outgoing" theme={theme} badgeClass={theme.subtext} />
-            {(swaps.length > 0 || tab === 'swaps') && (
-              <TabButton label="Swaps" count={swaps.length} isActive={tab === 'swaps'} onClick={() => setTab('swaps')} theme={theme} badgeClass={theme.subtext} />
-            )}
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 mb-4">
+          <PageTabs
+            theme={theme}
+            ariaLabel="Trades to show"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { value: 'incoming', label: 'Incoming', count: incoming.length, guide: 'trades-incoming' },
+              { value: 'outgoing', label: 'Outgoing', count: outgoing.length, guide: 'trades-outgoing' },
+              ...(swaps.length > 0 || tab === 'swaps' ? [{ value: 'swaps', label: 'Swaps', count: swaps.length }] : []),
+            ]}
+          />
           {(list.length > 0 || onAdd) && (
-            <div className="flex items-center gap-2 sm:pb-2.5 w-full sm:w-auto">
+            <div className="flex items-center gap-2 w-full sm:w-auto">
               {list.length > 0 && pendingValue.priced > 0 && (
                 <p
                   className={`hidden ${swaps.length ? '2xl:block' : 'lg:block'} mr-2 text-[12px] whitespace-nowrap ${theme.subtext}`}
