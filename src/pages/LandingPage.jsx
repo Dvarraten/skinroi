@@ -4,7 +4,7 @@
 // public/landing/ come from the demo: `npm run landing:shots` (Dark and
 // Light sets).
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Moon, Sun } from "lucide-react";
 import SteamIcon from "../components/SteamIcon";
 import Logo from "../components/Logo";
 import { EXTENSION_PAGE_URL } from "../utils/extension";
@@ -200,7 +200,7 @@ function Tour({ theme, isDark }) {
   );
 }
 
-export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onGuest }) {
+export default function LandingPage({ theme, isDark = true, onToggleTheme, onLogin, onDemo, onGuest }) {
   const primary = `inline-flex items-center justify-center gap-2.5 h-11 px-5 rounded-lg text-sm font-medium transition-colors ${theme.primary}`;
   const secondary = `inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-sm font-medium ${theme.card} ${theme.text} ${theme.itemHoverBg} transition-colors`;
 
@@ -215,6 +215,14 @@ export default function LandingPage({ theme, isDark = true, onLogin, onDemo, onG
             ))}
             <button onClick={onDemo} className={`text-[13px] font-medium ${theme.subtext} ${theme.textHover} transition-colors`}>
               Demo
+            </button>
+            <button
+              onClick={onToggleTheme}
+              title={isDark ? "Switch to light" : "Switch to dark"}
+              aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+              className={`-mx-2 p-2 rounded-lg ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg} transition-colors`}
+            >
+              {isDark ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />}
             </button>
             <button onClick={onLogin} className={`flex items-center gap-1.5 text-[13px] font-medium ${theme.text} hover:opacity-80 transition-opacity`}>
               <SteamIcon className="h-3.5 w-3.5" /> Sign in
