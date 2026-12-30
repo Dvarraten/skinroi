@@ -18,6 +18,7 @@ import { caseValue } from '../skin-pages/items.js';
 import { APP_MENU, SITE_MENUS } from '../../../src/shared/siteMenus.js';
 import { PAGE_PATHS } from '../../../src/shared/pagePaths.js';
 import { SUB_MENUS } from '../skin-pages/sidebar.js';
+import { decodeInspectLink } from '../../../src/shared/inspectLink.js';
 import { itemPaths } from '../skin-pages/item-index.js';
 import { CASES, COLLECTIONS, STICKER_ROWS, STICKER_SETS } from '../skin-pages/items-data.js';
 
@@ -516,4 +517,18 @@ test('every case title says CS2, also the long ones', async () => {
     const [, title] = (await call({ skinPage: `case/${box.slug}` })).body.match(/<title>(.*?)<\/title>/);
     assert.ok(title.includes(' - CS2 '), title);
   }
+});
+
+test('the float preview covers the wear of the page, on the skins that have it', async () => {
+  const page = async (path) => (await call({ skinPage: path })).body;
+  const range = (html) => html.match(/<input type="range" min="([\d.]+)" max="([\d.]+)"/)?.slice(1).map(Number);
+  assert.deepEqual(range(await page('ak-47-redline')), [0.1, 0.7]);
+  assert.deepEqual(range(await page('ak-47-redline/minimal-wear')), [0.1, 0.149]);
+  const html = await page('ak-47-redline/stattrak-field-tested');
+  assert.deepEqual(range(html), [0.15, 0.379]);
+  const item = decodeInspectLink(html.match(/data-item="(\w+)"/)[1]);
+  assert.deepEqual([item.defIndex, item.paintIndex, item.statTrak], [7, 282, true]);
+  assert.ok(!(await page('ak-47-asiimov')).includes('Float preview'));
+  const rows = JSON.parse(fs.readFileSync(new URL('../../../public/pattern-tools/skins.json', import.meta.url)));
+  assert.ok(rows.some((r) => r[0] === 7 && r[1] === 282 && r[3] === 'ak-47-redline'));
 });

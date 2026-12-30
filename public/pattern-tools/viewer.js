@@ -10,7 +10,8 @@ const ANSWER_MS = 20000;
 const LOAD_MS = 60000;
 
 // target: { inspect: link } or { def, paint }. `fallback` makes what to show
-// instead when the viewer doesn't answer or can't show the item.
+// instead when the viewer doesn't answer or can't show the item. The figure's
+// change({ float }) changes the item shown, without loading it again.
 export function viewer(target, options, fallback) {
   const figure = document.createElement('figure');
   const frame = document.createElement('iframe');
@@ -29,6 +30,13 @@ export function viewer(target, options, fallback) {
 
   // The link is sent as a message, so it isn't part of any address.
   const send = (message) => frame.contentWindow?.postMessage(message, ORIGIN);
+  // The last change made before the item was there.
+  let ready = false;
+  let waiting = null;
+  figure.change = (changes) => {
+    if (ready) send({ type: 'cs3d:set', options: changes });
+    else waiting = changes;
+  };
   let timer = null;
   let nudge = null;
   const giveUp = async () => {
@@ -52,6 +60,9 @@ export function viewer(target, options, fallback) {
     if (type === 'cs3d:loaded') {
       clearTimeout(timer);
       save.disabled = false;
+      ready = true;
+      if (waiting) figure.change(waiting);
+      waiting = null;
     }
     if (type === 'cs3d:error') giveUp();
     if (type === 'cs3d:screenshot' && dataUrl?.startsWith('data:image/png')) {

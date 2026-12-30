@@ -13,6 +13,7 @@ import { LANDING_LINK } from '../../../src/shared/siteMenus.js';
 import { patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
 import { itemPaths, skinSources } from './item-index.js';
 import { anchor, sidebar, tabBar } from './sidebar.js';
+import { floatPreview } from './float-preview.js';
 
 export const MARKET = {
   skinport: {
@@ -343,6 +344,7 @@ ${sourceLinks(skin)}
 ${finish ? `<p><a href="/finishes/${finish.slug}">All ${esc(finish.name)} skins and prices</a></p>` : ''}
 ${patternPageUrl(skin) ? `<p><a href="${patternPageUrl(skin)}">${esc(plain)} patterns</a></p>` : ''}</div>
 </div>
+${floatPreview(skin)}
 ${phases.length ? priceTable(`${plain} price by phase`, 'Phase', phases, phaseMarkets, (o) => `${o.phase} (${o.wear})`, (o) => `${versionPath(skin, 'Normal', o.wear)}#phases`) : ''}
 ${markets.length ? skin.variants.filter(({ variant }) => all.some((o) => o.variant === variant && o.best)).map(({ variant }) => {
     const offered = all.filter((o) => o.variant === variant);
@@ -428,6 +430,7 @@ export function versionPage({ skin, variant, wear }, prices, base) {
 ${floatBar(skin, float)}
 ${versionLinks(skin, all, offer)}</div>
 </div>
+${floatPreview(skin, { variant, wear })}
 ${best ? marketTable(`${plain} (${wear}) price by market`, offer) : ''}
 ${phases.length ? `<div id="phases">${priceTable('Price by phase', 'Phase', phases, phaseMarkets, (o) => o.phase)}</div>` : ''}
 ${TRACK}

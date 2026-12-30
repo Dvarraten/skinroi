@@ -1,0 +1,25 @@
+/* The float preview on a skin's page. */
+.preview { padding-bottom: 12px; }
+.preview label { display: block; padding: 0 12px; }
+.preview output span { font-size: 13px; color: var(--sub); }
+.preview output b { margin-right: 4px; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Tall enough for a finger; the line itself is thin. Low float is green, high is red, as in the app. */
+.preview input { appearance: none; display: block; width: 100%; height: 36px; margin: 0; padding: 0; border: 0; background: linear-gradient(90deg, var(--profit), var(--warn) 50%, var(--loss)) center / 100% 6px no-repeat; cursor: pointer; }
+.preview input::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border: 3px solid var(--card); border-radius: 50%; background: var(--text); }
+.preview input::-moz-range-thumb { width: 14px; height: 14px; border: 3px solid var(--card); border-radius: 50%; background: var(--text); }
+/* The thumb's middle stops 10px from the line's ends. */
+.preview .ends { display: flex; justify-content: space-between; margin: 0 22px 12px; font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
+/* Each wear as wide as its part of the slider. */
+.preview .ends span[style] { border-left: 1px solid var(--line); padding-left: 4px; }
+.preview .view { display: grid; place-items: center; align-content: center; gap: 8px; margin: 0 6px; }
+.preview .view:not(:has(figure)) { padding: 32px 16px; border-radius: 10px; background: var(--picture); }
+.preview figure { width: 100%; margin: 0; }
+.preview iframe { display: block; width: 100%; aspect-ratio: 2 / 1; border: 0; border-radius: 10px; background: var(--picture); }
+.preview figcaption { margin: 8px 6px; font-size: 12px; color: var(--sub); }
+.preview figure button { margin-left: 6px; }
+.preview figure button:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 600px) {
+  .preview iframe { aspect-ratio: 4 / 3; }
+  .preview .ends { font-size: 11px; }
+  .preview .ends span[style] { padding-left: 3px; }
+}
