@@ -1,18 +1,22 @@
 // The demo's guided tour (components/DemoGuide.jsx): what each step says, which
-// page it belongs to, and which part of that page it points at.
+// page it belongs to, and which button it marks.
 
 // Set for the browser tab once the tour is finished or closed.
 export const GUIDE_DONE_KEY = 'skinroi-demo-guide-done';
 
 const nav = (page) => `[data-nav-target="${page || 'portfolio'}"]`;
+const BOX_BUTTON = '[data-guide="box-button"]';
 
 // page:   null is Portfolio; a step without one can show on any page
-// target: what the box points at on that page
+// target: the button to press, which is marked and moves a little
+// about:  what the box explains and stands beside, when that isn't the button itself
+// own:    the button is in the box itself
 // open:   a tab to switch to first
 // act:    the step is done by clicking the target, so it has no Next button
+// to:     the page the target opens; the box has a button for it when the target is off screen
 // side:   where the box goes first: 'below' keeps the card beside the target free, 'above'
 //         keeps clear of the toasts at the bottom of a phone
-// phoneTarget: a smaller target where `target` fills a phone's screen
+// phoneAbout: a smaller part where `about` fills a phone's screen
 // dim:    the rest of the screen is darkened, for a click in the menu
 // go:     what it says while the visitor is on another page
 export const GUIDE_STEPS = [
@@ -27,38 +31,38 @@ export const GUIDE_STEPS = [
     text: 'Everything is picked and priced for this demo. Click a skin to leave it out, or add them all.',
   },
   {
-    id: 'portfolio', page: null, target: '.item-card',
+    id: 'portfolio', act: true, page: null, target: nav('handleItems'), to: 'handleItems', about: '.item-card',
     title: 'Your skins are now in Portfolio',
-    text: 'See what you paid, today\'s price and your profit after fees.',
+    text: 'See what you paid, today\'s price and your profit after fees. Click Trades to go on.',
     go: { title: 'Your skins are added', text: 'Click Portfolio to see them.' },
   },
   {
-    id: 'incoming', act: true, side: 'below', page: 'handleItems', target: '.trade-card', open: '[data-guide="trades-incoming"]',
+    id: 'incoming', act: true, side: 'below', page: 'handleItems', target: '[data-guide="trade-add"]', about: '.trade-card', open: '[data-guide="trades-incoming"]',
     title: 'Trades come in by themselves',
     text: 'The browser extension finds the skins you get, and fills in what you paid on CSFloat. Click Add on all three.',
   },
   {
-    id: 'outgoing', act: true, side: 'below', page: 'handleItems', target: '.trade-card', open: '[data-guide="trades-outgoing"]',
+    id: 'outgoing', act: true, side: 'below', page: 'handleItems', target: '[data-guide="trade-sell"]', about: '.trade-card', open: '[data-guide="trades-outgoing"]',
     title: 'Now sell them',
     text: 'Skins you trade away are under Outgoing. Click Mark sold on all three to see your profit after fees.',
   },
   {
-    id: 'sold', page: 'handleItems', target: '[data-guide="recent"]', phoneTarget: '[data-guide="recent"] li', side: 'above',
+    id: 'sold', act: true, page: 'handleItems', target: nav('snipes'), to: 'snipes', about: '[data-guide="recent"]', phoneAbout: '[data-guide="recent"] li', side: 'above',
     title: 'There is your profit',
-    text: 'Every sale shows what you made after fees. It is counted in Portfolio and Analytics too.',
+    text: 'Every sale shows what you made after fees. It is counted in Portfolio and Analytics too. Click Snipes to go on.',
   },
   {
-    id: 'snipes', page: 'snipes', target: '.snipe-row',
+    id: 'snipes', act: true, page: 'snipes', target: nav('analytics'), to: 'analytics', about: '.snipe-row',
     title: 'Snipes finds skins to buy',
-    text: 'Skins listed for less than they sell for on another market, with the profit after fees.',
+    text: 'Skins listed for less than they sell for on another market, with the profit after fees. Click Analytics to go on.',
   },
   {
-    id: 'analytics', page: 'analytics', target: 'main section',
+    id: 'analytics', own: true, page: 'analytics', target: BOX_BUTTON, about: 'main section',
     title: 'Analytics shows how it\'s going',
     text: 'Your profit over time, your best sales and what your inventory is worth.',
   },
   {
-    id: 'end', target: '[data-guide="skip-demo"]',
+    id: 'end', own: true, target: BOX_BUTTON,
     title: 'That\'s SkinROI',
     text: 'Keep exploring, or start with your own skins.',
   },
