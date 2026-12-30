@@ -3,7 +3,7 @@
 import { BLUE_TABLE } from '../../../src/shared/blueTable.js';
 import { MAX_SEED, patternPercent } from '../../../src/shared/patternPercent.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
-import { TRACK, esc, fromPrice, layout, nb, usd } from '../skin-pages/render.js';
+import { TRACK, cardRow, esc, fromPrice, layout, pageHead, rarity, summaryPanel, topWith, usd } from '../skin-pages/render.js';
 import { PATTERN_SKINS, patternPageUrl } from './pages.js';
 
 const TOP = 50;
@@ -47,10 +47,8 @@ export function patternPage(skin, base) {
   const columns = fade ? [`${skin.name.split(' | ')[1]} %`] : rows[0].sides.map(([side]) => `${SIDE_LABELS[side]} blue`);
   const plain = skin.title.replace(' | ', ' ');
   const word = fade ? 'fade percentage' : 'blue gem percentage';
-  const over = (limit) => rows.filter((r) => r.percent >= limit).length;
-  const answer = fade
-    ? `Best: pattern <strong>${best.seed}</strong> (${percent(best.percent)}). ${over(95).toLocaleString('en-US')} of 1,001 are 95% or more.`
-    : `Best: pattern <strong>${best.seed}</strong> (${percent(best.percent)} ${SIDE_LABELS[rows[0].sides[0][0]].toLowerCase()} blue). ${over(50)} of 1,001 reach 50%.`;
+  const limit = fade ? 95 : 50;
+  const over = rows.filter((r) => r.percent >= limit).length;
   const method = fade
     ? 'Calculated from the pattern number, as CSFloat and Skinport do it. Buff163 can differ.'
     : 'Share of blue pixels per pattern (csgo-blue-gem-calculator).';
@@ -69,14 +67,21 @@ export function patternPage(skin, base) {
     data: [trailData(base, ...trail)],
     body: `${ASSETS}
 ${crumbs(['Patterns', '/patterns'], [skin.title])}
-<div class="top">
-<section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i></section>
-<div class="lead"><h1>${nb(esc(skin.title))}<small>${fade ? 'Fade percentage' : 'Blue gem percentage'} by pattern number</small></h1>
-<p>${answer}</p>
-<form class="lookup" data-seed-form data-name="${esc(skin.name)}"><label>Your pattern number<input name="seed" type="number" min="0" max="1000" inputmode="numeric" required></label><button class="button strong">Check</button></form>
-<div class="result" data-result aria-live="polite"></div>
-<p><a href="/tools/pattern-checker">Check an inspect link</a> · <a href="/skins/${skin.slug}">${esc(plain)} prices</a></p></div>
-</div>
+${topWith(image, `${skin.title} CS2 skin`, skin.tier, summaryPanel({
+      title: skin.title,
+      kind: `${rarity(skin.tier)}${fade ? 'Fade percentage' : 'Blue gem percentage'} by pattern number`,
+      prices: true,
+      figures: [
+        ['Best pattern', `#${best.seed}`],
+        [fade ? 'Its fade' : `Its ${SIDE_LABELS[rows[0].sides[0][0]].toLowerCase()} blue`, percent(best.percent)],
+        [`At ${limit}% or more`, over.toLocaleString('en-US')],
+      ],
+      more: `<div><form class="lookup" data-seed-form data-name="${esc(skin.name)}"><label>Your pattern number<input name="seed" type="number" min="0" max="1000" inputmode="numeric" required></label><button class="button strong">Check</button></form>
+<div class="result" data-result aria-live="polite"></div></div>${cardRow([
+    { path: `/skins/${skin.slug}`, title: `${plain} prices`, kind: 'Prices', icon: '/skins' },
+    { path: '/tools/pattern-checker', title: 'Check an inspect link', kind: 'Pattern Checker', icon: '/tools/pattern-checker' },
+  ])}`,
+    }))}
 <section class="panel"><h2>Best ${TOP} ${esc(plain)} patterns</h2>${table(sorted.slice(0, TOP), 'Pattern', columns, ranks)}</section>
 <section class="panel"><details><summary>All 1,001 patterns</summary>${table(rows, 'Pattern', columns, ranks)}</details></section>
 <section><p class="note">${method} A higher % has no fixed price.</p>
@@ -104,8 +109,12 @@ export function patternIndex(base, prices) {
     title: 'CS2 patterns: fade % and blue gem %',
     description: `Fade percentage and blue gem percentage for every pattern number of ${PATTERN_SKINS.length} CS2 skins.`,
     body: `${ASSETS}
-<h1>CS2 skin patterns</h1>
-<p class="sub">The pattern number (0–1000) decides how much fade or blue you get. <a href="/tools/pattern-checker">Check yours</a>.</p>
+${pageHead({
+      title: 'CS2 skin patterns',
+      kind: 'The pattern number decides how much fade or blue you get',
+      figures: [['Fade skins', skins.filter((s) => s.skin.kind === 'fade').length, '#fade'], ['Blue gem skins', skins.filter((s) => s.skin.kind === 'blue').length, '#blue'], ['Pattern numbers', '0–1000']],
+      cards: [{ path: '/tools/pattern-checker', title: 'Check your own pattern', kind: 'Pattern Checker', icon: '/tools/pattern-checker' }],
+    })}
 ${group('fade', 'Fade skins')}
 ${group('blue', 'Case Hardened and Heat Treated (blue gems)')}
 ${TRACK}`,
@@ -122,8 +131,7 @@ export function checkerPage(base) {
     data: [trailData(base, ...trail)],
     body: `${ASSETS}
 ${crumbs(['Patterns', '/patterns'], ['Pattern checker'])}
-<h1>CS2 float and pattern checker</h1>
-<p class="sub">Float, pattern, fade/blue % and your item in 3D.</p>
+${pageHead({ title: 'CS2 float and pattern checker', kind: 'Float, pattern, fade/blue % and your item in 3D' })}
 <noscript><p class="sub">The checker needs JavaScript. The <a href="/patterns">pattern tables</a> work without it.</p></noscript>
 <section class="panel tool"><h2>Inspect link</h2><form data-link-form><label class="sr" for="link">Inspect link</label><input id="link" type="text" autocomplete="off" spellcheck="false" placeholder="steam://…csgo_econ_action_preview…"><button class="button strong" disabled>Check</button></form>
 <div class="result" data-link-result aria-live="polite"></div></section>

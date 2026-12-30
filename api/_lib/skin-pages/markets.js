@@ -1,10 +1,10 @@
 // /markets and /markets/{market}: facts from
 // markets-data.js, no prices, so they cost no price read.
 import { MARKETS } from './markets-data.js';
-import { TRACK, esc, layout, usd } from './render.js';
+import { TRACK, cardRow, esc, layout, pageHead, usd } from './render.js';
 
 const EXAMPLE_USD = 100;
-const ASSETS = '<link rel="stylesheet" href="/skin-pages/markets.css?v=3">';
+const ASSETS = '<link rel="stylesheet" href="/skin-pages/markets.css?v=4">';
 const unknown = '<span class="none">Not confirmed</span>';
 // The app's logos (src/assets/platforms), or the first letter where there is none.
 const NO_LOGO = ['tradeit'];
@@ -19,6 +19,7 @@ export const afterFee = ({ rate, high, from }, price) => Math.round(price * 100 
 const afterMaxFee = (calc, price) => (calc.max ? afterFee({ rate: calc.max }, price) : afterFee(calc, price));
 
 export function marketsPage(base) {
+  const fees = MARKETS.flatMap((m) => (m.fee || '').match(/[\d.]+(?=%)/g) || []).map(Number);
   return layout({
     base,
     path: '/markets',
@@ -26,8 +27,7 @@ export function marketsPage(base) {
     description: `Seller fee, payout and trade hold for ${MARKETS.length} CS2 (CS:GO) skin marketplaces, based on each site's own pages.`,
     crumbs: [MARKETS_CRUMB],
     body: `${ASSETS}
-<h1>CS2 skin marketplaces</h1>
-<p class="sub">Seller fees and payouts to buy and sell CS2 (CS:GO) skins.</p>
+${pageHead({ title: 'CS2 skin marketplaces', kind: 'Where to buy and sell CS2 (CS:GO) skins', figures: [['Marketplaces', MARKETS.length], ['Seller fees', `${Math.min(...fees)}% to ${Math.max(...fees)}%`]] })}
 <section class="panel"><table class="markets">
 <thead><tr><th scope="col">Marketplace</th><th scope="col">Seller fee</th><th scope="col">Payout</th></tr></thead>
 <tbody>${MARKETS.map((m) => `<tr><th scope="row"><a class="market" href="/markets/${m.slug}">${logo(m)}<span><b>${esc(m.name)}</b>${domain(m) ? `<small>${esc(domain(m))}</small>` : ''}</span></a></th><td><strong>${text(m.fee)}</strong></td><td>${text(m.payout)}</td></tr>`).join('\n')}</tbody>
@@ -39,16 +39,15 @@ ${TRACK}`,
 
 export function marketPage(market, base) {
   const rows = [
-    ['Website', `<a href="https://${market.domain}" rel="nofollow noopener" target="_blank">${esc(market.domain)}</a>`],
     ['Seller fee', `${text(market.fee)}${market.feeNote ? `<small>${esc(market.feeNote)}</small>` : ''}`],
     ['Trade hold', text(market.hold)],
     ['Payout', text(market.payout)],
     ['Payout fee', text(market.payoutFee)],
   ];
+  let left = null;
   if (market.calc) {
     const most = usd(afterFee(market.calc, EXAMPLE_USD));
-    const amount = market.calc.max ? `${usd(afterMaxFee(market.calc, EXAMPLE_USD))} to ${most}` : most;
-    rows.push([`A $${EXAMPLE_USD} sale`, `${amount} after the seller fee`]);
+    left = market.calc.max ? `${usd(afterMaxFee(market.calc, EXAMPLE_USD))} to ${most}` : most;
   }
   const short = market.name === 'Steam Community Market' ? 'Steam Market' : market.name;
   return layout({
@@ -58,11 +57,14 @@ export function marketPage(market, base) {
     description: `${market.name}: seller fee${market.fee ? ` ${market.fee}` : ''}, payout and trade hold for CS2 skins.`,
     crumbs: [MARKETS_CRUMB, { name: market.name, path: `/markets/${market.slug}` }],
     body: `${ASSETS}
-<h1 class="branded">${logo(market)}<span>${esc(market.name)} fees and payout</span></h1>
-<p class="sub">From ${esc(market.name)}’s own pages, which may be out of date.</p>
+${pageHead({
+      title: `<span class="branded">${logo(market)}<span>${esc(market.name)} fees and payout</span></span>`,
+      kind: 'From its own pages, which may be out of date',
+      figures: [['Seller fee', market.fee && esc(market.fee)], [`You get from a $${EXAMPLE_USD} sale`, left]],
+      more: `<p class="actions"><a class="button strong" href="https://${market.domain}" rel="nofollow noopener" target="_blank">Open ${esc(market.domain)}</a><a class="button" href="/markets">All marketplaces</a></p>`,
+    })}
 <section class="panel"><table class="facts"><tbody>${rows.map(([name, value]) => `<tr><th scope="row">${name}</th><td>${value}</td></tr>`).join('\n')}</tbody></table></section>
-<section><h2>Sources</h2><p>${market.sources.map(([name, url, date]) => `<a href="${esc(url)}" rel="nofollow noopener" target="_blank">${esc(name)}</a> (${date || 'undated'})`).join(' · ')}</p></section>
-<p class="actions"><a class="button" href="/markets">All marketplaces</a></p>
+<section><h2>Sources</h2>${cardRow(market.sources.map(([name, url, date]) => ({ path: url, title: name, kind: date || 'Undated', icon: 'about' })))}</section>
 ${TRACK}`,
   });
 }

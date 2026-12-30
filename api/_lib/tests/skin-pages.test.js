@@ -394,7 +394,7 @@ test('cases, stickers and charms have their own price answer, without sticker li
 test('a case page shows its price and links its collection', async () => {
   answers['api.skinport.com'] = JSON.stringify([...SKINPORT, ...ITEMS]);
   const { body } = await call({ skinPage: 'case/fracture-case' });
-  assert.ok(body.includes('From <strong>$0.50</strong> on Skinport'));
+  assert.ok(body.includes('<small>Lowest price</small><strong>$0.50</strong>') && body.includes('Open on Skinport'));
   assert.ok(body.includes('href="/collections/fracture-collection"'));
   assert.ok(body.includes('79.92%'));
 });
@@ -434,7 +434,7 @@ test('a minimum is never named the best reward', async () => {
     ...list(big.pool.map((i) => i.name), 0.1),
   ]);
   const { body } = await call({ skinPage: 'armory' });
-  const headline = body.slice(body.indexOf('Best with enough listings'), body.indexOf('per credit. A credit'));
+  const headline = body.slice(body.indexOf('Best with enough listings'), body.indexOf('A credit costs'));
   assert.ok(headline.length > 0 && !headline.includes(`#${small.slug}`), headline);
   // Nor is it ranked above a full figure, however high it is.
   const row = (r) => body.indexOf(`class="reward" href="#${r.slug}"`);

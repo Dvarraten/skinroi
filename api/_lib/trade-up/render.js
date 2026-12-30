@@ -3,7 +3,7 @@
 // should read without running it, with the knife and glove contracts worked out.
 import { aheadChance, contractToHash, evaluate, openCatalog, priceOf, wearsOf, WEAR_NAMES, COVERT } from '../../../src/shared/tradeUp.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
-import { TRACK, esc, layout, marketNames, roi, usd } from '../skin-pages/render.js';
+import { TRACK, esc, layout, marketNames, pageHead, roi, usd } from '../skin-pages/render.js';
 import { skinBySlug } from '../skin-pages/skins.js';
 import { tradeUpData } from './data.js';
 
@@ -108,8 +108,7 @@ export function tradeUpPage(prices, base) {
     body: `<link rel="stylesheet" href="/trade-up/trade-up.css?v=5">
 <script type="module" src="/trade-up/trade-up.js?v=3"></script>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/skins">Skin prices</a><i>/</i><span aria-current="page">Trade-up calculator</span></nav>
-<h1>CS2 trade up calculator</h1>
-<p class="sub">Trade ten skins for one of the next rarity, or five Covert for a knife or gloves.</p>
+${pageHead({ title: 'CS2 trade up calculator', kind: 'Trade ten skins for one of the next rarity, or five Covert for a knife or gloves' })}
 ${LADDER}
 <noscript><p class="sub">The calculator needs JavaScript.</p></noscript>
 <div id="trade-up" data-rarity="${RARITY_COLORS.join(',')}">

@@ -6,7 +6,7 @@
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { COLORS, GLOVE_COLORS, GUN_COLORS, KNIFE_FINISHES } from './colors.js';
 import { WEAR_BANDS } from '../../../src/shared/skinFacts.js';
-import { MARKET, TRACK, allRead, cheapest, esc, layout, marketMark, marketNames, nb, rowsOf, usd } from './render.js';
+import { TRACK, allRead, cardRow, cheapest, esc, layout, marketMark, marketNames, nb, pageHead, rarity, rowsOf, summaryPanel, topWith, usd } from './render.js';
 import { anchor } from './sidebar.js';
 import { SKINS, WEAPONS, WEARS, marketName, versionPath } from './skins.js';
 
@@ -102,8 +102,6 @@ const groupLink = (href, name, skin, small) => `<a class="weapon" href="${href}"
 
 const offerTile = ({ skin, cents, wear, market }) => `<a class="tile" href="${versionPath(skin, 'Normal', wear)}"><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.title.split(' | ')[0])}</small>${esc(finishName(skin))}</span><span class="from">${usd(cents)}<small>${wear ? `<abbr title="${wear}">${WEAR_BANDS[WEARS.indexOf(wear)].short}</abbr> · ` : ''}${marketMark(market)}</small></span></a>`;
 
-const unavailable = '<p>Prices could not be loaded. Try again soon.</p>';
-
 // ── List pages ──────────────────────────────────────────────────────────────
 
 // The cheapest skin of one weapon in each wear.
@@ -132,9 +130,6 @@ export function listPageFor(entry, prices, base) {
   const at = group.indexOf(entry);
   const others = [...group.slice(at + 1), ...group.slice(0, at)]
     .map((l) => [l, listRows(l, offers)]).filter(([, r]) => r.length >= MIN_ROWS).slice(0, 8);
-  const answer = first
-    ? `<strong>${esc(first.skin.title)}</strong> is ${entry.sort === low ? 'the cheapest' : 'the priciest'}: ${usd(first.cents)} on ${MARKET[first.market].label}${first.wear ? ` (${first.wear})` : ''}.`
-    : prices ? 'Nothing for sale right now.' : '';
   return layout({
     base,
     path: `/best/${entry.slug}`,
@@ -144,11 +139,19 @@ export function listPageFor(entry, prices, base) {
     description: first ? `${entry.name}: ${first.skin.title} at ${usd(first.cents)}. ${all.length > rows.length ? `Top ${rows.length} of ${all.length}` : `${rows.length} skins`}, ranked by current price.` : `${entry.name}, ranked by current price.`,
     image: face(rows)?.image ? steamImage(face(rows), '512fx384f') : null,
     crumbs: [{ name: 'Best and cheapest', path: '/best' }, { name: entry.name, path: `/best/${entry.slug}` }],
-    body: `<h1>${nb(esc(entry.name))}</h1>
-${answer ? `<p class="sub">${answer}</p>` : ''}
-${prices ? '' : unavailable}
+    body: `${first ? topWith(first.skin.image && steamImage(first.skin, '512fx384f'), first.skin.title, first.skin.tier, summaryPanel({
+      title: entry.name,
+      kind: `${rarity(first.skin.tier)}${esc(first.skin.title)}`,
+      price: { label: entry.sort === low ? 'Cheapest' : 'Most expensive', cents: first.cents, market: first.market, name: marketName(first.skin.name, 'Normal', first.wear), version: first.wear },
+      prices,
+      figures: [['Skins that fit', all.length.toLocaleString('en-US')], [`Number ${rows.length}`, rows.length > 1 && usd(rows.at(-1).cents)]],
+      more: cardRow([
+        { path: versionPath(first.skin, 'Normal', first.wear), title: first.skin.title, kind: 'In the picture', image: first.skin.image, icon: '/skins' },
+        entry.weapon && { path: `/skins/${entry.weapon.slug}`, title: `All ${entry.weapon.name} skins`, kind: 'Prices', icon: '/skins' },
+      ].filter(Boolean)),
+    })) : pageHead({ title: nb(esc(entry.name)), kind: prices && 'Nothing for sale right now.', prices })}
 <div class="tiles">${rows.map(offerTile).join('\n')}</div>
-${entry.weapon ? `<p><a href="/skins/${entry.weapon.slug}">All ${esc(entry.weapon.name)} skins and prices</a></p>${byWear(entry.weapon, prices)}` : ''}
+${entry.weapon ? byWear(entry.weapon, prices) : ''}
 <p class="note">${all.length > rows.length ? `Top ${rows.length} of ${all.length}. ` : ''}${basis(prices)}${entry.note ? ` ${entry.note}` : ''}</p>
 ${others.length ? `<section><h2>More ${entry.group === 'Weapon skins' ? 'weapon skin' : entry.group === 'Gloves' ? 'glove' : 'knife'} lists</h2><div class="weapons">${others.map(([l, r]) => groupLink(`/best/${l.slug}`, l.name, face(r))).join('\n')}</div></section>` : ''}
 ${TRACK}`,
@@ -164,8 +167,16 @@ export function bestPage(prices, base) {
     title: 'Cheapest CS2 Knives, Gloves and Skins - Price Lists',
     description: 'CS2 price lists: the cheapest knife of every type, cheapest gloves, skins under $1, $5 and $10, and the most expensive skins.',
     crumbs: [{ name: 'Best and cheapest', path: '/best' }],
-    body: `<h1>Cheapest and most expensive CS2 skins</h1>
-<p class="sub">Lists made from current prices. <a href="/loadouts">Complete loadouts</a></p>
+    body: `${pageHead({
+      title: 'Cheapest and most expensive CS2 skins',
+      kind: 'Lists made from current prices',
+      prices,
+      figures: [['Knives', isKnife], ['Gloves', isGlove]].map(([name, is]) => {
+        const first = offers.filter((o) => is(o.skin)).sort(low)[0];
+        return [`${name} from`, first && usd(first.cents), first && `/best/cheapest-${name.toLowerCase()}`];
+      }),
+      cards: [{ path: '/loadouts', title: 'Loadouts by color and budget', kind: 'Knife, gloves and guns', icon: '/loadouts' }],
+    })}
 ${['Knives', 'Gloves', 'Weapon skins'].map((group) => {
     const all = shown.filter(([l]) => l.group === group);
     const links = (rows) => rows.map(([l, r]) => groupLink(`/best/${l.slug}`, l.name, face(r))).join('\n');
@@ -286,9 +297,12 @@ export function loadoutPage(loadout, prices, base) {
     description: first && complete(first) ? `${loadout.name}: knife, gloves and ${gunCount(first.names)} from ${usd(first.total)}, with the current price of every skin.` : `${loadout.name} with the price of every skin.`,
     image: best?.image ? steamImage(best, '512fx384f') : null,
     crumbs: [{ name: 'Loadouts', path: '/loadouts' }, { name: loadout.name, path: `/loadouts/${loadout.slug}` }],
-    body: `<h1>${esc(loadout.name)}</h1>
-<p class="sub">${first ? `Knife, gloves and ${gunCount(first.names)}${complete(first) ? ` from <strong>${usd(first.total)}</strong>` : ''}.` : ''}</p>
-${prices ? '' : unavailable}
+    body: `${pageHead({
+      title: esc(loadout.name),
+      kind: first ? `Knife, gloves and ${gunCount(first.names)}` : '',
+      prices,
+      figures: sets.map((s) => [s.name, usd(s.total), `#${s.id}`]),
+    })}
 ${sets.map(loadoutTable).join('\n')}
 <p class="note">${basis(prices)}${loadout.color ? ' Colors are our own pick.' : ''}</p>
 <section><h2>Other loadouts</h2><p class="pills">${LOADOUTS.filter((l) => l !== loadout).map((l) => `<a class="button" href="/loadouts/${l.slug}">${esc(l.color ? cap(l.color) : 'Cheapest')}</a>`).join('')}</p></section>
@@ -298,14 +312,20 @@ ${TRACK}`,
 
 export function loadoutsPage(prices, base) {
   const offers = offersFor(prices);
+  const [cheapest] = loadoutSets(LOADOUTS[0], offers);
   return layout({
     base,
     path: '/loadouts',
     title: 'CS2 Loadouts by Color and Budget - With Total Price',
     description: 'Complete CS2 loadouts by color: knife, gloves and guns with a real total from current prices.',
     crumbs: [{ name: 'Loadouts', path: '/loadouts' }],
-    body: `<h1>CS2 loadouts</h1>
-<p class="sub">Knife, gloves and guns, by color and budget. <a href="/best">Price lists</a></p>
+    body: `${pageHead({
+      title: 'CS2 loadouts',
+      kind: 'Knife, gloves and guns, by color and budget',
+      prices,
+      figures: [['Loadouts', LOADOUTS.length], ['Cheapest', cheapest && complete(cheapest) && usd(cheapest.total), '/loadouts/cheap']],
+      cards: [{ path: '/best', title: 'Cheapest and most expensive', kind: 'Lists', icon: '/best' }],
+    })}
 <div class="sets">${LOADOUTS.map((l) => {
     const sets = loadoutSets(l, offers);
     const first = sets[0];

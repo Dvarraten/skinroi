@@ -1,6 +1,4 @@
 /* /portfolio-tracker, on top of page.css. */
-.intro .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.intro .note { margin-top: 10px; }
 section { margin-top: 40px; }
 section > h2 { margin-bottom: 4px; font-size: 20px; }
 section > p.sub { margin-top: 0; font-size: 15px; }
