@@ -108,7 +108,7 @@ from SteamDT. Looked at as sources of their own in December 2026 and left out:
 - PirateSwap: no API of its own to use, and its terms forbid public display. CS.MONEY, SkinSwap, Skin.land: no
   public API found, and they block servers.
 - Skin.place: its API is for shops that let users sell to it, needs a key and has no market prices.
-DMarket and Skins.com have no file with every price, so theirs are read in parts of 14 s, five minutes apart
+DMarket and Skins.com have no file with every price, so theirs are read in parts of 14 to 20 s, at least five minutes apart, started by page visits and by every run of the CSMarketAPI sweep
 (`slow-prices.js`), and only shown when they agree with the other markets. Skins.com is about 340 calls a round;
 above 120 a minute it bans the address for a minute.
 The others are one file for all items, fetched at most every 6 h (30 min, then ever longer,
