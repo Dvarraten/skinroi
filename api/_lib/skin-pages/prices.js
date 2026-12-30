@@ -39,6 +39,10 @@ const SETS = {
   items: { key: 'skinroi:itemprices:1', known: itemMarketNames },
   all: { key: 'skinroi:skinprices:all:1', known: () => EVERY_NAME, compact: true },
 };
+// A preview deployment shows its own code's prices, not the live site's, and keeps
+// them under its own keys, since previews share the live site's Redis.
+export const isPreview = () => process.env.VERCEL_ENV === 'preview';
+export const savedKey = (key) => (isPreview() ? key.replace('skinroi:', 'skinroi:preview:') : key);
 const FRESH_MS = 6 * 3600_000;
 const RETRY_MS = 30 * 60_000; // a market didn't answer; twice as long after each miss in a row
 const TOGETHER_MS = 3600_000; // due this soon: asked at the same time, so the markets keep pace
@@ -172,17 +176,18 @@ export async function handleSkinPrices(req, res) {
   if (Object.keys(req.query).length > 1 || !set) return res.status(400).json({ error: 'unknown parameter' });
 
   const now = Date.now();
+  const key = savedKey(set.key);
   // A request can get past the CDN, and the list of every item is large: the
   // answer is kept here too, so it isn't read from Redis each time.
   const held = answers.get(set.key);
   if (held && held.until > now) return send(res, held.body, held.until - now);
   const redis = getRedis();
-  const saved = await redis.get(set.key);
+  const saved = await redis.get(key);
   let data = saved ? unpack(saved) : null;
   if (!data || freshFor(data, now) <= 0) {
-    if (await redis.set(`${set.key}:lock`, 1, { nx: true, ex: 60 })) {
+    if (await redis.set(`${key}:lock`, 1, { nx: true, ex: 60 })) {
       data = await refresh(data, now, set);
-      await redis.set(set.key, pack(data), { ex: KEEP_S });
+      await redis.set(key, pack(data), { ex: KEEP_S });
     }
   }
   if (!data || !Object.keys(data.at).length) {
@@ -216,7 +221,22 @@ const warm = new Map(); // set -> { at, data }, per server instance
 const WARM_MS = 30 * 60_000;
 const SLOW_WAIT_MS = 4000; // a page doesn't wait while a slow market is being read; that goes on without it
 
+// A preview asks itself, since its own address may need a Vercel sign-in.
+async function ownAnswer(set) {
+  let body = null;
+  let status = 200;
+  const res = {
+    setHeader() {},
+    status(code) { status = code; return res; },
+    json(data) { body = data; return res; },
+  };
+  if (SETS[set]) await handleSkinPrices({ method: 'GET', query: { skinPrices: set } }, res);
+  else await handleSlowPrices(set, res, { readOnly: true });
+  return status === 200 ? body : null;
+}
+
 export async function loadSet(set) {
+  if (isPreview()) return ownAnswer(set);
   const held = warm.get(set);
   if (held && Date.now() - held.at < WARM_MS) return held.data;
   let data = held?.data || null;

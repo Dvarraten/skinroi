@@ -9,11 +9,14 @@
 //   skinroi:{dmprices,skinscom}:1        gzipped { at, prices, round: { at, next: prices so far, left }, wait }
 //   skinroi:{dmprices,skinscom}:1:lock   one request at a time (60 s TTL)
 //
+// On a preview deployment the pages only read what is saved; opening the address above
+// in a browser reads a whole round, by reloading itself until it is done.
+//
 // DMarket's Dopplers are left out: its price is for the name, not the phase.
 import { getRedis } from '../redis.js';
 import { fetchDmarketPrices } from '../snipes/dmarket.js';
 import { needsPhase } from '../snipes/normalize.js';
-import { get, loadSet, pack, send, unpack } from './prices.js';
+import { get, isPreview, loadSet, pack, savedKey, send, unpack } from './prices.js';
 import { knownMarketNames } from './skins.js';
 
 const DROP_MS = 48 * 3600_000;
@@ -102,7 +105,7 @@ async function work(market, data, others) {
       round.left = await step(round.left, round.next);
       if (round.left) await pause(gapMs);
     }
-    if (round.left) return { ...data, round, wait: Date.now() + NEXT_PART_MS };
+    if (round.left) return { ...data, round, wait: Date.now() + (isPreview() ? 0 : NEXT_PART_MS) };
     const scale = scaleOf(round.next, others);
     if (!scale) throw new Error('the prices don\'t match the other markets, not shown');
     const prices = Object.fromEntries(Object.entries(round.next).map(([name, [cents, n]]) => [name, [Math.max(1, Math.round(cents * scale)), n]]));
@@ -110,21 +113,28 @@ async function work(market, data, others) {
   } catch (err) {
     console.error(`[skin-pages] ${market} failed:`, err?.message);
     // A round that ended wrong starts over; one that was cut off goes on.
-    return { ...data, round: round.left ? round : undefined, wait: Date.now() + PAUSE_MS };
+    return { ...data, round: round.left ? round : undefined, wait: Date.now() + PAUSE_MS, failed: String(err?.message).slice(0, 200) };
   }
 }
 
-export async function handleSlowPrices(market, res) {
-  const { key } = SOURCES[market];
+export async function handleSlowPrices(market, res, { readOnly = false } = {}) {
+  const key = savedKey(SOURCES[market].key);
+  let data = {};
   const none = () => {
+    if (isPreview()) {
+      const reading = data.round && !(data.wait > Date.now());
+      res.setHeader('Cache-Control', 'no-store');
+      if (reading) res.setHeader('Refresh', '1');
+      return res.status(404).json({ reading: Boolean(reading), names: Object.keys(data.round?.next || {}).length, failed: data.failed });
+    }
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
     return res.status(404).json({ error: 'no prices right now' });
   };
   if (!SOURCES[market].on()) return none();
   const redis = getRedis();
   const saved = await redis.get(key);
-  let data = (saved && unpack(saved)) || {};
-  if (!(data.wait > Date.now())) {
+  data = (saved && unpack(saved)) || {};
+  if (!readOnly && !(data.wait > Date.now())) {
     const others = await loadSet('1');
     if (others && await redis.set(`${key}:lock`, 1, { nx: true, ex: 60 })) {
       data = await work(market, data, others.prices);

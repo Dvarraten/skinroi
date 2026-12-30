@@ -115,7 +115,9 @@ The others are one file for all items, fetched at most every 6 h (30 min, then e
 when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which the
 CDN keeps and the pages read; Redis (`skinroi:skinprices:2`) is only read when the CDN
 has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
-prices gets no column. `npm start` has no rewrites: use `vercel dev`.
+prices gets no column. `npm start` has no rewrites: use `vercel dev`. A preview deployment asks the markets
+itself, under its own keys (`skinroi:preview:…`); for DMarket and Skins.com, open `/api/items?skinPrices=dmarket` and
+`=skins` on it once, which reload until the round is read.
 
 `/armory` (`skin-pages/armory.js`) is one more of these pages. Its rewards are a snapshot in
 `armory-data.js`: when Valve changes the Armory, run `node scripts/build-armory.js` and update the

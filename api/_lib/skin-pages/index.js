@@ -27,7 +27,7 @@ import { feeCalculatorPage, marketPage, marketsPage } from './markets.js';
 import { marketBySlug } from './markets-data.js';
 import { bestPage, listBySlug, listPageFor, listPaths, loadoutBySlug, loadoutPage, loadoutsPage } from './lists.js';
 import { trackerPage } from './portfolio.js';
-import { handleSkinPrices, loadAllPrices, loadSkinPrices } from './prices.js';
+import { handleSkinPrices, isPreview, loadAllPrices, loadSkinPrices } from './prices.js';
 import { finishPage, missingPage, sitemap, skinPage, startPage, versionPage, weaponPage } from './render.js';
 import { finishBySlug, skinBySlug, versionBySlug, weaponBySlug } from './skins.js';
 
@@ -99,6 +99,7 @@ export async function handleSkinPages(req, res) {
   // Stickers, charms and agents are all in the second answer.
   const own = item && ['stickers', 'set', 'charms', 'agents'].includes(item.kind);
   const prices = await (item ? (own ? loadSkinPrices('items') : loadAllPrices()) : loadSkinPrices());
-  res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${prices ? PAGE_S : NO_PRICES_S}, stale-while-revalidate=86400`);
+  // A preview's prices come in while it is being looked at.
+  res.setHeader('Cache-Control', isPreview() ? 'no-store' : `public, max-age=0, s-maxage=${prices ? PAGE_S : NO_PRICES_S}, stale-while-revalidate=86400`);
   return res.status(200).send(item ? itemPage(item, prices, base) : render(slug, prices, base));
 }

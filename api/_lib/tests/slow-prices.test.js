@@ -16,6 +16,7 @@ const SLUG = SKINS.find((s) => marketName(s.name, 'Normal', s.variants[0].wears[
 const realFetch = global.fetch;
 const realError = console.error;
 let calls;
+let redis;
 let factor;
 let status;
 let listings; // Skins.com's
@@ -28,7 +29,7 @@ const call = async (query) => {
 };
 
 beforeEach(() => {
-  freshEnv();
+  redis = freshEnv();
   resetSkinPricesForTests();
   const { privateKey } = crypto.generateKeyPairSync('ed25519');
   const seed = privateKey.export({ format: 'der', type: 'pkcs8' }).subarray(-32).toString('hex');
@@ -122,4 +123,19 @@ test('Skins.com: read page by page, and a round that was cut off goes on where i
   assert.deepEqual((await call({ skinPrices: 'skins' })).body.prices[NAMES[0]], [950, 1]);
   assert.deepEqual(pages, [0, 200, 200]);
   assert.match((await call({ skinPage: SLUG })).body, /https:\/\/skins\.com\/item\/[a-z0-9-]+"/);
+});
+
+test('a preview reads its own prices, under its own keys, and says how far it got', async (t) => {
+  process.env.VERCEL_ENV = 'preview';
+  t.after(() => { delete process.env.VERCEL_ENV; });
+  listings = NAMES.map((name) => ({ market_name: name, purchase_price: 950 }));
+  assert.ok(!(await call({ skinPage: SLUG })).body.includes('skins.com/item'));
+  assert.deepEqual(pages, [], 'a page only reads what is saved');
+  assert.deepEqual((await call({ skinPrices: 'skins' })).body.prices[NAMES[0]], [950, 1]);
+  assert.match((await call({ skinPage: SLUG })).body, /https:\/\/skins\.com\/item\//);
+  assert.ok([...redis.data.keys()].every((k) => k.startsWith('skinroi:preview:')));
+  status = 500;
+  const r = await call({ skinPrices: 'dmarket' });
+  assert.equal(r.statusCode, 404);
+  assert.ok(r.body.failed);
 });
