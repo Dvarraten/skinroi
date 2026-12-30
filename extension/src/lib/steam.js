@@ -294,13 +294,32 @@ export function slimInventoryPage(body) {
   };
 }
 
+// A received item gets a new asset id, but a trade offer names it by the sender's.
+// Steam's trade history has both, so this gives { id in our inventory: sender's id }
+// for the copies in `inventory`. The server uses it to tell which copy (float,
+// pattern, stickers) a trade brought in.
+export function tradedFromIds(inventory, historyTrades) {
+  const ours = new Set([...(inventory?.pages || []), ...(inventory?.protected || [])].flatMap((p) => p.assets.map((a) => a.assetid)));
+  const out = {};
+  for (const t of historyTrades || []) {
+    for (const it of Array.isArray(t?.assets_received) ? t.assets_received : []) {
+      if (it?.assetid == null || it.new_assetid == null) continue;
+      if (it.appid != null && String(it.appid) !== String(CS2_APP_ID)) continue;
+      const id = String(it.new_assetid);
+      if (ours.has(id) && id !== String(it.assetid)) out[id] = String(it.assetid);
+    }
+  }
+  return out;
+}
+
 // Cheap fingerprint of an inventory's asset ids (order-independent), so the
-// extension only pushes it again when something came or went.
+// extension only pushes it again when something came or went, or more of the
+// senders' ids became known.
 export function inventoryFingerprint(inventory) {
   const ids = [...(inventory?.pages || []), ...(inventory?.protected || [])].flatMap((p) => p.assets.map((a) => a.assetid)).sort();
   let h = 5381;
   for (const ch of ids.join(',')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
-  return `${ids.length}:${h.toString(36)}`;
+  return `${ids.length}:${h.toString(36)}:${Object.keys(inventory?.tradedFrom || {}).length}`;
 }
 
 // Fetch the user's complete trade history via IEconService/GetTradeHistory/v1/.

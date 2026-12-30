@@ -31,7 +31,7 @@
 //   }
 //
 // Two other body shapes share this route (12-function limit):
-//   { inventory: { pages, complete } }  Steam inventory (see steam-inventory.js)
+//   { inventory: { pages, complete, protected, tradedFrom } }  Steam inventory (see steam-inventory.js)
 //   { status: [{ type, assetid, name, detectedAt }] }  popup's Recent trades:
 //     waiting / added / sold (profit) / skipped per item (trade-status.js)
 //
@@ -69,7 +69,7 @@ import {
 } from '../_lib/extension-store.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { paintIndexFromIcon } from '../_lib/doppler-phase.js';
-import { saveExtensionInventory } from '../_lib/steam-inventory.js';
+import { lacksFloat, saveExtensionInventory, withInventoryDetails } from '../_lib/steam-inventory.js';
 import { isSnipesFeeder } from '../_lib/snipes/feeder.js';
 import { countData, dataLeft } from '../_lib/rate-limit.js';
 import { getRedis } from '../_lib/redis.js';
@@ -87,6 +87,9 @@ const PAIR_GRACE_MS = 60_000;
 // safe because old trades that fall off have been in pending long enough to
 // have been handled (or dismissed and tombstoned in dismissedAssetIds).
 const PROCESSED_TRADE_IDS_CAP = 50_000;
+// A trade whose float isn't known yet is looked up in the pushed inventory this
+// long after it was made; each try reads the whole inventory from Redis.
+const DETAILS_RETRY_MS = 30 * 60 * 1000;
 // A push that changes nothing still rewrites the state this often (lastSync).
 const STATE_REFRESH_MS = 10 * 60 * 1000;
 // Size caps on one push. A real poll sends at most ~1500 offers (three
@@ -366,6 +369,18 @@ async function handler(req, res) {
       return changed ? merged : p;
     });
 
+    // Float, pattern and stickers from the inventory pushed just before this.
+    let pending = patchedPending.concat(append);
+    const isNewEntry = new Set(append);
+    if (pending.some((p) => lacksFloat(p)
+      && (isNewEntry.has(p) || Date.now() - Date.parse(p.detectedAt) < DETAILS_RETRY_MS))) {
+      try {
+        pending = await withInventoryDetails(steamId, pending);
+      } catch (err) {
+        console.error('[extension/trades] details failed:', err);
+      }
+    }
+
     const nextProcessed = newOfferIds.length
       ? [...new Set([...(state.processedTradeIds || []), ...newOfferIds])].slice(
           -PROCESSED_TRADE_IDS_CAP
@@ -374,7 +389,7 @@ async function handler(req, res) {
 
     const next = {
       ...state,
-      pending: patchedPending.concat(append).slice(-MAX_PENDING),
+      pending: pending.slice(-MAX_PENDING),
       processedTradeIds: nextProcessed,
       lastSync: startedAt,
       lastSyncOk: true,
@@ -399,7 +414,7 @@ async function handler(req, res) {
       accepted: append.length,
       historical: newOfferIds.length - append.length,
       // The popup lists these and later asks what became of them (status).
-      newItems: append.map((i) => ({
+      newItems: pending.slice(patchedPending.length).map((i) => ({
         type: i.type,
         assetid: i.assetid,
         marketHashName: i.marketHashName,

@@ -1,12 +1,15 @@
 // Fills in float, paint seed, Doppler phase (paint index), stickers and charms
 // on portfolio items that were
 // added without them (by hand, CSV, or from a trade the extension
-// couldn't inspect), using the user's public Steam inventory.
+// couldn't inspect), using the user's Steam inventory, including the items on
+// trade hold when the extension has sent them.
 //
-// An item is matched to an inventory copy by its Steam assetid when it has
-// one. Without an assetid it is only matched by name when that is certain:
-// exactly one unsold item of that name needs details and exactly one copy of
-// that name in the inventory isn't already claimed by an assetid match.
+// An item is matched to an inventory copy by its Steam assetid, or the id the
+// sender had for it (`fromAssetid`): an item added from Trades can carry that
+// one, and Steam gives it another when the trade hold ends. An item without an
+// id, or whose id is gone after a trade, is only matched by name when that is
+// certain: one unsold item of that name is without a copy, and one copy of it
+// is without an item.
 // Fields an item already has are never overwritten.
 
 
@@ -35,24 +38,42 @@ export function patchFrom(item, row) {
 export function planDetailBackfill(items = [], rows = []) {
   const patches = new Map();
   const byAsset = new Map();
+  for (const r of rows) if (r?.fromAssetid != null) byAsset.set(String(r.fromAssetid), r);
   for (const r of rows) if (r?.assetid != null) byAsset.set(String(r.assetid), r);
+  const copyOf = (it) => {
+    const row = it.assetid != null ? byAsset.get(String(it.assetid)) : null;
+    return row && row.name === it.itemName ? row : null;
+  };
 
-  // Inventory copies already owned by a portfolio item (by assetid) are off
-  // the table for name matching, even if that item needs nothing.
+  // Inventory copies already owned by a portfolio item (by id, or by name and
+  // float when its id has changed) are off the table for name matching, even if
+  // that item needs nothing.
   const claimed = new Set();
+  const placed = new Set(); // items with a copy
+  const claim = (it, row) => { claimed.add(String(row.assetid)); placed.add(it); };
   for (const it of items) {
-    if (isActive(it) && it.assetid != null && byAsset.has(String(it.assetid))) claimed.add(String(it.assetid));
+    const row = isActive(it) && copyOf(it);
+    if (row) claim(it, row);
+  }
+  for (const it of items) {
+    if (!isActive(it) || placed.has(it) || typeof it.floatValue !== 'number') continue;
+    const row = rows.find((r) => r.name === it.itemName && !claimed.has(String(r.assetid))
+      && Number.isFinite(r.floatValue) && Math.abs(r.floatValue - it.floatValue) < 1e-6);
+    if (row) claim(it, row);
   }
 
-  const nameCandidates = new Map(); // lower name → items without assetid needing details
+  const nameCandidates = new Map(); // lower name → items without a copy needing details
   for (const it of items) {
     if (!needsDetails(it)) continue;
-    if (it.assetid != null) {
-      const row = byAsset.get(String(it.assetid));
-      const patch = row && patchFrom(it, row);
+    const row = copyOf(it);
+    if (row) {
+      const patch = patchFrom(it, row);
       if (patch) patches.set(it.id, patch);
       continue;
     }
+    // One with an id that is gone may have left; from a trade it has a new id.
+    if (it.assetid != null && !(it.tradeid || it.importedOnHold)) continue;
+    if (it.inStorage || it.syncDismissed) continue;
     const key = it.itemName.toLowerCase();
     if (!nameCandidates.has(key)) nameCandidates.set(key, []);
     nameCandidates.get(key).push(it);
@@ -60,11 +81,11 @@ export function planDetailBackfill(items = [], rows = []) {
 
   if (nameCandidates.size === 0) return patches;
 
-  // Count unsold same-name items without an assetid, whether or not they need
+  // Count unsold same-name items without a copy, whether or not they need
   // details: two copies of a name means we can't tell which one is which.
   const holdersByName = new Map();
   for (const it of items) {
-    if (!isActive(it) || it.assetid != null) continue;
+    if (!isActive(it) || placed.has(it)) continue;
     const key = it.itemName.toLowerCase();
     holdersByName.set(key, (holdersByName.get(key) || 0) + 1);
   }

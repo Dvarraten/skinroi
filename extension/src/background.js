@@ -31,6 +31,7 @@ import {
   fetchAcceptedTradeOffers,
   fetchInventoryDescriptions,
   inventoryFingerprint,
+  tradedFromIds,
   fetchTradeHistory,
   normalizeAcceptedOffers,
   normalizeTradeHistoryOffers,
@@ -269,12 +270,13 @@ async function runPoll({ manual = false } = {}) {
     } catch (err) {
       console.debug('[skinroi] desc cache load failed', err?.message || err);
     }
+    let inventory = null;
     try {
-      const { descByKey: invDesc, inventory } = await fetchInventoryDescriptions(cookieSteamId);
+      const { descByKey: invDesc, inventory: read } = await fetchInventoryDescriptions(cookieSteamId);
       for (const [k, v] of invDesc) {
         if (!raw.descByKey.has(k)) raw.descByKey.set(k, v);
       }
-      await maybePushInventory(inventory);
+      inventory = read;
     } catch (err) {
       console.debug('[skinroi] inventory desc lookup failed', err?.message || err);
     }
@@ -298,6 +300,10 @@ async function runPoll({ manual = false } = {}) {
       dbg('[skinroi] GetTradeHistory FAILED:', err?.message || err);
       console.debug('[skinroi] GetTradeHistory failed (non-fatal):', err?.message || err);
     }
+
+    // Before the trades, so the server can give new ones their float and pattern
+    // from it, and after the history, which ties the senders' asset ids to ours.
+    if (inventory) await maybePushInventory({ ...inventory, tradedFrom: tradedFromIds(inventory, historyTrades) });
 
     // Merge history descriptions before normalizing so all items can be named.
     for (const [k, v] of historyDescByKey) {
