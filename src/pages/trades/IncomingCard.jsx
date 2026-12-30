@@ -67,6 +67,7 @@ export default function IncomingCard({ entries, priceRef, onAddAll, onDismissGro
                 doneLabel="Added"
                 disabled={confirming || !parseFloat(price.usd)}
                 onClick={submit}
+                data-guide="trade-add"
                 title={hold.onHold ? `Add to portfolio, on hold until ${fmtDate(hold.endsAt)}` : 'Add to portfolio'}
               >
                 {count > 1 ? `Add ${count}` : 'Add'}

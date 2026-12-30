@@ -476,6 +476,7 @@ export default function CS2TradingTracker() {
           <LandingPage
             theme={themeStyles}
             isDark={theme === 'dark'}
+            onToggleTheme={() => setThemePref(theme === 'dark' ? 'light' : 'dark')}
             onLogin={signIn}
             onDemo={() => { startDemo(); openPage(null); }}
             onGuest={continueAsGuest}

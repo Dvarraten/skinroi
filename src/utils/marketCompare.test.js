@@ -1,5 +1,6 @@
-import { compareRows, freshestOwnRows, mergeMarketRows, ownMarketLink } from './marketCompare';
+import { compareRows, demoBuyLink, freshestOwnRows, mergeMarketRows, ownMarketLink } from './marketCompare';
 import { buildDemoMarketRows } from './demoPortfolio';
+import { buildDemoSnipes } from './demoSnipes';
 import { setFeeOverrides } from './platformFees';
 
 afterEach(() => setFeeOverrides({}));
@@ -68,4 +69,11 @@ test('our own price stays when it is newer or the only exact one', () => {
 
 test('Steam is never the best market', () => {
   expect(compareRows([row('steam', 900), row('csfloat', 650)], 600, 'x').best).toBe('csfloat');
+});
+
+test('Buy in the demo opens the skin on the market of the deal', () => {
+  const links = Object.fromEntries(buildDemoSnipes().map((d) => [d.name, demoBuyLink(d)]));
+  expect(links['AK-47 | Redline (Field-Tested)']).toBe('https://csfloat.com/search?market_hash_name=AK-47%20%7C%20Redline%20(Field-Tested)&sort_by=lowest_price');
+  expect(links['AK-47 | Asiimov (Field-Tested)']).toMatch(/^https:\/\/dmarket\.com\//);
+  expect(demoBuyLink({ market: 'unknown', name: 'X' })).toMatch(/^https:\/\/csfloat\.com\//);
 });

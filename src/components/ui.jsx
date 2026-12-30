@@ -245,11 +245,12 @@ export function SlideThumb({ theme, style, className = "rounded-md" }) {
 }
 
 // `small` is the Portfolio toolbar size (32px outside, 26px options, 12px text).
-// `plain` drops the outline, so only the selected option's fill shows.
+// The options sit on a filled track (theme.card) without an outline; on a panel, which has the
+// same colour, only the selected option's fill shows. `plain` drops the track.
 export function Segmented({ theme, value, onChange, options, full = false, small = false, plain = false, ariaLabel }) {
   const [ref, thumb] = useSlideThumb(value);
   return (
-    <div ref={ref} role="radiogroup" aria-label={ariaLabel} className={`relative ${full ? "flex" : "inline-flex"} rounded-lg border p-0.5 ${plain ? "border-transparent" : theme.cardBorder}`}>
+    <div ref={ref} role="radiogroup" aria-label={ariaLabel} className={`relative ${full ? "flex" : "inline-flex"} rounded-lg p-[3px] ${plain ? "" : theme.card}`}>
       <SlideThumb theme={theme} style={thumb} />
       {options.map((o) => {
         const on = o.value === value;

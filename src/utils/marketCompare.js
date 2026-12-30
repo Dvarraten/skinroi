@@ -19,6 +19,9 @@ export function ownMarketLink(market, name) {
   return LINKS[market] ? LINKS[market](name) : null;
 }
 
+// Where Buy leads in the demo's Snipes: the skin on the deal's market, else on CSFloat.
+export const demoBuyLink = (deal) => ownMarketLink(deal.market, deal.name) || LINKS.csfloat(deal.name);
+
 // Adds net (after the seller fee) and profit against `cost` to each row, and
 // picks the market that pays the most after fees. Rows without a known fee
 // show their price but are left out of "best", since 0 % would flatter them, and

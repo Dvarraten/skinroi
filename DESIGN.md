@@ -207,7 +207,10 @@ Form controls come from `components/ui.jsx`: `Field`, `Input`, `Select`,
 - Press: `scale: 0.97` for 160 ms (global in `index.css` for every
   `<button>`, skipped with reduced motion). Links styled as buttons add the
   `press` class. Don't add `active:scale-*` on top; it doubles the shrink.
-- Segmented switches (`Segmented`, the Analytics period, the Portfolio sort and
+- Page tabs (`PageTabs`: Holding / Sold, Incoming / Outgoing / Swaps) and segmented
+  switches are a filled track (`theme.card`) with a filled selection: no outline, no
+  underline. Tabs are 40px, the toolbar beside them 32px.
+- Tabs and segmented switches (`Segmented`, the Analytics period, the Portfolio sort and
   view toggles) slide their selection with `useSlideThumb` + `SlideThumb` from
   `ui.jsx` (200 ms) instead of jumping.
 - Selected chips brighten on hover; switch rows darken the track on hover and
