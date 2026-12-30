@@ -129,9 +129,56 @@ main button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px;
 .top { display: grid; gap: 24px; }
 .top .panel { margin-top: 0; align-self: start; overflow: hidden; }
 .top .panel > i { display: block; height: 2px; margin: 6px 6px 0; border-radius: 2px; }
-.hero { background: var(--picture); border-radius: 10px; display: grid; place-items: center; padding: 20px; }
-.hero img { width: 100%; max-width: 400px; height: auto; }
-.lead { display: grid; gap: 14px; align-content: center; max-width: 62ch; }
+.hero { background: var(--picture); border-radius: 10px; display: grid; place-items: center; padding: 12px; }
+.hero img { width: 100%; max-width: 340px; height: auto; }
+/* Beside a skin's picture, as tall as it is. */
+.top .summary { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-width: 0; padding: 20px; align-self: stretch; }
+.summary .kind { display: flex; flex-wrap: wrap; align-items: center; margin-top: 6px; font-size: 14px; color: var(--sub); }
+.summary .kind span { margin: 0 7px; }
+.summary .price { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
+.summary .price small { display: block; font-size: 12px; color: var(--sub); }
+.summary .price strong { display: block; font-size: 34px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.summary .price p > span { display: flex; flex-wrap: wrap; align-items: center; margin-top: 4px; font-size: 14px; }
+.summary .price p > span small { margin-left: 10px; font-size: 13px; }
+.summary .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.summary .stats:has(div:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.summary .stats:has(div:nth-child(2):last-child) { grid-template-columns: 1fr 1fr; }
+@media (max-width: 600px), (min-width: 1024px) and (max-width: 1200px) { .summary .stats:has(div:nth-child(4)) { grid-template-columns: 1fr 1fr; } }
+.summary .stats div, .summary .versions a, .summary .cards a { background: var(--picture); }
+@media (max-width: 480px) {
+  .top .summary { padding: 16px; }
+  .summary .price .button { flex: 1 0 100%; justify-content: center; }
+}
+@media (max-width: 480px), (min-width: 1024px) and (max-width: 1140px) {
+  .summary .stats div { padding: 8px 10px; }
+  .summary .stats dd { font-size: 15px; white-space: nowrap; }
+}
+.summary .kinds { display: grid; gap: 10px; }
+@media (min-width: 1200px) { .summary .versions { flex-wrap: nowrap; } .summary .versions span { flex: 0 0 62px; } }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+.cards a { background: var(--card); display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; line-height: 1.3; text-decoration: none; }
+:is(.cards, .summary .versions) a:hover { background: var(--card-hover); }
+.cards :is(img, i) { flex: none; width: 48px; height: 36px; object-fit: contain; }
+.cards i { display: grid; place-items: center; color: var(--sub); }
+.cards small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); }
+/* The top of a page without a picture: its name, then its figures to the right. */
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 0; padding: 20px; }
+.head > div:first-child { flex: 1 1 320px; min-width: 0; }
+.head .kind { margin-top: 6px; font-size: 14px; color: var(--sub); }
+.head .kind span { margin: 0 7px; }
+.head .cards { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+.head > .stats { flex: 0 1 auto; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(104px, auto); }
+.head :is(.stats div, .cards a), .panel .versions a { background: var(--picture); }
+.head > :is(.cards, .actions, .note) { flex: 1 0 100%; margin: 0; }
+.stats dd a { text-decoration: none; }
+.stats div:has(a) { position: relative; }
+.stats div:has(a):hover { background: var(--card-hover); }
+.stats dd a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.stats .roi { margin-left: -4px; padding: 0 7px; }
+/* A picture without the float slider is as tall as the panel beside it. */
+.still > .panel:first-child { display: flex; flex-direction: column; align-self: stretch; }
+.still .hero { flex: 1; }
+@media (max-width: 1023px) { .still .hero img { max-width: 220px; } }
 
 table.armory .reward { display: flex; align-items: center; gap: 12px; text-decoration: none; }
 table.armory .reward b { font-weight: 600; }
@@ -214,7 +261,7 @@ td a:hover { color: var(--sub); }
 .track p { margin-top: 4px; font-size: 14px; color: var(--sub); max-width: 64ch; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; }
-h1 ~ .tiles { margin: 24px 0 16px; }
+:is(.head, .top) ~ :is(.tiles, .sets) { margin: 24px 0 16px; }
 .tile, .weapon { background: var(--card); border-radius: 12px; padding: 6px; text-decoration: none; }
 .tile { display: flex; flex-direction: column; min-width: 0; }
 a.tile:hover, .weapon:hover { background: var(--card-hover); }
@@ -279,7 +326,7 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 }
 /* Two columns need this much beside the sidebar. */
 @media (min-width: 1024px) {
-  .top { grid-template-columns: 420px 1fr; gap: 36px; }
+  .top { grid-template-columns: 380px minmax(0, 1fr); gap: 20px; }
 }
 @media (max-width: 600px) {
   /* Each row leads to a page with every market. */
@@ -300,6 +347,10 @@ footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .guide tbody th { padding-left: 8px; }
   .tiles, .weapons.short { grid-template-columns: 1fr 1fr; }
   .stats { grid-template-columns: 1fr 1fr; }
+  .head { padding: 16px; }
+  .head > .stats { flex: 1 0 100%; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+  .stats dt { white-space: normal; }
+  .head > .stats:has(div:nth-child(4)) { grid-template-columns: 1fr 1fr; }
 }
 /* iPhone zooms into a field with smaller text than this. */
 @media (pointer: coarse) { main :is(input, select):is(input, select) { font-size: 16px; } }

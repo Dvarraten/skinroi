@@ -10,7 +10,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { ARMORY, ARMORY_HEADING, ARMORY_NOTICE, ARMORY_READ, ARMORY_STALE_FROM } from './armory-data.js';
-import { TRACK, esc, layout, marketNames, rowsOf, cheapest, usd } from './render.js';
+import { TRACK, esc, layout, marketNames, pageHead, rowsOf, cheapest, usd } from './render.js';
 import { SKINS, WEARS, marketName } from './skins.js';
 
 // The Armory Pass in Steam's US store; the game files give its 40 credits.
@@ -115,10 +115,6 @@ export function armoryPage(prices, base) {
   // A minimum may be worth more than it shows, so only full figures compete.
   const full = rows.filter((r) => rank(r) === 0);
   const best = full.length > 1 ? full[0] : null;
-  const answer = best
-    ? `Best${full.length === rows.length ? '' : ' with enough listings'}: <strong><a href="#${best.reward.slug}">${esc(title(best.reward))}</a></strong>, about ${usd(Math.round(best.perCredit))} per credit. A credit costs about ${usd(Math.round(creditCents))}. <a href="#method">How it is estimated</a>`
-    : prices ? 'Not enough listings to compare right now.' : 'Prices could not be loaded. Try again in a few minutes.';
-
   const table = `<section class="panel"><h2>Value per Armory credit</h2><div class="scroll"><table class="armory">
 <thead><tr><th scope="col">Reward</th><th scope="col">Per credit</th><th scope="col">Credits</th><th scope="col">Average</th><th scope="col">Typical</th></tr></thead>
 <tbody>${rows.map(({ reward, value, perCredit }) => `<tr><th scope="row"><a class="reward" href="#${reward.slug}"><span class="pic">${picture(face(reward, value.from), '192fx144f', 64, 48)}</span><span><b>${esc(title(reward))}</b><small>${KIND[reward.kind]}${value.from.some((c) => !c) ? ` · ${value.from.filter(Boolean).length}/${reward.pool.length} for sale` : ''}</small></span></a></th><td data-label="Per credit"><strong>${money(perCredit == null ? null : (value.partial ? Math.floor : Math.round)(perCredit), value.partial)}</strong></td><td data-label="Credits">${reward.credits}</td><td data-label="Average">${money(value.average, value.partial)}</td><td data-label="Typical">${value.partial ? '<span class="none">–</span>' : money(value.median)}</td></tr>`).join('\n')}</tbody>
@@ -135,9 +131,17 @@ export function armoryPage(prices, base) {
     title: 'CS2 Armory: Rewards, Credit Costs and Value per Star',
     description: `All ${ARMORY.length} CS2 Armory rewards, their credit (star) cost and value per credit.`,
     crumbs: [{ name: 'Armory', path: '/armory' }],
-    body: `<h1>CS2 Armory<small>Rewards and value per credit (star)</small></h1>
-<p class="sub">${answer}</p>
-<p class="sub"><strong>${esc(ARMORY_HEADING)}.</strong> ${Date.now() >= Date.parse(ARMORY_STALE_FROM) ? 'This list is probably out of date.' : esc(ARMORY_NOTICE)}</p>
+    body: `${pageHead({
+      title: 'CS2 Armory',
+      kind: 'Rewards and value per credit (star)<span>·</span><a href="#method">How it is estimated</a>',
+      prices,
+      figures: [
+        [`Best${full.length === rows.length ? '' : ' with enough listings'}`, best && esc(title(best.reward)), best && `#${best.reward.slug}`],
+        ['Worth per credit', best && usd(Math.round(best.perCredit))],
+        ['A credit costs', `about ${usd(Math.round(creditCents))}`],
+      ],
+      more: `<p class="note"><strong>${esc(ARMORY_HEADING)}.</strong> ${Date.now() >= Date.parse(ARMORY_STALE_FROM) ? 'This list is probably out of date.' : esc(ARMORY_NOTICE)}${prices && !best ? ' Not enough listings to compare right now.' : ''}</p>`,
+    })}
 ${table}
 ${sections}
 <section id="method"><h2>How it is estimated</h2>

@@ -18,6 +18,8 @@ import { caseValue } from '../skin-pages/items.js';
 import { APP_MENU, SITE_MENUS } from '../../../src/shared/siteMenus.js';
 import { PAGE_PATHS } from '../../../src/shared/pagePaths.js';
 import { SUB_MENUS } from '../skin-pages/sidebar.js';
+import { PAINT_INDEX_PHASES } from '../../../src/shared/dopplerPhase.js';
+import { floatPreview } from '../skin-pages/float-preview.js';
 import { itemPaths } from '../skin-pages/item-index.js';
 import { CASES, COLLECTIONS, STICKER_ROWS, STICKER_SETS } from '../skin-pages/items-data.js';
 
@@ -76,11 +78,10 @@ test('a skin page has every market, the lowest price and a canonical address', a
   assert.match(r.getHeader('Cache-Control'), /s-maxage=43200/);
   for (const part of [
     '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline">',
-    'From <strong>$24.10</strong> on White.market (Field-Tested)',
+    '<strong>$24.10</strong>', 'Open on White.market', '<small>Field-Tested</small>', '<dd>0.1 – 0.7</dd>',
     '$25.24', '$26.00', 'https://skinport.com/item/ak-47-redline-field-tested',
     'https://lis-skins.com/market/csgo/ak-47-redline-field-tested/', 'href="/skins/ak-47-redline/field-tested"',
     'https://skinport.com/item/stattrak-ak-47-redline-field-tested',
-    'no Factory New',
   ]) assert.ok(r.body.includes(part), part);
   // The product data is the cheapest version alone, never a range across versions.
   const product = [...r.body.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)]
@@ -97,12 +98,12 @@ test('every wear of a skin has a page with all markets', async () => {
   for (const part of [
     '<title>AK-47 Redline (Field-Tested) - CS2 Skin Price</title>',
     '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline/field-tested">',
-    'From <strong>$24.10</strong> on White.market.', 'Float 0.15 to 0.38.', '>405<',
+    '<strong>$24.10</strong>', 'Open on White.market', '<dd>0.15 – 0.38</dd>', '>405<',
     'href="/skins/ak-47-redline/stattrak-field-tested"',
   ]) assert.ok(r.body.includes(part), part);
   assert.ok(!r.body.includes('noindex'));
   const statTrak = (await call({ skinPage: 'ak-47-redline/stattrak-field-tested' })).body;
-  assert.ok(statTrak.includes('From <strong>$54.11</strong> on Skinport.'));
+  assert.ok(statTrak.includes('<strong>$54.11</strong>') && statTrak.includes('Open on Skinport'));
   for (const gone of ['Seller gets', 'Read']) assert.ok(!r.body.includes(gone), `${gone}: the owner wants the page short`);
   assert.ok((await call({ skinPage: 'ak-47-redline/minimal-wear' })).body.includes('noindex'), 'nobody sells it');
   const doppler = (await call({ skinPage: 'karambit-doppler/factory-new' })).body;
@@ -192,8 +193,8 @@ test('Doppler phases get their own prices and links', async () => {
   const { body } = await call({ skinPage: 'karambit-doppler' });
   assert.ok(body.includes('Ruby (Factory New)'));
   assert.ok(body.includes('https://skinport.com/item/karambit-doppler-factory-new+ruby'));
-  assert.ok(!body.includes('Black Pearl'));
-  assert.ok(body.includes('From <strong>$1,083.21</strong>'));
+  assert.ok(!body.includes('Black Pearl ('));
+  assert.ok(body.includes('<small>Lowest price</small><strong>$1,083.21</strong>'));
 });
 
 test('many pages ask each market once and Redis once', async () => {
@@ -393,7 +394,7 @@ test('cases, stickers and charms have their own price answer, without sticker li
 test('a case page shows its price and links its collection', async () => {
   answers['api.skinport.com'] = JSON.stringify([...SKINPORT, ...ITEMS]);
   const { body } = await call({ skinPage: 'case/fracture-case' });
-  assert.ok(body.includes('From <strong>$0.50</strong> on Skinport'));
+  assert.ok(body.includes('<small>Lowest price</small><strong>$0.50</strong>') && body.includes('Open on Skinport'));
   assert.ok(body.includes('href="/collections/fracture-collection"'));
   assert.ok(body.includes('79.92%'));
 });
@@ -433,7 +434,7 @@ test('a minimum is never named the best reward', async () => {
     ...list(big.pool.map((i) => i.name), 0.1),
   ]);
   const { body } = await call({ skinPage: 'armory' });
-  const headline = body.slice(body.indexOf('Best with enough listings'), body.indexOf('per credit. A credit'));
+  const headline = body.slice(body.indexOf('Best with enough listings'), body.indexOf('A credit costs'));
   assert.ok(headline.length > 0 && !headline.includes(`#${small.slug}`), headline);
   // Nor is it ranked above a full figure, however high it is.
   const row = (r) => body.indexOf(`class="reward" href="#${r.slug}"`);
@@ -515,5 +516,27 @@ test('every case title says CS2, also the long ones', async () => {
   for (const box of CASES) {
     const [, title] = (await call({ skinPage: `case/${box.slug}` })).body.match(/<title>(.*?)<\/title>/);
     assert.ok(title.includes(' - CS2 '), title);
+  }
+});
+
+test('the float preview covers the wears of the page, on every skin the 3D view has', async () => {
+  const page = async (path) => (await call({ skinPage: path })).body;
+  const wears = (html) => [...html.matchAll(/data-from="([\d.]+)" data-to="([\d.]+)"/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.deepEqual(wears(await page('ak-47-redline')), [[0.1, 0.15], [0.15, 0.38], [0.38, 0.45], [0.45, 0.7]]);
+  assert.deepEqual(wears(await page('ak-47-redline/minimal-wear')), [[0.1, 0.15]]);
+  assert.ok((await page('ak-47-redline/stattrak-field-tested')).includes('data-stattrak'));
+  assert.ok((await page('karambit-doppler')).includes('<option>Black Pearl</option>'));
+  assert.ok(!(await page('pp-bizon-judgement-of-anubis')).includes('Float preview'));
+
+  const rows = JSON.parse(fs.readFileSync(new URL('../../../public/pattern-tools/skins.json', import.meta.url)));
+  for (const skin of SKINS) {
+    const html = floatPreview(skin);
+    if (!html) continue;
+    // What the browser looks up, one per phase it offers.
+    const paints = rows.filter((r) => r[3] === skin.slug).map((r) => PAINT_INDEX_PHASES[r[1]]);
+    assert.ok(paints.length, skin.slug);
+    for (const [, phase] of html.matchAll(/<option>(.+?)<\/option>/g)) assert.ok(paints.includes(phase), `${skin.slug} ${phase}`);
+    const widths = [...html.matchAll(/width:([\d.]+)%/g)].map((m) => Number(m[1]));
+    assert.ok(Math.abs(widths.reduce((a, b) => a + b, 0) - 100) < 0.1 && Math.min(...widths) > 7, skin.slug);
   }
 });

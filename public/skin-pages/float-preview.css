@@ -1,0 +1,38 @@
+/* The float preview: the slider under a skin's picture, which the 3D view takes the place of. */
+.hero:has(~ .preview) { position: relative; aspect-ratio: 4 / 3; }
+.hero figure { position: absolute; inset: 0; margin: 0; opacity: 0; }
+.hero.in-3d img { visibility: hidden; }
+.hero.in-3d figure { opacity: 1; }
+/* The view's own page is dark: the same scheme here keeps it see-through in Light too. */
+.hero iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 10px; color-scheme: dark; }
+/* The view has its maker's logo in the corner, and the privacy policy says what it gets. */
+.hero figcaption, .hero figure button { display: none; }
+.preview { padding: 10px 8px 6px; }
+.preview .head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 32px; margin-bottom: 4px; }
+.preview output { margin-right: auto; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.preview output b { margin-right: 2px; font-size: 20px; font-weight: 600; color: var(--text); }
+.preview .head select { height: 32px; padding: 0 30px 0 10px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--picture); color: var(--text); font: inherit; font-size: 13px; }
+.preview .button { height: 32px; padding: 0 12px; }
+.preview .button:disabled { opacity: 0.6; cursor: default; }
+.preview .note { margin-top: 10px; font-size: 12px; line-height: 1.4; }
+.preview .note:empty { margin: 0; }
+/* One block of colour per wear, with a gap and the float where the next one starts. Low float
+   is green, high is red, as in the app. The slider lies on top and only its thumb is seen. */
+.preview .float-scale { position: relative; }
+.preview .wears { position: relative; display: flex; margin: 0 6px; font-size: 12px; font-weight: 600; text-align: center; color: var(--sub); }
+.preview .wears span { position: relative; flex: none; padding-bottom: 20px; }
+.preview .wears i { display: block; height: 14px; margin: 9px 1px; border-radius: 3px; background: var(--wear); opacity: 0.4; transition: opacity 150ms; }
+.preview .wears .on { color: var(--text); }
+.preview .wears .on i { opacity: 1; }
+.preview .wears small { position: absolute; bottom: 0; left: 0; font-size: 11px; font-weight: 400; color: var(--sub); transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+.preview .wears > small { left: 100%; }
+.preview .FN { --wear: var(--profit); }
+.preview .MW { --wear: color-mix(in oklab, var(--warn) 50%, var(--profit)); }
+.preview .FT { --wear: var(--warn); }
+.preview .WW { --wear: color-mix(in oklab, var(--loss) 50%, var(--warn)); }
+.preview .BS { --wear: var(--loss); }
+/* A page about one wear: from its best float to its worst. */
+.preview .one span { --wear: linear-gradient(90deg, var(--profit), var(--warn) 50%, var(--loss)); }
+.preview input { appearance: none; position: absolute; top: 0; left: 0; width: 100%; height: 32px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.preview input::-webkit-slider-thumb { appearance: none; width: 12px; height: 26px; border: solid var(--card); border-width: 0 3px; border-radius: 0; background: var(--text); }
+.preview input::-moz-range-thumb { box-sizing: border-box; width: 12px; height: 26px; border: solid var(--card); border-width: 0 3px; border-radius: 0; background: var(--text); }
