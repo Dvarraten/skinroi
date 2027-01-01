@@ -37,7 +37,7 @@ function CrashPage({ theme, error, full, onHome }) {
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <button type="button" onClick={() => window.location.reload()} className={`${button} ${theme.primary}`}>Reload page</button>
         {onHome
-          ? <button type="button" onClick={onHome} className={`${button} ${theme.soft}`}>Go to Portfolio</button>
+          ? <button type="button" onClick={onHome} className={`${button} ${theme.soft}`}>Go to the start page</button>
           : full && <a href="/" className={`${button} ${theme.soft}`}>Go to the start page</a>}
       </div>
       {!load && error?.message && (

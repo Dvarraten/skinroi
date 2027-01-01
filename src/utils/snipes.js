@@ -81,6 +81,21 @@ export function migrateFilters(saved) {
   };
 }
 
+// What the user last chose on Snipes, on this browser. Home's best snipes follow it.
+export const SNIPE_FILTERS_KEY = "skinroi-snipes-filters";
+export const SNIPE_CURRENCY_KEY = "skinroi-snipes-currency";
+export function loadSnipeFilters() {
+  try {
+    const saved = migrateFilters(JSON.parse(localStorage.getItem(SNIPE_FILTERS_KEY) || "null"));
+    return saved ? { ...DEFAULT_SNIPE_FILTERS, ...saved } : DEFAULT_SNIPE_FILTERS;
+  } catch {
+    return DEFAULT_SNIPE_FILTERS;
+  }
+}
+export function snipeCurrency() {
+  try { return localStorage.getItem(SNIPE_CURRENCY_KEY) || "USD"; } catch { return "USD"; }
+}
+
 // The 0–100 liquidity score is shared with the server prefilter.
 export { liquidityParts, liquidityScore };
 

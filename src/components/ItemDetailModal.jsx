@@ -269,7 +269,7 @@ export default function ItemDetailModal({ theme, itemId, list, items, sellPrices
 
         <div className="flex justify-end gap-1 px-1 pt-2 pb-0.5">
           {!item.sold && onCompare && <button type="button" onClick={() => onCompare(item)} className={button}><Scale size={14} /> Compare markets</button>}
-          <button type="button" onClick={() => onEdit([item])} className={button}><Pencil size={14} /> Edit</button>
+          {onEdit && <button type="button" onClick={() => onEdit([item])} className={button}><Pencil size={14} /> Edit</button>}
         </div>
       </div>
     </div>

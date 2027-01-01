@@ -48,7 +48,7 @@ function subMenu(section, path, sub, name) {
 
 const link = (href, label, attrs = '') => `<a href="${href}"${attrs}>${icon(href)}<span>${label}</span></a>`;
 // Without an account these open the landing page, so they are nothing for Google.
-const appLinks = () => APP_MENU.map(({ path, label }) => link(path, label, path === '/' ? '' : ' rel="nofollow"')).join('');
+const appLinks = () => APP_MENU.map(({ path, label }) => link(path, label, ' rel="nofollow"')).join('');
 
 // `sub` is the button to mark when the page has no button of its own (a skin marks its
 // weapon group), `name` what to call the page if it needs one.
