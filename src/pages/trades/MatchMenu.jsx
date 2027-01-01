@@ -40,7 +40,7 @@ function Menu({ theme, candidates, allActiveItems, selected, onPick, menuRef, st
       role="dialog"
       aria-label="Which item did you sell?"
       style={{ position: 'fixed', width: WIDTH, zIndex: 100, ...style }}
-      className={`pop-in p-1.5 flex flex-col gap-1.5 rounded-lg border shadow-lg ${theme.panel} ${theme.cardBorder}`}
+      className={`pop-in r-menu flex flex-col gap-1.5 border shadow-lg ${theme.material} ${theme.cardBorder}`}
     >
       <Input theme={theme} compact autoFocus className="shrink-0" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your items" aria-label="Search your items" prefix={<Search size={13} />} />
       <ul className="min-h-0 overflow-y-auto">
@@ -50,7 +50,7 @@ function Menu({ theme, candidates, allActiveItems, selected, onPick, menuRef, st
               type="button"
               aria-pressed={c.id === selected?.id}
               onClick={() => onPick(c)}
-              className={`w-full px-2 py-1.5 flex items-center gap-2 rounded-md text-left ${c.id === selected?.id ? theme.navActive : theme.itemHoverBg}`}
+              className={`w-full px-2 py-1.5 flex items-center gap-2 rounded-inner text-left ${c.id === selected?.id ? theme.navActive : theme.itemHoverBg}`}
             >
               <span className="flex-1 min-w-0">
                 <span title={c.itemName} className={`block truncate text-[12px] font-medium ${theme.text}`}>{splitName(c.itemName).base}</span>

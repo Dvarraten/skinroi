@@ -66,7 +66,7 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
     >
       <ol className="flex flex-wrap gap-x-6 gap-y-3">
         <Step n={1} done={steps.connect} icon={Puzzle} title="Connect the extension" text="Your Steam trades then show up by themselves.">
-          <button onClick={openConnect} className={`press px-3 py-1.5 rounded-lg text-xs font-medium ${theme.primary}`}>Install the extension</button>
+          <button onClick={openConnect} className={`press px-3 py-1.5 sq-clip rounded-btn text-xs font-medium ${theme.primary}`}>Install the extension</button>
         </Step>
         <Step n={2} done={steps.item} icon={PackagePlus} title="Add your first item" text="Import your Steam inventory, or add one by hand.">
           <button onClick={onImportSteam} className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${theme.soft}`}>Import from Steam</button>

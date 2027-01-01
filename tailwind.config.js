@@ -25,11 +25,15 @@ module.exports = {
         loss: '#ef4444',
         warn: '#f59e0b',
       },
-      // Corners and fonts differ per theme: the values are in index.css.
+      // The values are in index.css.
       borderRadius: {
         md: 'var(--radius-md)',
         lg: 'var(--radius-lg)',
+        btn: 'var(--radius-btn)',
         xl: 'var(--radius-xl)',
+        sheet: 'var(--radius-sheet)',
+        page: 'var(--radius-page)',
+        inner: 'var(--radius-inner)',
       },
       // Strong ease-out for UI feedback; `transition` without a duration
       // class gets 160ms on this curve instead of Tailwind's softer default.
@@ -45,5 +49,8 @@ module.exports = {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // coarse: on touch screens, where rows and buttons are 44px.
+    ({ addVariant }) => addVariant('coarse', '@media (pointer: coarse)'),
+  ],
 };

@@ -105,7 +105,7 @@ export function tradeUpPage(prices, base) {
       '@type': 'BreadcrumbList',
       itemListElement: trail.map(([name, path], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${base}${path}` })),
     }],
-    body: `<link rel="stylesheet" href="/trade-up/trade-up.css?v=5">
+    body: `<link rel="stylesheet" href="/trade-up/trade-up.css?v=6">
 <script type="module" src="/trade-up/trade-up.js?v=3"></script>
 <nav class="crumbs" aria-label="Breadcrumb"><a href="/skins">Skin prices</a><i>/</i><span aria-current="page">Trade-up calculator</span></nav>
 ${pageHead({ title: 'CS2 trade up calculator', kind: 'Trade ten skins for one of the next rarity, or five Covert for a knife or gloves' })}

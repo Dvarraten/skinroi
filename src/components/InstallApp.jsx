@@ -1,8 +1,8 @@
 // "Install App" in the account menu on phones: Chrome's own install dialog
 // when it offers one, else the steps for this phone.
 import React, { useState } from "react";
-import { X } from "lucide-react";
-import { panelFrame, panelInset } from "./Panel";
+import { panelInset } from "./Panel";
+import Sheet, { SheetHeader } from "./Sheet";
 import { useDialog } from "../hooks/useDialog";
 import { canPromptInstall, phoneKind, promptInstall } from "../utils/installedApp";
 
@@ -15,17 +15,11 @@ export default function InstallApp({ theme, onClose }) {
   const dialogRef = useDialog(onClose);
   const [canPrompt] = useState(canPromptInstall);
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 backdrop-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="install-title" className={`dialog-in w-full max-w-sm shadow-2xl ${panelFrame(theme)}`}>
-        <div className="flex items-center gap-3 pl-3 pr-1.5 pt-1.5 pb-2.5">
-          <h2 id="install-title" className={`text-[13px] font-semibold ${theme.text}`}>Install SkinROI on your phone</h2>
-          <button type="button" onClick={onClose} className={`ml-auto shrink-0 p-1 rounded-md ${theme.subtext} ${theme.textHover}`} aria-label="Close">
-            <X size={16} />
-          </button>
-        </div>
-        <div className={`p-4 ${panelInset(theme)}`}>
+    <Sheet theme={theme} onClose={onClose} size="sm:max-w-sm" dialogRef={dialogRef} aria-labelledby="install-title">
+        <SheetHeader theme={theme} id="install-title" title="Install SkinROI on your phone" onClose={onClose} />
+        <div className={`min-h-0 overflow-y-auto p-4 ${panelInset(theme)}`}>
           {canPrompt ? (
-            <button type="button" onClick={() => { promptInstall(); onClose(); }} className={`w-full h-10 rounded-lg text-[13px] font-medium ${theme.primary}`}>
+            <button type="button" onClick={() => { promptInstall(); onClose(); }} className={`w-full h-10 sq-clip rounded-btn text-[13px] font-medium ${theme.primary}`}>
               Install
             </button>
           ) : (
@@ -39,7 +33,6 @@ export default function InstallApp({ theme, onClose }) {
             </ol>
           )}
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }

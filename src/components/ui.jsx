@@ -3,7 +3,8 @@
 // instead of native <select> / checkbox so every page reads the same.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Check, ChevronDown, Package, Plus } from "lucide-react";
-import { useBackCloses } from "../hooks/useBackCloses";
+import { createPortal } from "react-dom";
+import { menuKeys, useAnchoredMenu } from "../hooks/useAnchoredMenu";
 
 // Label above a control, with an optional hint under it or value on the right.
 export function Field({ theme, label, hint, aside, className = "", children }) {
@@ -21,6 +22,9 @@ export function Field({ theme, label, hint, aside, className = "", children }) {
   );
 }
 
+// The surface of every dropdown; its rows are `rounded-inner`.
+export const menuClass = (theme) => `r-menu border overflow-y-auto shadow-[0_12px_32px_-8px_rgba(0,0,0,0.45)] ${theme.material} ${theme.panelBorder}`;
+
 // What "+ Add" offers, and the Add page's tabs. The values are page names
 // (shared/pagePaths.js).
 export const ADD_CHOICES = [
@@ -28,7 +32,6 @@ export const ADD_CHOICES = [
   { value: "deposit", label: "Deposit", icon: ArrowDownLeft },
   { value: "withdrawal", label: "Withdrawal", icon: ArrowUpRight },
 ];
-const ADD_MENU_H = 106; // three 32px rows with their padding and border
 // Pages that are a tab of Add.
 export const isAddRoute = (route) => ADD_CHOICES.some((c) => c.value === route);
 
@@ -37,72 +40,45 @@ export const isAddRoute = (route) => ADD_CHOICES.some((c) => c.value === route);
 // controls without competing with the page's filled buttons. Opens a menu of
 // what to add; `onPick` gets the page to open.
 export function AddButton({ theme, onPick, className = "" }) {
-  const [open, setOpen] = useState(false);
-  const [up, setUp] = useState(false); // opens upwards when the page ends too close below
-  const ref = useRef(null);
-  const btnRef = useRef(null);
-  useBackCloses(open, () => setOpen(false));
-
+  const { open, close, toggle, anchorRef, menuRef, style } = useAnchoredMenu({ align: "right", width: 160 });
   useEffect(() => {
-    if (!open) return undefined;
-    ref.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
-    const onDown = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [open]);
-
-  const toggle = () => {
-    const button = btnRef.current.getBoundingClientRect();
-    const page = btnRef.current.closest("[data-page-scroll]")?.getBoundingClientRect();
-    setUp((page?.bottom ?? window.innerHeight) - button.bottom < ADD_MENU_H + 12);
-    setOpen(!open);
-  };
-
-  const onMenuKey = (e) => {
-    if (e.key === "Escape" || e.key === "Tab") {
-      e.preventDefault();
-      setOpen(false);
-      btnRef.current?.focus();
-      return;
-    }
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const rows = [...e.currentTarget.querySelectorAll('[role="menuitem"]')];
-    const i = rows.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1);
-    rows[(i + rows.length) % rows.length].focus();
-  };
+    if (open) menuRef.current?.querySelector('[role="menuitem"]')?.focus({ preventScroll: true });
+  }, [open, menuRef]);
 
   return (
-    <div ref={ref} className={`relative shrink-0 ${className}`}>
+    <div className={`relative shrink-0 ${className}`}>
       <button
-        ref={btnRef}
+        ref={anchorRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
-        className={`flex items-center gap-1.5 h-8 pl-2.5 pr-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.soft}`}
+        className={`tap-y relative flex items-center gap-1.5 h-8 pl-2.5 pr-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.soft}`}
       >
         <Plus size={14} strokeWidth={2.25} /> Add
       </button>
-      {open && (
+      {open && createPortal(
         <div
+          ref={menuRef}
           role="menu"
           aria-label="What to add"
-          onKeyDown={onMenuKey}
-          className={`pop-in absolute right-0 z-50 w-40 ${up ? "bottom-full mb-1" : "top-full mt-1"} p-1 rounded-lg border shadow-xl ${theme.panel} ${theme.panelBorder}`}
+          onKeyDown={(e) => menuKeys(e, close)}
+          style={style}
+          className={`pop-in ${menuClass(theme)}`}
         >
           {ADD_CHOICES.map(({ value, label, icon: Icon }) => (
             <button
               key={value}
               type="button"
               role="menuitem"
-              onClick={() => { setOpen(false); onPick(value); }}
-              className={`w-full h-8 px-2 flex items-center gap-2 rounded-md text-[13px] text-left ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}
+              onClick={() => { close(); onPick(value); }}
+              className={`w-full h-8 coarse:h-11 px-2 flex items-center gap-2 rounded-inner text-[13px] text-left ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}
             >
               <Icon size={14} className={theme.subtext} /> {label}
             </button>
           ))}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );
@@ -133,22 +109,8 @@ export function Input({ theme, prefix, suffix, mono = false, compact = false, ba
 // (for page headers, next to segmented controls); `plain` is the same without
 // the outline (Snipes header).
 export function Select({ theme, value, onChange, options, ariaLabel, compact = false, toolbar = false, plain = false, align = "left", className = "" }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
+  const { open, close, toggle, anchorRef, menuRef, style } = useAnchoredMenu({ align });
   const selected = options.find((o) => o.value === value) || options[0];
-  useBackCloses(open, () => setOpen(false));
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
-    const onKey = (e) => { if (e.key === "Escape") setOpen(false); };
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
 
   // Arrow keys step through the options without opening the menu.
   const onKeyDown = (e) => {
@@ -160,15 +122,16 @@ export function Select({ theme, value, onChange, options, ariaLabel, compact = f
   };
 
   return (
-    <div ref={ref} className={`relative ${className}`}>
+    <div className={`relative ${className}`}>
       <button
+        ref={anchorRef}
         type="button"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         onKeyDown={onKeyDown}
-        className={`field w-full flex items-center justify-between gap-2 rounded-lg border ${
+        className={`field tap-y relative w-full flex items-center justify-between gap-2 rounded-lg border ${
           plain
             ? `h-8 pl-2.5 pr-2 text-xs font-medium bg-transparent border-transparent ${theme.itemHoverBg} ${open ? theme.text : `${theme.textSecondary} ${theme.textHover}`}`
             : toolbar
@@ -179,10 +142,14 @@ export function Select({ theme, value, onChange, options, ariaLabel, compact = f
         <span className="truncate">{selected.label}</span>
         <ChevronDown size={14} className={`shrink-0 transition-transform ${theme.subtext} ${open ? "rotate-180" : ""}`} />
       </button>
-      {open && (
+      {open && createPortal(
         <ul
+          ref={menuRef}
           role="listbox"
-          className={`absolute z-50 mt-1 min-w-full max-h-64 overflow-y-auto py-1 rounded-lg border shadow-xl ${align === "right" ? "right-0" : "left-0"} ${theme.panel} ${theme.panelBorder}`}
+          aria-label={ariaLabel}
+          onKeyDown={(e) => menuKeys(e, close)}
+          style={style}
+          className={`pop-in ${menuClass(theme)}`}
         >
           {options.map((o) => {
             const on = o.value === selected.value;
@@ -190,8 +157,8 @@ export function Select({ theme, value, onChange, options, ariaLabel, compact = f
               <li key={o.value} role="option" aria-selected={on}>
                 <button
                   type="button"
-                  onClick={() => { onChange(o.value); setOpen(false); }}
-                  className={`w-full flex items-center justify-between gap-3 px-3 h-8 text-[13px] whitespace-nowrap ${on ? theme.text : theme.textSecondary} ${theme.itemHoverBg}`}
+                  onClick={() => { onChange(o.value); close(true); }}
+                  className={`w-full flex items-center justify-between gap-3 px-2.5 h-8 coarse:h-11 rounded-inner text-[13px] whitespace-nowrap ${on ? theme.text : theme.textSecondary} ${theme.itemHoverBg}`}
                 >
                   {o.label}
                   {on && <Check size={13} className="shrink-0" />}
@@ -199,7 +166,8 @@ export function Select({ theme, value, onChange, options, ariaLabel, compact = f
               </li>
             );
           })}
-        </ul>
+        </ul>,
+        document.body,
       )}
     </div>
   );
@@ -238,7 +206,7 @@ export function SlideThumb({ theme, style, className = "rounded-md" }) {
   return (
     <span
       aria-hidden="true"
-      className={`absolute left-0 top-0 pointer-events-none transition-[transform,width,height] duration-200 ease-out motion-reduce:transition-none ${theme.navActive} ${className}`}
+      className={`absolute left-0 top-0 pointer-events-none transition-[transform,width,height] duration-[420ms] ease-[var(--spring)] motion-reduce:transition-none ${theme.navActive} ${className}`}
       style={style}
     />
   );
@@ -263,7 +231,7 @@ export function Segmented({ theme, value, onChange, options, full = false, small
             aria-checked={on}
             data-on={on}
             onClick={() => onChange(o.value)}
-            className={`relative ${full ? "flex-1" : ""} flex items-center justify-center gap-1.5 ${small ? "px-2.5 h-[26px] text-xs" : "px-3 h-8 text-[13px]"} rounded-md font-medium whitespace-nowrap ${on ? theme.text : `${theme.subtext} ${theme.textHover}`}`}
+            className={`tap-y relative ${full ? "flex-1" : ""} flex items-center justify-center gap-1.5 ${small ? "px-2.5 h-[26px] text-xs" : "px-3 h-8 text-[13px]"} rounded-md font-medium whitespace-nowrap ${on ? theme.text : `${theme.subtext} ${theme.textHover}`}`}
           >
             {Icon && <Icon size={13} />}
             {o.label}
@@ -282,18 +250,18 @@ export function Switch({ theme, checked, onChange, label, hint }) {
       role="switch"
       aria-checked={!!checked}
       onClick={() => onChange(!checked)}
-      className="group w-full flex items-center justify-between gap-3 py-1.5 text-left active:!scale-100"
+      className="group w-full flex items-center justify-between gap-3 py-1.5 coarse:min-h-11 text-left active:!scale-100"
     >
       <span className="min-w-0">
         <span className={`block text-[13px] ${checked ? theme.text : theme.textSecondary}`}>{label}</span>
         {hint && <span className={`block text-[11px] leading-snug ${theme.subtext}`}>{hint}</span>}
       </span>
       <span
-        className={`relative shrink-0 w-8 h-[18px] rounded-full transition-[background-color,opacity] ${checked ? "group-hover:opacity-80" : "bg-zinc-500/30 group-hover:bg-zinc-500/50"}`}
+        className={`relative shrink-0 w-[38px] h-[22px] rounded-full transition-[background-color,opacity] duration-300 ${checked ? "group-hover:opacity-80" : "bg-zinc-500/30 group-hover:bg-zinc-500/50"}`}
         style={checked ? { backgroundColor: theme.accentColor } : undefined}
       >
         <span
-          className={`absolute top-0.5 left-0.5 w-3.5 h-3.5 rounded-full transition-transform duration-150 group-active:scale-90 ${checked ? `translate-x-3.5 ${theme.card}` : "bg-zinc-400"}`}
+          className={`absolute top-0.5 w-[18px] h-[18px] group-active:w-[22px] rounded-full shadow-[0_1px_3px_rgba(0,0,0,0.3)] transition-[left,width] duration-[420ms] ease-[var(--spring)] motion-reduce:transition-none ${checked ? `left-[18px] group-active:left-[14px] ${theme.card}` : "left-0.5 bg-white"}`}
         />
       </span>
     </button>
@@ -349,7 +317,7 @@ export function ToggleGroup({ theme, value, onChange, options, ariaLabel, plain 
             aria-pressed={on}
             title={o.title}
             onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
-            className={`flex-auto min-w-0 flex items-center justify-center gap-1 px-1 h-[26px] rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
+            className={`flex-auto min-w-0 flex items-center justify-center gap-1 px-1 h-[26px] coarse:h-9 rounded-md text-xs font-medium whitespace-nowrap transition-colors ${
               on ? theme.navActive : `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`
             }`}
           >
@@ -373,7 +341,7 @@ export function Slider({ theme, label, display, value, onChange, min = 0, max = 
   const fill = ((Math.min(Math.max(pos, lo), hi) - lo) / (hi - lo)) * 100;
   return (
     <label className="block">
-      <span className="flex items-baseline justify-between gap-2 mb-1">
+      <span className="flex items-baseline justify-between gap-2 mb-0.5">
         <span className={`text-xs font-medium ${theme.subtext}`}>{label}</span>
         <span className={`text-xs font-mono ${theme.text}`}>{display}</span>
       </span>
@@ -412,10 +380,12 @@ export function RangeSlider({ theme, label, display, steps, low, high, onChange 
         <span className={`text-xs font-medium ${theme.subtext}`}>{label}</span>
         <span className={`text-xs font-mono ${theme.text}`}>{display}</span>
       </div>
-      <div className="range-dual relative h-[18px]" style={{ "--from": `${pct(a)}%`, "--to": `${pct(b)}%` }}>
+      <div className="range-dual relative" style={{ "--from": `${pct(a)}%`, "--to": `${pct(b)}%` }}>
         <input
           type="range" min={0} max={last} step={1} value={a}
           aria-label={`${label} from`}
+          // Both at the far end: the one that can still move lies on top.
+          style={{ zIndex: a === b && a > last / 2 ? 1 : undefined }}
           onChange={(e) => onChange(steps[Math.min(Number(e.target.value), b)], high)}
         />
         <input

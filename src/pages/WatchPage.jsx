@@ -377,7 +377,7 @@ function SettingsPanel({ theme, settings, onSave }) {
         <button
           type="submit"
           disabled={!dirty || !valid || saving}
-          className={`w-full h-9 rounded-lg text-[13px] font-medium ${theme.primary} disabled:opacity-40`}
+          className={`w-full h-9 coarse:h-11 sq-clip rounded-btn text-[13px] font-medium ${theme.primary} disabled:opacity-40`}
         >
           {saving ? "Saving…" : "Save filters"}
         </button>

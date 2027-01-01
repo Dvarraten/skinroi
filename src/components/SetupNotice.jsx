@@ -1,4 +1,4 @@
-// A strip above the pages that track something (Portfolio, Trades, Analytics): says that
+// A strip above the pages that track something (Home, Portfolio, Trades, Analytics): says that
 // the visitor isn't signed in, or that the extension isn't connected, with the button that
 // fixes it. Closing it hides it for a week (setupNotice.js decides when it shows).
 import React, { useState } from "react";

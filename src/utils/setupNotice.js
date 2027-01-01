@@ -17,7 +17,7 @@ const onboardingOpen = (steamId) => {
   try { return !localStorage.getItem(onboardingKey(steamId)); } catch { return true; }
 };
 
-const TRACKING_PAGES = [null, 'sold', 'handleItems', 'analytics'];
+const TRACKING_PAGES = ['home', null, 'sold', 'handleItems', 'analytics'];
 
 // `extension` is null until the server has answered, so nothing flashes by.
 export function setupNotice({ route, steamId, demo, loading, extension, tradesWaiting }) {
@@ -27,7 +27,7 @@ export function setupNotice({ route, steamId, demo, loading, extension, tradesWa
   if (!steamId) return snoozed('sign-in') ? null : 'sign-in';
   // Phones can't install it.
   if (!extension || extension.connected || !canInstallExtension()) return null;
-  // So does the checklist on Portfolio, for the extension.
-  if ((route === null || route === 'sold') && onboardingOpen(steamId)) return null;
+  // So does the checklist on Home and Portfolio, for the extension.
+  if (['home', null, 'sold'].includes(route) && onboardingOpen(steamId)) return null;
   return snoozed('extension', steamId) ? null : 'extension';
 }

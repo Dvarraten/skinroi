@@ -5,6 +5,7 @@ import { MAX_SEED, patternPercent } from '../../../src/shared/patternPercent.js'
 import { encodeInspectItem } from '../../../src/shared/inspectLink.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { TRACK, cardRow, esc, fromPrice, layout, pageHead, rarity, summaryPanel, topWith, usd } from '../skin-pages/render.js';
+import { shareImages } from '../skin-pages/share-image.js';
 import { SKINS } from '../skin-pages/skins.js';
 import { PATTERN_SKINS, patternPageUrl } from './pages.js';
 
@@ -12,7 +13,7 @@ const TOP = 50;
 const SIDE_LABELS = { playside: 'Playside', backside: 'Backside', top: 'Top', magazine: 'Magazine' };
 const steamImage = (skin, size) => `https://community.akamai.steamstatic.com/economy/image/${skin.image}/${size}`;
 const percent = (n) => `${n === 100 ? 100 : n.toFixed(1)}%`;
-const ASSETS = '<link rel="stylesheet" href="/pattern-tools/tools.css?v=6">\n<script type="module" src="/pattern-tools/checker.js?v=4"></script>';
+const ASSETS = '<link rel="stylesheet" href="/pattern-tools/tools.css?v=7">\n<script type="module" src="/pattern-tools/checker.js?v=4"></script>';
 
 const crumbs = (...trail) => `<nav class="crumbs" aria-label="Breadcrumb">${trail.map(([name, path]) => (path ? `<a href="${path}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`)).join('<i>/</i>')}</nav>`;
 const trailData = (base, ...trail) => ({
@@ -63,9 +64,9 @@ export function patternPage(skin, base) {
     path,
     sub: `/patterns#${skin.kind}`,
     canonical: `/patterns/${skin.main}`,
-    title: `${skin.title} pattern list by ${fade ? 'fade' : 'blue'} %`,
-    description: `The ${word} of every ${plain} pattern number from 0 to 1000, with the best ${TOP} ranked. Check your own pattern.`,
-    image,
+    title: `${plain} Pattern List - ${fade ? 'Fade % for Every Seed' : 'Blue Gem %'}`,
+    description: `The ${word} of every ${plain} pattern number from 0 to 1000, with the best ${TOP} ranked. Check your own pattern and see it in 3D. Free, no sign-in.`,
+    image: image && shareImages(base, skin.slug),
     data: [trailData(base, ...trail)],
     body: `${ASSETS}
 ${crumbs(['Patterns', '/patterns'], [skin.title])}
@@ -140,7 +141,7 @@ export function checkerPage(base) {
   return layout({
     base,
     path: '/tools/pattern-checker',
-    title: 'CS2 float and pattern checker',
+    title: 'CS2 Float and Pattern Checker - Fade %, Blue Gem and 3D',
     description: 'Paste a CS2 inspect link to see the float, pattern number, fade %, blue gem % and Doppler phase. See your item in 3D, without Steam sign-in.',
     data: [trailData(base, ...trail)],
     body: `<link rel="stylesheet" href="/skin-pages/float-preview.css">

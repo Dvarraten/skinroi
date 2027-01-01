@@ -9,6 +9,7 @@ import { SHEET_COLORS as C } from '../themes/themes';
 import { downloadFile } from './downloadFile';
 import { periodFileName, periodText } from './exportPeriod';
 import { bestNet, localDay } from './portfolioValue';
+import { realApplied } from './stickers';
 import { isPlainSwap } from './swaps';
 import { buildXlsx, colName } from './xlsx';
 
@@ -36,7 +37,7 @@ export function dateSerial(date) {
 // "4x Crown (Foil), Hot Howl"
 function applied(item) {
   const counts = new Map();
-  for (const s of [...(item.stickers || []), ...(item.keychains || [])]) {
+  for (const s of [...realApplied(item.stickers), ...realApplied(item.keychains)]) {
     if (s?.name) counts.set(s.name, (counts.get(s.name) || 0) + 1);
   }
   return [...counts].map(([name, n]) => (n > 1 ? `${n}x ${name}` : name)).join(', ') || null;

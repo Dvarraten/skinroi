@@ -40,6 +40,7 @@ import { ConnectExtensionProvider } from './components/ConnectExtension';
 import InstallApp from './components/InstallApp';
 import SignInCode from './components/SignInCode';
 import SaveStatusChip from './components/SaveStatusChip';
+import HomePage from './pages/HomePage';
 import PortfolioPage from './pages/PortfolioPage';
 import {
   AboutPage, AddPage, AdminPage, AnalyticsPage, CollectionPage, ConnectionsPage, DailyRecapPage, ForumPostPage, HandleItemsPage,
@@ -338,21 +339,21 @@ export default function CS2TradingTracker() {
   // sit in the ⋯ menu on each card.
   // The open page is in the address (hooks/usePageRoute.js), so Back, reload
   // and links work. Portfolio's Sold tab has its own address.
-  // null = Portfolio | 'add' | 'deposit' | 'withdrawal' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'watch' | 'recap' | 'import' | 'update-inventory'
+  // 'home' = the start page (the logo) | null = Portfolio | 'add' | 'deposit' | 'withdrawal' | 'handleItems' | 'snipes' | 'analytics' | 'about' | 'connections' | 'settings' | 'admin' | 'forum' | 'watch' | 'recap' | 'import' | 'update-inventory'
   const [route, openPage] = usePageRoute();
   const activePage = route === 'sold' ? null : route;
   useEffect(() => {
-    if (user && !user.isAdmin && !demo) trackPageOpened(isAddRoute(route) ? 'add' : route);
+    if (user && !user.isAdmin && !demo) trackPageOpened(isAddRoute(route) ? 'add' : route === 'home' ? null : route);
   }, [user, demo, route]);
   const portfolioTab = route === 'sold' ? 'sold' : 'active';
   const setPortfolioTab = (tab) => openPage(tab === 'sold' ? 'sold' : null);
   // An address this visitor can't open (the owner's pages, import without an
-  // account) falls back to Portfolio once we know who it is.
+  // account) falls back to Home once we know who it is.
   const canOpen = ['admin', 'forum', 'watch', 'recap'].includes(route) ? !!user?.isAdmin
     : ['import', 'update-inventory'].includes(route) ? !!user || demo
     : true;
   useEffect(() => {
-    if (!authLoading && !showLanding && !canOpen) openPage(null, { replace: true });
+    if (!authLoading && !showLanding && !canOpen) openPage('home', { replace: true });
   }, [authLoading, showLanding, canOpen, openPage]);
   useEffect(() => {
     document.title = showLanding ? LANDING_TITLE : pageTitle(route, trades.kept.length);
@@ -377,14 +378,15 @@ export default function CS2TradingTracker() {
   const systemTheme = useSystemTheme();
   const theme = themePref === 'system' ? systemTheme : themePref;
 
-  const isHome             = !activePage;
+  const isHomePage         = activePage === 'home';
+  const isPortfolioPage    = !activePage;
   const isForumPage        = activePage === 'forum' && !!user?.isAdmin;
-  const liveSellPrices = useSellPrices(!!user && (isHome || activePage === 'about' || activePage === 'collection' || isForumPage));
+  const liveSellPrices = useSellPrices(!!user && (isHomePage || isPortfolioPage || activePage === 'about' || activePage === 'collection' || isForumPage));
   // The demo shows made-up sell prices for its example items.
   const demoSellPrices = useMemo(() => (demo ? buildDemoSellPrices() : null), [demo]);
   const sellPrices = demo ? demoSellPrices : liveSellPrices;
   // Last sell prices seen this session, so the sidebar's data status still
-  // knows them on other pages (they are only fetched on Portfolio).
+  // knows them on other pages (they are only fetched on Home and Portfolio).
   const [lastSellPrices, setLastSellPrices] = useState(null);
   useEffect(() => { if (sellPrices) setLastSellPrices(sellPrices); }, [sellPrices]);
   useEffect(() => { setLastSellPrices(null); }, [user?.steamId]);
@@ -403,7 +405,7 @@ export default function CS2TradingTracker() {
     return valueSnapshot?.count ? withSnapshot(history, valueSnapshot) : history;
   }, [demo, items, valueSnapshot]);
   const valueHistory = demo ? demoValueHistory : liveValueHistory;
-  // Auth or portfolio still on its way: Home shows skeletons, not empty states.
+  // Auth or portfolio still on its way: Home and Portfolio show skeletons, not empty states.
   // The demo is all local data, so it never waits.
   const homeLoading = !demo && (authLoading || itemsLoading);
   // The other pages are files of their own: fetch them once this one is in place.
@@ -541,10 +543,29 @@ export default function CS2TradingTracker() {
 
       {notice && <SetupNotice key={notice} theme={themeStyles} kind={notice} account={user?.steamId} onLogin={signIn} />}
 
-      <ErrorBoundary theme={themeStyles} resetKey={route} onHome={isHome ? null : () => openPage(null)}>
+      <ErrorBoundary theme={themeStyles} resetKey={route} onHome={isHomePage ? null : () => openPage('home')}>
       <Suspense fallback={<div role="status" aria-label="Loading page" className="flex-1" />}>
+      {isHomePage && (
+        <HomePage
+          theme={themeStyles}
+          user={user}
+          demo={demo}
+          loading={homeLoading}
+          items={items}
+          stats={stats}
+          sellPrices={sellPrices}
+          snapshot={valueSnapshot}
+          trades={trades.kept}
+          importPending={importPending}
+          extension={steamSync.extension}
+          rates={allRates}
+          onOpen={openPage}
+          onLogin={signIn}
+        />
+      )}
+
       {/* ── Portfolio ─────────────────────────────────────────────────────── */}
-      {isHome && (
+      {isPortfolioPage && (
         <PortfolioPage
           theme={themeStyles}
           user={user}
@@ -748,7 +769,7 @@ export default function CS2TradingTracker() {
           onClose={() => setStartOpen(false)}
           onLogin={() => { setStartOpen(false); signIn(); }}
           onGuest={() => { setStartOpen(false); continueAsGuest(); openPage(null); }}
-          onLeave={() => { setStartOpen(false); setDemo(false); openPage(null); }}
+          onLeave={() => { setStartOpen(false); setDemo(false); openPage('home'); }}
         />
       )}
       {installOpen && <InstallApp theme={themeStyles} onClose={() => setInstallOpen(false)} />}

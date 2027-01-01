@@ -19,7 +19,7 @@ const isLoadError = (error) => error?.name === "ChunkLoadError" || /loading (css
 
 function CrashPage({ theme, error, full, onHome }) {
   const load = isLoadError(error);
-  const button = "press inline-flex items-center h-9 px-4 rounded-lg text-[13px] font-medium";
+  const button = "press inline-flex items-center h-9 px-4 rounded-btn text-[13px] font-medium";
   return (
     <div role="alert" className={`fade-in flex-1 flex flex-col items-center justify-center text-center gap-2 px-6 py-20 ${full ? `min-h-[100dvh] w-full ${theme.bg} ${theme.text}` : ""}`}>
       <span className={`h-11 w-11 rounded-full inline-flex items-center justify-center bg-zinc-500/10 ${theme.subtext}`}>
@@ -37,7 +37,7 @@ function CrashPage({ theme, error, full, onHome }) {
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         <button type="button" onClick={() => window.location.reload()} className={`${button} ${theme.primary}`}>Reload page</button>
         {onHome
-          ? <button type="button" onClick={onHome} className={`${button} ${theme.soft}`}>Go to Portfolio</button>
+          ? <button type="button" onClick={onHome} className={`${button} ${theme.soft}`}>Go to the start page</button>
           : full && <a href="/" className={`${button} ${theme.soft}`}>Go to the start page</a>}
       </div>
       {!load && error?.message && (

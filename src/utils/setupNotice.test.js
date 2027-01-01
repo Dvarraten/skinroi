@@ -8,7 +8,7 @@ const at = (over) => setupNotice({ route: 'analytics', steamId: ID, demo: false,
 beforeEach(() => localStorage.clear());
 
 test('guests are asked to sign in on the tracking pages only, never in the demo', () => {
-  [null, 'sold', 'analytics'].forEach((route) => expect(at({ route, steamId: undefined, extension: null })).toBe('sign-in'));
+  ['home', null, 'sold', 'analytics'].forEach((route) => expect(at({ route, steamId: undefined, extension: null })).toBe('sign-in'));
   expect(at({ route: 'handleItems', steamId: undefined })).toBe(null);
   expect(at({ route: 'handleItems', steamId: undefined, tradesWaiting: 1 })).toBe('sign-in');
   expect(at({ route: 'about', steamId: undefined })).toBe(null);
@@ -24,6 +24,7 @@ test('the extension is suggested once the server says that it is not connected',
 
 test('not where the page already asks for it', () => {
   expect(at({ route: null })).toBe(null);
+  expect(at({ route: 'home' })).toBe(null);
   localStorage.setItem(onboardingKey(ID), '1');
   expect(at({ route: null })).toBe('extension');
   expect(at({ route: 'handleItems' })).toBe(null);

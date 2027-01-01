@@ -201,7 +201,7 @@ function Tour({ theme, isDark }) {
 }
 
 export default function LandingPage({ theme, isDark = true, onToggleTheme, onLogin, onDemo, onGuest }) {
-  const primary = `inline-flex items-center justify-center gap-2.5 h-11 px-5 rounded-lg text-sm font-medium transition-colors ${theme.primary}`;
+  const primary = `inline-flex items-center justify-center gap-2.5 h-11 px-5 sq-clip rounded-btn text-sm font-medium transition-colors ${theme.primary}`;
   const secondary = `inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-sm font-medium ${theme.card} ${theme.text} ${theme.itemHoverBg} transition-colors`;
 
   return (

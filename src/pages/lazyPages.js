@@ -1,4 +1,4 @@
-// Every page but Portfolio (the start page) as a file of its own, so opening the
+// Every page but Home and Portfolio as a file of its own, so opening the
 // site only downloads the page that is shown. preloadPages() gets the rest
 // afterwards; the owner's pages are only fetched when opened.
 import { lazyPage } from '../utils/lazyPage';

@@ -3,7 +3,7 @@ section { margin-top: 40px; }
 section > h2 { margin-bottom: 4px; font-size: 20px; }
 section > p.sub { margin-top: 0; font-size: 15px; }
 .shot { display: block; margin-top: 14px; }
-.shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+.shot img { display: block; width: 100%; height: auto; border-radius: calc(14px * var(--sq)); border: 1px solid var(--line); }
 @media (max-width: 640px) { .shot img { max-width: 390px; margin: 0 auto; } }
 :root .shot.on-light, :root.light .shot.on-dark { display: none; }
 :root.light .shot.on-light { display: block; }
