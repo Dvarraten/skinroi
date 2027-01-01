@@ -129,4 +129,6 @@ come from `public/stickers/s{id % 32}.json` and `k.json` (charms), written by
 `npm run stickers:update` (`scripts/fetch-stickers.js`, ByMykel/CSGO-API) and
 loaded lazily per shard (`utils/stickers.js`). Steam import reads stickers
 from the description HTML (`sticker_info` / `keychain_info`) with their
-image URLs.
+image URLs. Around 700 sticker names contain a comma ("(Gold, Champion)"), so the number of images
+decides how many stickers there are. Older saved items can still hold empty rows from
+that; read the lists through `realApplied` (`utils/stickers.js`).

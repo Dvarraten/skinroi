@@ -7,6 +7,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, Info, Loader2, X } from 'lucide-react';
 import { LOSS_COLOR } from '../themes/themes';
+import Sheet from './Sheet';
 import { useBackCloses } from '../hooks/useBackCloses';
 
 export const FeedbackContext = createContext(null);
@@ -116,7 +117,7 @@ function ToastRow({ toast, theme, onRemove }) {
       // Only a real mouse pauses it: a tap has no "leave", so it would stay for good.
       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setPaused(true); }}
       onPointerLeave={() => setPaused(false)}
-      className={`pointer-events-auto flex items-center gap-2.5 w-full min-h-11 pl-3.5 pr-1.5 py-1.5 rounded-xl border shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)] ${theme.panel} ${theme.panelBorder} ${leaving ? 'toast-out' : 'toast-in'}`}
+      className={`pointer-events-auto flex items-center gap-2.5 w-full min-h-11 pl-3.5 pr-1.5 py-1.5 rounded-xl border shadow-[0_8px_24px_-8px_rgba(0,0,0,0.35)] ${theme.material} ${theme.panelBorder} ${leaving ? 'toast-out' : 'toast-in'}`}
     >
       <Icon
         size={15}
@@ -128,7 +129,7 @@ function ToastRow({ toast, theme, onRemove }) {
         <button
           type="button"
           onClick={() => { action.onClick(); onClose(); }}
-          className={`shrink-0 px-2.5 h-8 rounded-lg text-[13px] font-medium ${theme.text} ${theme.itemHoverBg}`}
+          className={`tap-y relative shrink-0 px-2.5 h-8 rounded-inner text-[13px] font-medium ${theme.text} ${theme.itemHoverBg}`}
         >
           {action.label}
         </button>
@@ -137,7 +138,7 @@ function ToastRow({ toast, theme, onRemove }) {
         type="button"
         aria-label="Dismiss"
         onClick={onClose}
-        className={`shrink-0 h-8 w-8 inline-flex items-center justify-center rounded-lg ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+        className={`tap-y relative shrink-0 h-8 w-8 inline-flex items-center justify-center rounded-inner ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
       >
         <X size={14} />
       </button>
@@ -159,23 +160,14 @@ function ConfirmDialog({ theme, title, text, confirmLabel = 'Confirm', cancelLab
   }, [onClose]);
 
   return (
-    <div
-      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/60 backdrop-in"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(false); }}
-    >
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-        className={`dialog-in w-full max-w-sm rounded-2xl border p-5 shadow-2xl ${theme.panel} ${theme.panelBorder}`}
-      >
+    <Sheet theme={{ card: theme.panel }} center layerClass="z-[90]" onClose={() => onClose(false)} role="alertdialog" aria-labelledby="confirm-title" className={`!p-4 border ${theme.panelBorder}`}>
         <h2 id="confirm-title" className={`text-[15px] font-semibold ${theme.text}`}>{title}</h2>
         {text && <p className={`mt-1.5 text-[13px] leading-relaxed ${theme.subtext}`}>{text}</p>}
         <div className="mt-5 flex justify-end gap-2">
           <button
             type="button"
             onClick={() => onClose(false)}
-            className={`px-3.5 h-9 rounded-lg border text-[13px] font-medium ${theme.cardBorder} ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}
+            className={`px-3.5 h-9 coarse:h-11 rounded-btn border text-[13px] font-medium ${theme.cardBorder} ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}
           >
             {cancelLabel}
           </button>
@@ -183,13 +175,12 @@ function ConfirmDialog({ theme, title, text, confirmLabel = 'Confirm', cancelLab
             ref={confirmRef}
             type="button"
             onClick={() => onClose(true)}
-            className={`px-3.5 h-9 rounded-lg text-[13px] font-medium ${danger ? 'bg-red-500/90 text-white hover:bg-red-500' : theme.primary}`}
+            className={`px-3.5 h-9 coarse:h-11 rounded-btn text-[13px] font-medium ${danger ? 'bg-red-500/90 text-white hover:bg-red-500' : theme.primary}`}
           >
             {confirmLabel}
           </button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }
 

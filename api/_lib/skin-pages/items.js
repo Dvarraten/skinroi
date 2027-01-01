@@ -11,6 +11,7 @@ import { AGENT_ROWS, CASES, CHARM_ROWS, COLLECTIONS, STICKER_ROWS, STICKER_SETS 
 import {
   MARKET, TRACK, allRead, cardRow, cheapest, esc, layout, lowest, marketMark, marketNames, marketTable, offers, pageHead, roi, rowsOf, summaryPanel, tile, topWith, usd,
 } from './render.js';
+import { shareImages } from './share-image.js';
 import { SKINS, WEARS, marketName } from './skins.js';
 
 const KEY_CENTS = 249;
@@ -184,7 +185,7 @@ function casePage(box, prices, base) {
     title: [`${box.title} - CS2 Drop Odds, Contents and Price`, `${box.title} - CS2 Odds and Price`],
     description: `${box.title}${own ? ` from ${usd(own.cents)}` : ''}: all ${box.items.length} skins, ${rareKind(box).toLowerCase()}, drop odds and what an opening gives back.`,
     crumbs: [{ name: 'Cases', path: '/cases' }, { name: box.title, path: `/cases/${box.slug}` }],
-    image: src(box.image, '512fx384f'),
+    image: box.image && shareImages(base, box.slug),
     index: indexed(prices, Boolean(own)),
     body: `${topWith(src(box.image, '512fx384f'), box.title, null, summaryPanel({
       title: box.title,
@@ -246,7 +247,7 @@ function collectionPage(collection, prices, base) {
     title: `${collection.title} - CS2 Skins and Prices`,
     description: `All ${skins.length} skins in the CS2 ${collection.title}, by rarity, with their lowest prices.`,
     crumbs: [{ name: 'Collections', path: '/collections' }, { name: collection.title, path: `/collections/${collection.slug}` }],
-    image: top?.skin.image ? src(top.skin.image, '512fx384f') : null,
+    image: top?.skin.image ? shareImages(base, top.skin.slug) : null,
     index: indexed(prices, priced.length > 0),
     body: `${topWith(top?.skin.image && src(top.skin.image, '512fx384f'), top?.skin.title, top?.skin.tier, summaryPanel({
       title: collection.title,

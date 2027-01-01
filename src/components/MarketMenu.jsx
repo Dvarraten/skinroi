@@ -2,13 +2,13 @@
 // on). The closed field only sums up the choice: "All markets", the logos of
 // a few, or how many. The menu is drawn on the body, since the filter panel
 // clips what sticks out of it.
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
-import { useBackCloses } from "../hooks/useBackCloses";
+import { menuKeys, useAnchoredMenu } from "../hooks/useAnchoredMenu";
+import { menuClass } from "./ui";
 
 const MENU_W = 196;
-const ROW_H = 32;
 const MAX_LOGOS = 3;
 
 const Logo = ({ o }) => <img src={o.icon} alt="" className="w-4 h-4 rounded-sm object-contain shrink-0" />;
@@ -27,79 +27,31 @@ function Summary({ picked, total }) {
 
 // options: [{ value, label, icon, title? }], value: the picked values.
 export default function MarketMenu({ theme, value, onChange, options, label }) {
-  const [pos, setPos] = useState(null);
-  const btnRef = useRef(null);
-  const menuRef = useRef(null);
-  const open = !!pos;
-  useBackCloses(open, () => setPos(null));
+  const { open, close, toggle: toggleMenu, anchorRef, menuRef, style } = useAnchoredMenu({ width: MENU_W, maxHeight: 480 });
   const picked = options.filter((o) => value.includes(o.value));
   const all = picked.length === options.length;
-
-  const place = useCallback(() => {
-    const r = btnRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const height = (options.length + 1) * ROW_H + 19;
-    const below = window.innerHeight - r.bottom;
-    const up = below < height + 12 && r.top > below;
-    setPos({
-      left: Math.max(8, Math.min(r.left, window.innerWidth - MENU_W - 8)),
-      maxHeight: (up ? r.top : below) - 12,
-      ...(up ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
-    });
-  }, [options.length]);
-
-  const close = (refocus) => {
-    setPos(null);
-    if (refocus) btnRef.current?.focus();
-  };
-
   useEffect(() => {
-    if (!open) return undefined;
-    const onDown = (e) => {
-      if (!btnRef.current?.contains(e.target) && !menuRef.current?.contains(e.target)) setPos(null);
-    };
-    const onScroll = (e) => { if (!menuRef.current?.contains(e.target)) place(); };
-    document.addEventListener("mousedown", onDown);
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", place);
-    return () => {
-      document.removeEventListener("mousedown", onDown);
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", place);
-    };
-  }, [open, place]);
-
-  useLayoutEffect(() => {
     if (open) menuRef.current?.querySelector("button")?.focus({ preventScroll: true });
-  }, [open]);
-
-  const onMenuKey = (e) => {
-    if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); close(true); return; }
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-    e.preventDefault();
-    const rows = [...menuRef.current.querySelectorAll("button")];
-    const i = rows.indexOf(document.activeElement) + (e.key === "ArrowDown" ? 1 : -1);
-    rows[(i + rows.length) % rows.length].focus();
-  };
+  }, [open, menuRef]);
 
   // Kept in the list's own order, whatever order they were ticked in.
   const toggle = (v) => onChange(
     options.map((o) => o.value).filter((x) => (x === v ? !value.includes(x) : value.includes(x))),
   );
 
-  const row = (on) => `w-full h-8 px-2 flex items-center gap-2 rounded-md text-[13px] text-left ${on ? theme.text : theme.subtext} ${theme.itemHoverBg}`;
+  const row = (on) => `w-full h-8 coarse:h-11 px-2 flex items-center gap-2 rounded-inner text-[13px] text-left ${on ? theme.text : theme.subtext} ${theme.itemHoverBg}`;
 
   return (
     <>
       <button
-        ref={btnRef}
+        ref={anchorRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`${label}: ${all ? "all markets" : picked.map((o) => o.label).join(", ") || "none"}`}
         title={all || !picked.length ? undefined : picked.map((o) => o.label).join(", ")}
-        onClick={() => (open ? close() : place())}
-        className={`field w-full h-8 pl-2.5 pr-2 flex items-center justify-between gap-2 rounded-lg border text-xs ${theme.input} ${theme.cardHover} ${theme.text}`}
+        onClick={toggleMenu}
+        className={`field tap-y relative w-full h-8 pl-2.5 pr-2 flex items-center justify-between gap-2 rounded-lg border text-xs ${theme.input} ${theme.cardHover} ${theme.text}`}
       >
         <span className="flex items-center gap-1.5 min-w-0"><Summary picked={picked} total={options.length} /></span>
         <ChevronDown size={14} className={`shrink-0 transition-transform ${theme.subtext} ${open ? "rotate-180" : ""}`} />
@@ -109,9 +61,9 @@ export default function MarketMenu({ theme, value, onChange, options, label }) {
           ref={menuRef}
           role="menu"
           aria-label={label}
-          onKeyDown={onMenuKey}
-          style={{ position: "fixed", width: MENU_W, zIndex: 100, ...pos }}
-          className={`pop-in p-1 rounded-lg border shadow-xl overflow-y-auto ${theme.panel} ${theme.panelBorder}`}
+          onKeyDown={(e) => menuKeys(e, close)}
+          style={style}
+          className={`pop-in ${menuClass(theme)}`}
         >
           <button
             type="button"

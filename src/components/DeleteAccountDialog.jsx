@@ -1,10 +1,11 @@
 // Settings → Delete account. Undo can't bring this back, so the button works
 // only once the word is typed, and the CSV export is one click away.
 import React, { useCallback, useState } from "react";
-import { AlertCircle, Download, X } from "lucide-react";
+import { AlertCircle, Download } from "lucide-react";
 import { Field, Input } from "./ui";
 import { Spinner } from "./feedback";
-import { panelFrame, panelInset } from "./Panel";
+import { panelInset } from "./Panel";
+import Sheet, { SheetHeader } from "./Sheet";
 import { useDialog } from "../hooks/useDialog";
 import { deleteAccount } from "../utils/deleteAccount";
 
@@ -39,21 +40,8 @@ export default function DeleteAccountDialog({ theme, itemCount, onExport, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 backdrop-in" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
-      <form
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="delete-account-title"
-        onSubmit={submit}
-        className={`dialog-in w-full max-w-md max-h-[90dvh] flex flex-col shadow-2xl ${panelFrame(theme)}`}
-      >
-        <div className="flex items-center gap-3 px-2.5 pt-1.5 pb-2.5">
-          <h2 id="delete-account-title" className={`text-[13px] font-semibold ${theme.text}`}>Delete your account?</h2>
-          <button type="button" onClick={close} className={`ml-auto shrink-0 p-1 rounded-md ${theme.subtext} ${theme.textHover}`} aria-label="Close">
-            <X size={16} />
-          </button>
-        </div>
+    <Sheet theme={theme} onClose={close} size="sm:max-w-md" as="form" dialogRef={dialogRef} aria-labelledby="delete-account-title" onSubmit={submit}>
+        <SheetHeader theme={theme} id="delete-account-title" title="Delete your account?" onClose={close} />
 
         <div className={`min-h-0 overflow-y-auto p-4 flex flex-col gap-4 ${panelInset(theme)}`}>
           <div className={`text-[13px] leading-relaxed ${theme.textSecondary}`}>
@@ -88,14 +76,13 @@ export default function DeleteAccountDialog({ theme, itemCount, onExport, onClos
         </div>
 
         <div className="flex justify-end gap-2 px-1.5 pt-2.5 pb-1.5">
-          <button type="button" onClick={close} disabled={busy} className={`h-9 px-3.5 rounded-lg text-[13px] font-medium disabled:opacity-40 ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}>
+          <button type="button" onClick={close} disabled={busy} className={`h-9 coarse:h-11 px-3.5 rounded-btn text-[13px] font-medium disabled:opacity-40 ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}>
             Cancel
           </button>
-          <button type="submit" disabled={!ready || busy} className="inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[13px] font-medium bg-red-500/90 text-white hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed">
+          <button type="submit" disabled={!ready || busy} className="inline-flex items-center gap-2 h-9 coarse:h-11 px-4 rounded-btn text-[13px] font-medium bg-red-500/90 text-white hover:bg-red-500 disabled:opacity-40 disabled:cursor-not-allowed">
             {busy && <Spinner size={13} />} Delete account
           </button>
         </div>
-      </form>
-    </div>
+    </Sheet>
   );
 }

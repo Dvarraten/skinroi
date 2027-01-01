@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
-import { useBackCloses } from "../hooks/useBackCloses";
+import { menuKeys, useAnchoredMenu } from "../hooks/useAnchoredMenu";
+import { menuClass } from "./ui";
 
 // Shared dropdown for picking a buy/sell platform. Reused by AddItemForm
 // (purchase platform) and ItemGrid (sell platform). The caller passes the
@@ -34,66 +35,17 @@ function PlatformIcon({ platform, size = 14 }) {
 // `hideFee` drops the "fee 2%" text from the trigger (narrow spots); the menu
 // still lists fees. The menu is at least 200px wide and stays on screen.
 export default function PlatformPicker({ value, onChange, theme, platforms, compact = false, hideFee = false, ariaLabel }) {
-  const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState({ top: 0, left: 0, width: 0, openUpward: false });
-  const triggerRef = useRef(null);
-  const menuRef = useRef(null);
-  useBackCloses(open, () => setOpen(false));
+  const { open, close, toggle, anchorRef, menuRef, style } = useAnchoredMenu({ minWidth: 200 });
 
   const selected =
     platforms.find((p) => p.value === value) || platforms[0];
 
-  // Estimate menu height so we know whether to flip upward when near
-  // the bottom of the viewport.
-  const ESTIMATED_MENU_H = Math.min(320, platforms.length * 32 + 8);
-
-  const updatePos = useCallback(() => {
-    if (!triggerRef.current) return;
-    const r = triggerRef.current.getBoundingClientRect();
-    const spaceBelow = window.innerHeight - r.bottom;
-    const spaceAbove = r.top;
-    const openUpward = spaceBelow < ESTIMATED_MENU_H && spaceAbove > spaceBelow;
-    const width = Math.max(r.width, 200);
-    setPos({
-      top: openUpward ? r.top - 4 : r.bottom + 4,
-      left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)),
-      width,
-      openUpward,
-    });
-  }, [ESTIMATED_MENU_H]);
-
-  useEffect(() => {
-    if (!open) return;
-    updatePos();
-    const onScroll = () => updatePos();
-    window.addEventListener("scroll", onScroll, true);
-    window.addEventListener("resize", updatePos);
-    return () => {
-      window.removeEventListener("scroll", onScroll, true);
-      window.removeEventListener("resize", updatePos);
-    };
-  }, [open, updatePos]);
-
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e) => {
-      if (
-        triggerRef.current?.contains(e.target) ||
-        menuRef.current?.contains(e.target)
-      )
-        return;
-      setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [open]);
-
   return (
     <div className="relative">
       <button
-        ref={triggerRef}
+        ref={anchorRef}
         type="button"
-        onClick={() => setOpen((o) => !o)}
+        onClick={toggle}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={ariaLabel}
@@ -117,15 +69,9 @@ export default function PlatformPicker({ value, onChange, theme, platforms, comp
         createPortal(
           <div
             ref={menuRef}
-            style={{
-              position: "fixed",
-              top: pos.openUpward ? "auto" : pos.top,
-              bottom: pos.openUpward ? window.innerHeight - pos.top : "auto",
-              left: pos.left,
-              width: pos.width,
-              zIndex: 100,
-            }}
-            className={`${theme.panel} border ${theme.panelBorder} rounded-lg shadow-xl max-h-80 overflow-y-auto py-1`}
+            style={style}
+            onKeyDown={(e) => menuKeys(e, close)}
+            className={`pop-in ${menuClass(theme)}`}
             role="listbox"
           >
             {platforms.map((p) => {
@@ -138,9 +84,9 @@ export default function PlatformPicker({ value, onChange, theme, platforms, comp
                   aria-selected={isSelected}
                   onClick={() => {
                     onChange(p.value);
-                    setOpen(false);
+                    close(true);
                   }}
-                  className={`w-full flex items-center justify-between gap-2 px-3 h-8 text-[13px]
+                  className={`w-full flex items-center justify-between gap-2 px-2.5 h-8 coarse:h-11 rounded-inner text-[13px]
                     ${isSelected ? theme.text : theme.textSecondary} ${theme.itemHoverBg}`}
                 >
                   <span className="flex items-center gap-2 min-w-0">

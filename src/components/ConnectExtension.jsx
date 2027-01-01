@@ -9,11 +9,12 @@
 // App wraps the site in ConnectExtensionProvider; ConnectExtensionButton or
 // useConnectExtension().open opens the popup from anywhere.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { Check, Copy, Download, Monitor, X } from "lucide-react";
+import { Check, Copy, Download, Monitor } from "lucide-react";
 import { useDialog } from "../hooks/useDialog";
 import { canInstallExtension, extensionVersionHere, EXTENSION_PAGE_URL } from "../utils/extension";
 import { PROFIT_COLOR } from "../themes/themes";
-import { panelFrame, panelInset } from "./Panel";
+import { panelInset } from "./Panel";
+import Sheet, { SheetHeader } from "./Sheet";
 import { InstallDrawing, PasteDrawing } from "./ConnectDrawings";
 import { Spinner } from "./feedback";
 
@@ -142,25 +143,13 @@ function ConnectExtensionModal({ theme, pairedElsewhere, onConnected, onImport, 
 
   const now = !installed ? 1 : !copied ? 2 : 3;
   const state = (n) => (connected || n < now ? "done" : n === now ? "now" : "later");
-  const big = `press w-full inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-sm font-semibold ${theme.primary}`;
+  const big = `press w-full inline-flex items-center justify-center gap-2 h-11 px-5 sq-clip rounded-btn text-sm font-semibold ${theme.primary}`;
   const quiet = `self-center text-xs ${theme.subtext} ${theme.textHover}`;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 backdrop-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="connect-title"
-        className={`dialog-in w-full max-w-md max-h-full overflow-y-auto shadow-2xl ${panelFrame(theme)}`}
-      >
-        <div className="flex items-center gap-3 pl-3 pr-1.5 pt-1.5 pb-2.5">
-          <h2 id="connect-title" className={`text-[15px] font-semibold ${theme.text}`}>Connect the extension</h2>
-          <button type="button" onClick={onClose} className={`ml-auto shrink-0 p-1 rounded-md ${theme.subtext} ${theme.textHover}`} aria-label="Close">
-            <X size={16} />
-          </button>
-        </div>
-        <div className={`p-5 ${panelInset(theme)}`} aria-live="polite">
+    <Sheet theme={theme} onClose={onClose} size="sm:max-w-md" dialogRef={dialogRef} aria-labelledby="connect-title">
+        <SheetHeader theme={theme} id="connect-title" title="Connect the extension" onClose={onClose} />
+        <div className={`min-h-0 overflow-y-auto p-5 ${panelInset(theme)}`} aria-live="polite">
           {!canInstall ? (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
               <Monitor size={28} className={theme.subtext} />
@@ -205,7 +194,6 @@ function ConnectExtensionModal({ theme, pairedElsewhere, onConnected, onImport, 
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }

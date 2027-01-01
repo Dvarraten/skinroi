@@ -6,7 +6,7 @@ import { freshEnv, req, res } from './helpers.js';
 import items from '../../items/index.js';
 import { decodeInspectLink, encodeInspectItem } from '../../../src/shared/inspectLink.js';
 import { PATTERN_SKINS, patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
-import { EXAMPLES, patternIndex, patternRows } from '../pattern-pages/render.js';
+import { EXAMPLES, patternIndex, patternPage, patternRows } from '../pattern-pages/render.js';
 import { SKINS } from '../skin-pages/skins.js';
 
 // Test vectors from @vlydev/cs2-masked-inspect-ts (MIT).
@@ -58,7 +58,8 @@ test('a fade page ranks every pattern', async () => {
   const r = await call({ patternPage: 'karambit-fade' });
   assert.equal(r.statusCode, 200);
   assert.match(r.getHeader('Cache-Control'), /s-maxage=86400/);
-  assert.ok(r.body.includes('<title>Karambit | Fade pattern list by fade %</title>'));
+  for (const skin of PATTERN_SKINS) assert.ok(patternPage(skin, 'https://x').match(/<title>(.*?)<\/title>/)[1].length <= 60, skin.slug);
+  assert.ok(r.body.includes('<title>Karambit Fade Pattern List - Fade % for Every Seed</title>'));
   assert.ok(r.body.includes('<link rel="canonical" href="https://www.skinroi.com/patterns/karambit-fade">'));
   assert.equal(redis.calls.length, 0);
 });

@@ -533,7 +533,7 @@ const ItemCard = memo(function ItemCard({
 
   return (
     <div
-      className={`item-card relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl border ${
+      className={`item-card relative group flex flex-col h-full r-card ${theme.card} border ${
         selectMode && isSelected ? 'border-red-500 ring-2 ring-red-500/40' : 'border-transparent'
       } transition duration-200 overflow-hidden
         ${exiting ? 'opacity-0 scale-95' : 'opacity-100 scale-100'}
@@ -728,7 +728,7 @@ const StackedCard = memo(function StackedCard({ items, theme, rowKey, onExpandGr
 
   return (
     <div
-      className={`item-card relative group flex flex-col h-full p-1.5 ${theme.card} rounded-xl overflow-hidden transition-colors`}
+      className={`item-card relative group flex flex-col h-full r-card ${theme.card} overflow-hidden transition-colors`}
       style={{ animation: 'fadeSlideIn 0.3s ease both' }}
     >
       {menuActions && (

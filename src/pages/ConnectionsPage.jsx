@@ -103,7 +103,7 @@ function ConnectForm({ theme, provider, onConnect, submitLabel = "Connect" }) {
       <button
         type="submit"
         disabled={!ready || busy}
-        className={`inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[13px] font-medium transition-colors ${busy ? "disabled:opacity-70" : "disabled:opacity-40"} ${theme.primary}`}
+        className={`inline-flex items-center gap-2 h-9 coarse:h-11 px-4 sq-clip rounded-btn text-[13px] font-medium transition-colors ${busy ? "disabled:opacity-70" : "disabled:opacity-40"} ${theme.primary}`}
       >
         {busy && <Spinner />}
         {busy ? "Checking key…" : submitLabel}
@@ -330,7 +330,7 @@ export default function ConnectionsPage({ theme, signedIn, onLogin }) {
           <button
             type="button"
             onClick={onLogin}
-            className={`mt-4 inline-flex items-center gap-2 h-9 px-4 rounded-lg text-[13px] font-medium ${theme.primary}`}
+            className={`mt-4 inline-flex items-center gap-2 h-9 coarse:h-11 px-4 sq-clip rounded-btn text-[13px] font-medium ${theme.primary}`}
           >
             <LogIn size={14} /> Sign in with Steam
           </button>

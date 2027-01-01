@@ -119,7 +119,7 @@ function CurrencySelect({ theme, value, onChange, label }) {
           data-currency-menu
           onKeyDown={onMenuKey}
           style={{ position: "fixed", ...pos, maxHeight: MENU_HEIGHT, zIndex: 9999 }}
-          className={`w-60 overflow-y-auto py-1 rounded-lg border shadow-xl ${theme.panel} ${theme.panelBorder}`}
+          className={`pop-in r-menu w-60 overflow-y-auto border shadow-xl ${theme.material} ${theme.panelBorder}`}
         >
           {CURRENCIES.map(({ code }) => {
             const on = code === value;
@@ -130,7 +130,7 @@ function CurrencySelect({ theme, value, onChange, label }) {
                 role="option"
                 aria-selected={on}
                 onClick={() => { onChange(code); close(); }}
-                className={`w-full flex items-center gap-2 px-3 h-8 text-left text-[13px] ${theme.text} ${theme.itemHoverBg}`}
+                className={`w-full flex items-center gap-2 px-2.5 h-8 coarse:h-11 rounded-inner text-left text-[13px] ${theme.text} ${theme.itemHoverBg}`}
               >
                 <span className="w-9 shrink-0 font-medium">{code}</span>
                 <span className={`flex-1 min-w-0 truncate text-xs ${theme.subtext}`}>{currencyName(code)}</span>
