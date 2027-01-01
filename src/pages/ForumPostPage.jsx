@@ -213,7 +213,7 @@ export default function ForumPostPage({ theme, items, prices, pricesLoading = fa
           type="button"
           onClick={copyAndOpen}
           disabled={!rows.length}
-          className={`flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-medium disabled:opacity-40 ${theme.primary}`}
+          className={`flex items-center gap-1.5 h-8 px-3 sq-clip rounded-btn text-[13px] font-medium disabled:opacity-40 ${theme.primary}`}
         >
           <Copy size={13} /> Copy post & open forum
         </button>

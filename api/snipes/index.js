@@ -6,9 +6,11 @@
 //        Requires a SkinROI session so anonymous traffic can't burn API quota.
 // GET ?since=<meta.updatedAt> — { unchanged: true, meta } when the deals
 //        haven't changed since, so polling doesn't re-read the whole list.
+// GET ?stored=1 — the deals as they are, without a scan first. The page asks for
+//        this when it opens, since a scan can take many seconds.
 // GET ?meta=1 — only { meta }: when the last scan was, for the About page.
 // GET ?demo=1 — public, delayed preview for the logged-out demo: only deals
-//        first seen at least 15 min ago, at most 40 (see _lib/snipes/demo.js), without
+//        first seen at least 15 min ago, at most 100 (see _lib/snipes/demo.js), without
 //        buy links. Never rescans, only reads Redis, and is CDN-cached.
 // POST — the browser extension pushes raw CSFloat listings it fetched from
 //        the user's own IP (see _lib/snipes/csfloat.js for why the server
@@ -36,7 +38,7 @@ import {
   ensureFresh, ingestListings, loadSnipes, loadSnipesMeta, minPriceCents,
 } from '../_lib/snipes/scan.js';
 import { isSnipesFeeder } from '../_lib/snipes/feeder.js';
-import { DEMO_DELAY_MS, demoDeals } from '../_lib/snipes/demo.js';
+import { DEMO_DELAY_MS, demoDeals, demoSource } from '../_lib/snipes/demo.js';
 import { handleTrend } from '../_lib/snipes/trend.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { isAdmin } from '../_lib/stats.js';
@@ -67,7 +69,7 @@ async function handleGet(req, res) {
   }
   let scanned = false;
   try {
-    scanned = await ensureFresh();
+    if (!req.query?.stored) scanned = await ensureFresh();
   } catch (e) {
     // A failed scan shouldn't hide the deals we already have.
     console.error('[snipes] scan failed:', e);
@@ -119,7 +121,9 @@ async function handleDemo(req, res) {
   const keys = Object.keys(req.query || {});
   if (keys.length !== 1 || req.query.demo !== '1') return res.status(400).json({ error: 'use /api/snipes?demo=1' });
   try {
-    const { deals, meta } = await loadSnipes();
+    const list = await loadSnipes();
+    const { meta } = list;
+    const deals = await demoSource(list);
     // One Redis read per minute at most, however many visitors there are.
     res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
     return res.json({

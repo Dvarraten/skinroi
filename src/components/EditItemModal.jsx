@@ -3,9 +3,9 @@
 // every copy. Only fields that were changed are sent, so copies keep what
 // they don't share (their own notes and dates).
 import React, { useState } from "react";
-import { X } from "lucide-react";
 import { Field, Input } from "./ui";
-import { panelFrame, panelInset } from "./Panel";
+import { panelInset } from "./Panel";
+import Sheet, { SheetHeader } from "./Sheet";
 import { PriceRow, usePricePair } from "./PriceRow";
 import { useDialog } from "../hooks/useDialog";
 import { usePriceCurrency } from "../hooks/useSettings";
@@ -105,24 +105,8 @@ export default function EditItemModal({ theme, items, exchangeRate, currencySymb
   const many = items.length > 1;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 backdrop-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <form
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="edit-item-title"
-        onSubmit={submit}
-        className={`dialog-in w-full max-w-md max-h-[90dvh] flex flex-col shadow-2xl ${panelFrame(theme)}`}
-      >
-        <div className="flex items-start gap-3 pl-3 pr-1.5 pt-1.5 pb-2.5">
-          <div className="min-w-0">
-            <h2 id="edit-item-title" className={`text-[13px] font-semibold ${theme.text}`}>{many ? `Edit ${items.length} copies` : "Edit item"}</h2>
-            <p title={item.itemName} className={`text-[12px] mt-0.5 truncate ${theme.subtext}`}>{item.itemName}</p>
-          </div>
-          <button type="button" onClick={onClose} className={`ml-auto shrink-0 p-1 rounded-md ${theme.subtext} ${theme.textHover}`} aria-label="Close">
-            <X size={16} />
-          </button>
-        </div>
+    <Sheet theme={theme} onClose={onClose} size="sm:max-w-md" as="form" dialogRef={dialogRef} aria-labelledby="edit-item-title" onSubmit={submit}>
+        <SheetHeader theme={theme} id="edit-item-title" title={many ? `Edit ${items.length} copies` : "Edit item"} text={item.itemName} onClose={onClose} />
 
         <div className={`min-h-0 overflow-y-auto p-4 flex flex-col gap-3 ${panelInset(theme)}`}>
           <Field theme={theme} label={many ? "Bought for, each" : "Bought for"}>
@@ -163,14 +147,13 @@ export default function EditItemModal({ theme, items, exchangeRate, currencySymb
         </div>
 
         <div className="flex justify-end gap-2 px-1.5 pt-2.5 pb-1.5">
-          <button type="button" onClick={onClose} className={`h-9 px-3.5 rounded-lg text-[13px] font-medium ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}>
+          <button type="button" onClick={onClose} className={`h-9 coarse:h-11 px-3.5 rounded-btn text-[13px] font-medium ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}>
             Cancel
           </button>
-          <button type="submit" disabled={!valid || backwards || !dirty} className={`h-9 px-4 rounded-lg text-[13px] font-medium disabled:opacity-40 disabled:cursor-not-allowed ${theme.primary}`}>
+          <button type="submit" disabled={!valid || backwards || !dirty} className={`h-9 coarse:h-11 px-4 sq-clip rounded-btn text-[13px] font-medium disabled:opacity-40 disabled:cursor-not-allowed ${theme.primary}`}>
             Save
           </button>
         </div>
-      </form>
-    </div>
+    </Sheet>
   );
 }

@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff, Eye, Check, ChevronDown } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
-  BUY_MARKETS, DEFAULT_SNIPE_FILTERS, DEMO_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
+  BUY_MARKETS, DEFAULT_SNIPE_FILTERS, DEMO_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS,
+  SNIPE_CURRENCY_KEY, SNIPE_FILTERS_KEY, loadSnipeFilters, selectSnipes, snipeCurrency,
 } from "../utils/snipes";
 import { dealKey, loadMarks, NO_MARKS, saveMarks, withMark } from "../utils/snipeMarks";
 import { demoBuyLink } from "../utils/marketCompare";
@@ -13,6 +14,8 @@ import { marketIcon } from "../components/PlatformBadge";
 import { MARKET_LABEL } from "../shared/csmMarkets.js";
 import { SHOP_IDS } from "../shared/marketShops.js";
 import { panelFrame, panelInset } from "../components/Panel";
+import Sheet, { SheetHeader } from "../components/Sheet";
+import { useDialog } from "../hooks/useDialog";
 import { parseItemName } from "../components/itemCardParts";
 import DealTrend from "../components/DealTrend";
 import MarketMenu from "../components/MarketMenu";
@@ -23,10 +26,6 @@ import { useItemImage } from "../utils/itemImages";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 
-const STORAGE_KEY = "skinroi-snipes-filters";
-// Snipes has its own currency (USD by default), separate from the site-wide
-// display currency, because marketplace prices are compared in dollars.
-const CURRENCY_KEY = "skinroi-snipes-currency";
 // "0" when the user has hidden the filters beside the list (wide screens).
 const FILTERS_KEY = "skinroi-snipes-filters-open";
 // Column widths, shared by the labels and the rows so they line up.
@@ -49,16 +48,6 @@ const MARKET_TITLES = {
 
 const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
-function loadFilters(demo) {
-  if (demo) return DEMO_SNIPE_FILTERS;
-  try {
-    const saved = migrateFilters(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
-    return saved ? { ...DEFAULT_SNIPE_FILTERS, ...saved } : DEFAULT_SNIPE_FILTERS;
-  } catch {
-    return DEFAULT_SNIPE_FILTERS;
-  }
-}
-
 function ago(ms, now) {
   if (!ms) return "—";
   const s = Math.max(0, Math.round((now - ms) / 1000));
@@ -69,22 +58,21 @@ function ago(ms, now) {
 
 export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
   const { deals, meta, error, loading, refresh, example } = useSnipes({ demo });
-  const [filters, setFilters] = useState(() => loadFilters(demo));
-  const [currency, setCurrency] = useState(() => {
-    try { return localStorage.getItem(CURRENCY_KEY) || "USD"; } catch { return "USD"; }
-  });
+  const [filters, setFilters] = useState(() => (demo ? DEMO_SNIPE_FILTERS : loadSnipeFilters()));
+  // Snipes has its own currency (USD by default), separate from the site-wide
+  // display currency, because marketplace prices are compared in dollars.
+  const [currency, setCurrency] = useState(snipeCurrency);
   const [now, setNow] = useState(Date.now());
   // Wide screens have the filters beside the list and remember if they were
-  // hidden. Smaller ones open them above the list, closed at first so the
-  // deals come first.
+  // hidden. Smaller ones open them in a sheet over it.
   const [sideOpen, setSideOpen] = useState(() => {
     try { return localStorage.getItem(FILTERS_KEY) !== "0"; } catch { return true; }
   });
-  const [topOpen, setTopOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const wide = useWide();
-  const filtersOpen = wide ? sideOpen : topOpen;
+  const filtersOpen = wide ? sideOpen : sheetOpen;
   const toggleFilters = () => {
-    if (!wide) { setTopOpen(!topOpen); return; }
+    if (!wide) { setSheetOpen(!sheetOpen); return; }
     setSideOpen(!sideOpen);
     try { localStorage.setItem(FILTERS_KEY, sideOpen ? "0" : "1"); } catch { /* ignore */ }
   };
@@ -99,11 +87,11 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 
   useEffect(() => {
     if (demo) return;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(filters)); } catch { /* ignore */ }
+    try { localStorage.setItem(SNIPE_FILTERS_KEY, JSON.stringify(filters)); } catch { /* ignore */ }
   }, [filters, demo]);
 
   useEffect(() => {
-    try { localStorage.setItem(CURRENCY_KEY, currency); } catch { /* ignore */ }
+    try { localStorage.setItem(SNIPE_CURRENCY_KEY, currency); } catch { /* ignore */ }
   }, [currency]);
 
   // Re-render every 10s so "seen 2m ago" and age filters stay current.
@@ -187,9 +175,9 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             onClick={toggleFilters}
             aria-expanded={filtersOpen}
             aria-controls="snipes-filters"
-            className={`ml-auto sm:ml-0 shrink-0 w-[116px] flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-medium whitespace-nowrap ${theme.soft}`}
+            className={`tap-y relative ml-auto sm:ml-0 shrink-0 w-[116px] flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-medium whitespace-nowrap ${theme.soft}`}
           >
-            <SlidersHorizontal size={13} /> {filtersOpen ? "Hide filters" : "Show filters"}
+            <SlidersHorizontal size={13} /> {wide && filtersOpen ? "Hide filters" : "Show filters"}
           </button>
         </header>
 
@@ -215,6 +203,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
         <div className="flex flex-col xl:flex-row xl:flex-1 xl:min-h-0">
           <FilterPanel
             open={filtersOpen}
+            wide={wide}
             theme={theme}
             filters={filters}
             set={set}
@@ -246,7 +235,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 
             <div className={`xl:flex-1 xl:min-h-0 xl:overflow-y-auto [scrollbar-gutter:stable] ${panelInset(theme)}`}>
               {error && <p className="px-3 py-6 text-sm text-loss">{error}</p>}
-              {!error && loading && <p className={message}>Scanning markets…</p>}
+              {!error && loading && visible.length === 0 && <p className={message}>Scanning markets…</p>}
               {!error && !loading && visible.length === 0 && (
                 <p className={message}>
                   {!filters.buyMarkets.length || !filters.sellMarkets.length
@@ -536,7 +525,7 @@ const ageOptions = (list, saved) =>
   [...new Set([...list, Number(saved)].filter((n) => n > 0))].sort((a, b) => a - b)
     .map((n) => ({ value: n, label: n >= 60 && n % 60 === 0 ? `${n / 60} h` : `${n} min` }));
 
-function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defaults, onReset, onClose, count }) {
+function FilterPanel({ open, wide, theme, filters: f, set, setMany, symbol, rate, defaults, onReset, onClose, count }) {
   const dirty = Object.keys(defaults)
     .filter((k) => k !== "version" && k !== "sortBy")
     .some((k) => JSON.stringify(f[k]) !== JSON.stringify(defaults[k]));
@@ -566,22 +555,18 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
     : minPrice === 0 ? `Up to ${cash(maxPrice)}`
     : `${cash(minPrice)} – ${cash(maxPrice)}`;
 
-  return (
-    <div id="snipes-filters" className="snipe-filters xl:order-last" data-open={open} inert={!open}>
-      <div className="snipe-filters-clip">
-      <aside aria-label="Filters" className={`snipe-filters-panel flex flex-col max-h-full ${panelFrame(theme)}`}>
-      <div className="flex items-center shrink-0 h-8 pl-3 pr-1 pb-1">
-        <h2 className={`text-[13px] font-semibold ${theme.text}`}>Filters</h2>
-        <button
-          onClick={onReset}
-          disabled={!dirty}
-          className={`ml-auto flex items-center gap-1 h-6 px-2 rounded-md text-[11px] ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg} disabled:opacity-0 disabled:pointer-events-none`}
-        >
-          <RotateCcw size={11} /> Reset
-        </button>
-      </div>
-
-      <div className={`min-h-0 xl:overflow-y-auto p-3 space-y-5 ${panelInset(theme)}`}>
+  const reset = (
+    <button
+      type="button"
+      onClick={onReset}
+      disabled={!dirty}
+      className={`tap-y relative flex items-center gap-1 h-6 px-2 rounded-md text-[11px] ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg} disabled:opacity-0 disabled:pointer-events-none`}
+    >
+      <RotateCcw size={11} /> Reset
+    </button>
+  );
+  const fields = (
+    <>
       <Input
         theme={theme}
         compact
@@ -662,18 +647,41 @@ function FilterPanel({ open, theme, filters: f, set, setMany, symbol, rate, defa
           <Select theme={theme} compact align="right" value={Number(f.maxRefAgeMin)} onChange={set("maxRefAgeMin")} options={ageOptions(PRICE_AGES, f.maxRefAgeMin)} ariaLabel="Sell price within" />
         </Field>
       </div>
+    </>
+  );
 
-      {/* Phones: the panel covers the list, so say how to get back to it. */}
+  // Smaller screens: a sheet from the bottom on phones, a drawer from the right on tablets.
+  if (!wide) return open && <FilterSheet theme={theme} reset={reset} fields={fields} count={count} onClose={onClose} />;
+
+  return (
+    <div id="snipes-filters" className="snipe-filters order-last" data-open={open} inert={!open}>
+      <div className="snipe-filters-clip">
+        <aside aria-label="Filters" className={`snipe-filters-panel flex flex-col max-h-full ${panelFrame(theme)}`}>
+          <div className="flex items-center justify-between shrink-0 h-8 pl-3 pr-1 pb-1">
+            <h2 className={`text-[13px] font-semibold ${theme.text}`}>Filters</h2>
+            {reset}
+          </div>
+          <div className={`min-h-0 overflow-y-auto p-3 space-y-5 ${panelInset(theme)}`}>{fields}</div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function FilterSheet({ theme, reset, fields, count, onClose }) {
+  const dialogRef = useDialog(onClose);
+  useEffect(() => { dialogRef.current?.focus({ preventScroll: true }); }, [dialogRef]);
+  return (
+    <Sheet theme={theme} id="snipes-filters" side="right" size="" dialogRef={dialogRef} onClose={onClose} aria-labelledby="snipes-filters-title">
+      <SheetHeader theme={theme} id="snipes-filters-title" title="Filters" aside={reset} onClose={onClose} />
+      <div className={`flex-1 min-h-0 overflow-y-auto p-3 space-y-5 ${panelInset(theme)}`}>{fields}</div>
       <button
         type="button"
         onClick={onClose}
-        className={`xl:hidden w-full h-9 rounded-lg text-sm font-medium ${theme.primary}`}
+        className={`sq-clip shrink-0 mt-1.5 w-full h-11 rounded-btn text-sm font-medium ${theme.primary}`}
       >
         Show {count} {count === 1 ? "deal" : "deals"}
       </button>
-      </div>
-      </aside>
-      </div>
-    </div>
+    </Sheet>
   );
 }

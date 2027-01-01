@@ -3,10 +3,11 @@
 // Data from CSMarketAPI through GET /api/items?marketPrices=1 (cached 30 min
 // on the server, see api/_lib/market-prices.js); the demo uses made-up rows.
 import React, { useEffect, useState } from "react";
-import { X, ExternalLink, AlertTriangle } from "lucide-react";
+import { ExternalLink, AlertTriangle } from "lucide-react";
 import { PLATFORM_CONFIG } from "./PlatformBadge";
 import { Spinner } from "./feedback";
-import { panelFrame, panelInset } from "./Panel";
+import { panelInset } from "./Panel";
+import Sheet, { SheetHeader } from "./Sheet";
 import { PROFIT_COLOR } from "../themes/themes";
 import { compareRows } from "../utils/marketCompare";
 import { formatAge } from "../utils/sellPrices";
@@ -62,26 +63,13 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
   const phaseText = displayPhase(item);
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 backdrop-in" onMouseDown={onClose}>
-      {/* The site's box (components/Panel.jsx): a grey frame with the title
-          row, around a darker inset that holds the list. No outlines. */}
-      <div
-        role="dialog"
-        aria-label="Compare markets"
-        onMouseDown={(e) => e.stopPropagation()}
-        className={`pop-in w-full max-w-xl max-h-[90vh] flex flex-col shadow-2xl ${panelFrame(theme)}`}
-      >
-        <div className="flex items-start gap-3 pl-3 pr-1.5 pt-1.5 pb-2.5">
-          <div className="min-w-0">
-            <h2 className={`text-[13px] font-semibold truncate ${theme.text}`}>{item.itemName}{phaseText ? ` · ${phaseText}` : ""}</h2>
-            <p className={`text-[12px] mt-0.5 ${theme.subtext}`}>
-              Lowest listing per market. You paid <span className="font-mono">{usd(item.purchasePrice)}</span>.
-            </p>
-          </div>
-          <button onClick={onClose} className={`ml-auto p-1 rounded-md ${theme.subtext} ${theme.textHover}`} aria-label="Close">
-            <X size={16} />
-          </button>
-        </div>
+    <Sheet theme={theme} onClose={onClose} size="sm:max-w-xl" aria-label="Compare markets">
+        <SheetHeader
+          theme={theme}
+          title={`${item.itemName}${phaseText ? ` · ${phaseText}` : ""}`}
+          text={<>Lowest listing per market. You paid <span className="font-mono">{usd(item.purchasePrice)}</span>.</>}
+          onClose={onClose}
+        />
 
         <div className={`min-h-0 flex flex-col overflow-hidden ${panelInset(theme)}`}>
           {state.loading ? (
@@ -160,7 +148,6 @@ export default function MarketCompareModal({ theme, item, demo = false, onClose 
           {rows.some((r) => r.priced && r.anyPhase) ? "* Lowest of any Doppler phase. " : ""}
           {state.fetchedAt ? `From CSMarketAPI, checked ${formatAge(Date.now() - state.fetchedAt)}.` : "From CSMarketAPI."}
         </p>
-      </div>
-    </div>
+    </Sheet>
   );
 }

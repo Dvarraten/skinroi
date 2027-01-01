@@ -35,13 +35,22 @@ function hasId(s) {
   return s && Number.isFinite(Number(s.stickerId)) && !s.image;
 }
 
+// The stickers (or charms) that are really there. Items saved before 2027 can
+// hold extra rows with no image, id or name beside the real ones, from sticker
+// names with a comma in them ("ropz (Gold, Champion)") being read as two.
+export function realApplied(list) {
+  const rows = (Array.isArray(list) ? list : []).filter(Boolean);
+  if (!rows.some((s) => s.image)) return rows;
+  return rows.filter((s) => s.image || s.stickerId != null || (s.name && !/^(Sticker|Charm)$/.test(s.name)));
+}
+
 // Turns an item's stickers + keychains into display rows:
 // [{ key, kind: 'sticker' | 'charm', name, src, srcLarge, wear }]. Rows whose image
 // isn't known yet have src null; the hook re-renders once the file loads.
 export function useStickerRows(stickers, keychains) {
   const list = [
-    ...(Array.isArray(stickers) ? stickers : []).map((s) => ({ s, charm: false })),
-    ...(Array.isArray(keychains) ? keychains : []).map((s) => ({ s, charm: true })),
+    ...realApplied(stickers).map((s) => ({ s, charm: false })),
+    ...realApplied(keychains).map((s) => ({ s, charm: true })),
   ];
   const needed = [...new Set(list.filter(({ s }) => hasId(s)).map(({ s, charm }) => fileFor(Number(s.stickerId), charm)))];
   const neededKey = needed.join(',');

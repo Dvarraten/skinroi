@@ -21,7 +21,8 @@ A CSFloat listings push does the same DMarket fetch when it is due, inside
 the push's own round (one deal-list write), so DMarket keeps being scanned
 while nobody has the page open. The page polls with
 `?since=<meta.updatedAt>` and gets `{ unchanged: true }` without the deal list
-when nothing changed (the deal list is several hundred KB; see the Redis budget in `api.md`).
+when nothing changed; on opening it first asks with `?stored=1`, which skips the scan, so a new
+visitor doesn't wait for it (the deal list is several hundred KB; see the Redis budget in `api.md`).
 Only extensions paired to `SNIPES_FEEDER_STEAM_IDS` (default `ADMIN_STEAM_IDS`)
 may push Snipes data; other pushes are answered `{ skipped: true }` and write
 nothing. The trades push answers `snipesFeeder` (`snipes/feeder.js`), and only an
@@ -126,6 +127,10 @@ items in DMarket's newest listings and CSFloat's feed, and was empty for long st
   but every buy market has a few places.
 - The big markets are read about hourly and the small ones about every 4 h for liquid items, so a deal can be
   gone: the row says how old the price is.
+- CSMarketAPI dates its prices in steps of about 2 h, so a page limit ("Sell price within") of 2 h emptied the
+  list between readings: on 2027-01-01 the same deals went from 23 to 6 to 0 in 90 min. Keep the default at the
+  server's `SELL_MAX_AGE_MS`.
+- `seenAt` is when a deal was first found and `readAt` when its price was last read. Age filters use the later one.
 - A Doppler is only a deal by phase.
 Prices for listings from DMarket and CSFloat also come from the saved prices, and only names they lack or have older than 2 h are
 looked up (8 a round, 25,000 credits a day). YouPin, Buff163 and Steam are taken from there too when newer than
