@@ -96,7 +96,7 @@ test('every wear of a skin has a page with all markets', async () => {
   const r = await call({ skinPage: 'ak-47-redline/field-tested' });
   assert.equal(r.statusCode, 200);
   for (const part of [
-    '<title>AK-47 Redline (Field-Tested) - CS2 Skin Price</title>',
+    '<title>AK-47 Redline (Field-Tested) Price in CS2</title>',
     '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline/field-tested">',
     '<strong>$24.10</strong>', 'Open on White.market', '<dd>0.15 – 0.38</dd>', '>405<',
     'href="/skins/ak-47-redline/stattrak-field-tested"',
@@ -143,7 +143,7 @@ test('a version nobody sells gets no table of its own', async () => {
 
 test('titles fit in a search result', async () => {
   const { body } = await call({ skinPage: 'ak-47-redline' });
-  assert.ok(body.includes('<title>AK-47 Redline - CS2 Skin Prices by Wear and StatTrak</title>'));
+  assert.ok(body.includes('<title>AK-47 Redline Price in CS2 - Every Wear Compared</title>'));
   for (const s of SKINS) {
     const [, title] = (await call({ skinPage: s.slug })).body.match(/<title>(.*?)<\/title>/);
     assert.ok(title.replace(/&#\d+;/g, '_').length <= 60, title);
@@ -181,7 +181,7 @@ test('a skin nobody sells is noindex, unless a market is missing', async () => {
 test('a finish has a page listing it across weapons', async () => {
   const r = await call({ skinPage: 'finish/doppler' });
   assert.equal(r.statusCode, 200);
-  assert.ok(r.body.includes('<title>All Doppler Skins in CS2 - Prices for Every Weapon</title>'));
+  assert.ok(r.body.includes(`<title>All ${FINISHES.find((f) => f.slug === 'doppler').skins.length} Doppler Skins in CS2 With Prices</title>`));
   assert.ok(r.body.includes('href="/skins/karambit-doppler"'));
   assert.ok(!r.body.includes('href="/skins/karambit-gamma-doppler"'));
   assert.ok(r.body.includes('<link rel="canonical" href="https://www.skinroi.com/finishes/doppler">'));
