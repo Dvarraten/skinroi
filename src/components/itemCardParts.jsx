@@ -8,6 +8,7 @@ import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
 import ListingChip from "./ListingChip";
 import StickerRow from "./StickerRow";
+import { realApplied } from "../utils/stickers";
 import RarityLine from "./RarityLine";
 import FloatBar from "./FloatBar";
 import { sellPriceTarget } from "../shared/dopplerPhase";
@@ -111,7 +112,7 @@ const HOLD_SHIFT = {
 export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, keepNotesOnHover = true, corner, perCopy = true, onOpen, prices = null, theme }) {
   const wearShort = wear ? WEAR_SHORT[wear] : null;
   // A full sticker row would run into the chip on the right, so it moves up a line.
-  const applied = (item.stickers?.length || 0) + (item.keychains?.length || 0);
+  const applied = realApplied(item.stickers).length + realApplied(item.keychains).length;
   const liftStickers = applied > 2
     && (!!sellPriceTarget(item).phase || (perCopy && item.paintSeed != null && !!patternKind(item.itemName)));
   const holdShift = HOLD_SHIFT[corner || (hideNotes ? 'always' : keepNotesOnHover ? '' : 'hover')] || '';
