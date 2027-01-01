@@ -1,5 +1,6 @@
 # https://www.robotstxt.org/robotstxt.html
 User-agent: *
-Disallow:
+# Each of these can cost a lookup at a price service.
+Disallow: /api/items?priceTrend=
 
 Sitemap: https://www.skinroi.com/sitemap.xml

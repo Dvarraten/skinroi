@@ -100,11 +100,7 @@ function crc32(bytes) {
   return ~crc >>> 0;
 }
 
-// The data of an item somebody describes, for the 3D view, which reads the same format:
-// weapon, paint, float, pattern and StatTrak™.
-export function encodeInspectItem({ defIndex, paintIndex, seed, float, statTrak = false }) {
-  const view = new DataView(new ArrayBuffer(4));
-  view.setFloat32(0, float);
+function writer() {
   const body = [];
   const varint = (value) => {
     let left = value;
@@ -112,11 +108,44 @@ export function encodeInspectItem({ defIndex, paintIndex, seed, float, statTrak 
     body.push(left);
   };
   const field = (number, value) => { varint(number * 8); varint(value); };
+  const nested = (number, bytes) => { varint(number * 8 + 2); varint(bytes.length); body.push(...bytes); };
+  return { body, field, nested };
+}
+
+// The data of an item somebody describes, for the 3D view, which reads the same format:
+// weapon, paint, float, pattern and StatTrak™.
+export function encodeInspectItem({ defIndex, paintIndex, seed, float, statTrak = false }) {
+  const view = new DataView(new ArrayBuffer(4));
+  view.setFloat32(0, float);
+  const { body, field } = writer();
   field(3, defIndex);
   field(4, paintIndex);
   field(7, view.getUint32(0));
   field(8, seed);
   if (statTrak) { field(9, 0); field(10, 0); }
+  return sealed(body);
+}
+
+// The same for an item without a float. kind: 'stickers', 'charms' or 'agents'; id: the
+// sticker's, charm's or agent's number in the game's files. A sticker and a charm lie in an
+// item of their own (1209 and 1355), in the field for what is put on a weapon.
+export function encodeInspectExtra(kind, id) {
+  const { body, field, nested } = writer();
+  field(3, { stickers: 1209, charms: 1355 }[kind] || id);
+  // Nothing in them, but the view takes an agent's data alone for too short to be a link.
+  field(4, 0);
+  field(8, 0);
+  if (kind !== 'agents') {
+    const inner = writer();
+    inner.field(1, 0);
+    inner.field(2, id);
+    nested(kind === 'stickers' ? 12 : 20, inner.body);
+  }
+  return sealed(body);
+}
+
+// With the first byte and the checksum an inspect link has around its data.
+function sealed(body) {
   const bytes = [0, ...body];
   const crc = crc32(bytes);
   const check = ((crc & 0xffff) ^ Math.imul(body.length, crc)) >>> 0;

@@ -11,7 +11,10 @@ import { AGENT_ROWS, CASES, CHARM_ROWS, COLLECTIONS, STICKER_ROWS, STICKER_SETS 
 import {
   MARKET, TRACK, allRead, cardRow, cheapest, esc, layout, lowest, marketMark, marketNames, marketTable, offers, pageHead, roi, rowsOf, summaryPanel, tile, topWith, usd,
 } from './render.js';
+import { itemPath, stickerSets } from './item-index.js';
+import { itemPreview } from './item-preview.js';
 import { SKINS, WEARS, marketName } from './skins.js';
+import { trendPanel } from './trend.js';
 
 const KEY_CENTS = 249;
 // The five chances of a case, by rarity tier (7 = knife or gloves).
@@ -106,13 +109,10 @@ function rareKind(box) {
 // A tile that leads to a case, collection or sticker set.
 const setTile = ({ href, title, image, alt, small, line, top }) => `<a class="tile" href="${href}" data-name="${esc(title.toLowerCase())}" data-price="${top ? top / 100 : ''}"><span class="pic">${img(image, alt, '256fx192f', 256, 192)}</span><span class="name"><small>${esc(small) || NOT_DATED}</small>${esc(title)}</span><span class="from">${line}</span></a>`;
 
-// A sticker, charm or agent: it has no page of its own, so it leads to the
-// market that has it cheapest.
-function marketTile({ name, image, tier, label, small, search = `${label} ${small}` }, prices) {
+// A sticker, charm or agent.
+function itemTile({ name, image, tier, label, small, search = `${label} ${small}` }, prices) {
   const best = priceOf(prices, name);
-  const found = best && MARKET[best.market].link(name);
-  const [el, attrs] = found ? ['a', ` href="${esc(found)}" rel="nofollow noopener" target="_blank"`] : ['div', ''];
-  return `<${el} class="tile"${attrs} data-name="${esc(search.toLowerCase())}" data-price="${best ? best.cents / 100 : ''}"><span class="pic">${img(image, name, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name"><small>${esc(small)}</small>${esc(label)}</span><span class="from">${best ? `from ${usd(best.cents)}<small>${marketMark(best.market)}</small>` : '<span class="none">No listing</span>'}</span></${el}>`;
+  return `<a class="tile" href="${itemPath(name)}" data-name="${esc(search.toLowerCase())}" data-price="${best ? best.cents / 100 : ''}"><span class="pic">${img(image, name, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name"><small>${esc(small)}</small>${esc(label)}</span><span class="from">${best ? `from ${usd(best.cents)}<small>${marketMark(best.market)}</small>` : '<span class="none">No listing</span>'}</span></a>`;
 }
 
 const filters = (noun, sorts) => `<form class="filters" data-noun="${noun}" hidden>
@@ -197,6 +197,7 @@ function casePage(box, prices, base) {
         top?.cents && { path: `/skins/${top.skin.slug}`, title: `${top.skin.title}, from ${usd(top.cents)}`, kind: 'Most expensive', image: top.skin.image, icon: '/skins' },
       ].filter(Boolean)),
     }))}
+${own ? trendPanel([{ name: box.title }]) : ''}
 ${own ? marketTable('Case price', { name: box.title, rows: rowsOf(prices, box.title), best: own }) : ''}
 <section class="panel"><h2>Drop odds</h2><div class="scroll"><table>
 <thead><tr><th scope="col">Rarity</th><th scope="col">Chance</th><th scope="col">Skins</th></tr></thead>
@@ -327,7 +328,7 @@ function setPage(set, prices, base) {
       figures: [['Stickers', rows.length.toLocaleString('en-US')], ['For sale', prices && priced.toLocaleString('en-US')], ['Cheapest', cheap && usd(cheap)]],
     }))}
 ${filters('stickers', BY_PRICE)}
-<div class="tiles" data-list data-first="60">${rows.map(([name, image, tier]) => marketTile({ name, image, tier, ...stickerText(name, event), search: stickerLabel(name) }, prices)).join('\n')}</div>
+<div class="tiles" data-list data-first="60">${rows.map(([name, image, tier]) => itemTile({ name, image, tier, ...stickerText(name, event), search: stickerLabel(name) }, prices)).join('\n')}</div>
 ${readNote(prices)}`,
   });
 }
@@ -348,17 +349,110 @@ function flatPage({ base, prices, kind, title, description, items }) {
       figures: [[cap(kind), items.length], ['Cheapest', cents.length && usd(cents.at(-1))], ['Most expensive', cents.length && usd(cents[0])]],
     })}
 ${filters(kind, BY_PRICE)}
-<div class="tiles" data-list data-first="60">${sorted.map((i) => marketTile(i, prices)).join('\n')}</div>
+<div class="tiles" data-list data-first="60">${sorted.map((i) => itemTile(i, prices)).join('\n')}</div>
 ${readNote(prices)}`,
   });
 }
 
-const charms = () => CHARM_ROWS.map(([name, image, tier, collection]) => ({ name, image, tier, label: name.replace(/^Charm \| /, ''), small: collection.replace(/( Charm)? Collection$/, '') }));
+const charm = ([name, image, tier, collection]) => ({ name, image, tier, label: name.replace(/^Charm \| /, ''), small: collection.replace(/( Charm)? Collection$/, '') });
 // "Name | Group": the group and the side go above the name.
-const agents = () => AGENT_ROWS.map(([name, image, tier, side]) => {
+const agent = ([name, image, tier, side]) => {
   const [who, group = ''] = name.split(' | ');
   return { name, image, tier, label: who, small: `${side} · ${group}` };
-});
+};
+
+// ── One sticker, charm or agent ─────────────────────────────────────────────
+
+const RELATED = 12;
+const GRADES = { 0: 'Base Grade', 2: 'High Grade', 3: 'Remarkable', 4: 'Exotic', 5: 'Extraordinary', 6: 'Contraband' };
+const AGENT_GRADES = { 2: 'Distinguished', 3: 'Exceptional', 4: 'Superior', 5: 'Master' };
+const NOUNS = { stickers: 'sticker', charms: 'charm', agents: 'agent' };
+
+// What is left of it in the same set, closest in price first.
+function relatedRows(rows, name, prices) {
+  const own = priceOf(prices, name)?.cents;
+  const away = (row) => {
+    const cents = priceOf(prices, row[0])?.cents;
+    return own && cents ? Math.abs(Math.log(cents / own)) : Infinity;
+  };
+  return rows.filter((r) => r[0] !== name).map((r) => [away(r), r]).sort((a, b) => (a[0] === b[0] ? 0 : a[0] - b[0])).slice(0, RELATED).map(([, r]) => r);
+}
+
+// Per kind: how to show a row, the rest of its set, and what the set is called.
+function about(type, row) {
+  const [name] = row;
+  if (type === 'charms') {
+    return { ...charm(row), id: row[4], varies: row[5], tile: charm, others: CHARM_ROWS.filter((r) => r[3] === row[3]), set: row[3], all: '/charms', cards: [] };
+  }
+  if (type === 'agents') {
+    const group = name.split(' | ')[1];
+    return { ...agent(row), id: row[4], tile: agent, others: AGENT_ROWS.filter((r) => r[0].split(' | ')[1] === group), set: group || 'Agents', all: '/agents', cards: [] };
+  }
+  const sets = stickerSets(name);
+  return {
+    ...stickerText(name),
+    image: row[1],
+    tier: row[2],
+    id: row[3],
+    tile: (r) => ({ name: r[0], image: r[1], tier: r[2], ...stickerText(r[0]) }),
+    others: sets[0].items.map((i) => STICKER_ROWS[i]),
+    set: sets[0].title,
+    all: `/stickers/${sets[0].slug}`,
+    cards: sets.slice(0, 4).map((set) => ({ path: `/stickers/${set.slug}`, title: set.title, kind: 'Found in', icon: '/stickers' })),
+  };
+}
+
+function singlePage({ type, row }, prices, base) {
+  const [name] = row;
+  const noun = NOUNS[type];
+  const it = about(type, row);
+  const rows = rowsOf(prices, name);
+  const best = cheapest(rows);
+  const path = itemPath(name);
+  // "ZywOo (Gold) | Paris 2023", "Lil' Ava Charm", "Sir Bloody Miami Darryl | The Professionals".
+  const plain = name.replace(/^(?:Sticker|Charm) \| /, '').replace(/\s+/g, ' ').trim();
+  const spoken = `${plain.replace(/ \| /g, ' ')}${type === 'agents' ? '' : ` ${noun}`}`;
+  const grade = (type === 'agents' ? AGENT_GRADES : GRADES)[it.tier];
+  const side = type === 'agents' && { T: 'Terrorist', CT: 'Counter-Terrorist' }[row[3]];
+  const image = it.image && src(it.image, '512fx384f');
+  const others = relatedRows(it.others, name, prices);
+  const Noun = cap(noun);
+  return itemsLayout({
+    base,
+    path,
+    title: [
+      `${plain.replace(/ \| /g, ' ')} ${Noun} - CS2 Price and Trend`, `${plain.replace(/ \| /g, ' ')} - CS2 ${Noun} Price`,
+      `${plain.replace(/ \| /g, ' ')} CS2 Price`, plain.replace(/ \| /g, ' '),
+    ],
+    description: best
+      ? `${spoken} from ${usd(best.cents)} on ${MARKET[best.market].label}. Price on ${rows.length === 1 ? 'the market that has it' : `${rows.length} markets`}, price trend and 3D view.`
+      : `${spoken} in CS2: price, price trend and 3D view.`,
+    crumbs: [
+      { name: cap(type), path: `/${type}` },
+      ...(type === 'stickers' ? [{ name: it.set, path: it.all }] : []),
+      { name: plain, path },
+    ],
+    image,
+    index: indexed(prices, Boolean(best && image)),
+    body: `${topWith(image, name, it.tier, summaryPanel({
+      title: plain,
+      kind: `${grade ? `<i class="dot" style="background:${RARITY_COLORS[it.tier]}"></i>${grade}<span>·</span>` : ''}${side ? `${side}, ` : ''}CS2 ${noun}`,
+      price: best ? { cents: best.cents, market: best.market, name } : null,
+      prices,
+      figures: best && [
+        ['Markets', rows.length],
+        ['Listings', rows.reduce((n, r) => n + (r.listings || 0), 0).toLocaleString('en-US')],
+      ],
+      more: cardRow([
+        ...it.cards,
+        ...(type === 'stickers' ? [] : [{ path: `/${type}`, title: it.set, kind: type === 'charms' ? 'Collection' : 'Group', icon: `/${type}` }]),
+      ]),
+    }), itemPreview(type, it.id, it.varies))}
+${best ? trendPanel([{ name }]) : ''}
+${best ? marketTable('Price by market', { name, rows }) : ''}
+${others.length ? `<section><h2>More from ${esc(it.set)}</h2><div class="tiles">${others.map((r) => itemTile(it.tile(r), prices)).join('\n')}</div><p><a href="${it.all}">${type === 'stickers' ? `All ${it.others.length.toLocaleString('en-US')} stickers in ${esc(it.set)}` : `All ${type} and prices`}</a></p></section>` : ''}`,
+  });
+}
 
 export function itemPage({ kind, entry }, prices, base) {
   if (kind === 'cases') return casesPage(prices, base);
@@ -367,8 +461,9 @@ export function itemPage({ kind, entry }, prices, base) {
   if (kind === 'collection') return collectionPage(entry, prices, base);
   if (kind === 'stickers') return stickersPage(prices, base);
   if (kind === 'set') return setPage(entry, prices, base);
+  if (kind === 'item') return singlePage(entry, prices, base);
   if (kind === 'charms') {
-    return flatPage({ base, prices, kind, items: charms(), title: 'CS2 Charms - All Charms and Prices', description: `All ${CHARM_ROWS.length} CS2 charms with their lowest prices.` });
+    return flatPage({ base, prices, kind, items: CHARM_ROWS.map(charm), title: 'CS2 Charms - All Charms and Prices', description: `All ${CHARM_ROWS.length} CS2 charms with their lowest prices.` });
   }
-  return flatPage({ base, prices, kind, items: agents(), title: 'CS2 Agents - All Agent Skins and Prices', description: `All ${AGENT_ROWS.length} CS2 agents with their lowest prices.` });
+  return flatPage({ base, prices, kind, items: AGENT_ROWS.map(agent), title: 'CS2 Agents - All Agent Skins and Prices', description: `All ${AGENT_ROWS.length} CS2 agents with their lowest prices.` });
 }

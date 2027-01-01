@@ -12,8 +12,9 @@
 //   /loadouts(/{colour}) loadouts         /api/items?skinPage=loadouts, loadouts/{colour}
 //   /cases, /cases/{case}              /api/items?skinPage=cases, case/{case}
 //   /collections, /collections/{name}  … collections, collection/{name}
-//   /stickers, /stickers/{set}         … stickers, stickers/{set}
-//   /charms, /agents                   … charms, agents
+//   /stickers, /stickers/{set or sticker}  … stickers, stickers/{set or sticker}
+//   /charms, /charms/{charm}           … charms, charms/{charm}
+//   /agents, /agents/{agent}           … agents, agents/{agent}
 //   /sitemap.xml         all of them      /api/items?skinSitemap=1
 //
 // Vercel's CDN keeps every page for 12 h, so a crawler that reads all of them
@@ -95,7 +96,7 @@ export async function handleSkinPages(req, res) {
     return res.status(404).send(missingPage(base));
   }
   // Stickers, charms and agents are all in the second answer.
-  const own = item && ['stickers', 'set', 'charms', 'agents'].includes(item.kind);
+  const own = item && ['stickers', 'set', 'charms', 'agents', 'item'].includes(item.kind);
   const prices = await (item ? (own ? loadSkinPrices('items') : loadAllPrices()) : loadSkinPrices());
   // A preview's prices come in while it is being looked at.
   res.setHeader('Cache-Control', isPreview() ? 'no-store' : `public, max-age=0, s-maxage=${prices ? PAGE_S : NO_PRICES_S}, stale-while-revalidate=86400`);

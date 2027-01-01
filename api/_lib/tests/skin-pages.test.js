@@ -20,8 +20,8 @@ import { PAGE_PATHS } from '../../../src/shared/pagePaths.js';
 import { SUB_MENUS } from '../skin-pages/sidebar.js';
 import { PAINT_INDEX_PHASES } from '../../../src/shared/dopplerPhase.js';
 import { floatPreview } from '../skin-pages/float-preview.js';
-import { itemPaths } from '../skin-pages/item-index.js';
-import { CASES, COLLECTIONS, STICKER_ROWS, STICKER_SETS } from '../skin-pages/items-data.js';
+import { itemPath, itemPaths } from '../skin-pages/item-index.js';
+import { AGENT_ROWS, CASES, COLLECTIONS, STICKER_ROWS, STICKER_SETS } from '../skin-pages/items-data.js';
 
 const REDLINE = 'AK-47 | Redline (Field-Tested)';
 const KARAMBIT = '★ Karambit | Doppler (Factory New)';
@@ -360,13 +360,16 @@ const ITEMS = [
   { market_hash_name: 'Charm | Lil\' Ava', min_price: 1.5, quantity: 2 },
 ];
 
-test('every case, collection and sticker set page answers, with its own address and a short title', async () => {
-  const paths = itemPaths(null);
-  assert.equal(new Set(paths).size, paths.length);
+test('every case, collection, sticker, charm and agent page answers, with its own address and a short title', async () => {
+  const every = itemPaths(null);
+  assert.equal(new Set(every).size, every.length);
+  // Of the 11,000 stickers every 20th is enough, and the longest names.
+  const single = new Set(STICKER_ROWS.map((r) => itemPath(r[0])));
+  const long = new Set([...single].sort((a, b) => b.length - a.length).slice(0, 50));
+  const paths = every.filter((path, i) => !single.has(path) || long.has(path) || i % 20 === 0);
   for (const path of paths) {
     const [, kind, slug] = path.split('/');
-    const single = { cases: 'case', collections: 'collection', stickers: 'stickers' };
-    const page = slug ? `${single[kind]}/${slug}` : kind;
+    const page = slug ? `${{ cases: 'case', collections: 'collection' }[kind] || kind}/${slug}` : kind;
     const r = await call({ skinPage: page });
     assert.equal(r.statusCode, 200, page);
     // An escaped character counts as one.
@@ -375,7 +378,7 @@ test('every case, collection and sticker set page answers, with its own address 
 });
 
 test('an unknown case or set is a 404', async () => {
-  for (const page of ['case/nope', 'collection/nope', 'stickers/nope', 'case/fracture-case/x', 'case/__proto__', 'constructor/a']) {
+  for (const page of ['case/nope', 'collection/nope', 'stickers/nope', 'charms/nope', 'agents/lil-ava', 'charms/lil-ava/x', 'case/fracture-case/x', 'case/__proto__', 'constructor/a']) {
     assert.equal((await call({ skinPage: page })).statusCode, 404, page);
   }
 });
@@ -399,6 +402,21 @@ test('a case page shows its price and links its collection', async () => {
   assert.ok(body.includes('79.92%'));
 });
 
+test("a charm's page has its price, a pattern slider, a chart and the rest of its collection", async () => {
+  answers['api.skinport.com'] = JSON.stringify(ITEMS);
+  answers['export.white.market'] = JSON.stringify([{ market_hash_name: STICKER, price: '2.00', market_product_count: 1 }]);
+  const { body } = await call({ skinPage: 'charms/lil-ava' });
+  assert.ok(body.includes('<small>Lowest price</small><strong>$1.50</strong>') && body.includes('Open on Skinport'));
+  assert.ok(body.includes('aria-label="Pattern"') && body.includes('data-trend="Charm | Lil&#39; Ava"'));
+  assert.ok(body.includes('href="/charms/hot-howl"') && !body.includes('name="robots"'));
+  // One nobody sells has no chart and is not for Google.
+  const empty = (await call({ skinPage: 'charms/hot-howl' })).body;
+  assert.ok(!empty.includes('data-trend') && empty.includes('name="robots" content="noindex'));
+  // An agent looks the same every time.
+  const agent = (await call({ skinPage: itemPath(AGENT_ROWS[0][0]).slice(1) })).body;
+  assert.ok(agent.includes('Show in 3D') && !agent.includes('type="range"'));
+});
+
 test('a case is not estimated when too few of its skins have a price', () => {
   const box = CASES[0];
   assert.equal(caseValue(box, { prices: { [box.title]: { skinport: [100, 1] } } }), null);
@@ -415,12 +433,12 @@ test('what a case gives back adds up', () => {
   assert.equal(value.back, 0);
 });
 
-test('a sticker set shows its most expensive sticker, and leads to the market', async () => {
+test('a sticker set shows its most expensive sticker, and leads to its page', async () => {
   answers['api.skinport.com'] = JSON.stringify(ITEMS);
   const set = STICKER_SETS.find((s) => s.items.some((i) => STICKER_ROWS[i][0] === STICKER));
   const { body } = await call({ skinPage: `stickers/${set.slug}` });
   assert.ok(body.includes('from $3.00'));
-  assert.ok(body.includes('href="https://skinport.com/item/sticker-'));
+  assert.ok(body.includes(`href="${itemPath(STICKER)}"`));
 });
 
 test('a minimum is never named the best reward', async () => {
@@ -450,13 +468,14 @@ test('the lists and loadouts answer, and unknown ones are a 404', async () => {
   }
 });
 
-test('a sticker leads to the market whose price it shows', async () => {
+test('a sticker shows the market whose price it has, and its page leads there', async () => {
   answers['api.skinport.com'] = JSON.stringify(ITEMS);
   answers['export.white.market'] = JSON.stringify([{ market_hash_name: STICKER, price: '2.00', market_product_count: 1 }]);
   const set = STICKER_SETS.find((s) => s.items.includes(0));
   const { body } = await call({ skinPage: `stickers/${set.slug}` });
   assert.match(body, /from \$2\.00<small><img[^>]*>White\.market<\/small>/);
-  assert.ok(body.includes(`https://white.market/item?appId=730&#38;nameHash=${encodeURIComponent(STICKER)}`.replace(/'/g, '&#39;')));
+  const page = (await call({ skinPage: itemPath(STICKER).slice(1) })).body;
+  assert.ok(page.includes(`https://white.market/item?appId=730&#38;nameHash=${encodeURIComponent(STICKER)}`.replace(/'/g, '&#39;')));
 });
 
 test('a case page still answers when the two price answers share no market', async () => {

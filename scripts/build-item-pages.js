@@ -20,10 +20,12 @@ const tierOf = (rarity) => TIERS[String(rarity?.id).split('_')[1]] ?? null;
 const image = (url) => (String(url || '').startsWith(STEAM) ? url.slice(STEAM.length).replace(/\/.*$/, '') : url || '');
 // The source writes "2015/9/15" as well as "2015-09-15".
 const date = (text) => (text ? String(text).split(/[-/]/).map((part) => part.padStart(2, '0')).join('-') : null);
+// What the 3D view on the pages can show (public/pattern-tools/viewer.js): its own lists.
+const VIEW = 'https://skins.cstema.lt/modeles-3d/armes/extracted/viewer';
 const unique = (list) => [...new Set(list)];
 
-async function read(file) {
-  const r = await fetch(`${API}/${file}.json`);
+async function read(file, from = API) {
+  const r = await fetch(`${from}/${file}.json`);
   if (!r.ok) throw new Error(`${file}: HTTP ${r.status}`);
   return r.json();
 }
@@ -41,8 +43,18 @@ function addressed(rows, what) {
 
 async function main() {
   const [crates, collections, stickers, keychains, agents] = await Promise.all(
-    ['crates', 'collections', 'stickers', 'keychains', 'agents'].map(read),
+    ['crates', 'collections', 'stickers', 'keychains', 'agents'].map((file) => read(file)),
   );
+  const [viewStickers, viewCharms, viewAgents] = await Promise.all(['stickers', 'charms', 'agents'].map((file) => read(file, VIEW)));
+  const inView = {
+    stickers: new Set(viewStickers.stickers.map((row) => row[4])),
+    charms: new Map(viewCharms.charms.map((c) => [c.index, c])),
+    agents: new Set(viewAgents.agents.map((a) => a.index)),
+  };
+  // An item's number in the game's files; 0 when the 3D view doesn't have it.
+  const viewId = (list, item) => (list.has(Number(item.def_index)) ? Number(item.def_index) : 0);
+  // Whether a charm's pattern changes how it looks. "dynamic" is what follows the pattern.
+  const varies = (c) => Object.values(inView.charms.get(Number(c.def_index))?.materials || {}).some((m) => Object.keys(m.dynamic || {}).length);
 
   // Weapon cases only: terminals and souvenir packages don't open like a case.
   const cases = addressed(crates.filter((c) => c.type === 'Case' && c.market_hash_name && c.contains.length).map((c) => ({
@@ -87,9 +99,9 @@ async function main() {
     .sort((a, b) => order(b).localeCompare(order(a)) || a.title.localeCompare(b.title));
 
   const charms = keychains.filter((c) => c.market_hash_name)
-    .map((c) => [c.market_hash_name, image(c.image), tierOf(c.rarity), c.collections?.[0]?.name || 'Other charms']);
+    .map((c) => [c.market_hash_name, image(c.image), tierOf(c.rarity), c.collections?.[0]?.name || 'Other charms', viewId(inView.charms, c), varies(c) ? 1 : 0]);
   const agentRows = agents.filter((a) => a.market_hash_name)
-    .map((a) => [a.market_hash_name, image(a.image), tierOf(a.rarity), a.team?.id === 'terrorists' ? 'T' : 'CT']);
+    .map((a) => [a.market_hash_name, image(a.image), tierOf(a.rarity), a.team?.id === 'terrorists' ? 'T' : 'CT', viewId(inView.agents, a)]);
 
   const lines = (rows) => `[\n${rows.map((r) => JSON.stringify(r)).join(',\n')},\n]`;
   const today = new Date().toISOString().slice(0, 10);
@@ -97,13 +109,13 @@ async function main() {
     + `export const ITEMS_READ = '${today}';\n`
     + `export const CASES = ${lines(cases)};\n`
     + `export const COLLECTIONS = ${lines(skinCollections)};\n`
-    + '// [market name, picture, rarity tier]\n'
-    + `export const STICKER_ROWS = ${lines(sold.map((s) => [s.market_hash_name, image(s.image), tierOf(s.rarity)]))};\n`
+    + '// [market name, picture, rarity tier, number in the 3D view or 0]\n'
+    + `export const STICKER_ROWS = ${lines(sold.map((s) => [s.market_hash_name, image(s.image), tierOf(s.rarity), viewId(inView.stickers, s)]))};\n`
     + '// items: indexes in STICKER_ROWS\n'
     + `export const STICKER_SETS = ${lines(stickerSets)};\n`
-    + '// [market name, picture, rarity tier, collection]\n'
+    + '// [market name, picture, rarity tier, collection, number in the 3D view or 0, 1 when patterns look different]\n'
     + `export const CHARM_ROWS = ${lines(charms)};\n`
-    + '// [market name, picture, rarity tier, side]\n'
+    + '// [market name, picture, rarity tier, side, number in the 3D view or 0]\n'
     + `export const AGENT_ROWS = ${lines(agentRows)};\n`);
   console.log(`[items] wrote ${cases.length} cases, ${skinCollections.length} collections, ${sold.length} stickers in ${stickerSets.length} sets, ${charms.length} charms, ${agentRows.length} agents`);
 }

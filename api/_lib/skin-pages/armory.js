@@ -10,6 +10,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { ARMORY, ARMORY_HEADING, ARMORY_NOTICE, ARMORY_READ, ARMORY_STALE_FROM } from './armory-data.js';
+import { itemPath } from './item-index.js';
 import { TRACK, esc, layout, marketNames, pageHead, rowsOf, cheapest, usd } from './render.js';
 import { SKINS, WEARS, marketName } from './skins.js';
 
@@ -99,8 +100,9 @@ const title = (reward) => reward.title.replace(/^The /, '');
 function itemTile(item, from, chance, tier) {
   const skin = skinByName.get(item.name);
   const [head, ...rest] = item.name.split(' | ');
-  const tag = skin ? 'a' : 'div';
-  return `<${tag} class="tile"${skin ? ` href="/skins/${skin.slug}"` : ''}><span class="pic">${picture(item, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name">${rest.length ? `<small>${esc(head)}</small>${esc(rest.join(' | '))}` : esc(head)}</span><span class="from">${from ? `from ${usd(from)}` : '<span class="none">No listing</span>'}<small>${percent(chance)} chance</small></span></${tag}>`;
+  const path = skin ? `/skins/${skin.slug}` : itemPath(item.name);
+  const tag = path ? 'a' : 'div';
+  return `<${tag} class="tile"${path ? ` href="${path}"` : ''}><span class="pic">${picture(item, '256fx192f', 256, 192)}</span><i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i><span class="name">${rest.length ? `<small>${esc(head)}</small>${esc(rest.join(' | '))}` : esc(head)}</span><span class="from">${from ? `from ${usd(from)}` : '<span class="none">No listing</span>'}<small>${percent(chance)} chance</small></span></${tag}>`;
 }
 
 export function armoryPage(prices, base) {

@@ -6,7 +6,7 @@
 /* The view's own page is dark: the same scheme here keeps it see-through in Light too. */
 .hero iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 10px; color-scheme: dark; }
 .preview { padding: 10px 8px 6px; }
-.preview .head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 32px; margin-bottom: 4px; }
+.preview .head { padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 32px; margin-bottom: 4px; }
 .preview output { margin-right: auto; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
 .preview output b { margin-right: 2px; font-size: 20px; font-weight: 600; color: var(--text); }
 .preview .head select { height: 32px; padding: 0 30px 0 10px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--picture); color: var(--text); font: inherit; font-size: 13px; }
@@ -34,3 +34,21 @@
 .preview input { appearance: none; position: absolute; top: 0; left: 0; width: 100%; height: 32px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
 .preview input::-webkit-slider-thumb { appearance: none; width: 12px; height: 26px; border: solid var(--card); border-width: 0 3px; border-radius: 0; background: var(--text); }
 .preview input::-moz-range-thumb { box-sizing: border-box; width: 12px; height: 26px; border: solid var(--card); border-width: 0 3px; border-radius: 0; background: var(--text); }
+/* A charm's pattern or a sticker's scraping: one even track, without the colours of wear. */
+.preview .plain span { --wear: var(--sub); }
+.preview .plain i { opacity: 0.35; }
+.preview .plain .wears span small { transform: none; }
+.preview .plain .wears > small { right: 0; left: auto; transform: none; }
+.preview .pattern { display: flex; align-items: center; gap: 8px; margin-right: auto; font-size: 13px; color: var(--sub); }
+.preview .pattern input { position: static; appearance: textfield; width: 92px; height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--picture); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: text; }
+.preview .pattern input::-webkit-inner-spin-button { appearance: none; }
+.preview.loading .wears i { animation: wait-3d 1.2s ease-in-out infinite alternate; }
+@keyframes wait-3d { to { opacity: 0.75; } }
+@media (prefers-reduced-motion: reduce) { .preview.loading .wears i { animation: none; } }
+/* An agent has no slider: nothing is left under the 3D view but what the button took. */
+.hero.in-3d ~ .preview:not(:has(.float-scale)) .head { display: none; }
+@media (min-width: 1024px) {
+  /* As tall as the panel beside it, also with little under the picture. */
+  .top > .panel:has(.preview) { display: flex; flex-direction: column; align-self: stretch; }
+  .top > .panel:has(.preview) .hero { flex: 1 0 auto; }
+}
