@@ -1,18 +1,22 @@
 // The landing page's trade up to try: five Covert skins fly into the contract and the knives and
 // gloves it can give grow with them. It fills itself once when it comes on screen; after that it is
-// the visitor's. The odds are real (tradeUpSample.js), and the finished contract opens in the
-// calculator, which has the prices. Shows what can come out, never draws one: no gambling features.
+// the visitor's. "Trade up" then draws a result by the real odds (tradeUpSample.js, tradeUpRare.js),
+// which the owner asked for: a simulation, with nothing to pay or win. The finished contract
+// opens in the calculator, which has the prices.
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Plus, RotateCcw } from 'lucide-react';
 import { panelFrame, panelInset } from '../Panel';
 import { RARITY_COLORS } from '../../themes/themes';
 import { demoImage, STEAM_IMG } from '../../utils/demoImages';
 import { INPUTS, RESULT_IMAGES } from './tradeUpSample';
+import { WEAR_NAMES, wearOf } from '../../shared/tradeUp';
 import { flyFrom, prefersReducedMotion, useSeen } from './motion';
 
 const SIZE = 5;
 const TILES = 6;
 const ADD_MS = 420;
+const DRAW_MS = 1100;
+const HOP_MS = 110;
 const COVERT = RARITY_COLORS[5];
 const IMAGES = {
   'awp-asiimov': demoImage('AWP | Asiimov (Field-Tested)'),
@@ -42,6 +46,22 @@ export function contractHref(slugs) {
   return `/tools/trade-up-calculator#i=${rows.join(';')}`;
 }
 
+// One result: each skin is a ticket for its case, whose knives or gloves are equally likely. The
+// float is the skins' average place in their own range, put into the result's (shared/tradeUp.js).
+export function draw(slugs, rare, random = Math.random) {
+  const pool = rare[slugs[Math.floor(random() * slugs.length)]];
+  const [name, min, max, image] = pool[Math.floor(random() * pool.length)];
+  const average = slugs.reduce((sum, s) => {
+    const { float, range: [from, to] } = bySlug.get(s);
+    return sum + (float - from) / (to - from);
+  }, 0) / slugs.length;
+  const float = min == null ? null : min + average * (max - min);
+  return { name, image, float, wear: float == null ? null : WEAR_NAMES[wearOf(float)] };
+}
+
+const picture = (image) => `${STEAM_IMG}${image}/360fx360f`;
+const loadRare = () => import('./tradeUpRare').then((m) => m.RARE);
+
 const percent = (v) => `${(v * 100).toFixed(v < 0.1 ? 1 : 0)}%`;
 
 export default function TradeUpLab({ theme }) {
@@ -54,6 +74,39 @@ export default function TradeUpLab({ theme }) {
   const [touched, setTouched] = useState(false);
   const seen = useSeen(root, 0.35);
   const full = picked.length === SIZE;
+  const [hop, setHop] = useState(null); // the tile lit up while a result is drawn
+  const [result, setResult] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const run = useRef(0);
+
+  // Another contract: the last result, or one on its way, is not its.
+  useEffect(() => {
+    run.current += 1;
+    setHop(null);
+    setResult(null);
+    setFailed(false);
+    if (picked.length === SIZE) loadRare().catch(() => {});
+  }, [picked]);
+  useEffect(() => () => { run.current += 1; }, []);
+
+  const tradeUp = async () => {
+    setTouched(true);
+    setFailed(false);
+    run.current += 1;
+    const mine = run.current;
+    const wait = prefersReducedMotion() ? 0 : DRAW_MS;
+    setResult(null);
+    setHop(0);
+    const hopping = wait ? setInterval(() => setHop((i) => (i == null ? i : i + 1)), HOP_MS) : null;
+    try {
+      const [rare] = await Promise.all([loadRare(), new Promise((done) => { setTimeout(done, wait); })]);
+      if (run.current === mine) setResult(draw(picked.map((p) => p.slug), rare));
+    } catch {
+      if (run.current === mine) setFailed(true);
+    }
+    clearInterval(hopping);
+    if (run.current === mine) setHop(null);
+  };
 
   const put = useCallback((slug) => {
     const from = shelf.current.get(slug)?.getBoundingClientRect();
@@ -93,6 +146,7 @@ export default function TradeUpLab({ theme }) {
   const results = chances(slugs);
   const shown = results.slice(0, results.length > TILES ? TILES - 1 : TILES);
   const more = results.length - shown.length;
+  const tiles = shown.length + (more > 0 ? 1 : 0);
 
   return (
     <div ref={root} className={`${panelFrame(theme)} grid grid-cols-1 lg:grid-cols-2 gap-1.5`}>
@@ -147,28 +201,48 @@ export default function TradeUpLab({ theme }) {
       </div>
 
       <div className={`${panelInset(theme)} flex flex-col p-4 md:p-6`}>
-        <h3 className={`flex items-center min-h-[44px] text-base font-semibold tracking-[-0.01em] ${theme.text}`}>What you can get</h3>
-        <ul className="mt-2 grid grid-cols-3 gap-1.5 min-h-[17rem] content-start">
-          {shown.map(([type, chance]) => (
-            <li key={type} className={`result-in relative flex flex-col justify-between h-[8.25rem] rounded-lg p-2.5 overflow-hidden ${theme.media}`}>
-              <img src={`${STEAM_IMG}${RESULT_IMAGES[type]}/256fx256f`} alt="" decoding="async" className="w-full h-16 object-contain" />
-              <span className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-x-2">
-                <span className={`text-xs min-w-0 truncate ${theme.subtext}`}>{type}</span>
-                <span className={`text-sm font-semibold tabular-nums ${theme.text}`}>{percent(chance)}</span>
-              </span>
-            </li>
-          ))}
-          {more > 0 && (
-            <li className={`flex items-center justify-center h-[8.25rem] rounded-lg text-sm font-medium tabular-nums ${theme.media} ${theme.subtext}`}>+{more} more</li>
+        <h3 className={`flex items-center min-h-[44px] text-base font-semibold tracking-[-0.01em] ${theme.text}`}>{result ? 'You got' : 'What you can get'}</h3>
+        <div role="status" className="mt-2 min-h-[17rem]">
+          {result && (
+            <div key={run.current} className={`result-in flex flex-col items-center justify-center h-[17rem] rounded-lg p-4 text-center ${theme.media}`} style={{ boxShadow: `inset 0 -3px 0 ${RARITY_COLORS[7]}` }}>
+              <img src={picture(result.image)} alt="" className="h-40 max-w-full object-contain scale-125" />
+              <span className={`mt-3 text-lg font-semibold tracking-[-0.01em] ${theme.text}`}>★ {result.name}</span>
+              <span className={`mt-0.5 text-[13px] tabular-nums ${theme.subtext}`}>{result.wear ? `${result.wear}, float ${result.float.toFixed(4)}` : 'No wear'}</span>
+            </div>
           )}
-          {!picked.length && <li className={`col-span-3 flex items-center justify-center h-[17rem] rounded-lg text-sm ${theme.media} ${theme.subtext}`}>Add a red skin to see its knives</li>}
-        </ul>
-        <a
-          href={full ? contractHref(slugs) : '/tools/trade-up-calculator'}
-          className={`group press mt-4 inline-flex items-center justify-center gap-2 h-11 px-5 rounded-lg text-sm font-medium ${theme.soft}`}
-        >
-          {full ? 'See if this contract pays off' : 'Open the calculator'} <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
-        </a>
+          {!result && (
+            <ul className="grid grid-cols-3 gap-1.5">
+              {shown.map(([type, chance], i) => (
+                <li
+                  key={type}
+                  className={`result-in relative h-[8.25rem] rounded-lg p-2.5 overflow-hidden ${hop != null && hop % tiles === i ? theme.navActive : theme.media}`}
+                >
+                  <img src={picture(RESULT_IMAGES[type])} alt="" decoding="async" className="absolute inset-x-0 top-0 w-full h-24 object-contain sm:scale-[1.2]" />
+                  <span className="absolute inset-x-2.5 bottom-2 flex flex-col sm:flex-row sm:items-baseline justify-between gap-x-2">
+                    <span className={`text-xs min-w-0 truncate ${theme.subtext}`}>{type}</span>
+                    <span className={`text-sm font-semibold tabular-nums ${theme.text}`}>{percent(chance)}</span>
+                  </span>
+                </li>
+              ))}
+              {more > 0 && (
+                <li className={`flex items-center justify-center h-[8.25rem] rounded-lg text-sm font-medium tabular-nums ${theme.subtext} ${hop != null && hop % tiles === shown.length ? theme.navActive : theme.media}`}>+{more} more</li>
+              )}
+              {!picked.length && <li className={`col-span-3 flex items-center justify-center h-[17rem] rounded-lg text-sm ${theme.media} ${theme.subtext}`}>Add a red skin to see its knives</li>}
+            </ul>
+          )}
+        </div>
+        <div className="mt-4 grid sm:grid-cols-2 gap-1.5">
+          <button type="button" onClick={tradeUp} disabled={!full || hop != null} className={`h-11 px-4 rounded-lg text-sm font-medium transition-opacity disabled:opacity-50 ${theme.primary}`}>
+            {full ? (result ? 'Trade up again' : 'Trade up') : `Add ${SIZE - picked.length} more`}
+          </button>
+          <a
+            href={full ? contractHref(slugs) : '/tools/trade-up-calculator'}
+            className={`group press inline-flex items-center justify-center gap-2 h-11 px-4 rounded-lg text-sm font-medium ${theme.soft}`}
+          >
+            {full ? 'Does it pay off?' : 'Open the calculator'} <ArrowRight size={15} aria-hidden="true" className="transition-transform group-hover:translate-x-0.5" />
+          </a>
+        </div>
+        {failed && <p role="alert" className={`mt-2 text-[13px] ${theme.subtext}`}>The result did not load. Try again.</p>}
       </div>
     </div>
   );

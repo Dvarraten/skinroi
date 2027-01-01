@@ -5,11 +5,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, Box } from 'lucide-react';
 import { panelFrame, panelInset } from '../Panel';
-import { Slider } from '../ui';
+import { Input } from '../ui';
 import { useBlueTable } from '../../hooks/useBlueTable';
 import { patternPercent } from '../../shared/patternPercent';
 import { PATTERN_COLORS } from '../../themes/themes';
 import { prefersReducedMotion, useSeen } from './motion';
+import WearSlider from './WearSlider';
 
 const NAME = '★ Karambit | Case Hardened (Factory New)';
 const TARGET = { def: 507, paint: 44 };
@@ -17,15 +18,6 @@ const PICTURES = `${process.env.PUBLIC_URL || ''}/landing/patterns`;
 const PATTERNS = [387, 179, 1, 29, 388];
 const START = { seed: 387, float: 0.01 };
 const SHOW_MS = 1300;
-const WEARS = [
-  { short: 'FN', name: 'Factory New', from: 0 },
-  { short: 'MW', name: 'Minimal Wear', from: 0.07 },
-  { short: 'FT', name: 'Field-Tested', from: 0.15 },
-  { short: 'WW', name: 'Well-Worn', from: 0.38 },
-  { short: 'BS', name: 'Battle-Scarred', from: 0.45 },
-];
-const wearOf = (float) => [...WEARS].reverse().find((w) => float >= w.from);
-
 // The public pages' own viewer, which is not part of this bundle.
 const loadViewer = () => import(/* webpackIgnore: true */ `${window.location.origin}/pattern-tools/viewer.js`);
 
@@ -39,6 +31,7 @@ export default function PatternLab({ theme, load = loadViewer }) {
   const [{ seed, float }, setItem] = useState(START);
   const [view, setView] = useState('picture'); // picture | loading | 3d | failed
   const [touched, setTouched] = useState(false);
+  const [typed, setTyped] = useState(null); // what is being typed in the pattern field
   const seen = useSeen(root);
   const blueTable = useBlueTable(seen);
 
@@ -100,14 +93,24 @@ export default function PatternLab({ theme, load = loadViewer }) {
   };
 
   const slide = (next) => { show(next); start3d(); };
-  const pick = (next) => { setTouched(true); show({ seed: next }); };
+  const pick = (next) => { setTouched(true); setTyped(null); show({ seed: next }); };
+  // A typed pattern counts on Enter or when the field is left, so "387" doesn't pass through 3 and 38.
+  const enter = () => {
+    if (typed == null) return;
+    const next = Number(typed);
+    setTyped(null);
+    if (!next || next === seed) return;
+    setTouched(true);
+    const valid = Math.min(1000, next);
+    if (PATTERNS.includes(valid)) show({ seed: valid });
+    else slide({ seed: valid });
+  };
 
   // Each pattern's place among the thousand, bluest first.
   const blues = useMemo(() => blueTable && Array.from({ length: 1000 }, (_, i) => patternPercent(NAME, i + 1, blueTable).percent), [blueTable]);
   const blue = blues?.[seed - 1];
   const rank = blues && 1 + blues.filter((b) => b > blue).length;
   const colors = PATTERN_COLORS.blue;
-  const wear = wearOf(float);
 
   return (
     <div ref={root} className={`${panelFrame(theme)} grid lg:grid-cols-[minmax(0,1fr)_22rem] gap-1.5`}>
@@ -172,15 +175,37 @@ export default function PatternLab({ theme, load = loadViewer }) {
         </div>
 
         <div className="lab-sliders flex flex-col gap-5">
-          <Slider theme={theme} label="Pattern" display={`#${seed}`} value={seed} min={1} max={1000} onChange={(v) => slide({ seed: v })} />
           <div>
-            <Slider theme={theme} label="Float" display={`${float.toFixed(3)} ${wear.name}`} value={float} min={0.001} max={1} step={0.001} onChange={(v) => slide({ float: v })} />
-            <div aria-hidden="true" className={`relative h-4 mt-1 text-[11px] ${theme.subtext}`}>
-              {WEARS.map((w, i) => (
-                <span key={w.short} className={`absolute -translate-x-1/2 ${w === wear ? `font-semibold ${theme.text}` : ''}`} style={{ left: `${((w.from + (WEARS[i + 1]?.from ?? 1)) / 2) * 100}%` }}>{w.short}</span>
-              ))}
+            <div className="flex items-center justify-between gap-3 mb-1">
+              <label htmlFor="pattern-number" className={`text-[13px] ${theme.subtext}`}>Pattern</label>
+              <Input
+                theme={theme}
+                id="pattern-number"
+                prefix="#"
+                mono
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={4}
+                className="w-24 h-11 sm:h-9"
+                value={typed ?? seed}
+                onFocus={(e) => e.target.select()}
+                onChange={(e) => setTyped(e.target.value.replace(/\D/g, ''))}
+                onBlur={enter}
+                onKeyDown={(e) => { if (e.key === 'Enter') enter(); }}
+              />
             </div>
+            <input
+              type="range"
+              min={1}
+              max={1000}
+              value={seed}
+              onChange={(e) => { setTyped(null); slide({ seed: Number(e.target.value) }); }}
+              aria-label="Pattern slider"
+              className="slider block"
+              style={{ '--fill': `${((seed - 1) / 999) * 100}%` }}
+            />
           </div>
+          <WearSlider theme={theme} value={float} onChange={(v) => slide({ float: v })} />
         </div>
 
         <div role="group" aria-label="Patterns to try" className="grid grid-cols-5 gap-1.5">

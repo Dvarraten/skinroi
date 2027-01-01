@@ -6,6 +6,7 @@ export const INPUTS = [
     slug: 'awp-asiimov',
     name: 'AWP | Asiimov',
     float: 0.2861,
+    range: [0.18, 1],
     results: {
       Bayonet: 13,
       'Flip Knife': 13,
@@ -18,6 +19,7 @@ export const INPUTS = [
     slug: 'ak-47-bloodsport',
     name: 'AK-47 | Bloodsport',
     float: 0.0912,
+    range: [0, 0.45],
     results: {
       'Bowie Knife': 6,
       'Butterfly Knife': 6,
@@ -30,6 +32,7 @@ export const INPUTS = [
     slug: 'desert-eagle-printstream',
     name: 'Desert Eagle | Printstream',
     float: 0.2204,
+    range: [0, 0.8],
     results: {
       'Nomad Knife': 13,
       'Paracord Knife': 13,
@@ -41,6 +44,7 @@ export const INPUTS = [
     slug: 'ak-47-vulcan',
     name: 'AK-47 | Vulcan',
     float: 0.0874,
+    range: [0, 0.9],
     results: {
       'Huntsman Knife': 13
     }
@@ -49,6 +53,7 @@ export const INPUTS = [
     slug: 'm4a1-s-printstream',
     name: 'M4A1-S | Printstream',
     float: 0.1032,
+    range: [0, 0.8],
     results: {
       'Broken Fang Gloves': 4,
       'Driver Gloves': 4,

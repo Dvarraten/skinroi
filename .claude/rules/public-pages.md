@@ -61,7 +61,9 @@ Under the animation (below) come three things to try (`components/landing/`): a 
 and float, a trade up that fills itself with five skins once, and trades to log (the owner wants the page very interactive
 and with little text). The Karambit starts as five pictures taken from the 3D view, in the view's own 8:5 shape so it
 takes over without a jump; the view itself (18 MB) loads on a click or a drag, never by itself. The pictures keep the
-view's mark, which its terms put on every picture. The trade up shows what can come out and never draws one (no gambling features).
+view's mark, which its terms put on every picture. The trade up draws a
+simulated result by the real odds (the owner asked for it; still no case opening, nothing to pay or win). `WearSlider.jsx` is the
+skin pages' float slider made for the app: change both.
 Then the landing page has a guided tour (chapters Import, Trades, Portfolio, Sold,
 Analytics, Snipes beside a screenshot that changes every 7 s). Its screenshots
 (`public/landing/{import,snipes,portfolio,sold,trades,analytics}.webp`, `-light` for

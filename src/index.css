@@ -78,6 +78,9 @@
 }
 
 /* Dark (data-theme on <html>, App.js and index.js): clearer green and red on charcoal. */
+/* --wear-gap: the panels' own colour, around the float slider's thumb. */
+[data-theme='light'] { --wear-gap: #f5f7fa; }
+[data-theme='dark'] { --wear-gap: #202023; }
 [data-theme='dark'] { --t-profit: #3ddc84; --t-loss: #ff7070; --t-warn: #ffb547; }
 .headline { font-size: 28px; font-weight: 600; }
 
@@ -281,6 +284,11 @@
   .result-in { animation: result-in 420ms var(--ease-out); }
   .lab-sliders .slider { height: 32px; }
   @media (pointer: coarse) { .lab-sliders .slider { height: 44px; } }
+  /* Landing page's float slider (WearSlider.jsx): over the wears' blocks, only its thumb is seen. */
+  .wear-block { transition: opacity 150ms; }
+  .wear-slider { -webkit-appearance: none; appearance: none; position: absolute; top: 0; left: 0; width: 100%; height: 32px; margin: 0; background: none; cursor: pointer; }
+  .wear-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 6px; height: 26px; border-radius: 0; background: currentColor; box-sizing: content-box; border: solid var(--wear-gap); border-width: 0 3px; }
+  .wear-slider::-moz-range-thumb { width: 6px; height: 26px; border-radius: 0; background: currentColor; box-sizing: content-box; border: solid var(--wear-gap); border-width: 0 3px; }
   .lab-sliders .slider::-webkit-slider-thumb { width: 22px; height: 22px; margin-top: -9px; }
   .lab-sliders .slider::-moz-range-thumb { width: 22px; height: 22px; }
   .tour-shot { transition: opacity 300ms var(--ease-out), filter 300ms var(--ease-out), scale 300ms var(--ease-out); }
