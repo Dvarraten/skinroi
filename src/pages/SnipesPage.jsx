@@ -1,7 +1,7 @@
 // Snipes page — items to buy on one market and sell on another after fees,
 // filtered for liquidity so hard-to-sell items stay hidden.
 import React, { useEffect, useMemo, useState } from "react";
-import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff, Eye, Check } from "lucide-react";
+import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff, Eye, Check, ChevronDown } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, DEMO_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS,
@@ -17,6 +17,7 @@ import { panelFrame, panelInset } from "../components/Panel";
 import Sheet, { SheetHeader } from "../components/Sheet";
 import { useDialog } from "../hooks/useDialog";
 import { parseItemName } from "../components/itemCardParts";
+import DealTrend from "../components/DealTrend";
 import MarketMenu from "../components/MarketMenu";
 import PatternChip from "../components/PatternChip";
 import PhaseChip from "../components/PhaseChip";
@@ -36,6 +37,7 @@ const COL = {
   roi: "w-12 shrink-0 text-center",
   buy: "w-14 shrink-0",
   hide: "w-7 shrink-0",
+  trend: "w-7 shrink-0",
 };
 const MARKET_LABELS = { ...MARKET_LABEL, youpin: "YouPin" };
 
@@ -227,6 +229,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
                 <span className={COL.roi}>ROI</span>
                 <span className={COL.buy} />
                 <span className={COL.hide} />
+                <span className={COL.trend} />
               </div>
             )}
 
@@ -250,6 +253,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
                   key={d.id} deal={d} theme={theme} money={money} now={now} url={demo ? demoBuyLink(d) : d.url}
                   opened={!!marks.opened[dealKey(d)]} onOpen={() => mark("opened", d)}
                   hidden={isHidden(d)} onHide={() => hideDeal(d)} onUnhide={() => mark("hidden", d, false)}
+                  symbol={symbol} rate={rate} trendLocked={demo && !d.example} onLogin={onLogin}
                 />
               ))}</div>}
               {hiddenCount > 0 && (
@@ -354,8 +358,17 @@ function liquidityColor(score) {
 
 // `url`: where Buy leads. The demo's deals have no listing, so there it is the skin on that market.
 // `opened`: its Buy link was used before, so the button says so. Hiding takes
-// the deal off the list until its price changes.
-function SnipeRow({ deal: d, theme, money, now, url, opened, onOpen, hidden, onHide, onUnhide }) {
+// the deal off the list until its price changes. The arrow opens the price trend on both markets.
+function SnipeRow({ deal: d, theme, money, now, url, opened, onOpen, hidden, onHide, onUnhide, symbol, rate, trendLocked, onLogin }) {
+  const [trendOpen, setTrendOpen] = useState(false);
+  const trendId = `trend-${d.id}`;
+  const trendButton = {
+    type: "button",
+    onClick: () => setTrendOpen(!trendOpen),
+    "aria-expanded": trendOpen,
+    "aria-controls": trendId,
+  };
+  const arrow = <ChevronDown size={15} className={`transition-transform ${trendOpen ? "rotate-180" : ""}`} />;
   const liq = d.liquidity;
   const pts = liq.points;
   const liquidityDetail = [
@@ -369,7 +382,8 @@ function SnipeRow({ deal: d, theme, money, now, url, opened, onOpen, hidden, onH
   const buyClass = "shrink-0 w-14 h-7 order-1 lg:order-none flex items-center justify-center rounded-md text-[11px] font-medium";
 
   return (
-    <div className={`snipe-row group flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-2 px-3 py-3.5 rounded-md ${theme.row} ${hidden ? "opacity-50" : ""}`}>
+    <div className={`snipe-row group rounded-md ${theme.row} ${hidden ? "opacity-50" : ""}`}>
+    <div className="flex flex-wrap lg:flex-nowrap items-center gap-x-3 gap-y-2 px-3 py-3.5">
       <SnipeImage image={d.image} name={d.name} />
 
       <div className="flex-1 min-w-0 basis-[calc(100%-11.5rem)] lg:basis-0">
@@ -444,6 +458,25 @@ function SnipeRow({ deal: d, theme, money, now, url, opened, onOpen, hidden, onH
       >
         {hidden ? <Eye size={14} /> : <EyeOff size={14} />}
       </button>
+      <button
+        {...trendButton}
+        title={trendOpen ? "Hide the price trend" : "Show the price trend"}
+        aria-label={trendOpen ? "Hide the price trend" : "Show the price trend"}
+        className={`hidden lg:inline-flex h-7 items-center justify-center rounded-md ${COL.trend} ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+      >
+        {arrow}
+      </button>
+      {/* Phones: no room for one more icon, and a word says what it opens. */}
+      <button
+        {...trendButton}
+        className={`lg:hidden order-3 w-full h-9 -my-1 flex items-center justify-center gap-1 rounded-md text-xs ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+      >
+        Price trend {arrow}
+      </button>
+    </div>
+    {trendOpen && (
+      <DealTrend id={trendId} deal={d} theme={theme} symbol={symbol} rate={rate} labels={MARKET_LABELS} locked={trendLocked} onLogin={onLogin} />
+    )}
     </div>
   );
 }

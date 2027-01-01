@@ -79,6 +79,16 @@ Deals can be hidden and opened ones say "Seen" (`utils/snipeMarks.js`,
 localStorage, per deal and price, 48 h), so a hidden deal comes back when its
 price changes.
 
+## Price trend of a deal
+
+The arrow on a row opens one graph with the lowest listing on the market it is bought on and the one it is
+sold on (`components/DealTrend.jsx`, `snipes/trend.js`), from CSMarketAPI's `/v2/listings/history/aggregate`:
+the sales history has no YouPin, Buff163 or CSFloat. A call costs 4 credits a market for 30 days and 8 for 90,
+so it is made only when a row is opened, 90 days only when picked, with 6,000 credits a day of the shared
+`PRO_DAILY_CREDITS`. Each point is the price that stood the middle of its period, or a mispriced listing that
+sold in minutes would look like a crash. The demo's example deals have made-up trends; its real deals ask
+for a sign-in, since every lookup costs.
+
 ## Liquidity prefilter
 
 Liquidity prefilter (`snipes/liquidity.js`): Snipes only keeps very

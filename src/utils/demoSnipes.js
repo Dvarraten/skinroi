@@ -99,3 +99,28 @@ function extraMarketDeals(now) {
     };
   });
 }
+
+// A made-up price trend for an example deal, in the shape of GET /api/snipes?trend=1. It
+// ends at the prices on the row and is the same every time the deal is opened.
+export function buildDemoTrend({ name, markets, pricesUsd, days }, now = Date.now()) {
+  const step = (days > 30 ? 24 : 6) * 60 * MIN;
+  const count = Math.round((days * 24 * 60 * MIN) / step);
+  let seed = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 - 0.5; };
+  const times = Array.from({ length: count + 1 }, (_, i) => now - (count - i) * step);
+  // Both markets follow the same ups and downs; the deal is the buy price's last dip.
+  let drift = 0;
+  const shared = times.map(() => { drift = drift * 0.97 + random() * 0.02; return drift; }).reverse();
+  const level = pricesUsd[1] * 0.985;
+  const series = {};
+  markets.forEach((id, m) => {
+    let own = 0;
+    series[id] = times.map((_, i) => {
+      own = own * 0.8 + random() * 0.012;
+      if (i === count) return Math.round(pricesUsd[m] * 100);
+      const usual = m === 0 ? level * 0.97 : level * 1.01;
+      return Math.round(usual * (1 + shared[i] - shared[count] + own) * 100);
+    });
+  });
+  return { name, days, times, series };
+}

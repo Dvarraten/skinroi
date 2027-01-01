@@ -165,6 +165,7 @@ the warm instance's copy when `meta.updatedAt` matches. The extension polls ever
 | `skinroi:snipes:illiq:{key}`     | Score of an item under the liquidity bar (24 h TTL) |
 | `skinroi:snipes:dmp:{name}`      | DMarket lowest ask + best buy order (fresh 30 min, kept 24 h) |
 | `skinroi:snipes:dmp:gate`        | DMarket price call gate (30 s, 5–15 min after an error) |
+| `skinroi:snipes:trend:{days}:{markets}:{name}`, `skinroi:snipes:trend-credits:{day}` | A deal's price trend (3 h TTL) and the credits trends used that day (2 d TTL) |
 | `skinroi:watch:cfg:{steamId}`    | CSFloat Watch filters (written by the page)       |
 | `skinroi:watch:log:{steamId}`    | CSFloat Watch alerts + status (written by worker, 7 d TTL) |
 | `skinroi:watch:day:{steamId}:{day}` | That UTC day's CSFloat Watch alerts with their outcome (hash per listing, 45 d TTL) |
