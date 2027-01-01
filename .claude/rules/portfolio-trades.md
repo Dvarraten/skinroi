@@ -188,6 +188,19 @@ prices after fee and every copy of that skin the user has had
 prices already loaded: Compare markets costs credits, so it stays its own button.
 Dialogs share their keyboard handling in `hooks/useDialog.js`.
 
+## Picture of an item
+
+Create picture (an item's ⋯ menu and its detail view; `components/ItemPictureModal.jsx`, `utils/itemPicture.js`)
+draws the user's own copy, front and back, with cstema.lt's 3D view (`public/pattern-tools/viewer.js`, see
+`public-pages.md`) in the user's browser: free, no key, and nothing of ours renders. Their mark is part of both pictures
+and must stay, so draw them whole. The frame has to be on screen: browsers stop drawing one that isn't, which is why
+it lies see-through behind the standard picture.
+
+Steam's inspect data (`inspect` on an inventory row) has everything, also where stickers were moved to, and wins. Rows
+carry it only with stickers, a charm or StatTrak™ (the count), to keep the list small in Redis, and from the extension only from 0.9.6. It
+is looked up on the click, not stored on the item. Without it the data is written from what the item has: stickers
+then sit in their standard places, which the popup says. No float or no Doppler phase means no picture, never a guess.
+
 ## Monthly recap image
 
 Monthly recap image (Analytics → Share a month, `MonthRecapModal.jsx`):

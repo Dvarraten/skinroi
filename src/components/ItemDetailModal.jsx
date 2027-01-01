@@ -3,7 +3,7 @@
 // sells for, and every other copy of the skin the user has had. The arrows
 // (and ← →) step through the list as it is filtered and sorted.
 import React, { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Pencil, Scale } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Pencil, Scale } from "lucide-react";
 import { panelInset } from "./Panel";
 import Sheet, { SheetHeader } from "./Sheet";
 import { PlatformBadge } from "./PlatformBadge";
@@ -23,6 +23,7 @@ import { formatAge, sellPricesFor } from "../utils/sellPrices";
 import { useSkinFacts } from "../utils/skinFacts";
 import { useStickerRows } from "../utils/stickers";
 import { sellPriceTarget } from "../shared/dopplerPhase";
+import { hasWear } from "../shared/skinFacts";
 
 const tone = (v) => (v >= 0 ? "text-profit" : "text-loss");
 // Up to six decimals, but no made-up zeros after a typed-in 0.0123.
@@ -177,7 +178,7 @@ function History({ item, items, onPick, theme }) {
   );
 }
 
-export default function ItemDetailModal({ theme, itemId, list, items, sellPrices, onPick, onEdit, onCompare, onClose }) {
+export default function ItemDetailModal({ theme, itemId, list, items, sellPrices, onPick, onEdit, onCompare, onPicture, onClose }) {
   const dialogRef = useDialog(onClose);
   const item = items.find((i) => i.id === itemId);
   const at = list.findIndex((i) => i.id === itemId);
@@ -266,7 +267,8 @@ export default function ItemDetailModal({ theme, itemId, list, items, sellPrices
           </div>
         </div>
 
-        <div className="flex justify-end gap-1 px-1 pt-2 pb-0.5">
+        <div className="flex flex-wrap justify-end gap-1 px-1 pt-2 pb-0.5">
+          {onPicture && hasWear(item.itemName) && <button type="button" onClick={() => onPicture(item.id)} className={button}><Camera size={14} /> Create picture</button>}
           {!item.sold && onCompare && <button type="button" onClick={() => onCompare(item)} className={button}><Scale size={14} /> Compare markets</button>}
           {onEdit && <button type="button" onClick={() => onEdit([item])} className={button}><Pencil size={14} /> Edit</button>}
         </div>

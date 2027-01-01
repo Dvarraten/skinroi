@@ -237,7 +237,7 @@ the HTML, one crawl of the 30,000 pages would use up several days' credits.
 `/api/items?patternPage=`) reuse the skin pages' shell. Only fade and blue gem skins get a page:
 Doppler phases are on the skin pages, and a page without a number of its own is thin to Google.
 The 3D view after a check is cstema.lt's free embed (`public/pattern-tools/viewer.js`): it gets the
-link by message, so the privacy policy names it. The standard picture is there until the view has loaded, and stays if it fails.
+link by message, so the privacy policy names it. The standard picture is there until the view has loaded, and stays if it fails. Portfolio's Create picture uses the same file.
 A checked item is drawn like the top of a skin's page. Its rarity and lowest price are read out of that page's HTML
 (`fromSkinPage` in `checker.js`: `.summary .kind`, `.summary .price`), so a change to `summaryPanel()` shows there too, or breaks it.
 Dopplers get no price, since the page's is the cheapest phase's. The view's blue is not exact, and the page says so for blue skins.
