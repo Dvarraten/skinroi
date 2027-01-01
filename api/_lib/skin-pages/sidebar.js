@@ -2,10 +2,10 @@
 // It must look like components/Sidebar.jsx: same links (shared/siteMenus.js), sizes and
 // colours. The pages are the same file for everybody (the CDN keeps them), so what
 // depends on the visitor (theme, account, the owner's pages) is filled in by page.js.
-import { APP_HEADING, APP_MENU, LANDING_LINK, SITE_MENUS } from '../../../src/shared/siteMenus.js';
+import { APP_HEADING, APP_MENU, SIGN_IN_LINK, SITE_MENUS } from '../../../src/shared/siteMenus.js';
 import { ARMORY } from './armory-data.js';
 import { COLORS } from './colors.js';
-import { ICONS } from './icons.js';
+import { ICONS, STEAM } from './icons.js';
 import { CASES, COLLECTIONS } from './items-data.js';
 import { GROUPS } from './skins.js';
 
@@ -64,7 +64,7 @@ export function sidebar({ path, sub = path, name = '' }) {
     : link(href, label))).join('')}`).join('')}</nav>
 </div>
 <div class="tools"><button type="button" class="menu-button" popovertarget="menu" aria-label="Tools and pages">${icon('menu')}</button><button type="button" data-theme-button aria-label="Switch between light and dark"><span class="on-dark">${icon('sun')}</span><span class="on-light">${icon('moon')}</span></button><a class="member" href="/about" rel="nofollow" aria-label="About SkinROI">${icon('about')}</a></div>
-<a class="button guest" href="${esc(LANDING_LINK)}">Track your skins</a>
+<a class="button guest" href="${esc(SIGN_IN_LINK)}" rel="nofollow">${STEAM}<span>Sign in<span class="wide"> with Steam</span></span></a>
 <a class="account member" href="/settings" rel="nofollow" title="Settings"><i>${icon('user', 14)}</i><span data-account>Account</span></a>
 </aside>`;
 }

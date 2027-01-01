@@ -159,7 +159,7 @@ export default function PrivacyPage({ theme }) {
             ))}
           </div>
 
-          <H2 theme={theme}>The Chrome extension</H2>
+          <H2 theme={theme}>The browser extension</H2>
           <P theme={theme}>
             The extension reads your accepted trades and inventory with the Steam session already
             in your browser, and CSFloat listings with your own CSFloat session. It sends your

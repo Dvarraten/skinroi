@@ -9,10 +9,10 @@ import { MARKETS } from './markets-data.js';
 import { SHOP_IDS } from '../../../src/shared/marketShops.js';
 import { MARKET_INFO } from '../csm/markets.js';
 import { csmLink } from '../csm/public.js';
-import { LANDING_LINK } from '../../../src/shared/siteMenus.js';
+import { LANDING_LINK, SIGN_IN_LINK } from '../../../src/shared/siteMenus.js';
 import { patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
 import { itemPaths, skinSources } from './item-index.js';
-import { ICONS } from './icons.js';
+import { ICONS, STEAM } from './icons.js';
 import { anchor, sidebar, tabBar } from './sidebar.js';
 import { floatPreview } from './float-preview.js';
 import { trendPanel } from './trend.js';
@@ -100,8 +100,8 @@ ${image ? `<meta property="og:image" content="${esc(image.square || image)}">\n<
 <link rel="icon" type="image/png" sizes="96x96" href="/icons/favicon-96.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=15">
-<script src="/skin-pages/page.js?v=10"></script>
+<link rel="stylesheet" href="/skin-pages/page.css?v=16">
+<script src="/skin-pages/page.js?v=11"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
 <body>
@@ -119,7 +119,8 @@ ${tabBar()}
 `;
 }
 
-export const TRACK = `<section class="panel track"><div><h2>Own CS2 skins?</h2><p>Track what you paid and what you have made. Free.</p></div><a class="button strong" href="${esc(LANDING_LINK)}">Track your skins</a></section>`;
+// Only for visitors who have not signed in (.guest in page.css).
+export const TRACK = `<section class="panel track guest"><div><h2>Own CS2 skins?</h2><p>Track what you paid and what you have made. Free.</p></div><div class="pills"><a class="button" href="${esc(LANDING_LINK)}">See how it works</a><a class="button strong" href="${esc(SIGN_IN_LINK)}" rel="nofollow">${STEAM}Sign in with Steam</a></div></section>`;
 
 // ── Prices ──────────────────────────────────────────────────────────────────
 

@@ -1,4 +1,4 @@
-// Drawings for the steps in ConnectExtension.jsx: where to click in Chrome.
+// Drawings for the steps in ConnectExtension.jsx: where to click in the browser.
 // Drawn in the theme's text colour; what to press is in the accent colour.
 import React from "react";
 
@@ -37,20 +37,20 @@ function Frame({ theme, label, height, children }) {
   );
 }
 
-export const InstallDrawing = ({ theme }) => (
-  <Frame theme={theme} height={104} label="Press Add to Chrome in the Chrome Web Store">
-    <text x="56" y="18" fontSize="7.5" fill={LINE}>chromewebstore.google.com</text>
+export const InstallDrawing = ({ theme, store }) => (
+  <Frame theme={theme} height={104} label={`Press Add to ${store.browser} on ${store.host}`}>
+    <text x="56" y="18" fontSize="7.5" fill={LINE}>{store.host}</text>
     <Mark x={18} y={48} size={34} />
     <text x="62" y="62" fontSize="11" fontWeight="600" fill={LINE}>SkinROI Sync</text>
     <Bar x={62} y={71} w={96} />
     <rect x="224" y="52" width="96" height="26" rx="13" fill={ACCENT} opacity="0.18" />
-    <text x="272" y="68.5" fontSize="10" fontWeight="600" textAnchor="middle" fill={ACCENT}>Add to Chrome</text>
+    <text x="272" y="68.5" fontSize="10" fontWeight="600" textAnchor="middle" fill={ACCENT}>Add to {store.browser}</text>
     <Ring x={218} y={46} w={108} h={38} />
   </Frame>
 );
 
-export const PasteDrawing = ({ theme, code }) => (
-  <Frame theme={theme} height={182} label="A: press the puzzle piece in Chrome's toolbar. B: press SkinROI Sync. C: paste the code.">
+export const PasteDrawing = ({ theme, code, browser }) => (
+  <Frame theme={theme} height={182} label={`A: press the puzzle piece in ${browser}'s toolbar. B: press SkinROI Sync. C: paste the code.`}>
     <text x="56" y="18" fontSize="7.5" fill={LINE}>skinroi.com</text>
     <svg x="290" y="7" width="16" height="16" viewBox="0 0 24 24"><path d={PUZZLE} fill="none" stroke={ACCENT} strokeWidth="2" strokeLinejoin="round" /></svg>
     <Ring x={285} y={2} w={26} h={26} />

@@ -3,6 +3,7 @@ import { Search, ArrowDownLeft, ArrowUpRight, ArrowLeftRight, Puzzle, Check } fr
 import { PageTabs } from '../components/TabsAndSearchbar';
 import { Page } from '../components/PageHeader';
 import { AddButton, Input, Segmented } from '../components/ui';
+import SteamIcon from '../components/SteamIcon';
 import { ConnectExtensionButton } from '../components/ConnectExtension';
 import { EmptyState, useFeedback } from '../components/feedback';
 import { SORT_OPTIONS, detectedMs, fmtUsd } from './trades/cardParts';
@@ -57,16 +58,20 @@ function ExitWrap({ flipKey, kind, theme, children }) {
   );
 }
 
-// Signed in but no extension paired: nothing will ever show up here, so say
-// how to fix that instead of "You're all caught up".
-function NotPairedState({ theme }) {
+// No extension paired: nothing will ever show up here, so say how to fix that
+// instead of "You're all caught up". Pairing needs an account, so guests sign in first.
+function NotPairedState({ theme, signedIn, onLogin }) {
   return (
     <EmptyState
       theme={theme}
       icon={Puzzle}
       title="Your Steam trades show up here"
-      text="They come from the SkinROI extension."
-      action={<ConnectExtensionButton theme={theme} />}
+      text={signedIn ? "They come from the SkinROI extension." : "Sign in, then connect the SkinROI extension."}
+      action={signedIn ? <ConnectExtensionButton theme={theme} /> : (
+        <button type="button" onClick={onLogin} className={`press inline-flex items-center justify-center gap-2.5 h-12 px-7 rounded-xl text-[15px] font-semibold ${theme.primary}`}>
+          <SteamIcon className="h-5 w-5" /> Sign in with Steam
+        </button>
+      )}
     />
   );
 }
@@ -92,6 +97,7 @@ export default function HandleItemsPage({
   swapOutItems,
   sellPrices = null,
   signedIn = false,
+  onLogin,
   removeItems,
   restoreItem,
   exchangeRate,
@@ -349,7 +355,7 @@ export default function HandleItemsPage({
         </div>
 
         {list.length === 0 && extension && !extension.connected ? (
-          <NotPairedState theme={theme} />
+          <NotPairedState theme={theme} signedIn={signedIn} onLogin={onLogin} />
         ) : list.length === 0 ? (
           <EmptyState
             theme={theme}

@@ -42,6 +42,10 @@ on top of the page's (`utils/overlayHistory.js`), so nothing else may call `hist
 A crash shows `components/ErrorBoundary.jsx` in place of the page and reports to Sentry when it is
 on; the menu keeps working.
 
+A strip above Home, Portfolio, Trades and Analytics (`components/SetupNotice.jsx`, when: `utils/setupNotice.js`) asks guests to
+sign in and signed-in users to connect the extension (the owner wants both clearly visible). It stays away where the page
+already asks (Get started, an empty Trades), on phones for the extension, and for a week once closed.
+
 ## Building blocks
 
 - `Page` and `PageHeader` (`components/PageHeader.jsx`) give the shared gutters and title row.

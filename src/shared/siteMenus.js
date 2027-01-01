@@ -7,6 +7,9 @@ export const APP_HEADING = 'Track your profit';
 // guest mode, who would otherwise come straight to the app (App.js). Signed in it is Home.
 export const LANDING_LINK = '/?landing=1&utm_source=skin-page';
 
+// "Sign in with Steam" on the public pages: lands on Import Inventory (api/auth/steam.js).
+export const SIGN_IN_LINK = '/api/auth/steam?next=/import&src=skin-page';
+
 // The app's main pages. page is its name in shared/pagePaths.js, null = Portfolio. Home has no
 // link of its own: the logo opens it.
 export const APP_MENU = [

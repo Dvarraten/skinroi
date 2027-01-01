@@ -16,7 +16,7 @@ paths:
 `OnboardingChecklist` on Portfolio (connect the
 extension, first item) for signed-in users until done or closed
 (`skinroi-onboarding-done-{steamId}`). Every link to the extension uses
-`EXTENSION_PAGE_URL` (`utils/extension.js`, its Chrome Web Store page). "Import Inventory" (`pages/ImportPage.jsx`, opened from the Add page and
+`shared/extensionStores.js` (Chrome Web Store and Firefox Add-ons; `extensionStore()` picks this browser's). "Import Inventory" (`pages/ImportPage.jsx`, opened from the Add page and
 the checklist, and listed under the four pages in the sidebar for new users until their first
 import or "Hide from menu", `skinroi-import-done-{steamId}`; its red dot only
 shows while Steam has copies not in the portfolio and not dismissed

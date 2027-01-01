@@ -69,7 +69,7 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 .side .button:hover { background: var(--side-soft-hover); }
 :root:not(.light) .side .on-light, :root.light .side .on-dark { display: none; }
 /* The app's own pages are only for someone who has been in through the landing page and
-   signed in; everybody else has "Track your skins", which leads there. */
+   signed in; everybody else has "Sign in with Steam". */
 :root:not(.signed-in) :is(.member, #menu nav.app, .tabbar), :root.signed-in .guest { display: none; }
 
 @media (min-width: 768px) {
@@ -92,7 +92,7 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
   :root.signed-in body { padding-bottom: 57px; }
   .side { position: sticky; z-index: 20; top: 0; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; border-bottom: 1px solid var(--side-line); }
   .tools { margin-left: auto; }
-  .account span { display: none; }
+  .account span, .side .wide { display: none; }
   #menu { position: fixed; inset: 60px 12px auto auto; width: 264px; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); margin: 0; padding: 10px; overflow-y: auto; border: 1px solid var(--side-line); border-radius: calc(12px * var(--sq)); background: var(--shell); color: inherit; box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); }
   /* The tabs have these. */
   #menu nav.app { display: none; }
@@ -105,6 +105,7 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 .button:hover { background: var(--button-hover); }
 .button.strong { background: var(--primary); color: var(--on-primary); }
 .button.strong:hover { opacity: 0.9; }
+.steam { flex: none; margin-right: 8px; }
 
 main.wrap { padding-top: 20px; padding-bottom: 48px; }
 .crumbs { display: flex; align-items: center; margin: -8px 0 12px; font-size: 13px; color: var(--sub); white-space: nowrap; }
@@ -279,7 +280,7 @@ td a:hover { color: var(--sub); }
 .stats dd { margin: 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .track { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; flex-wrap: wrap; padding: 18px 20px; margin-top: 32px; }
-.track > div { flex: 1 1 320px; }
+.track > div:first-child { flex: 1 1 320px; }
 .track p { margin-top: 4px; font-size: 14px; color: var(--sub); max-width: 64ch; }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; }

@@ -1,6 +1,7 @@
 // /portfolio-tracker describes the app, which Google can't read (it is all
 // JavaScript). Its button signs in through Steam and lands on Import Inventory,
 // which shows what the inventory is worth.
+import { EXTENSION_STORES } from '../../../src/shared/extensionStores.js';
 import { layout, pageHead } from './render.js';
 
 const ASSETS = '<link rel="stylesheet" href="/skin-pages/tracker.css?v=2">';
@@ -10,7 +11,7 @@ const shot = (name, alt) => ['', '-light'].map((theme) => `<picture class="shot$
 
 const FEATURES = [
   ['portfolio', 'Every skin, buy price and value', 'What you paid, what it sells for now and the difference.', 'SkinROI portfolio with CS2 skins and their prices'],
-  ['trades', 'Trades filled in for you', 'The browser extension for Chrome and Firefox picks up your Steam trades.', 'SkinROI list of incoming and outgoing Steam trades'],
+  ['trades', 'Trades filled in for you', `The browser extension for <a href="${EXTENSION_STORES.chrome.url}" rel="noopener" target="_blank">Chrome</a> and <a href="${EXTENSION_STORES.firefox.url}" rel="noopener" target="_blank">Firefox</a> picks up your Steam trades.`, 'SkinROI list of incoming and outgoing Steam trades'],
   ['analytics', 'Profit over time', 'Profit after fees by month, marketplace and item. Export to a spreadsheet.', 'SkinROI profit charts'],
 ];
 

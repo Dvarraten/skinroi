@@ -193,7 +193,8 @@ or sticker set shows its most expensive item (the owner's wish). Those pictures'
 
 These pages have the app's sidebar (`skin-pages/sidebar.js`, a copy of `Sidebar.jsx` without React: change
 both; the links are one list, `src/shared/siteMenus.js`). The app's own links ("Track your profit") and the phone's tab bar only show for someone who has signed in, which
-you do from the landing page; others get "Track your skins". `LANDING_LINK` opens the landing page also for
+you do from the landing page; others get "Sign in with Steam" (`SIGN_IN_LINK`, lands on Import Inventory), in the sidebar and in the `TRACK` panel, which
+is hidden once signed in. In the installed iPhone app `page.js` sends those buttons to the landing page, since the sign-in needs its code box there. `LANDING_LINK` ("See how it works") opens the landing page also for
 visitors in the demo or guest mode. The app itself always shows its links, since the demo and guests need them. The CDN gives everybody the same page, so theme, name, picture and the
 owner's links are filled in by `page.js` from localStorage, never by asking the server on each view. `SUB_MENUS` has the
 buttons under the open link; a page without a button of its own says which one to mark with `sub` in `layout()`.

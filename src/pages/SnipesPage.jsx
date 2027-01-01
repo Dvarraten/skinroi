@@ -289,14 +289,14 @@ function useWide() {
 }
 
 // CSFloat listings arrive from the browser extension; if none came in for
-// this long, the extension is probably not running (Chrome closed, not paired).
+// this long, the extension is probably not running (browser closed, not paired).
 // The extension pushes every 5 min; two missed pushes means it has stopped.
 const EXTENSION_STALE_MS = 15 * 60 * 1000;
 
 // A source only shows up in the header when something is wrong with it.
 function sourceProblem(name, s, now) {
   if (!s || (s.via === "extension" && now - s.lastRun > EXTENSION_STALE_MS)) {
-    return name === "csfloat" ? "waiting for the SkinROI extension (is Chrome open?)" : null;
+    return name === "csfloat" ? "waiting for the SkinROI extension (is your browser open?)" : null;
   }
   if (s.ok) return null;
   if (s.pausedUntil && s.pausedUntil > now) {
