@@ -1,8 +1,8 @@
 // Snipes math + filtering. The server sends every listing (and every YouPin /
 // Buff163 lowest ask) it found under what some other market pays; this picks
 // the best market to sell on after fees and checks the item will sell again.
-import { getPlatformFee } from "./platformFees";
-import { matchesItem } from "./itemSearch";
+import { getPlatformFee } from "./platformFees.js";
+import { matchesItem } from "./itemSearch.js";
 import { liquidityParts, liquidityScore } from "../shared/liquidity.js";
 import { SNIPE_BUY_IDS, SNIPE_SELL_IDS } from "../shared/csmMarkets.js";
 
@@ -22,7 +22,7 @@ export const BUY_MARKETS = ["csfloat", "dmarket", "youpin", "buff163", ...CSMARK
 export const SELL_MARKETS = [...SNIPE_SELL_IDS, "steam"];
 
 export const DEFAULT_SNIPE_FILTERS = {
-  version: 7,
+  version: 8,
   // Every market: most deals can be an item's lowest YouPin / Buff163 ask, so
   // leaving those out could open the page on an empty list.
   buyMarkets: BUY_MARKETS,
@@ -40,7 +40,9 @@ export const DEFAULT_SNIPE_FILTERS = {
   hideTradeLocked: false,
   hideStickered: false,
   maxAgeMin: 1440,
-  maxRefAgeMin: 120,          // liquid items are read about once an hour
+  // CSMarketAPI reads the markets about every 2 h and the sweep fetches that after it, so
+  // at 2 h most deals came and went with each reading. Same as the server's SELL_MAX_AGE_MS.
+  maxRefAgeMin: 240,
   search: "",
   sortBy: "roi",
 };
@@ -57,8 +59,8 @@ export const DEMO_SNIPE_FILTERS = {
 // had an "Extra buy cost" that is gone from the page. Version 5 brought new
 // defaults for min ROI, min profit, min liquidity and listing age, which
 // replace what was saved. Version 6 added the CSMarketAPI markets, which are
-// switched on as buy markets for everyone; version 7 the rest of them, and prices
-// up to 2 h old instead of 1 h.
+// switched on as buy markets for everyone; version 7 the rest of them. Version 8
+// lets prices be up to 4 h old; the earlier defaults (1 h, then 2 h) hid most deals.
 const RESET_IN_V5 = ["minRoi", "minProfit", "minLiquidity", "maxAgeMin"];
 
 export function migrateFilters(saved) {
@@ -73,12 +75,28 @@ export function migrateFilters(saved) {
     };
   }
   const buy = Array.isArray(next.buyMarkets) ? next.buyMarkets : DEFAULT_SNIPE_FILTERS.buyMarkets;
+  const added = saved.version >= 7 ? [] : saved.version === 6 ? ADDED_V7 : CSMARKET_MARKETS;
   return {
     ...next,
-    buyMarkets: [...new Set([...buy, ...(saved.version === 6 ? ADDED_V7 : CSMARKET_MARKETS)])],
-    ...(next.maxRefAgeMin === 60 ? { maxRefAgeMin: DEFAULT_SNIPE_FILTERS.maxRefAgeMin } : {}),
+    buyMarkets: [...new Set([...buy, ...added])],
+    ...([60, 120].includes(next.maxRefAgeMin) ? { maxRefAgeMin: DEFAULT_SNIPE_FILTERS.maxRefAgeMin } : {}),
     version: DEFAULT_SNIPE_FILTERS.version,
   };
+}
+
+// What the user last chose on Snipes, on this browser. Home's best snipes follow it.
+export const SNIPE_FILTERS_KEY = "skinroi-snipes-filters";
+export const SNIPE_CURRENCY_KEY = "skinroi-snipes-currency";
+export function loadSnipeFilters() {
+  try {
+    const saved = migrateFilters(JSON.parse(localStorage.getItem(SNIPE_FILTERS_KEY) || "null"));
+    return saved ? { ...DEFAULT_SNIPE_FILTERS, ...saved } : DEFAULT_SNIPE_FILTERS;
+  } catch {
+    return DEFAULT_SNIPE_FILTERS;
+  }
+}
+export function snipeCurrency() {
+  try { return localStorage.getItem(SNIPE_CURRENCY_KEY) || "USD"; } catch { return "USD"; }
 }
 
 // The 0–100 liquidity score is shared with the server prefilter.
@@ -112,9 +130,10 @@ const liquidEnough = (o, f) =>
   o.liquidity.score == null ? !f.hideUnknownLiquidity : o.liquidity.score >= f.minLiquidity;
 
 // Adds ref, profit, roi and liquidity for the best market to sell on: the
-// highest net price among the chosen sell markets. Liquidity is one score
-// for the item, which the liquidity filter then checks.
-export function evaluateDeal(deal, filters) {
+// highest net price among the chosen sell markets, from a price that is new
+// enough if there is one. Liquidity is one score for the item, which the
+// liquidity filter then checks.
+export function evaluateDeal(deal, filters, { now = Date.now() } = {}) {
   const cost = deal.priceUsd;
   const liquidity = itemLiquidity(deal.refs);
   const options = (filters.sellMarkets || [])
@@ -123,9 +142,12 @@ export function evaluateDeal(deal, filters) {
     .map((m) => sellOption(m, deal.refs[m], cost, liquidity));
   if (!options.length) return { ...deal, ref: null };
   const byNet = (a, b) => b.netSellUsd - a.netSellUsd;
-  const best = options.sort(byNet)[0];
+  options.sort(byNet);
+  const best = options.find((o) => !tooOld(o.ref, filters, now)) || options[0];
   return { ...deal, ...best, roi: cost > 0 ? best.profitUsd / cost : 0 };
 }
+
+const tooOld = (ref, f, now) => !!ref.updatedAt && now - ref.updatedAt > f.maxRefAgeMin * 60000;
 
 const num = (v) => (v === "" || v == null ? null : Number(v));
 
@@ -143,13 +165,15 @@ export function passesFilters(d, f, { rate = 1, now = Date.now() } = {}) {
   if (!liquidEnough(d, f)) return false;
 
   if (f.hideVolatile && d.ref.change7d != null && Math.abs(d.ref.change7d) > f.maxChange7d) return false;
-  if (d.ref.updatedAt && now - d.ref.updatedAt > f.maxRefAgeMin * 60000) return false;
+  if (tooOld(d.ref, f, now)) return false;
 
   if (f.hideStatTrak && /StatTrak™/.test(d.name)) return false;
   if (f.hideSouvenir && /^Souvenir /.test(d.name)) return false;
   if (f.hideTradeLocked && d.tradeLocked) return false;
   if (f.hideStickered && d.stickers?.length) return false;
-  if (now - d.seenAt > f.maxAgeMin * 60000) return false;
+  // seenAt is when a deal was first found. A lowest ask that is read again and still pays
+  // (readAt) is as good as new, however long ago that was.
+  if (now - Math.max(d.seenAt, d.readAt || 0) > f.maxAgeMin * 60000) return false;
 
   if (f.search && !matchesItem(f.search, d.name, { phase: d.phase, extra: [d.paintSeed] })) return false;
   return true;
@@ -164,7 +188,7 @@ const SORTERS = {
 
 export function selectSnipes(deals, filters, opts) {
   return deals
-    .map((d) => evaluateDeal(d, filters))
+    .map((d) => evaluateDeal(d, filters, opts))
     .filter((d) => passesFilters(d, filters, opts))
     .sort(SORTERS[filters.sortBy] || SORTERS.roi);
 }

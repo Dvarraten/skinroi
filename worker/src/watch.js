@@ -30,6 +30,7 @@ import { createFollowUp } from './followup.js';
 import { CsfloatPausedError } from './gate.js';
 import { NotPairedError } from './skinroi.js';
 import { memoryStore } from './state.js';
+import { createUndercut } from './undercut.js';
 import { alertScore, priceTrend } from '../../src/utils/watchProfit.js';
 
 const MIN = 60 * 1000;
@@ -120,7 +121,7 @@ export function toWatchListings(rows, s) {
 
 // store: { read(), write(obj) } keeps settings, seen ids and prices between runs.
 // notify: { enabled, send(alert) → message id, update(id, alert) } (discord.js).
-export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfetch, trendFetch = csfetch, tradesFetch = csfetch, skinroi, notify, store, resultsStore = memoryStore(), now = Date.now, log = () => {} }) {
+export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfetch, trendFetch = csfetch, tradesFetch = csfetch, similarFetch = csfetch, skinroi, notify, store, resultsStore = memoryStore(), undercutStore = memoryStore(), now = Date.now, log = () => {} }) {
   const saved = store.read();
   let settings = cleanWatchSettings(saved.settings || DEFAULT_WATCH_SETTINGS);
   const seen = new Set(saved.seen || []);
@@ -128,6 +129,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
   const orders = new Map(Object.entries(saved.orders || {})); // item key + float range → { usd, at }
   const trends = new Map(Object.entries(saved.trends || {})); // item key → { pct, at }, pct null = too few sales
   const followUp = createFollowUp({ checkFetch, tradesFetch, store: resultsStore, now, log });
+  const undercut = createUndercut({ stallFetch: checkFetch, similarFetch, skinroi, notify, store: undercutStore, now, log });
   let wantsHistory = followUp.empty;
   let trendOffUntil = 0;
   const waiting = new Map(); // listing id → listing being checked
@@ -150,8 +152,9 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
   let gone = 0; // sold before they were announced, this round
   let risen = 0; // left out for their price trend, this round
 
-  const applySettings = (raw) => {
-    settings = cleanWatchSettings(raw);
+  const applyAnswer = (answer) => {
+    settings = cleanWatchSettings(answer.settings);
+    undercut.use(answer);
     settingsAt = now();
   };
 
@@ -302,7 +305,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
     if (wantsHistory) followUp.seed(answer.history);
     wantsHistory = false;
     for (const a of sent) if (outbox.get(a.id) === a) outbox.delete(a.id);
-    applySettings(answer.settings);
+    applyAnswer(answer);
     priceError = answer.warning || null;
     for (const [key, r] of Object.entries(answer.refs || {})) refs.set(key, { ...r, at: t });
     if (due.size) for (const l of waiting.values()) if (due.has(l.key)) await judge(l);
@@ -439,9 +442,9 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
     if (!settings.on) return 'turned off';
     for (const l of [...waiting.values()]) await judge(l);
 
-    // Trends and old alerts go along: they must never make the next feed late.
+    // Trends, old alerts and undercuts go along: they must never make the next feed late.
     const [firstOrders] = await Promise.all([
-      pass(wantsOrders, readOrders), pass(wantsTrend, readTrend), followUp.run(),
+      pass(wantsOrders, readOrders), pass(wantsTrend, readTrend), followUp.run(), undercut.run(),
     ]);
     // Buy orders for the messages sent since. Their trend is read next round.
     const orderReads = firstOrders + await pass((l) => l.alertedAt && wantsOrders(l), readOrders);
@@ -477,7 +480,7 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
     },
     // CSFloat made us stop (gate.js onLimit). Kept on disk until SkinROI has it.
     noteLimit({ path, ...event }) {
-      const call = /buy-orders/.test(path) ? 'orders' : /listings\/[^/?]+$/.test(path) ? 'check' : /\/history\//.test(path) ? 'trend' : /\/me\/trades/.test(path) ? 'trades' : /\/me$/.test(path) ? 'account' : 'feed';
+      const call = /buy-orders/.test(path) ? 'orders' : /\/similar$/.test(path) ? 'undercut' : /\/stall/.test(path) ? 'stall' : /listings\/[^/?]+$/.test(path) ? 'check' : /\/history\//.test(path) ? 'trend' : /\/me\/trades/.test(path) ? 'trades' : /\/me$/.test(path) ? 'account' : 'feed';
       limits = [...limits, { ...event, call }].slice(-20);
       save();
       log(`CSFloat ${event.kind === '429' ? 'refused a call (429)' : 'quota used up'}, ${event.calls10m} calls in the last 10 min`);
@@ -496,14 +499,14 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
       markSent(sentLimits);
       save();
       lastCheckIn = now();
-      applySettings(answer.settings);
+      applyAnswer(answer);
     },
     // Whether the watch is turned on, asked at most once a minute. SkinROI out
     // of reach: as it was last.
     async isOn() {
       if (now() - settingsAt >= SETTINGS_MS) {
         try {
-          applySettings((await skinroi.watchCheckIn({})).settings);
+          applyAnswer(await skinroi.watchCheckIn({}));
           save();
         } catch (err) {
           if (err instanceof NotPairedError) throw err;
@@ -531,8 +534,10 @@ export function createWatch({ csfetch, ordersFetch = csfetch, checkFetch = csfet
       for (const a of sent) outbox.delete(a.id);
       saidOff = true;
       lastCheckIn = now();
-      applySettings(answer.settings);
+      applyAnswer(answer);
     },
     settings: () => settings,
+    // Goes on while CSFloat has paused the feed: it has budgets of its own.
+    undercuts: () => undercut.run(),
   };
 }

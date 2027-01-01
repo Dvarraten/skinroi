@@ -4,7 +4,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff, Eye, Check } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
-  BUY_MARKETS, DEFAULT_SNIPE_FILTERS, DEMO_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS, migrateFilters, selectSnipes,
+  BUY_MARKETS, DEFAULT_SNIPE_FILTERS, DEMO_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS,
+  SNIPE_CURRENCY_KEY, SNIPE_FILTERS_KEY, loadSnipeFilters, selectSnipes, snipeCurrency,
 } from "../utils/snipes";
 import { dealKey, loadMarks, NO_MARKS, saveMarks, withMark } from "../utils/snipeMarks";
 import { demoBuyLink } from "../utils/marketCompare";
@@ -24,10 +25,6 @@ import { useItemImage } from "../utils/itemImages";
 import { CURRENCIES } from "../hooks/useExchangeRate";
 import { LOSS_COLOR, PROFIT_COLOR, WARN_COLOR } from "../themes/themes";
 
-const STORAGE_KEY = "skinroi-snipes-filters";
-// Snipes has its own currency (USD by default), separate from the site-wide
-// display currency, because marketplace prices are compared in dollars.
-const CURRENCY_KEY = "skinroi-snipes-currency";
 // "0" when the user has hidden the filters beside the list (wide screens).
 const FILTERS_KEY = "skinroi-snipes-filters-open";
 // Column widths, shared by the labels and the rows so they line up.
@@ -49,16 +46,6 @@ const MARKET_TITLES = {
 
 const CURRENCY_OPTIONS = CURRENCIES.map((c) => ({ value: c.code, label: c.code }));
 
-function loadFilters(demo) {
-  if (demo) return DEMO_SNIPE_FILTERS;
-  try {
-    const saved = migrateFilters(JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"));
-    return saved ? { ...DEFAULT_SNIPE_FILTERS, ...saved } : DEFAULT_SNIPE_FILTERS;
-  } catch {
-    return DEFAULT_SNIPE_FILTERS;
-  }
-}
-
 function ago(ms, now) {
   if (!ms) return "—";
   const s = Math.max(0, Math.round((now - ms) / 1000));
@@ -69,10 +56,10 @@ function ago(ms, now) {
 
 export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
   const { deals, meta, error, loading, refresh, example } = useSnipes({ demo });
-  const [filters, setFilters] = useState(() => loadFilters(demo));
-  const [currency, setCurrency] = useState(() => {
-    try { return localStorage.getItem(CURRENCY_KEY) || "USD"; } catch { return "USD"; }
-  });
+  const [filters, setFilters] = useState(() => (demo ? DEMO_SNIPE_FILTERS : loadSnipeFilters()));
+  // Snipes has its own currency (USD by default), separate from the site-wide
+  // display currency, because marketplace prices are compared in dollars.
+  const [currency, setCurrency] = useState(snipeCurrency);
   const [now, setNow] = useState(Date.now());
   // Wide screens have the filters beside the list and remember if they were
   // hidden. Smaller ones open them in a sheet over it.
@@ -98,11 +85,11 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 
   useEffect(() => {
     if (demo) return;
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(filters)); } catch { /* ignore */ }
+    try { localStorage.setItem(SNIPE_FILTERS_KEY, JSON.stringify(filters)); } catch { /* ignore */ }
   }, [filters, demo]);
 
   useEffect(() => {
-    try { localStorage.setItem(CURRENCY_KEY, currency); } catch { /* ignore */ }
+    try { localStorage.setItem(SNIPE_CURRENCY_KEY, currency); } catch { /* ignore */ }
   }, [currency]);
 
   // Re-render every 10s so "seen 2m ago" and age filters stay current.
@@ -245,7 +232,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 
             <div className={`xl:flex-1 xl:min-h-0 xl:overflow-y-auto [scrollbar-gutter:stable] ${panelInset(theme)}`}>
               {error && <p className="px-3 py-6 text-sm text-loss">{error}</p>}
-              {!error && loading && <p className={message}>Scanning markets…</p>}
+              {!error && loading && visible.length === 0 && <p className={message}>Scanning markets…</p>}
               {!error && !loading && visible.length === 0 && (
                 <p className={message}>
                   {!filters.buyMarkets.length || !filters.sellMarkets.length

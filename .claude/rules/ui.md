@@ -14,7 +14,13 @@ paths:
 
 ## Pages and navigation
 
-Portfolio (start page), Trades (`HandleItemsPage.jsx`), Snipes and Analytics are in the
+Home (`HomePage.jsx`, `/`) is the start page and opens from the logo, with no link of its own in the
+menu: the owner asked for it there. In code it is `'home'`, while `null` is Portfolio (`/portfolio`).
+It shows what to act on today and leads to the page with the rest, so don't rebuild Portfolio's or
+Analytics' charts there. Its snipes are read at most every 10 min (`useTopSnipes.js`, Redis budget) and
+follow the filters saved on Snipes. "Best to sell now" leaves out what can't be sold yet.
+
+Portfolio, Trades (`HandleItemsPage.jsx`), Snipes and Analytics are in the
 navigation. Add opens from the "+ Add" menu (`ADD_CHOICES`) on Portfolio and Trades; its three
 tabs have an address each (`/add`, `/deposit`, `/withdrawal`). About opens from the ⓘ button;
 Connections, Settings and Public Collection from the account menu. The owner's private pages
@@ -104,12 +110,12 @@ The Impeccable design skill is in `.claude/skills/impeccable`: `/impeccable poli
 
 ## Loading speed
 
-Portfolio is the start page and must not wait for the rest of the site:
+Home and Portfolio are what people open first and must not wait for the rest of the site:
 - Every other page is its own file (`pages/lazyPages.js`, `lazyPage` in
-  `utils/lazyPage.js`), fetched when the browser is idle after Portfolio is up.
+  `utils/lazyPage.js`), fetched when the browser is idle after the first one is up.
   A new page goes there, not as a plain import in App.js. Recharts is a third of
-  the code, so Portfolio only reaches it through the lazy `InventoryValueChart`:
-  never import it (or `ChartCrosshair`) from something Portfolio uses.
+  the code, so Home never uses it and Portfolio only reaches it through the lazy `InventoryValueChart`:
+  never import it (or `ChartCrosshair`) from something either of them uses.
 - `index.js` sends `/api/auth/me`, `/api/items` and the sell prices at once
   (`utils/earlyFetch.js`) when localStorage `skinroi-signed-in` says someone was
   signed in; the hooks pick those answers up with `earlyFetch(url)`.

@@ -495,7 +495,7 @@ test('the sidebar links the app and every public section', async () => {
   const { rewrites } = JSON.parse(fs.readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8'));
   for (const { path, page } of APP_MENU) {
     assert.ok(side.includes(`href="${path}"`), path);
-    assert.equal(path, page ? PAGE_PATHS[page] : '/');
+    assert.equal(path, PAGE_PATHS[page || 'portfolio']);
   }
   for (const { href } of SITE_MENUS.flatMap((m) => m.links)) {
     assert.ok(side.includes(`href="${href}"`), href);

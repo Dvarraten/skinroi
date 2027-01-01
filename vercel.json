@@ -228,6 +228,10 @@
       "destination": "/index.html"
     },
     {
+      "source": "/portfolio",
+      "destination": "/index.html"
+    },
+    {
       "source": "/sold",
       "destination": "/index.html"
     },

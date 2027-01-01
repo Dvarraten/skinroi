@@ -53,8 +53,9 @@ if (standalone) document.documentElement.style.colorScheme = savedTheme === "lig
 if (!standalone) {
   const page = pageFromLocation(window.location);
   const portfolio = !page || page === "sold";
+  const prices = portfolio || page === "home";
   if (wasSignedIn()) {
-    startEarly(["/api/auth/me", "/api/items", ...(portfolio ? ["/api/items?sellPrices=1"] : [])]);
+    startEarly(["/api/auth/me", "/api/items", ...(prices ? ["/api/items?sellPrices=1"] : [])]);
     if (portfolio) InventoryValueChart.preload();
   } else {
     LandingPage.preload();
