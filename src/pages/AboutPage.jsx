@@ -138,7 +138,7 @@ function ProfitExample({ theme }) {
               type="button"
               aria-pressed={on}
               onClick={() => setMarket(m.value)}
-              className={`flex items-center gap-2.5 h-9 px-2.5 rounded-md text-left text-[13px] transition-colors ${on ? theme.navActive : `${theme.textSecondary} ${theme.itemHoverBg}`}`}
+              className={`flex items-center gap-2.5 h-9 px-2.5 rounded-md text-left text-[13px] transition-colors ${on ? theme.rowActive : `${theme.textSecondary} ${theme.itemHoverBg}`}`}
             >
               {/* YouPin's logo is white: flip it on Light so it shows */}
               <img src={m.icon} alt="" className="h-4 w-4 rounded-sm object-contain" />

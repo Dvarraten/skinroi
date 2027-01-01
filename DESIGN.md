@@ -1,6 +1,6 @@
 ---
 name: SkinROI
-description: Monochrome trading tool for CS2 skins; numbers first, quiet chrome.
+description: Calm grey trading tool for CS2 skins with one blue accent; numbers first, quiet chrome.
 colors:
   bg-base: "#0c0c0d"
   bg-panel: "#151517"
@@ -12,7 +12,8 @@ colors:
   text: "#f7f7f8"
   text-secondary: "#d6d6da"
   text-muted: "#a0a0a8"
-  selection: "#f4f4f5"
+  accent-fill: "#2f6db8"
+  accent-line: "#7fb0ee"
   light-bg: "#d3dae3"
   light-sidebar: "#1b2a41"
   light-card: "#f5f7fa"
@@ -76,8 +77,8 @@ spacing:
   xl: "32px"
 components:
   button-primary:
-    backgroundColor: "{colors.selection}"
-    textColor: "{colors.bg-base}"
+    backgroundColor: "{colors.accent-fill}"
+    textColor: "#ffffff"
     rounded: "{rounded.btn}"
     height: "36px"
     padding: "0 16px"
@@ -115,9 +116,9 @@ skill in `.claude/skills/impeccable` (`/impeccable polish`, `audit`,
 ## Overview
 
 A working tool in **Operate** mode: the user completes tasks (check holdings,
-log a trade, act on a snipe). Calm by choice: neutral zinc greys in Dark, blue-greys in Light, white
-(Dark) or navy blue (Light) for selection and the one primary button, and
-colour only for data and the skins. Precision and restraint carry the brand;
+log a trade, act on a snipe). Calm by choice: neutral zinc greys in Dark, blue-greys in Light, one
+blue accent in both for selection, the main button and chart lines, and other
+colours only for data and the skins. Precision and restraint carry the brand;
 the skin images are the only decoration.
 
 ## Colors
@@ -140,8 +141,9 @@ coloured; the words are plain text. Never use them for decoration, selection or
 buttons (a destructive confirm button is the one exception).
 
 ### Named rules
-- **No accent.** Selection uses `theme.navActive`; the primary button uses
-  `theme.primary`. Never introduce a brand hue.
+- **One accent.** Blue marks what is chosen (`theme.navActive`), the main button
+  (`theme.primary`, `theme.action`) and chart lines. Dark's fill is #2f6db8 and its lines
+  #7fb0ee; Light's is #1f4b82. Never add a second hue.
 - **No hex in components.** Use the theme constants (`.claude/rules/ui.md`).
 
 ## Typography
@@ -209,8 +211,8 @@ Form controls come from `components/ui.jsx`: `Field`, `Input`, `Select`,
 
 ### Buttons
 - Buttons that add to the portfolio (+ Add, Add to portfolio, Add item,
-  Record, Import) use `theme.soft`: a lighter grey that stands out a little
-  without the full contrast of white.
+  Record, Import) use `theme.soft`, a faint tint of the accent; the one in a toolbar
+  (+ Add, Add N to portfolio) is filled (`theme.action`).
 - One filled primary button per view (`theme.primary`); everything else is
   outline (`theme.cardBorder`) or text.
 - Hover changes colour or background only, never position.
@@ -292,7 +294,7 @@ hairline border; a check icon for success, a red alert icon for errors.
   `--accent`.
 
 ### Don't
-- Add an accent colour, gradient text, glows or decorative glass. Blur belongs to what floats: menus, toasts and the
+- Add a second accent colour, gradient text, glows or decorative glass. Blur belongs to what floats: menus, toasts and the
   page behind a dialog, and turns solid with reduced transparency.
 - Move elements on hover, or bounce anything that wasn't thrown by a finger.
 - Use native `<select>`, checkboxes or `window.confirm`.
@@ -302,7 +304,7 @@ hairline border; a check icon for success, a red alert icon for errors.
 ## Landing page (Persuade)
 
 The logged-out landing page (`pages/LandingPage.jsx`) is the one Persuade
-surface; it keeps the app's monochrome world. Its brief and direction
+surface; it keeps the app's world. Its brief and direction
 contract live in `.impeccable/surfaces/src-pages-landingpage-jsx.md`.
 
 - Hero: left-aligned two-line headline (Hanken Grotesk semibold, 2.5rem → 3.5rem →

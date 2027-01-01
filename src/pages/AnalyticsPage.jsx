@@ -155,7 +155,7 @@ export default function AnalyticsPage({
           <button
             type="button"
             onClick={() => setRecapOpen(true)}
-            className={`h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 ${theme.soft}`}
+            className={`h-8 px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 ${theme.action}`}
           >
             <Share2 size={13} /> Share a month
           </button>

@@ -1,5 +1,5 @@
 // Market choice as small logo buttons (h-6, the selected one filled with
-// theme.navActive): the markets the owner trades on most, plus a ⋯ menu for
+// theme.rowActive): the markets the owner trades on most, plus a ⋯ menu for
 // the rest. Names are on hover and in the menu, so the row fits Trades cards,
 // which are as narrow as Portfolio's, with room for a link beside it.
 import React, { useEffect, useRef, useState } from 'react';
@@ -60,7 +60,7 @@ export default function MarketPills({ theme, value, onChange, platforms, label =
   }, [open]);
 
   const pill = (on) => `h-6 w-6 shrink-0 inline-flex items-center justify-center rounded-md transition-colors ${
-    on ? theme.navActive : `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`
+    on ? theme.rowActive : `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`
   }`;
 
   return (
@@ -107,7 +107,7 @@ export default function MarketPills({ theme, value, onChange, platforms, label =
                 role="option"
                 aria-selected={value === p.value}
                 onClick={() => { onChange(p.value); setPos(null); }}
-                className={`w-full h-7 px-2 flex items-center gap-2 rounded-inner text-[12px] ${value === p.value ? theme.navActive : `${theme.textSecondary} ${theme.itemHoverBg}`}`}
+                className={`w-full h-7 px-2 flex items-center gap-2 rounded-inner text-[12px] ${value === p.value ? theme.rowActive : `${theme.textSecondary} ${theme.itemHoverBg}`}`}
               >
                 <Logo p={p} />
                 <span className="flex-1 text-left">{p.label}</span>

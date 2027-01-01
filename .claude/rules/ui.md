@@ -88,14 +88,19 @@ only colours differ. `DESIGN.md` is the design vocabulary, `PRODUCT.md` the prod
   `--t-*` colours that text, borders, fields and `text-profit` / `text-loss` read. So put text in
   theme tokens, not in a fixed grey: only the sidebar has light text in Light.
 - A line that can sit on the page uses `var(--accent)`, not `theme.accentColor`.
-- Colour is only for data (profit, loss, warnings) and the skins; the rest is neutral.
+- One accent, a blue, for what is chosen, the main button, chart lines and focus; every other colour is
+  data (profit, loss, warnings) or the skins. Dark uses two shades: #2f6db8 under white text, #7fb0ee for
+  lines and text. Light's own #1f4b82 is only 1.9:1 on a dark card, so don't swap it in.
   `PROFIT_COLOR`, `LOSS_COLOR` and `WARN_COLOR` are the values behind `text-profit`, `text-loss` and
   `text-warn`; `SAP_CHART_COLORS` is for chart series. `data-theme` on `<html>` holds Dark's own
   profit and loss colours.
-- `theme.primary` is the one filled primary button. Every button that adds to the portfolio, and
-  Update Inventory's "Update N items", uses the calmer `theme.soft`: white is too much contrast in
-  a grid. Picked cards use `theme.pickedColor` / `theme.pickedTick` for the same reason.
-- `theme.navCurrent` is the sidebar's open page, `theme.navActive` every other selection.
+- `theme.primary` is the one filled primary button and `theme.action` a toolbar's main button (+ Add,
+  Hide filters, Add N to portfolio). `theme.soft` is the faint one: beside a primary button, and on every
+  card or row (Buy, Trades' Add), where a filled one is too much in a grid.
+- `theme.navCurrent` is the sidebar's open page, `theme.navActive` a chosen tab, period or filter.
+  `theme.rowActive` stays grey: chosen menu rows and the market on a card, which hold logos and grey text.
+- The public pages have the same colours as variables in `public/skin-pages/page.css` (`--primary`,
+  `--chosen`, `--button`, `--side-open`): change both.
 - `tailwind.config.js` maps every `slate-*` class to zinc and reads the corner sizes from
   `--radius-*` in `index.css`. There is no safelist, so a class name put together at run time is
   never generated: write class names out in full, or use an inline style for a computed colour.

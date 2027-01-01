@@ -167,7 +167,7 @@ export default function ItemAutoComplete({ value, onChange, placeholder, theme }
                 aria-selected={i === active}
                 onMouseDown={(e) => { e.preventDefault(); pick(r); }}
                 onMouseMove={() => { if (i !== active) setActive(i); }}
-                className={`flex items-center gap-2.5 px-2 py-1.5 mx-1 rounded-md cursor-pointer ${i === active ? theme.navActive : theme.textSecondary}`}
+                className={`flex items-center gap-2.5 px-2 py-1.5 mx-1 rounded-md cursor-pointer ${i === active ? theme.rowActive : theme.textSecondary}`}
               >
                 <ResultThumb url={r.image} />
                 <div className="min-w-0 flex-1">

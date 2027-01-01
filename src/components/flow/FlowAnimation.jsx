@@ -146,7 +146,7 @@ function Markets({ theme, moveAt }) {
   const box = 'relative h-6 w-6 inline-flex items-center justify-center rounded-md';
   return (
     <div className={`relative flex items-center gap-0.5 ${theme.subtext}`}>
-      <M at={moveAt ? [{ x: 0 }, [moveAt, 300, { x: 26 }]] : [{ x: 0 }]} className={`absolute left-0 top-0 h-6 w-6 rounded-md ${theme.navActive}`} />
+      <M at={moveAt ? [{ x: 0 }, [moveAt, 300, { x: 26 }]] : [{ x: 0 }]} className={`absolute left-0 top-0 h-6 w-6 rounded-md ${theme.rowActive}`} />
       <span className={box}><MarketLogo id="csfloat" /></span>
       <span className={box} data-k={moveAt ? 'youpin' : undefined}><MarketLogo id="youpin" /></span>
       <span className={box}><MarketLogo id="buff163" /></span>
