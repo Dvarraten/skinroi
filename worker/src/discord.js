@@ -71,6 +71,32 @@ export function alertMessage(a, now = Date.now(), { card = false } = {}) {
   };
 }
 
+// Someone listed the same item cheaper than the owner's own listing (undercut.js).
+export function undercutMessage(u) {
+  const name = u.phase ? `${u.name} ${u.phase}` : u.name;
+  const url = `https://csfloat.com/item/${u.lowId}`;
+  const field = (label, value) => ({ name: label, value, inline: true });
+  const float = (f) => (f > 0 ? `\nfloat ${f.toFixed(4)}` : '');
+  const diff = u.priceUsd - u.lowUsd;
+  return {
+    allowed_mentions: { parse: [] },
+    content: `**Undercut:** ${name} at **${usd(u.lowUsd)}**, yours is ${usd(u.priceUsd)}`,
+    embeds: [{
+      title: name,
+      url,
+      description: u.cheaper > 1 ? `${u.cheaper}${u.cheaper >= 10 ? ' or more' : ''} listings are cheaper than yours.` : 'One listing is cheaper than yours.',
+      color: AMBER,
+      ...(u.image ? { thumbnail: { url: u.image } } : {}),
+      fields: [
+        field('Lowest now', `**${usd(u.lowUsd)}**${float(u.lowFloat)}`),
+        field('Yours', `${usd(u.priceUsd)}${float(u.float)}`),
+        field('Difference', `${usd(diff)} (${((diff / u.priceUsd) * 100).toFixed(1)}%)`),
+      ],
+    }],
+    components: [{ type: 1, components: [{ type: 2, style: 5, label: 'See it on CSFloat', url }] }],
+  };
+}
+
 const HELP = {
   401: 'the bot token is wrong (DISCORD_BOT_TOKEN)',
   400: 'the user id is wrong (DISCORD_USER_ID)',
@@ -164,6 +190,9 @@ export function createDiscord({ token, userId, renderCard = null, cardWaitMs = C
           .catch((err) => log(`could not add the card: ${err.message}`));
       }
       return id;
+    },
+    async undercut(u) {
+      await call('POST', `/channels/${await dmChannel()}/messages`, undercutMessage(u));
     },
     // Edits don't notify, so the details a lookup adds never ring twice.
     async update(messageId, alert) {
