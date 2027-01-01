@@ -8,12 +8,12 @@ table.facts tbody tr:first-child { border-top: 0; }
 .market b { font-weight: 600; }
 table.markets :is(th, td) { vertical-align: middle; }
 /* A marketplace's logo, or its first letter. */
-.brand { flex: none; width: 32px; height: 32px; border-radius: 8px; object-fit: contain; }
+.brand { flex: none; width: 32px; height: 32px; border-radius: calc(8px * var(--sq)); object-fit: contain; }
 span.brand { display: grid; place-items: center; background: var(--soft); font-size: 14px; font-weight: 600; }
 :root.light span.brand { background: var(--picture); }
 /* In the headline. */
 .branded { display: flex; align-items: center; gap: 12px; }
-.branded .brand { width: 36px; height: 36px; border-radius: 9px; }
+.branded .brand { width: 36px; height: 36px; border-radius: calc(9px * var(--sq)); }
 @media (max-width: 600px) {
   /* Each marketplace is a block of its own, so the payout text gets the full width. */
   table.markets, table.markets tbody { display: block; }

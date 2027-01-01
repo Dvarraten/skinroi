@@ -3,8 +3,9 @@
 // sells for, and every other copy of the skin the user has had. The arrows
 // (and ← →) step through the list as it is filtered and sorted.
 import React, { useEffect, useMemo, useState } from "react";
-import { X, ChevronLeft, ChevronRight, Pencil, Scale } from "lucide-react";
-import { panelFrame, panelInset } from "./Panel";
+import { ChevronLeft, ChevronRight, Pencil, Scale } from "lucide-react";
+import { panelInset } from "./Panel";
+import Sheet, { SheetHeader } from "./Sheet";
 import { PlatformBadge } from "./PlatformBadge";
 import { parseItemName, formatShortDate, formatDeliveryCountdown, HoldChip, StorageChip } from "./itemCardParts";
 import { splitStickerName } from "./StickerRow";
@@ -14,6 +15,7 @@ import PatternChip from "./PatternChip";
 import PhaseChip from "./PhaseChip";
 import { signed, money } from "./chartParts";
 import { useDialog } from "../hooks/useDialog";
+import { useSwipe } from "../hooks/useSwipe";
 import { largeImage, useItemImage } from "../utils/itemImages";
 import { daysHeld, itemHistory } from "../utils/itemHistory";
 import { ownMarketLink } from "../utils/marketCompare";
@@ -27,13 +29,15 @@ const tone = (v) => (v >= 0 ? "text-profit" : "text-loss");
 const floatText = (v) => (Number(v.toFixed(6)) === Number(v.toFixed(4)) ? v.toFixed(4) : v.toFixed(6));
 const days = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 
-function Picture({ item, theme }) {
+function Picture({ item, theme, onPrev, onNext }) {
+  const swipeRef = useSwipe({ onPrev, onNext });
   const url = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
   const [failed, setFailed] = useState(null);
   const large = largeImage(url);
   return (
-    <div className={`relative h-52 sm:h-64 flex items-center justify-center rounded-lg ${theme.media}`}>
+    <div ref={swipeRef} className={`sq-clip relative h-52 sm:h-64 overflow-hidden rounded-inner touch-pan-y ${theme.media}`} style={{ "--clip-radius": "10px" }}>
       <RarityLine name={item.itemName} />
+      <div className="h-full flex items-center justify-center">
       {large && failed !== large && (
         <img
           key={large}
@@ -43,6 +47,7 @@ function Picture({ item, theme }) {
           className="fade-in relative h-[86%] w-[86%] object-contain drop-shadow-[0_14px_22px_rgba(0,0,0,0.5)]"
         />
       )}
+      </div>
     </div>
   );
 }
@@ -197,34 +202,28 @@ export default function ItemDetailModal({ theme, itemId, list, items, sellPrices
   const { baseName, wear } = parseItemName(item.itemName);
   const countdown = item.pending ? formatDeliveryCountdown(item.expectedDelivery) : null;
   const held = daysHeld(item);
-  const button = `h-9 px-3.5 rounded-lg text-[13px] font-medium inline-flex items-center gap-1.5 ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`;
-  const step = `h-8 w-8 inline-flex items-center justify-center rounded-lg disabled:opacity-30 ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
+  const button = `h-9 coarse:h-11 px-3.5 rounded-btn text-[13px] font-medium inline-flex items-center gap-1.5 ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`;
+  const step = `tap-y relative h-8 w-8 inline-flex items-center justify-center rounded-lg disabled:opacity-30 ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 backdrop-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="item-detail-title"
-        tabIndex={-1}
-        className={`dialog-in w-full max-w-3xl max-h-[92dvh] flex flex-col shadow-2xl focus:outline-none ${panelFrame(theme)}`}
-      >
-        <div className="flex items-start gap-2 pl-3 pr-1 pt-1 pb-2.5">
-          <div className="min-w-0 pt-0.5">
-            <h2 id="item-detail-title" className={`text-[15px] font-semibold leading-tight ${theme.text}`}>{baseName}</h2>
-            <p className={`text-[12px] mt-1 ${theme.subtext}`}>{[wear, facts?.rarity].filter(Boolean).join(" · ") || "\u00a0"}</p>
-          </div>
-          <div className="ml-auto shrink-0 flex items-center">
-            <button type="button" disabled={prev == null} onClick={() => onPick(prev)} className={step} aria-label="Previous item"><ChevronLeft size={16} /></button>
-            <button type="button" disabled={next == null} onClick={() => onPick(next)} className={step} aria-label="Next item"><ChevronRight size={16} /></button>
-            <button type="button" onClick={onClose} className={step} aria-label="Close"><X size={16} /></button>
-          </div>
-        </div>
+    <Sheet theme={theme} onClose={onClose} size="sm:max-w-3xl" dialogRef={dialogRef} aria-labelledby="item-detail-title">
+        <SheetHeader
+          theme={theme}
+          id="item-detail-title"
+          title={baseName}
+          text={[wear, facts?.rarity].filter(Boolean).join(" · ") || "\u00a0"}
+          onClose={onClose}
+          aside={(
+            <div className="shrink-0 flex items-center -my-0.5">
+              <button type="button" disabled={prev == null} onClick={() => onPick(prev)} className={step} aria-label="Previous item"><ChevronLeft size={16} /></button>
+              <button type="button" disabled={next == null} onClick={() => onPick(next)} className={step} aria-label="Next item"><ChevronRight size={16} /></button>
+            </div>
+          )}
+        />
 
         <div className="min-h-0 overflow-y-auto grid md:grid-cols-2 gap-1.5 content-start">
           <div className="min-w-0 flex flex-col gap-1.5">
-            <Picture item={item} theme={theme} />
+            <Picture item={item} theme={theme} onPrev={prev != null ? () => onPick(prev) : null} onNext={next != null ? () => onPick(next) : null} />
             <div className={`flex-1 p-4 flex flex-col gap-4 ${panelInset(theme)}`}>
               {typeof item.floatValue === "number" && (
                 <div>
@@ -271,7 +270,6 @@ export default function ItemDetailModal({ theme, itemId, list, items, sellPrices
           {!item.sold && onCompare && <button type="button" onClick={() => onCompare(item)} className={button}><Scale size={14} /> Compare markets</button>}
           <button type="button" onClick={() => onEdit([item])} className={button}><Pencil size={14} /> Edit</button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }

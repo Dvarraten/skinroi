@@ -164,7 +164,7 @@ export default function Sidebar({
   const quiet = `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
   const popover = `pop-in ${POPOVER_POS} max-w-[calc(100vw-1.5rem)] border ${theme.panelBorder} shadow-2xl`;
   const toolBtn = (active) =>
-    `p-2 rounded-lg transition-colors ${active ? theme.navActive : quiet}`;
+    `tap-y relative p-2 rounded-lg transition-colors ${active ? theme.navActive : quiet}`;
   const menuRow = `w-full flex items-center gap-3 px-4 py-2 text-[13px] ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg} transition-colors`;
 
   const avatar = user?.avatarUrl && !avatarFailed ? (
@@ -309,8 +309,8 @@ export default function Sidebar({
             <LayoutGrid size={16} strokeWidth={1.75} />
           </button>
           {linksOpen && (
-            <div className={`${popover} w-56 max-h-[calc(100dvh-9rem)] overflow-y-auto rounded-xl ${theme.panel} p-2 flex flex-col gap-2`}>
-              <SiteLinks headingClass={`px-2.5 py-1 text-[11px] ${theme.subtext}`} rowClass={menuRow.replace("px-4", "px-2.5 rounded-lg")} />
+            <div className={`${popover} w-56 max-h-[calc(100dvh-9rem)] overflow-y-auto r-menu ${theme.material} flex flex-col gap-2`}>
+              <SiteLinks headingClass={`px-2.5 py-1 text-[11px] ${theme.subtext}`} rowClass={menuRow.replace("px-4 py-2", "px-2.5 py-2 coarse:min-h-11 rounded-inner")} />
             </div>
           )}
         </div>
@@ -362,7 +362,7 @@ export default function Sidebar({
           </button>
 
           {accountOpen && (
-            <div className={`pop-in ${POPOVER_POS} w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border ${theme.panelBorder} ${theme.panel} shadow-2xl overflow-hidden`}>
+            <div className={`pop-in ${POPOVER_POS} w-80 max-w-[calc(100vw-1.5rem)] rounded-xl border ${theme.panelBorder} ${theme.material} shadow-2xl overflow-hidden`}>
               {/* Extension status + pairing */}
               <div className={`p-3 border-b ${theme.panelBorder} space-y-2`}>
                 {syncError && (

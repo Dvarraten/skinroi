@@ -99,7 +99,7 @@ ${image ? `<meta property="og:image" content="${esc(image.square || image)}">\n<
 <link rel="icon" type="image/png" sizes="96x96" href="/icons/favicon-96.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=13">
+<link rel="stylesheet" href="/skin-pages/page.css?v=14">
 <script src="/skin-pages/page.js?v=10"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>

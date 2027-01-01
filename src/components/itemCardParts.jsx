@@ -118,7 +118,7 @@ export function CardMedia({ item, wear, countdown, count, hideWear, hideNotes, k
   return (
     <div
       onClick={onOpen}
-      className={`item-media relative h-28 px-4 flex justify-center items-center rounded-lg ${onOpen ? 'item-open cursor-pointer' : ''} ${theme.media}`}
+      className={`item-media sq-clip relative h-28 px-4 flex justify-center items-center rounded-inner ${onOpen ? 'item-open cursor-pointer' : ''} ${theme.media}`}
     >
       {!item.isTransaction && <RarityLine name={item.itemName} />}
       <ItemThumbnail item={item} />

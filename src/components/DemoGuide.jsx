@@ -134,7 +134,7 @@ export default function DemoGuide({ theme, route, imported, trades, onNavigate, 
     if (to.page !== undefined && to.page !== step.page) onNavigate(to.page);
   };
 
-  const boxButton = `press h-8 px-3.5 rounded-lg text-xs font-medium ${theme.primary}`;
+  const boxButton = `press h-8 px-3.5 sq-clip rounded-btn text-xs font-medium ${theme.primary}`;
   const marked = "outline outline-2 outline-offset-2 outline-[color:var(--accent)]";
 
   return (
