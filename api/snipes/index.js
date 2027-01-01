@@ -18,6 +18,9 @@
 //        extensions there is nothing to look up on CSFloat (the names used to
 //        come here; CSFloat prices now come from CSMarketAPI).
 //
+// GET ?trend=1&name=&markets= — a deal's price history on the market it is bought on
+//        and the one it is sold on (see _lib/snipes/trend.js). Signed in only.
+//
 // ?watch=1 — the owner's CSFloat listing watch (_lib/snipes/watch.js). Only
 //        for ADMIN_STEAM_IDS, 404 for everyone else. With the session cookie:
 //        GET alerts + settings (&since=<updatedAt>; &limits=1 for only the rate
@@ -34,6 +37,7 @@ import {
 } from '../_lib/snipes/scan.js';
 import { isSnipesFeeder } from '../_lib/snipes/feeder.js';
 import { DEMO_DELAY_MS, demoDeals } from '../_lib/snipes/demo.js';
+import { handleTrend } from '../_lib/snipes/trend.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { isAdmin } from '../_lib/stats.js';
 import { loadWatch, loadWatchLimits, loadWatchResults, saveWatchSettings, watchCheckIn } from '../_lib/snipes/watch.js';
@@ -50,6 +54,7 @@ async function handler(req, res) {
 
 async function handleGet(req, res) {
   if (req.query?.demo) return handleDemo(req, res);
+  if (req.query?.trend) return handleTrend(req, res);
   if (!(await getSessionSteamId(req))) return res.status(401).json({ error: 'not authenticated' });
 
   res.setHeader('Cache-Control', 'no-store');

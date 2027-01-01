@@ -44,14 +44,14 @@ const DEFAULT_DAILY_CREDITS = 640;
 const PRO_DAILY_CREDITS = 38_000;
 // A saved price this young is as good as asking again.
 const SAVED_FRESH_MS = 30 * 60 * 1000;
-const MAX_NAME = 200;
+export const MAX_NAME = 200;
 // New lookups one account gets a day, so nobody can use up the budget everyone
 // shares. The owner, whose key it is, has no limit here.
 const LOOKUPS_PER_ACCOUNT = 20;
 const LOOKUPS_PER_ACCOUNT_PRO = 60;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const PHASES = ['Phase 1', 'Phase 2', 'Phase 3', 'Phase 4', 'Ruby', 'Sapphire', 'Black Pearl', 'Emerald'];
+export const PHASES = ['Phase 1', 'Phase 2', 'Phase 3', 'Phase 4', 'Ruby', 'Sapphire', 'Black Pearl', 'Emerald'];
 
 // The key may be saved under either name.
 export function csmarketKey(env = process.env) {
@@ -123,7 +123,7 @@ export function normalizeListings(body, { name = body?.market_hash_name, phase =
   return rows.sort((a, b) => rank(a) - rank(b) || a.label.localeCompare(b.label));
 }
 
-function fail(status, message) {
+export function fail(status, message) {
   const err = new Error(message);
   err.status = status;
   err.expose = true;
@@ -156,20 +156,12 @@ export async function requestListings({ name, phase, markets }, { env = process.
   return { status: r.status, body: await r.json().catch(() => null) };
 }
 
-// One latest-listings call as our rows. Throws an exposed error with a status on failure;
-// a 429 also pauses every CSMarketAPI call. 404 = no rows. The caller has
-// reserved the credits; an answer they don't charge for gives them back (a
-// timeout doesn't, since it may have been charged).
-export async function fetchLatest(redis, { name, phase, markets }, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
-  let answer;
-  try {
-    answer = await requestListings({ name, phase, markets }, { env, fetchImpl });
-  } catch {
-    throw fail(502, 'CSMarketAPI did not answer');
-  }
-  const { status, body } = answer;
+// What an answer means: true when it has data, false for 404 (nobody sells it), else an
+// exposed error with a status; a 429 also pauses every CSMarketAPI call. The caller has
+// reserved `credits`; an answer they don't charge for gives them back.
+export async function checkAnswer(redis, { status, body, credits, now = Date.now() }) {
   const ok = status >= 200 && status < 300;
-  if (!ok) await redis.incrby(creditsKey(now), -markets.length);
+  if (!ok) await redis.incrby(creditsKey(now), -credits);
   if (status === 429) {
     const perMinute = /rate limit/i.test(String(body?.detail || ''));
     await redis.set(PAUSE_KEY, 1, { ex: perMinute ? RATE_PAUSE_S : PAUSE_S });
@@ -178,9 +170,22 @@ export async function fetchLatest(redis, { name, phase, markets }, { env = proce
       : "CSMarketAPI limit reached (this month's credits are used up); paused for an hour");
   }
   if (status === 401 || status === 403) throw fail(502, 'CSMarketAPI rejected the API key');
-  if (status === 404) return [];
+  if (status === 404) return false;
   if (!ok) throw fail(502, `CSMarketAPI answered ${status}`);
-  return normalizeListings(body, { name, phase });
+  return true;
+}
+
+// One latest-listings call as our rows; 404 = no rows. The caller has reserved the
+// credits. A timeout gives none back, since it may have been charged.
+export async function fetchLatest(redis, { name, phase, markets }, { env = process.env, fetchImpl = fetch, now = Date.now() } = {}) {
+  let answer;
+  try {
+    answer = await requestListings({ name, phase, markets }, { env, fetchImpl });
+  } catch {
+    throw fail(502, 'CSMarketAPI did not answer');
+  }
+  if (!(await checkAnswer(redis, { ...answer, credits: markets.length, now }))) return [];
+  return normalizeListings(answer.body, { name, phase });
 }
 
 // One Compare markets lookup: cache, then the daily budget, then CSMarketAPI.

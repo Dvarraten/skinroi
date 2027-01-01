@@ -23,11 +23,11 @@ export const shortDay = (d) => {
 // Axis label: −$75 rather than $-75.
 export const axisMoney = (v) => `${v < 0 ? "−" : ""}$${Math.abs(v).toLocaleString("en-US")}`;
 
-// Small 7d / 30d / 90d / All buttons in a panel's title row.
-export function PeriodPicker({ theme, value, onChange, label }) {
+// Small 7d / 30d / 90d / All buttons in a panel's title row; `periods` for fewer.
+export function PeriodPicker({ theme, value, onChange, label, periods = PERIODS }) {
   return (
     <div role="group" aria-label={label} className="flex items-center gap-0.5">
-      {PERIODS.map((p) => {
+      {periods.map((p) => {
         const on = value === p.key;
         return (
           <button
