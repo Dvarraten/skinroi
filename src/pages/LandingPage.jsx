@@ -7,7 +7,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Moon, Sun } from "lucide-react";
 import SteamIcon from "../components/SteamIcon";
 import Logo from "../components/Logo";
-import { EXTENSION_PAGE_URL } from "../utils/extension";
+import { EXTENSION_STORES } from "../shared/extensionStores";
 import { panelFrame, panelInset } from "../components/Panel";
 import FlowAnimation from "../components/flow/FlowAnimation";
 import FreePages, { MARKET_COUNT } from "../components/FreePages";
@@ -274,8 +274,10 @@ export default function LandingPage({ theme, isDark = true, onToggleTheme, onLog
               Your trades, logged in a click
             </h2>
             <p className={`max-w-[52ch] text-sm leading-relaxed ${theme.subtext}`}>
-              The{" "}
-              <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={`underline underline-offset-[3px] ${theme.textHover}`}>Chrome extension</a>{" "}
+              The extension for{" "}
+              <a href={EXTENSION_STORES.chrome.url} target="_blank" rel="noreferrer" className={`underline underline-offset-[3px] ${theme.textHover}`}>Chrome</a>{" "}
+              and{" "}
+              <a href={EXTENSION_STORES.firefox.url} target="_blank" rel="noreferrer" className={`underline underline-offset-[3px] ${theme.textHover}`}>Firefox</a>{" "}
               finds your accepted Steam trades. Link CSFloat, and what you buy and sell there can log itself.
             </p>
           </div>
@@ -339,7 +341,8 @@ export default function LandingPage({ theme, isDark = true, onToggleTheme, onLog
           <a href="/skins" className={theme.textHover}>Skin Prices</a>
           <a href="/markets" className={theme.textHover}>Marketplaces</a>
           <a href="/privacy" className={theme.textHover}>Privacy and Cookies</a>
-          <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={theme.textHover}>Chrome extension</a>
+          <a href={EXTENSION_STORES.chrome.url} target="_blank" rel="noreferrer" className={theme.textHover}>Chrome extension</a>
+          <a href={EXTENSION_STORES.firefox.url} target="_blank" rel="noreferrer" className={theme.textHover}>Firefox extension</a>
           <button onClick={onDemo} className={`ml-auto ${theme.textHover}`}>Try the demo</button>
         </div>
       </footer>

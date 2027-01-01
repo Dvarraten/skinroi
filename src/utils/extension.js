@@ -3,10 +3,14 @@
 // before the page's own code runs. The server only knows that the account has
 // a paired extension somewhere, which may be on another computer.
 
+import { EXTENSION_STORES } from '../shared/extensionStores';
+
 export const EXTENSION_MIN_VERSION = '0.8.2';
 
-// The extension's page in the Chrome Web Store. Every link to it uses this.
-export const EXTENSION_PAGE_URL = 'https://chromewebstore.google.com/detail/skinroi-sync-cs2-trade-tr/kddpghplmdeckgpkjiholiclliedoede';
+// The store for this browser. Chrome's also serves Edge, Opera and Brave.
+export const extensionStore = (nav = navigator) => (
+  /Firefox\//.test(nav.userAgent || '') ? EXTENSION_STORES.firefox : EXTENSION_STORES.chrome
+);
 
 export const extensionVersionHere = () => document.documentElement.dataset.skinroiExtension || null;
 

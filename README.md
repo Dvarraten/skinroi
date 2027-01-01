@@ -66,7 +66,7 @@ Local dev uses the same Redis as production, so be careful when editing items wh
 
 ### Extension
 
-To use it on skinroi.com, install [SkinROI Sync from the Chrome Web Store](https://chromewebstore.google.com/detail/skinroi-sync-cs2-trade-tr/kddpghplmdeckgpkjiholiclliedoede).
+To use it on skinroi.com, install SkinROI Sync for [Chrome or Edge](https://chromewebstore.google.com/detail/skinroi-sync-cs2-trade-tr/kddpghplmdeckgpkjiholiclliedoede) or [Firefox](https://addons.mozilla.org/addon/skinroi-sync-cs2-trade-tracker/).
 
 To work on it (local dev):
 

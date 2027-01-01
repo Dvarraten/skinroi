@@ -6,13 +6,14 @@ import Panel from "./Panel";
 import React, { useEffect, useState } from "react";
 import { Check, X, Puzzle, PackagePlus } from "lucide-react";
 import { useConnectExtension } from "./ConnectExtension";
+import { onboardingKey, snoozeNotice } from "../utils/setupNotice";
 import { PROFIT_COLOR } from "../themes/themes";
 
 const read = (key) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key) => { try { localStorage.setItem(key, "1"); } catch { /* ignore */ } };
 
 export default function OnboardingChecklist({ theme, steamId, extension, items, onImportSteam, onAddManually }) {
-  const doneKey = `skinroi-onboarding-done-${steamId}`;
+  const doneKey = onboardingKey(steamId);
   const [hidden, setHidden] = useState(() => !!read(doneKey));
   const { open: openConnect } = useConnectExtension();
 
@@ -28,7 +29,8 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
 
   if (hidden || allDone) return null;
 
-  const close = () => { write(doneKey); setHidden(true); };
+  // The strip about the extension (SetupNotice) would otherwise take its place at once.
+  const close = () => { write(doneKey); snoozeNotice("extension", steamId); setHidden(true); };
   const doneCount = Object.values(steps).filter(Boolean).length;
 
   const Step = ({ n, done, icon: Icon, title, text, children }) => (

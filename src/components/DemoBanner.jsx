@@ -20,7 +20,7 @@ export default function DemoBanner({ theme, onLogin, onSkip, onTour = null }) {
         </button>
         <button
           onClick={onLogin}
-          className={`flex items-center gap-1.5 font-medium transition-colors ${theme.text} hover:opacity-80`}
+          className={`press h-7 px-3 rounded-lg flex items-center gap-1.5 font-semibold ${theme.primary}`}
         >
           <SteamIcon className="h-3.5 w-3.5" /> Sign in with Steam
         </button>

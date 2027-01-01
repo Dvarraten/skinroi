@@ -2,6 +2,7 @@
 //   1. Install      done when the extension has marked the page (utils/extension.js)
 //   2. Copy a code  done when it is copied
 //   3. Paste it     done when the extension has claimed the code
+// The store is the browser's own (Chrome's or Firefox's).
 // Chrome doesn't run a new extension in tabs that are already open, so coming
 // back from the store reloads the page once more; sessionStorage remembers
 // that the popup was open.
@@ -11,7 +12,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Check, Copy, Download, Monitor, X } from "lucide-react";
 import { useDialog } from "../hooks/useDialog";
-import { canInstallExtension, extensionVersionHere, EXTENSION_PAGE_URL } from "../utils/extension";
+import { canInstallExtension, extensionStore, extensionVersionHere } from "../utils/extension";
 import { PROFIT_COLOR } from "../themes/themes";
 import { panelFrame, panelInset } from "./Panel";
 import { InstallDrawing, PasteDrawing } from "./ConnectDrawings";
@@ -89,6 +90,7 @@ function ConnectExtensionModal({ theme, pairedElsewhere, onConnected, onImport, 
   const [replaces] = useState(pairedElsewhere);
   const dialogRef = useDialog(onClose);
   const canInstall = canInstallExtension();
+  const store = extensionStore();
   const code = pairing?.code;
 
   // Back from the store: only a reload can tell whether it is installed now.
@@ -169,9 +171,9 @@ function ConnectExtensionModal({ theme, pairedElsewhere, onConnected, onImport, 
           ) : (
             <ol className="flex flex-col gap-5">
               <Step theme={theme} n={1} title="Install the extension" state={state(1)}>
-                <InstallDrawing theme={theme} />
-                <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" onClick={() => setInstalling(true)} className={big}>
-                  <Download size={16} /> Open Chrome Web Store
+                <InstallDrawing theme={theme} store={store} />
+                <a href={store.url} target="_blank" rel="noreferrer" onClick={() => setInstalling(true)} className={big}>
+                  <Download size={16} /> Open {store.name}
                 </a>
                 <button type="button" onClick={() => setInstalled(true)} className={quiet}>Already installed</button>
               </Step>
@@ -192,7 +194,7 @@ function ConnectExtensionModal({ theme, pairedElsewhere, onConnected, onImport, 
                 )}
               </Step>
               <Step theme={theme} n={3} title="Paste it in the extension" state={state(3)}>
-                <PasteDrawing theme={theme} code={code} />
+                <PasteDrawing theme={theme} code={code} browser={store.browser} />
                 <p className={`flex items-center justify-center gap-2 text-xs ${theme.subtext}`}><Spinner size={12} /> Waiting for the extension…</p>
                 <button type="button" onClick={copy} className={quiet}>Copy the code again</button>
               </Step>

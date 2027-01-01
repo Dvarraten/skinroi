@@ -44,6 +44,14 @@
       }
     }
 
+    // The app on an iPhone needs a code to finish the sign-in (src/components/SignInCode.jsx),
+    // which only the landing page's button shows.
+    if (navigator.standalone) {
+      Array.prototype.forEach.call(document.querySelectorAll('a[href^="/api/auth/steam"]'), function (a) {
+        a.href = '/?landing=1&utm_source=skin-page';
+      });
+    }
+
     document.querySelector('[data-theme-button]').addEventListener('click', function () {
       var light = document.documentElement.classList.toggle('light');
       try { localStorage.setItem('cs2-theme', light ? 'light' : 'dark'); } catch (e) { /* storage is off */ }

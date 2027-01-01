@@ -16,7 +16,7 @@ paths:
 1. "Install / Connect the extension" (Update Inventory, Trades, Get started, account menu)
    opens one popup, `components/ConnectExtension.jsx` (provider in App.js,
    `useConnectExtension().open`), whose steps tick themselves off
-2. Install: Chrome runs a new extension only in tabs loaded after it, so coming back from
+2. Install (the store for the browser, Chrome's or Firefox's): Chrome runs a new extension only in tabs loaded after it, so coming back from
    the store reloads the page (`skinroi-installing-extension` in sessionStorage reopens the
    popup) and `utils/extension.js` sees it
 3. Copy: `POST /api/extension/pair` → 8-char code (10 min TTL)

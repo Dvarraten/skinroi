@@ -17,7 +17,7 @@ function extensionRow(extension, now) {
   if (!extension.lastSeen) return { id: "extension", label: "Extension", state: "warn", text: "Paired, not seen yet" };
   const age = now - extension.lastSeen;
   return age > EXTENSION_STALE_MS
-    ? { id: "extension", label: "Extension", state: "warn", text: `Last seen ${formatAge(age)}`, detail: "Is Chrome open?" }
+    ? { id: "extension", label: "Extension", state: "warn", text: `Last seen ${formatAge(age)}`, detail: "Is your browser open?" }
     : { id: "extension", label: "Extension", state: "ok", text: `Seen ${formatAge(age)}` };
 }
 

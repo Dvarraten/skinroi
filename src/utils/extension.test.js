@@ -1,4 +1,4 @@
-import { canInstallExtension, extensionMissingHere, extensionVersionHere } from './extension';
+import { canInstallExtension, extensionMissingHere, extensionStore, extensionVersionHere } from './extension';
 
 afterEach(() => { delete document.documentElement.dataset.skinroiExtension; });
 
@@ -17,4 +17,10 @@ test('phones and tablets are never asked to install it', () => {
   expect(can('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 5)).toBe(false);
   expect(can('Mozilla/5.0 (Linux; Android 15) Mobile')).toBe(false);
   expect(can('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)')).toBe(false);
+});
+
+test('each browser gets its own store', () => {
+  const store = (userAgent) => extensionStore({ userAgent }).browser;
+  expect(store('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0')).toBe('Firefox');
+  expect(store('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140 Safari/537.36 Edg/140')).toBe('Chrome');
 });

@@ -52,6 +52,8 @@ import { useSettingsSync } from './hooks/useSettingsSync';
 import { leaveDeletedAccount, takeDeletedNotice } from './utils/deleteAccount';
 import { SettingsContext, useSettingsState, useSettingsValue } from './hooks/useSettings';
 import DemoBanner from './components/DemoBanner';
+import SetupNotice from './components/SetupNotice';
+import { setupNotice } from './utils/setupNotice';
 import StartChoice from './components/StartChoice';
 import { importDone, markImportDone } from './utils/inventoryImport';
 import { useImportBadge } from './hooks/useImportBadge';
@@ -86,7 +88,7 @@ export default function CS2TradingTracker() {
     () => !!localStorage.getItem('cs2-auth-dismissed')
   );
   const [demoState, setDemoState] = useState(readDemo);
-  // "Track your skins" on the public pages (LANDING_LINK) leads to the landing page, also
+  // "See how it works" on the public pages (LANDING_LINK) leads to the landing page, also
   // for a visitor who has been in the demo or guest mode.
   const [landingAsked, setLandingAsked] = useState(() => new URLSearchParams(window.location.search).has('landing'));
   // A signed-in user is never in demo mode, whatever the tab remembers.
@@ -466,6 +468,9 @@ export default function CS2TradingTracker() {
   }, [items]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const stats = useMemo(() => portfolioStats(items), [items]);
+  const notice = setupNotice({
+    route, steamId: user?.steamId, demo, loading: authLoading, extension: steamSync.extension, tradesWaiting: trades.kept.length,
+  });
 
   return (
     <FeedbackContext.Provider value={feedback.api}>
@@ -533,6 +538,8 @@ export default function CS2TradingTracker() {
           onTour={guide ? null : () => setGuide(true)}
         />
       )}
+
+      {notice && <SetupNotice key={notice} theme={themeStyles} kind={notice} account={user?.steamId} onLogin={signIn} />}
 
       <ErrorBoundary theme={themeStyles} resetKey={route} onHome={isHome ? null : () => openPage(null)}>
       <Suspense fallback={<div role="status" aria-label="Loading page" className="flex-1" />}>
@@ -687,6 +694,7 @@ export default function CS2TradingTracker() {
           swapOutItems={swapOutItems}
           sellPrices={sellPrices || lastSellPrices}
           signedIn={!!user}
+          onLogin={signIn}
           promotePendingItem={promotePendingItem}
           exchangeRate={exchangeRate}
           currencySymbol={currencySymbol}

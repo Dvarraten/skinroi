@@ -12,7 +12,7 @@ import { SELL_PLATFORMS } from "../utils/platforms";
 import { formatPlatformFee, getPlatformFee } from "../utils/platformFees";
 import { formatAge, SELL_PRICE_MARKETS } from "../utils/sellPrices";
 import { CONTACT_EMAIL } from "../utils/legal";
-import { EXTENSION_PAGE_URL } from "../utils/extension";
+import { EXTENSION_STORES } from "../shared/extensionStores";
 
 const MARKETS = SELL_PLATFORMS.filter((p) => p.icon)
   .map((p) => ({ value: p.value, icon: p.icon, label: p.value === "youpin" ? "YouPin" : p.label }));
@@ -34,8 +34,8 @@ const HELP = [
   {
     q: "A trade doesn't show up under Trades",
     steps: [
-      "Keep Chrome open with the extension installed. Press Check now in the extension to skip the wait.",
-      "Use the same Steam account in Chrome as here.",
+      "Keep your browser open with the extension installed. Press Check now in the extension to skip the wait.",
+      "Use the same Steam account in that browser as here.",
       "Trades from before you paired the extension are not listed. Add them with Import Inventory or + Add.",
     ],
   },
@@ -222,10 +222,10 @@ export default function AboutPage({ theme, onOpenSettings, signedIn = false, dem
         </Panel>
       </Section>
 
-      <Section theme={theme} title="The Chrome extension">
+      <Section theme={theme} title="The browser extension">
         <Facts theme={theme} items={EXTENSION} />
         <p className={`mt-4 text-sm ${theme.textSecondary}`}>
-          <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={link}>Get it from the Chrome Web Store</a>. It works in Chrome and Edge.
+          Get it for <a href={EXTENSION_STORES.chrome.url} target="_blank" rel="noreferrer" className={link}>Chrome and Edge</a> or <a href={EXTENSION_STORES.firefox.url} target="_blank" rel="noreferrer" className={link}>Firefox</a>.
         </p>
         {signedIn && extension && (
           <p className={`mt-1 text-sm ${theme.textSecondary}`}>
