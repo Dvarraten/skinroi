@@ -136,3 +136,18 @@ test('the on / off switch reaches the program, and asking for it writes nothing'
   await push({ status: { off: true } });
   assert.equal((await call({ headers: session(OWNER) })).body.status.off, true);
 });
+
+test('undercut picks reach the program, and its listings reach the page', async () => {
+  const redis = freshEnv();
+  redis.data.set(`skinroi:ext-secret:${'a'.repeat(64)}`, OWNER);
+  const push = (body) => call({ method: 'POST', body, headers: { authorization: `Bearer ${'a'.repeat(64)}` } });
+  assert.equal((await call({ method: 'POST', body: { undercut: ['x'] }, headers: session(OTHER) })).statusCode, 404);
+  await call({ method: 'POST', body: { undercut: ['AK', 'AK', 5] }, headers: session(OWNER) });
+  const answer = (await push({ stall: { items: [
+    { name: 'K | Doppler (Factory New)', phase: 'phase2', priceUsd: 10, lowUsd: 9, lowId: '7', cheaper: 1, image: 'https://evil.example/x' }, { name: 'free', priceUsd: 0 },
+  ] } })).body;
+  assert.deepEqual([answer.undercut, answer.steamId, answer.settings.on], [['AK'], OWNER, true]);
+  const page = (await call({ headers: session(OWNER), query: { undercut: '1' } })).body;
+  assert.deepEqual(page.picks, ['AK']);
+  assert.deepEqual(page.stall.items.map((i) => [i.key, i.lowUsd, i.image]), [['K | Doppler (Factory New)|Phase 2', 9, null]]);
+});

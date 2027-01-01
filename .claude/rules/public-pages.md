@@ -3,6 +3,7 @@ paths:
   - "src/pages/{LandingPage,PrivacyPage,CollectionPage,PublicCollectionPage,AboutPage}.jsx"
   - "src/components/{DemoGuide,ShowcaseCard,FreePages}.jsx"
   - "src/components/flow/**"
+  - "src/components/landing/**"
   - "src/utils/demo*.js"
   - "src/utils/legal.js"
   - "src/hooks/useCollection.js"
@@ -56,7 +57,14 @@ is ringed and moves a little. Every step marks a button, never a card or panel (
 explains a page marks the next page in the menu. It follows what the visitor does (importing,
 adding and selling the three skins, and opening a page move it on), never blocks the page, and is off for the tab once closed (`skinroi-demo-guide-done`;
 "Show tour" in the demo strip brings it back). "Skip demo" (the strip and the tour's box) opens `StartChoice.jsx`: sign in with Steam or continue as guest. Scripts that film or photograph the demo set that key.
-Under the animation (below), the landing page has a guided tour (chapters Import, Trades, Portfolio, Sold,
+Under the animation (below) come three things to try (`components/landing/`): a Karambit Case Hardened at any pattern
+and float, a trade up that fills itself with five skins once, and trades to log (the owner wants the page very interactive
+and with little text). The Karambit starts as five pictures taken from the 3D view, in the view's own 8:5 shape so it
+takes over without a jump; the view itself (18 MB) loads on a click or a drag, never by itself. The pictures keep the
+view's mark, which its terms put on every picture. The trade up draws a
+simulated result by the real odds (the owner asked for it; still no case opening, nothing to pay or win). `WearSlider.jsx` is the
+skin pages' float slider made for the app: change both.
+Then the landing page has a guided tour (chapters Import, Trades, Portfolio, Sold,
 Analytics, Snipes beside a screenshot that changes every 7 s). Its screenshots
 (`public/landing/{import,snipes,portfolio,sold,trades,analytics}.webp`, `-light` for
 Light) are taken from the demo with
@@ -71,7 +79,7 @@ cards shows there by itself. `npm run landing:video` films it to an MP4. "Contin
 The headline "You trade. It keeps track." is the owner's own slogan; one about profit after fees was turned
 down. The desktop Trades shots (`trades.webp`, `trades-light.webp`) are from when the demo had more trades: a new run
 gives a nearly empty page, so leave those two out. Under the tour, `components/FreePages.jsx` shows the public pages. It holds no prices, since they would
-be made up, and its trade up (ten Redlines, 50% for an Asiimov) and fade percentage are real. A new market in
+be made up. The trade up's odds are real (`tradeUpSample.js`, a test compares them). A new market in
 `csm/markets.js` needs its id there too, and a logo (a test compares them).
 
 ## Link preview

@@ -71,6 +71,7 @@ const ordersGate = makeGate('csfloat-gate-watch-orders', WATCH_ITEM_GAP_MS);
 // used up, alerts go out without a trend.
 const trendGate = makeGate('csfloat-gate-watch-trend', WATCH_ITEM_GAP_MS, { spread: false });
 const tradesGate = makeGate('csfloat-gate-watch-trades', WATCH_ITEM_GAP_MS);
+const similarGate = makeGate('csfloat-gate-watch-similar', WATCH_ITEM_GAP_MS);
 const checkGate = makeGate('csfloat-gate-watch-check', WATCH_CHECK_GAP_MS);
 csf = createCsfloatPage({ gate, log, profileDir: WATCH_PROFILE_DIR, loginCommand: 'npm run watch:login' });
 
@@ -81,10 +82,12 @@ watch = createWatch({
   checkFetch: (path) => checkGate.fetch(path),
   trendFetch: (path) => trendGate.fetch(path),
   tradesFetch: (path) => tradesGate.fetch(path),
+  similarFetch: (path) => similarGate.fetch(path),
   skinroi: createSkinroiClient({ baseUrl: config.skinroiUrl, secret }),
   notify: discord,
   store: fileStore('watch'),
   resultsStore: fileStore('watch-results'),
+  undercutStore: fileStore('watch-undercut'),
   log,
 });
 
@@ -114,9 +117,13 @@ if (discord.enabled) {
 }
 
 // Sleeps, but not past the moment the watch is turned on or off on the page.
+// Undercuts are still looked for while CSFloat has paused the feed.
 async function sleepWhile(on, ms) {
   const until = Date.now() + ms;
-  while (Date.now() < until && await watch.isOn() === on) await sleep(Math.min(until - Date.now(), 60_000));
+  while (Date.now() < until && await watch.isOn() === on) {
+    if (on) await csf.prepare().then(() => watch.undercuts());
+    await sleep(Math.max(0, Math.min(until - Date.now(), on ? 20_000 : 60_000)));
+  }
 }
 
 let checkedAccount = false;
