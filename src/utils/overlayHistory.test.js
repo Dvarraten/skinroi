@@ -55,7 +55,7 @@ test('Back closes the popup first, then leaves the page', async () => {
   expect(shown('close menu')).toBe(false);
   expect(shown('page:snipes')).toBe(true);
   await back();
-  expect(shown('page:portfolio')).toBe(true);
+  expect(shown('page:home')).toBe(true);
   expect(window.location.pathname).toBe('/');
 });
 
@@ -82,7 +82,7 @@ test('a popup closed by hand leaves no extra step', async () => {
   await wait();
   expect(overlay()).toBe(0);
   await back();
-  expect(shown('page:portfolio')).toBe(true);
+  expect(shown('page:home')).toBe(true);
 });
 
 test('a menu that opens a dialog hands its step over', async () => {

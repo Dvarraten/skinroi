@@ -13,7 +13,7 @@ test('shows the error page, and another page clears it', () => {
   const { rerender } = render(page('snipes', <Broken />));
   expect(screen.getByRole('alert').textContent).toContain('Something went wrong');
   expect(screen.getByText('boom')).toBeTruthy();
-  fireEvent.click(screen.getByText('Go to Portfolio'));
+  fireEvent.click(screen.getByText('Go to the start page'));
   expect(home).toHaveBeenCalled();
   rerender(page(null, <p>Portfolio</p>));
   expect(screen.queryByRole('alert')).toBeNull();

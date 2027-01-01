@@ -4,12 +4,13 @@
 export const APP_HEADING = 'Track your profit';
 
 // Opens the landing page (with the demo) also for someone who has used the demo or
-// guest mode, who would otherwise come straight to the app (App.js). Signed in it is Portfolio.
+// guest mode, who would otherwise come straight to the app (App.js). Signed in it is Home.
 export const LANDING_LINK = '/?landing=1&utm_source=skin-page';
 
-// The app's main pages. page is its name in shared/pagePaths.js, null = Portfolio.
+// The app's main pages. page is its name in shared/pagePaths.js, null = Portfolio. Home has no
+// link of its own: the logo opens it.
 export const APP_MENU = [
-  { page: null, path: '/', label: 'Portfolio' },
+  { page: null, path: '/portfolio', label: 'Portfolio' },
   { page: 'handleItems', path: '/trades', label: 'Trades' },
   { page: 'snipes', path: '/snipes', label: 'Snipes' },
   { page: 'analytics', path: '/analytics', label: 'Analytics' },
