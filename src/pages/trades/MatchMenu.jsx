@@ -50,7 +50,7 @@ function Menu({ theme, candidates, allActiveItems, selected, onPick, menuRef, st
               type="button"
               aria-pressed={c.id === selected?.id}
               onClick={() => onPick(c)}
-              className={`w-full px-2 py-1.5 flex items-center gap-2 rounded-inner text-left ${c.id === selected?.id ? theme.navActive : theme.itemHoverBg}`}
+              className={`w-full px-2 py-1.5 flex items-center gap-2 rounded-inner text-left ${c.id === selected?.id ? theme.rowActive : theme.itemHoverBg}`}
             >
               <span className="flex-1 min-w-0">
                 <span title={c.itemName} className={`block truncate text-[12px] font-medium ${theme.text}`}>{splitName(c.itemName).base}</span>

@@ -83,17 +83,20 @@ export const PATTERN_COLORS = {
   blue: { from: '#6fb1ff', via: '#2f6df0', to: '#1a3fb0', text: '#8fc0ff' },
 };
 
-// Two calm themes: neutral charcoal (Dark), blue-greys with a navy accent (Light). Colour is kept for data (profit, loss, warnings) and
-// for the skins themselves; chrome, selection and primary buttons are neutral.
+// Two calm themes with one accent, the same blue in both: navy on Light's blue-greys, a lighter
+// shade of it on Dark's charcoal. It marks what is chosen, the main button and chart lines.
+// Every other colour is data (profit, loss, warnings) or the skins themselves.
 export const themes = {
   // ── Dark (default) ───────────────────────────────────────────────────────
   dark: {
     name: "Dark",
     dot: "bg-[#151517]",
     dotColor: "#151517",
-    accentColor: "#f4f4f5",
+    // The accent has two shades: #2f6db8 for surfaces with white text on them, and #7fb0ee for
+    // what has to show on a dark card by itself (lines, text, icons, focus).
+    accentColor: "#7fb0ee",
     // Ring and tick on picked cards (Import / Update Inventory): softer than accentColor.
-    pickedColor: "#85858f",
+    pickedColor: "#2f6db8",
     pickedTick: "#ffffff",
     // Charcoal in three steps: the app's edge and sidebar darkest (#0c0c0d), the page a
     // sheet with rounded corners on it (#151517), cards and panels lighter (#202023).
@@ -116,18 +119,25 @@ export const themes = {
     // Fields are filled, without a border of their own; focus draws one (.field).
     input: "bg-[#2a2a2e] border-transparent",
     inputSell: "bg-[#2a2a2e] border-transparent",
-    tabActive: "bg-[#f4f4f5] text-[#111113]",
+    tabActive: "bg-[#2f6db8] text-white",
     tabInactive: "bg-[#202023] text-[#d6d6da] hover:bg-[#2a2a2e] border border-[#323237]",
     accent: "text-[#f7f7f8]",
     accentBg: "bg-[#414148] hover:bg-[#51515a]",
     // Primary button: the one filled control on a page.
-    primary: "bg-[#f4f4f5] text-[#111113] hover:bg-[#dcdce0]",
-    // Soft button: a lighter grey that stands out a little without the full
-    // contrast of primary (toolbar "+ Add", Trades card actions).
-    soft: "bg-[#38383f] text-[#f7f7f8] hover:bg-[#45454d]",
-    navActive: "bg-[#36363c] text-white",
+    primary: "bg-[#2f6db8] text-white hover:bg-[#2a62a6]",
+    // The main button of a toolbar (+ Add, Hide filters, Add N to portfolio).
+    action: "bg-[#2f6db8] text-white hover:bg-[#2a62a6]",
+    // Soft button: a faint tint of the accent, for what stands beside a primary button or
+    // on every card and row (Buy, Trades card actions), where a filled one would be too much.
+    soft: "bg-[rgb(47_109_184_/_0.24)] text-[#a9cbf6] hover:bg-[rgb(47_109_184_/_0.4)]",
+    navActive: "bg-[#2f6db8] text-white",
+    // Small text beside the label on navActive.
+    navActiveSub: "text-white/80",
+    // The chosen row of a menu and the market on a card: grey, since they hold
+    // logos and small grey text, and every card has one.
+    rowActive: "bg-[#36363c] text-white",
     // The open page in the sidebar: quieter than navActive, on a darker surface.
-    navCurrent: "bg-white/[0.07] text-white",
+    navCurrent: "bg-[rgb(47_109_184_/_0.22)] text-white shadow-[inset_3px_0_0_#7fb0ee] [&_svg]:text-[#7fb0ee]",
     subtext: "text-[#a0a0a8]",
     text: "text-[#f7f7f8]",
     textSecondary: "text-[#d6d6da]",
@@ -142,13 +152,13 @@ export const themes = {
     chartAxis: "#a0a0a8",
     chartTooltipBg: "#2a2a2e",
     chartTooltipBorder: "#3a3a40",
-    chartLine: "#f4f4f5",
+    chartLine: "#7fb0ee",
     chartMuted: "#5c5c65",
     // Crosshair lines, and the text on its pills (pill = chartLine or data colour).
     chartCrosshair: "#85858f",
     chartPillText: "#111113",
     chartOnData: "#09090b",
-    chartColors: ["#f4f4f5", PROFIT_COLOR, WARN_COLOR, LOSS_COLOR, SAP_CHART_COLORS[5], SAP_CHART_COLORS[6]],
+    chartColors: ["#7fb0ee", PROFIT_COLOR, WARN_COLOR, LOSS_COLOR, SAP_CHART_COLORS[5], SAP_CHART_COLORS[6]],
   },
 
   // ── Light ────────────────────────────────────────────────────────────────
@@ -184,8 +194,11 @@ export const themes = {
     accent: "text-[color:var(--t-text)]",
     accentBg: "bg-[#1f4b82] hover:bg-[#2a5d9e]",
     primary: "bg-[color:var(--t-primary)] text-[color:var(--t-on-primary)] hover:bg-[color:var(--t-primary-hover)]",
+    action: "bg-[color:var(--t-soft)] text-[color:var(--t-text)] hover:bg-[color:var(--t-soft-hover)]",
     soft: "bg-[color:var(--t-soft)] text-[color:var(--t-text)] hover:bg-[color:var(--t-soft-hover)]",
     navActive: "bg-[color:var(--t-active)] text-[color:var(--t-text)]",
+    navActiveSub: "text-[color:var(--t-subtext)]",
+    rowActive: "bg-[color:var(--t-active)] text-[color:var(--t-text)]",
     navCurrent: "bg-white/[0.1] text-[color:var(--t-text)]",
     subtext: "text-[color:var(--t-subtext)]",
     text: "text-[color:var(--t-text)]",

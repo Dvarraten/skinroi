@@ -161,7 +161,7 @@ function History({ item, items, onPick, theme }) {
               type="button"
               onClick={() => onPick(c.id)}
               aria-current={c.id === item.id}
-              className={`w-full px-2 h-8 flex items-center gap-3 rounded-md text-left text-[12px] whitespace-nowrap ${c.id === item.id ? theme.navActive : theme.itemHoverBg}`}
+              className={`w-full px-2 h-8 flex items-center gap-3 rounded-md text-left text-[12px] whitespace-nowrap ${c.id === item.id ? theme.rowActive : theme.itemHoverBg}`}
             >
               <span className={`w-14 ${theme.subtext}`}>{formatShortDate(c.datePurchased)}</span>
               <span className={`font-mono ${theme.textSecondary}`}>${money(c.purchasePrice)}</span>

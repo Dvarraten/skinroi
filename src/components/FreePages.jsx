@@ -82,7 +82,7 @@ export default function FreePages({ theme }) {
           <span className="mt-5 flex items-center gap-3 sm:gap-5">
             <span className="flex-1 grid grid-cols-5 gap-1">
               {Array.from({ length: 10 }, (_, i) => (
-                <span key={i} className={`flex items-center justify-center h-[46px] rounded-md overflow-hidden ${theme.navActive}`}>
+                <span key={i} className={`flex items-center justify-center h-[46px] rounded-md overflow-hidden ${theme.rowActive}`}>
                   <Skin name={TRADE_UP.from} className="w-full h-11 scale-[1.3] brightness-150" />
                 </span>
               ))}

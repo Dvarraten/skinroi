@@ -228,7 +228,7 @@ export default function GoneFromSteam({ theme, missing, stored = [], trades = []
                 onClick={markSold}
                 disabled={priced.length === 0}
                 title={priced.length === 0 ? "Type what you sold them for first" : undefined}
-                className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 ${theme.soft}`}
+                className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 ${theme.action}`}
               >
                 Mark {priced.length > 0 ? `${priced.length} sold` : "sold"}
               </button>

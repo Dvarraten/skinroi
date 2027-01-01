@@ -49,8 +49,8 @@ It is a working tool, not a price-comparison site.
 
 - Name written "SkinROI" in copy, logo is a monochrome S tile + lowercase
   "skinroi" (`src/components/Logo.jsx`).
-- Monochrome and minimalist by the owner's choice: neutral greys, no accent
-  colour. Colour is only for data (profit, loss, warnings) and the skins.
+- Minimalist by the owner's choice: neutral greys and one blue accent, the same hue
+  in Dark and Light. Other colours are only for data (profit, loss, warnings) and the skins.
 - Dark is the default theme; Light must also work.
 
 ## Evidence on Hand

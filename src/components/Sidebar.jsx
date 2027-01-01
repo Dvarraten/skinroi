@@ -164,7 +164,7 @@ export default function Sidebar({
   const quiet = `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
   const popover = `pop-in ${POPOVER_POS} max-w-[calc(100vw-1.5rem)] border ${theme.panelBorder} shadow-2xl`;
   const toolBtn = (active) =>
-    `tap-y relative p-2 rounded-lg transition-colors ${active ? theme.navActive : quiet}`;
+    `tap-y relative p-2 rounded-lg transition-colors ${active ? theme.rowActive : quiet}`;
   const menuRow = `w-full flex items-center gap-3 px-4 py-2 text-[13px] ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg} transition-colors`;
 
   const avatar = user?.avatarUrl && !avatarFailed ? (
@@ -353,7 +353,7 @@ export default function Sidebar({
           <button
             onClick={() => setAccountOpen((o) => !o)}
             title={ringTitle}
-            className={`flex items-center gap-2.5 p-1.5 rounded-lg md:w-full transition-colors ${accountOpen ? theme.navActive : quiet}`}
+            className={`flex items-center gap-2.5 p-1.5 rounded-lg md:w-full transition-colors ${accountOpen ? theme.rowActive : quiet}`}
           >
             {avatar}
             <span className={`hidden md:block flex-1 min-w-0 text-left text-[13px] font-medium truncate ${theme.text}`}>

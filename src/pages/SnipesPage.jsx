@@ -186,7 +186,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
             onClick={toggleFilters}
             aria-expanded={filtersOpen}
             aria-controls="snipes-filters"
-            className={`tap-y relative ml-auto sm:ml-0 shrink-0 w-[116px] flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-medium whitespace-nowrap ${theme.soft}`}
+            className={`tap-y relative ml-auto sm:ml-0 shrink-0 w-[116px] flex items-center justify-center gap-1.5 h-8 rounded-lg text-xs font-medium whitespace-nowrap ${theme.action}`}
           >
             <SlidersHorizontal size={13} /> {wide && filtersOpen ? "Hide filters" : "Show filters"}
           </button>

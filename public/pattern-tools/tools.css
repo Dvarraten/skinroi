@@ -11,8 +11,8 @@ input[type="number"] { width: 110px; }
 .message { font-size: 14px; }
 .switch { display: flex; gap: 2px; padding: 3px; border: 0; border-radius: calc(10px * var(--sq)); background: var(--picture); }
 .switch label { position: relative; display: block; padding: 5px 14px; border-radius: calc(7px * var(--sq)); font-size: 13px; font-weight: 600; cursor: pointer; }
-.switch label:has(:checked) { background: var(--soft); color: var(--text); }
-.switch label:has(:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
+.switch label:has(:checked) { background: var(--chosen); color: var(--text); }
+.switch label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .switch input { position: absolute; inset: 0; height: auto; margin: 0; opacity: 0; cursor: pointer; }
 .head:has([value="link"]:checked) [data-pick-form], .head:has([value="pick"]:checked) [data-link-form] { display: none; }
 .head .examples { grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); }

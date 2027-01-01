@@ -44,7 +44,7 @@ export function PageTabs({ theme, tabs, value, onChange, ariaLabel }) {
           >
             {t.label}
             {t.count !== '' && t.count != null && (
-              <span data-amounts-visible className={`text-xs font-mono font-medium ${theme.subtext}`}>{t.count}</span>
+              <span data-amounts-visible className={`text-xs font-mono font-medium ${on ? theme.navActiveSub : theme.subtext}`}>{t.count}</span>
             )}
           </button>
         );

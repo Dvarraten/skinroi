@@ -4,7 +4,7 @@
 
 /* --accent is set on <html> from the active theme (App.js). */
 :root {
-  --accent: #f4f4f5;
+  --accent: #7fb0ee;
   /* One typeface for text and numbers. */
   --font-ui: 'Hanken Grotesk Variable';
   --font-numbers: 'Hanken Grotesk Variable';
