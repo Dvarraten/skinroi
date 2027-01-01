@@ -135,3 +135,19 @@ test('a carried held list keeps its own age and drops what is listed again', asy
   assert.equal(out.source, 'extension');
   assert.equal(out.held, undefined);
 });
+
+test('the inspect data is kept for copies with stickers, also through the extension', async () => {
+  global.chrome ||= { runtime: { getManifest: () => ({ host_permissions: [] }) } };
+  const { slimInventoryPage } = await import('../../../extension/src/lib/steam.js');
+  const inspect = '00180720AE0238AEED8AEF0340C102B3BEB750';
+  const page = (value) => slimInventoryPage({
+    ...slimPage,
+    descriptions: [{ ...slimPage.descriptions[0], descriptions: value ? [{ value }] : [] }],
+    asset_properties: [{ assetid: '111', asset_properties: [{ propertyid: 2, float_value: '0.25' }, { propertyid: 5, string_value: 'Name tag' }, { propertyid: 6, string_value: inspect }] }],
+  });
+  const info = '<div id="sticker_info"><center><img src="https://x/a.png"><br>Sticker: Crown (Foil)</center></div>';
+  assert.equal(page(info).asset_properties[0].asset_properties.length, 2);
+  const { normalizeInventory } = await import('../steam-inventory.js');
+  assert.equal(normalizeInventory([page(info)])[0].inspect, inspect);
+  assert.equal('inspect' in normalizeInventory([page(null)])[0], false);
+});

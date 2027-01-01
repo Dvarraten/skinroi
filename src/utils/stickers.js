@@ -72,3 +72,16 @@ export function useStickerRows(stickers, keychains) {
     };
   });
 }
+
+// The game's ids for stickers or charms that came from Steam, which only names them.
+// Every file has to be read for that, so only on a click. Unknown ones get null.
+export async function withStickerIds(list, charm = false) {
+  const named = (Array.isArray(list) ? list : []).map((s) => ({ ...s, stickerId: s?.stickerId == null ? null : Number(s.stickerId) }));
+  if (named.every((s) => Number.isFinite(s.stickerId) && s.stickerId !== null)) return named;
+  const names = charm ? ['k'] : Array.from({ length: STICKER_SHARDS }, (_, i) => `s${i}`);
+  const ids = new Map();
+  for (const table of await Promise.all(names.map(loadFile))) {
+    for (const [id, { n }] of Object.entries(table)) ids.set(n, Number(id));
+  }
+  return named.map((s) => (s.stickerId === null ? { ...s, stickerId: ids.get(s.name) ?? null } : s));
+}

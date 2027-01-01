@@ -48,7 +48,10 @@ export class SteamInventoryError extends Error {
 }
 
 // Steam's newer responses carry float and paint seed per asset in
-// asset_properties (propertyid 2 = wear float, 1 = pattern template).
+// asset_properties (propertyid 2 = wear float, 1 = pattern template). The item's
+// inspect data is there too, as the one text that reads as such: everything about
+// the copy, also where its stickers sit.
+const INSPECT_DATA = /^[0-9A-F]{24,1200}$/i;
 function propertiesByAsset(list) {
   const map = new Map();
   for (const entry of Array.isArray(list) ? list : []) {
@@ -56,6 +59,7 @@ function propertiesByAsset(list) {
     for (const p of listOf(entry?.asset_properties)) {
       if (p.propertyid === 2 && p.float_value != null) props.floatValue = Number(p.float_value);
       if (p.propertyid === 1 && p.int_value != null) props.paintSeed = Number(p.int_value);
+      if (typeof p.string_value === 'string' && INSPECT_DATA.test(p.string_value)) props.inspect = p.string_value;
     }
     if (entry?.assetid) map.set(String(entry.assetid), props);
   }
@@ -129,6 +133,9 @@ export function normalizeInventory(pages, { held = false, tradedFrom = null } = 
       if (stickers) row.stickers = stickers;
       const keychains = parseAppliedInfo(d.descriptions, 'keychain_info', 'Charm');
       if (keychains) row.keychains = keychains;
+      // For the item's picture (utils/itemPicture.js). A copy without stickers or a
+      // StatTrak™ count has the rest in its row, so it is left out to keep the list small.
+      if ((stickers || keychains || row.name.includes('StatTrak™')) && p.inspect) row.inspect = p.inspect;
       out.push(row);
     }
   }
