@@ -15,6 +15,7 @@ import { itemPaths, skinSources } from './item-index.js';
 import { ICONS } from './icons.js';
 import { anchor, sidebar, tabBar } from './sidebar.js';
 import { floatPreview } from './float-preview.js';
+import { shareImages } from './share-image.js';
 
 export const MARKET = {
   skinport: {
@@ -71,6 +72,7 @@ const steamImage = (skin, size) => `https://community.akamai.steamstatic.com/eco
 // Data for search engines sits in a <script>, so "</script>" may not appear in it.
 const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
 
+// `image`: an address, or { square, wide } from shareImages().
 // `sub`: the sidebar button this page belongs to, when it has none of its own (sidebar.js).
 export function layout({ base, path, sub, canonical = path, title, description, image, crumbs = [], data = [], body, index = true }) {
   const url = `${base}${canonical}`;
@@ -87,14 +89,15 @@ export function layout({ base, path, sub, canonical = path, title, description, 
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" content="noindex, follow">'}
+${index ? `<link rel="canonical" href="${esc(url)}">\n<meta name="robots" content="max-image-preview:large">` : '<meta name="robots" content="noindex, follow">'}
 <meta property="og:site_name" content="SkinROI">
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${esc(url)}">
-${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
-<link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
+${image ? `<meta property="og:image" content="${esc(image.square || image)}">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="${esc(image.wide || image)}">` : ''}
+<link rel="icon" type="image/png" sizes="96x96" href="/icons/favicon-96.png">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/skin-pages/page.css?v=14">
 <script src="/skin-pages/page.js?v=10"></script>
@@ -205,6 +208,9 @@ function wearText(skin) {
 // A title of at most 60 characters (longer ones are cut or rewritten by Google):
 // the first that fits, the fullest one first.
 const fitTitle = (...titles) => titles.find((t) => t && t.length <= 60) || titles.at(-1);
+
+// "30+" for 31 to 39 markets, so a title stays the same from day to day. '' below ten.
+const manyMarkets = (n) => (n < 10 ? '' : `${Math.floor(n / 10) * 10}+`);
 
 // The cheapest normal version of every wear, what each step up costs, and one
 // sentence on what that means right now. Empty with fewer than two priced wears.
@@ -326,7 +332,8 @@ function listPage({ base, path, sub, name, heading, skins, prices, crumbs, title
     path,
     sub,
     title,
-    description: `All ${skins.length} ${name} skins in CS2 with their lowest price${low ? `, from ${usd(fromPrice(low, prices))}` : ''}. Open one to compare wears and markets.`,
+    image: priced[0]?.image ? shareImages(base, priced[0].slug) : null,
+    description: `All ${skins.length} ${name} skins in CS2${low ? `, from ${usd(fromPrice(low, prices))} to ${usd(fromPrice(priced[0], prices))}` : ''}. Filter by budget and rarity, then compare every wear and market. Free, no sign-in.`,
     crumbs,
     body: `${pageHead({
       title: nb(esc(heading)),
@@ -375,7 +382,7 @@ const product = (skin, offer, image) => ({
   '@context': 'https://schema.org',
   '@type': 'Product',
   name: offer.name,
-  image,
+  image: [image.square, image.wide],
   category: `Counter-Strike 2 ${skin.weapon} skin`,
   description: `${skin.title.replace(' | ', ' ')}${RARITIES[skin.tier] ? `, ${RARITIES[skin.tier]}` : ''}. ${wearText(skin)}`,
   offers: {
@@ -394,7 +401,9 @@ export function skinPage(skin, prices, base) {
   const best = lowest(all);
   const markets = Object.keys(MARKET).filter((m) => all.some((o) => o.rows.some((r) => r.market === m)));
   const labels = markets.map((m) => MARKET[m].label);
-  const extras = skin.variants.slice(1).map((v) => v.variant);
+  const kinds = ['every wear', ...skin.variants.slice(1).map((v) => v.variant).filter((v) => all.some((o) => o.variant === v && o.best))];
+  const many = manyMarkets(labels.length);
+  const share = shareImages(base, skin.slug);
   const plain = skin.title.replace(' | ', ' ');
   const phases = phaseOffers(skin, prices);
   const phaseMarkets = markets.filter((m) => phases.some((o) => o.rows.some((r) => r.market === m)));
@@ -434,20 +443,18 @@ ${TRACK}
     // prices themselves are missing, say nothing about the page.
     index: !allRead(prices) || Boolean(best && image),
     title: fitTitle(
-      skin.minFloat != null && extras.includes('StatTrak™') && `${plain} - CS2 Skin Prices by Wear and StatTrak`,
-      skin.minFloat != null && extras.includes('StatTrak™') && `${plain} - CS2 Prices by Wear and StatTrak`,
-      skin.minFloat != null && `${plain} - CS2 Skin Price for Every Wear`,
-      skin.minFloat != null && `${plain} - CS2 Price for Every Wear`,
-      skin.minFloat != null && `${plain} - CS2 Prices by Wear`,
-      `${plain} - CS2 Price on Skin Markets`,
-      `${plain} price in CS2`,
+      many && skin.minFloat != null && `${plain} Price in CS2 - Every Wear, ${many} Markets`,
+      many && `${plain} Price - Compare ${many} CS2 Markets`,
+      many && `${plain} Price - ${many} CS2 Markets`,
+      skin.minFloat != null && `${plain} Price in CS2 - Every Wear Compared`,
+      `${plain} Price in CS2`,
     ),
     description: best
-      ? `${plain} from ${usd(best.best.cents)}. Lowest price for every wear${extras.length ? ` and ${list(extras)}` : ''} on ${labels.length > MANY_MARKETS ? `${labels.length} markets` : list(labels)}.`
+      ? `${plain} from ${usd(best.best.cents)} on ${MARKET[best.best.market].label}. Compare ${skin.minFloat == null ? 'the price' : list(kinds)} on ${plural(labels.length, 'market')}${preview ? ' and see any float in 3D' : ''}. Free, no sign-in.`
       : `${plain} in CS2: rarity, float range, wears and prices.`,
-    image,
+    image: image && share,
     crumbs: [{ name: skin.weapon, path: `/skins/${skin.weaponSlug}` }, { name: skin.title, path: `/skins/${skin.slug}` }],
-    data: best && image ? [product(skin, best, image)] : [],
+    data: best && image ? [product(skin, best, share)] : [],
     body,
   });
 }
@@ -463,6 +470,8 @@ export function versionPage({ skin, variant, wear }, prices, base) {
   const all = offers(skin, prices);
   const offer = all.find((o) => o.variant === variant && o.wear === wear);
   const { best } = offer;
+  const many = manyMarkets(offer.rows.length);
+  const share = shareImages(base, skin.slug);
   const kind = variant === 'Normal' ? '' : `${variant} `;
   const plain = `${kind}${skin.title.replace(' | ', ' ')}`;
   const { from, to, short } = WEAR_BANDS[WEARS.indexOf(wear)];
@@ -478,17 +487,24 @@ export function versionPage({ skin, variant, wear }, prices, base) {
     sub: groupAnchor(weaponBySlug(skin.weaponSlug)),
     // A version nobody sells has nothing the skin's own page doesn't say.
     index: !allRead(prices) || Boolean(best && image),
-    title: fitTitle(`${plain} (${wear}) - CS2 Skin Price`, `${plain} (${wear}) - CS2 Price`, `${plain} ${wear} CS2 Price`, `${plain} (${short}) - CS2 Price`, `${plain} (${short})`),
+    title: fitTitle(
+      many && `${plain} (${wear}) Price - ${many} CS2 Markets`,
+      many && `${plain} (${short}) Price - ${many} CS2 Markets`,
+      `${plain} (${wear}) Price in CS2`,
+      `${plain} (${wear}) CS2 Price`,
+      `${plain} (${short}) Price in CS2`,
+      `${plain} (${short})`,
+    ),
     description: best
-      ? `${plain} (${wear}) from ${usd(best.cents)} on ${MARKET[best.market].label}. Lowest price on ${nameMarkets(offer.rows.map((r) => r.market))}.`
+      ? `${plain} (${wear}) from ${usd(best.cents)} on ${MARKET[best.market].label}. Compare ${plural(offer.rows.length, 'market')}${preview ? ' and see the float you want in 3D' : ''}. Free, no sign-in.`
       : `${plain} (${wear}) in CS2: float range, other wears and prices.`,
-    image,
+    image: image && share,
     crumbs: [
       { name: skin.weapon, path: `/skins/${skin.weaponSlug}` },
       { name: skin.title, path: `/skins/${skin.slug}` },
       { name: `${kind}${wear}`, path },
     ],
-    data: best && image ? [product(skin, offer, image)] : [],
+    data: best && image ? [product(skin, offer, share)] : [],
     body: `<div class="top">
 ${picture(skin, image, preview)}
 ${summary({
@@ -516,7 +532,7 @@ export function weaponPage(weapon, prices, base) {
     sub: groupAnchor(weapon),
     name: weapon.name,
     heading: `All ${weapon.name} skins in CS2`,
-    title: fitTitle(`All ${weapon.name} Skins in CS2 - Prices and Wear`, `${weapon.name} Skins in CS2 - Prices`),
+    title: fitTitle(`All ${weapon.skins.length} ${weapon.name} Skins in CS2 With Prices`, `${weapon.name} Skins in CS2 - Prices`),
     skins: weapon.skins,
     prices,
     crumbs: [{ name: weapon.name, path: `/skins/${weapon.slug}` }],
@@ -530,7 +546,7 @@ export function finishPage(finish, prices, base) {
     sub: '/skins#finishes',
     name: finish.name,
     heading: `All ${finish.name} skins in CS2`,
-    title: fitTitle(`All ${finish.name} Skins in CS2 - Prices for Every Weapon`, `${finish.name} Skins in CS2 - Prices`),
+    title: fitTitle(`All ${finish.skins.length} ${finish.name} Skins in CS2 With Prices`, `${finish.name} Skins in CS2 - Prices`),
     skins: finish.skins,
     prices,
     crumbs: [{ name: `${finish.name} finish`, path: `/finishes/${finish.slug}` }],
@@ -538,11 +554,12 @@ export function finishPage(finish, prices, base) {
 }
 
 export function startPage(prices, base) {
+  const markets = Object.keys(MARKET).filter((m) => prices?.at[m]).length;
   return layout({
     base,
     path: '/skins',
-    title: 'CS2 skin prices for every weapon, knife and glove',
-    description: `Prices for ${SKINS.length} CS2 skins: the lowest listing for every wear, StatTrak™ and Doppler phase.`,
+    title: manyMarkets(markets) ? `CS2 Skin Prices - Compare ${manyMarkets(markets)} Markets` : 'CS2 Skin Prices - Every Knife, Glove and Gun',
+    description: `Compare prices for ${SKINS.length.toLocaleString('en-US')} CS2 skins${markets > 1 ? ` on ${markets} markets` : ''}: every knife, glove and gun in every wear. See the float you want in 3D. Free, no sign-in.`,
     body: `${pageHead({
       title: 'CS2 skin prices',
       kind: 'Lowest price for every wear, on every market',
