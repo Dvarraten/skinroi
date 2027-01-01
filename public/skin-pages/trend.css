@@ -2,9 +2,9 @@
 .trend { padding: 6px 12px 12px; }
 .trend-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; }
 .trend-head h2 { margin: 0 auto 0 0; }
-.trend-head select { height: 36px; max-width: 100%; padding: 0 30px 0 10px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--picture); color: var(--text); font: inherit; font-size: 13px; }
-.trend .ranges { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--picture); }
-.trend .ranges button { height: 32px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--sub); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.trend-head select { height: 36px; max-width: 100%; padding: 0 30px 0 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--sq)); background-color: var(--picture); color: var(--text); font: inherit; font-size: 13px; }
+.trend .ranges { display: flex; gap: 2px; padding: 2px; border-radius: calc(10px * var(--sq)); background: var(--picture); }
+.trend .ranges button { height: 32px; min-width: 44px; padding: 0 10px; border: 0; border-radius: calc(8px * var(--sq)); background: none; color: var(--sub); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .trend .ranges button:hover { color: var(--text); }
 .trend .ranges button[aria-pressed=true] { background: var(--card-hover); color: var(--text); }
 .trend .figures { display: flex; flex-wrap: wrap; gap: 2px 18px; min-height: 22px; margin-bottom: 8px; font-size: 13px; color: var(--sub); font-variant-numeric: tabular-nums; }
@@ -13,7 +13,7 @@
 .trend .down { --trend: var(--loss); }
 .trend .figures b:is(.up, .down) { color: var(--trend); }
 .trend .plot { position: relative; height: 220px; }
-.trend svg { display: block; touch-action: pan-y; outline-offset: 2px; border-radius: 8px; }
+.trend svg { display: block; touch-action: pan-y; outline-offset: 2px; border-radius: calc(8px * var(--sq)); }
 .trend svg:focus-visible { outline: 2px solid var(--text); }
 .trend svg text { fill: var(--sub); font-size: 11px; font-variant-numeric: tabular-nums; }
 .trend .grid { stroke: var(--line); }
@@ -21,11 +21,11 @@
 .trend .area { fill: var(--trend); opacity: 0.1; }
 .trend .cross { stroke: var(--sub); }
 .trend .dot-mark { fill: var(--trend); stroke: var(--card); stroke-width: 2; }
-.trend .tip { position: absolute; top: 0; padding: 6px 10px; border-radius: 8px; background: var(--picture); box-shadow: 0 0 0 1px var(--line); font-size: 12px; line-height: 1.4; color: var(--sub); white-space: nowrap; pointer-events: none; }
+.trend .tip { position: absolute; top: 0; padding: 6px 10px; border-radius: calc(8px * var(--sq)); background: var(--picture); box-shadow: 0 0 0 1px var(--line); font-size: 12px; line-height: 1.4; color: var(--sub); white-space: nowrap; pointer-events: none; }
 .trend .tip :is(b, span) { display: block; }
 .trend .tip b { font-size: 14px; font-weight: 600; color: var(--text); }
-.trend .empty { display: grid; place-items: center; height: 100%; border-radius: 10px; background: var(--picture); color: var(--sub); font-size: 14px; text-align: center; }
-.trend .wait { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--picture) 30%, var(--card-hover) 50%, var(--picture) 70%) 0 0 / 300% 100%; animation: trend-wait 1.4s linear infinite; }
+.trend .empty { display: grid; place-items: center; height: 100%; border-radius: calc(10px * var(--sq)); background: var(--picture); color: var(--sub); font-size: 14px; text-align: center; }
+.trend .wait { height: 100%; border-radius: calc(10px * var(--sq)); background: linear-gradient(90deg, var(--picture) 30%, var(--card-hover) 50%, var(--picture) 70%) 0 0 / 300% 100%; animation: trend-wait 1.4s linear infinite; }
 @keyframes trend-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { .trend .wait { animation: none; } }
 .trend .note { margin-top: 8px; }

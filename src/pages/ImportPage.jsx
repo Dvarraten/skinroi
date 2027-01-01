@@ -314,7 +314,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
           icon={Lock}
           title="Couldn't read your Steam inventory"
           text={inv.error}
-          action={<button onClick={inv.reload} className={`h-9 px-4 rounded-lg text-sm font-medium ${theme.primary}`}>Try again</button>}
+          action={<button onClick={inv.reload} className={`h-9 coarse:h-11 px-4 sq-clip rounded-btn text-sm font-medium ${theme.primary}`}>Try again</button>}
         />
       ) : groups.length === 0 ? (
         <>

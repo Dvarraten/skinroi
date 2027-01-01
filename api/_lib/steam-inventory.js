@@ -66,6 +66,11 @@ function propertiesByAsset(list) {
 //   <div id="sticker_info" ...><center><img src="…/stickers/x.png"><img …>
 //   <br>Sticker: Name A, Name B</center></div>
 // (keychain_info / "Charm: " for charms). Returns [{ name, image }] or null.
+// There is one image per sticker, so the images decide how many there are.
+// Some 700 names hold a comma themselves: "ropz (Gold, Champion) | Austin 2025",
+// and the few without brackets that NAME_BREAK lists by what follows the comma.
+const NAME_BREAK = /, (?![^()]*\))(?!I(?:'|&#0?39;)m Pro|Paper, Scissors|Scissors|My Game Is|Run(?:,|\s*$))/;
+
 export function parseAppliedInfo(descriptions, id, label) {
   for (const d of Array.isArray(descriptions) ? descriptions : []) {
     const html = typeof d?.value === 'string' ? d.value : '';
@@ -73,8 +78,8 @@ export function parseAppliedInfo(descriptions, id, label) {
     const images = [...html.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
     const text = html.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '');
     const m = text.match(new RegExp(`${label}s?:\\s*([^\\n]+)`));
-    const names = m ? m[1].split(', ').map((n) => n.trim()).filter(Boolean) : [];
-    const count = Math.max(images.length, names.length);
+    const names = m ? m[1].split(NAME_BREAK).map((n) => n.trim()).filter(Boolean) : [];
+    const count = images.length || names.length;
     if (count === 0) return null;
     const out = [];
     for (let i = 0; i < count; i++) {

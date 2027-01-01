@@ -1,26 +1,26 @@
 /* The trade up calculator, on top of skin-pages/page.css (same colours). */
 .tu-tool { padding-bottom: 12px; }
 .tu-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 6px 6px 0; }
-.tu-type { display: flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--picture); }
-.tu-type button { min-height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: none; color: var(--sub); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tu-type { display: flex; gap: 2px; padding: 2px; border-radius: calc(10px * var(--sq)); background: var(--picture); }
+.tu-type button { min-height: 40px; padding: 0 16px; border: 0; border-radius: calc(8px * var(--sq)); background: none; color: var(--sub); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .tu-type button[aria-pressed="true"] { background: var(--soft); color: var(--text); }
 .tu-status { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 #trade-up button:disabled { opacity: 0.45; cursor: default; }
 #trade-up button.button { border: 0; font-family: inherit; cursor: pointer; color: var(--text); justify-content: center; height: auto; min-height: 40px; }
 #trade-up button.button.strong { color: var(--on-primary); }
-#trade-up input[type="text"], #trade-up input[type="search"], #trade-up select { width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--picture); color: var(--text); font: inherit; font-size: 14px; }
+#trade-up input[type="text"], #trade-up input[type="search"], #trade-up select { width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: calc(10px * var(--sq)); background-color: var(--picture); color: var(--text); font: inherit; font-size: 14px; }
 #trade-up select { padding-right: 32px; }
 #trade-up input[aria-invalid="true"] { border-color: var(--text); border-width: 2px; }
 #trade-up :is(button, input, select):focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 .tu-search { position: relative; display: grid; gap: 4px; margin: 12px 6px 0; }
 .tu-search > label, .tu-fields label, .tu-fields .tu-field { display: grid; gap: 4px; align-content: start; font-size: 12px; color: var(--sub); }
-#tu-list { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; max-height: min(420px, 60vh); overflow-y: auto; margin-top: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); box-shadow: 0 12px 28px rgb(0 0 0 / 0.3); }
-#tu-list button { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 52px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+#tu-list { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; max-height: min(420px, 60vh); overflow-y: auto; margin-top: 4px; padding: 4px; border: 1px solid var(--line); border-radius: calc(10px * var(--sq)); background: var(--card); box-shadow: 0 12px 28px rgb(0 0 0 / 0.3); }
+#tu-list button { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 52px; padding: 4px 8px; border: 0; border-radius: calc(8px * var(--sq)); background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
 #tu-list button:hover, #tu-list button[aria-selected="true"] { background: var(--soft); }
 #tu-list p { padding: 8px; font-size: 13px; color: var(--sub); }
-.tu-pic { flex: none; width: 56px; aspect-ratio: 4 / 3; padding: 3px; border-radius: 8px; background: var(--picture); border-bottom: 2px solid var(--rarity, transparent); }
+.tu-pic { flex: none; width: 56px; aspect-ratio: 4 / 3; padding: 3px; border-radius: calc(8px * var(--sq)); background: var(--picture); border-bottom: 2px solid var(--rarity, transparent); }
 .tu-pic img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .tu-name { flex: 1; min-width: 0; line-height: 1.35; overflow-wrap: anywhere; }
 .tu-name strong { display: block; font-weight: 600; }
@@ -31,20 +31,20 @@
 .tu-notice:empty { display: none; }
 .tu-error button { margin-top: 8px; }
 .tu-rows { list-style: none; padding: 0; }
-.tu-row { margin-top: 12px; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--rarity) 9%, transparent); border: 1px solid color-mix(in srgb, var(--rarity) 40%, var(--line)); }
+.tu-row { margin-top: 12px; padding: 10px; border-radius: calc(10px * var(--sq)); background: color-mix(in srgb, var(--rarity) 9%, transparent); border: 1px solid color-mix(in srgb, var(--rarity) 40%, var(--line)); }
 .tu-skin { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.tu-skin .tu-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; color: var(--sub); font-family: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
+.tu-skin .tu-x { flex: none; width: 40px; height: 40px; border: 0; border-radius: calc(8px * var(--sq)); background: none; color: var(--sub); font-family: inherit; font-size: 22px; line-height: 1; cursor: pointer; }
 .tu-skin .tu-x:hover { background: var(--soft); color: var(--text); }
 .tu-fields { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 132px minmax(0, 1fr) auto; gap: 10px; margin-top: 10px; }
 .tu-count { display: flex; align-items: center; gap: 2px; }
-.tu-count button { width: 40px; height: 40px; border: 0; border-radius: 8px; background: var(--soft); color: var(--text); font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
+.tu-count button { width: 40px; height: 40px; border: 0; border-radius: calc(8px * var(--sq)); background: var(--soft); color: var(--text); font-family: inherit; font-size: 18px; font-weight: 600; cursor: pointer; }
 .tu-count output { flex: 1; text-align: center; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
 .tu-fields label.tu-check, .tu-check { display: inline-flex; align-items: center; align-self: end; gap: 8px; min-height: 40px; cursor: pointer; }
 .tu-warn { margin-top: 6px; font-size: 13px; font-weight: 600; }
 .tu-warn:empty { display: none; }
 
 .tu-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.tu-stats div { padding: 10px 12px; border-radius: 10px; background: var(--picture); }
+.tu-stats div { padding: 10px 12px; border-radius: calc(10px * var(--sq)); background: var(--picture); }
 .tu-stats dt { font-size: 12px; color: var(--sub); }
 .tu-stats dd { margin: 2px 0 0; font-size: 19px; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .tu-gain { color: var(--profit); }
@@ -75,18 +75,18 @@ table.cases .tu-bar { max-width: 110px; }
 
 @media (min-width: 901px) { table.cases th[scope="row"] { width: 40%; } }
 table.cases a { display: flex; align-items: center; gap: 12px; min-height: 40px; text-decoration: none; }
-table.cases img { flex: none; width: 64px; height: auto; padding: 4px; border-radius: 8px; background: var(--picture); }
+table.cases img { flex: none; width: 64px; height: auto; padding: 4px; border-radius: calc(8px * var(--sq)); background: var(--picture); }
 table.cases a strong { display: block; font-weight: 600; }
 table.cases a small { display: block; font-size: 12px; color: var(--sub); }
 table.cases td { vertical-align: middle; white-space: nowrap; }
 .tu-how ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px; padding: 0; list-style: none; }
-.tu-how li { padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--rarity) 10%, transparent); font-size: 14px; }
+.tu-how li { padding: 12px 14px; border-radius: calc(10px * var(--sq)); background: color-mix(in srgb, var(--rarity) 10%, transparent); font-size: 14px; }
 .tu-how h3 { margin: 0 0 4px; font-size: 15px; color: var(--text); }
 .tu-how h3::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; background: var(--rarity); }
 
 /* The rarities as steps up to a knife. */
 .tu-ladder { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 20px 0 0; padding: 0; list-style: none; }
-.tu-ladder li { padding: 10px 12px; border-radius: 10px; border-bottom: 3px solid var(--rarity); background: color-mix(in srgb, var(--rarity) 20%, var(--card)); transition: opacity 200ms; }
+.tu-ladder li { padding: 10px 12px; border-radius: calc(10px * var(--sq)); border-bottom: 3px solid var(--rarity); background: color-mix(in srgb, var(--rarity) 20%, var(--card)); transition: opacity 200ms; }
 .tu-ladder .off { opacity: 0.4; }
 .tu-ladder strong { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; }
 .tu-ladder small { font-size: 12px; color: var(--sub); }

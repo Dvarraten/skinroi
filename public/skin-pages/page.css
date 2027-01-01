@@ -3,6 +3,14 @@
 @font-face { font-family: "Hanken Grotesk"; font-weight: 100 900; font-display: swap; src: url(hanken-grotesk.woff2) format("woff2"); }
 @font-face { font-family: Inter; font-weight: 400 600; font-display: swap; src: url(inter-500.woff2) format("woff2"); }
 
+/* Apple's continuous corners, as in the app (src/index.css): a squircle where the browser
+   has it, in a larger box since it hugs the corner more; else round. Inner = outer - padding. */
+:root { --sq: 1; }
+@supports (corner-shape: squircle) {
+  :root { --sq: 1.6; }
+  *, ::before, ::after { corner-shape: squircle; }
+  :is(.dot, .account i, .account img, main label input[type=checkbox]), main label input[type=checkbox]::before { corner-shape: round; }
+}
 :root {
   color-scheme: dark;
   --page: #151517; --card: #202023; --card-hover: #2a2a2e; --picture: #111113; --line: #323237;
@@ -33,24 +41,24 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
    <main>: the scrollbar then sits in the same place on every page. */
 .side, .tabbar { background: var(--shell); color: var(--side-sub); font: 500 13px/1.5 Inter, system-ui, sans-serif; }
 .side a, .tabbar a { text-decoration: none; }
-.side :is(a, button):focus-visible, .tabbar a:focus-visible { outline: 2px solid var(--side-text); outline-offset: -2px; border-radius: 8px; }
+.side :is(a, button):focus-visible, .tabbar a:focus-visible { outline: 2px solid var(--side-text); outline-offset: -2px; border-radius: calc(10px * var(--sq)); }
 .logo { display: inline-flex; align-items: center; gap: 10px; height: 36px; color: var(--side-text); font-weight: 600; font-size: 19px; line-height: 1; letter-spacing: -0.03em; }
 .logo b { color: var(--side-sub); font-weight: 500; }
 #menu nav { display: flex; flex-direction: column; gap: 2px; }
 #menu nav > p { margin: 12px 0 2px; padding: 0 10px; font-size: 11px; font-weight: 400; }
 #menu nav > p:first-child { margin-top: 0; }
-#menu nav > a { display: flex; align-items: center; gap: 10px; flex: none; height: 36px; padding: 0 10px; border-radius: 8px; transition: color 150ms, background-color 150ms; }
+#menu nav > a { display: flex; align-items: center; gap: 10px; flex: none; height: 36px; padding: 0 10px; border-radius: calc(10px * var(--sq)); transition: color 150ms, background-color 150ms; }
 #menu svg { flex: none; }
 #menu nav > a:hover, #menu li a:hover { color: var(--side-text); background: var(--side-hover); }
 #menu nav > a.open { color: var(--side-text); background: var(--side-open); }
 /* The open page's buttons, level with its name: SubMenu in components/Sidebar.jsx. */
 #menu ul { margin: 2px 0 4px 26px; padding: 0; list-style: none; }
-#menu li a { display: block; height: 30px; padding: 0 10px; border-radius: 8px; line-height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#menu li a { display: block; height: 30px; padding: 0 10px; border-radius: calc(10px * var(--sq)); line-height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #menu li a[aria-current] { color: var(--side-text); }
 .tools { display: flex; align-items: center; gap: 2px; }
-.tools :is(a, button) { display: block; padding: 8px; border: 0; border-radius: 8px; background: none; color: inherit; line-height: 0; cursor: pointer; }
+.tools :is(a, button) { display: block; padding: 8px; border: 0; border-radius: calc(10px * var(--sq)); background: none; color: inherit; line-height: 0; cursor: pointer; }
 .tools :is(a, button):hover { color: var(--side-text); background: var(--side-hover); }
-.account { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 8px; color: var(--side-text); }
+.account { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: calc(10px * var(--sq)); color: var(--side-text); }
 .account:hover { background: var(--side-hover); }
 .account i, .account img { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--side-open); }
 .account span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -71,7 +79,7 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
   #menu nav.owner { margin: auto 0 12px; }
   .side .menu-button { display: none; }
   .tools { margin-bottom: 8px; padding: 0 2px; }
-  .sheet { position: fixed; inset: 12px 12px 12px 224px; border-radius: 20px; overflow-y: auto; scrollbar-gutter: stable; outline: none; }
+  .sheet { position: fixed; inset: 12px 12px 12px 224px; border-radius: calc(20px * var(--sq)); overflow-y: auto; scrollbar-gutter: stable; outline: none; }
   .tabbar { display: none; }
 }
 @media (max-width: 767px) {
@@ -82,7 +90,7 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
   .side { position: sticky; z-index: 20; top: 0; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; border-bottom: 1px solid var(--side-line); }
   .tools { margin-left: auto; }
   .account span { display: none; }
-  #menu { position: fixed; inset: 60px 12px auto auto; width: 264px; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); margin: 0; padding: 10px; overflow-y: auto; border: 1px solid var(--side-line); border-radius: 12px; background: var(--shell); color: inherit; box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); }
+  #menu { position: fixed; inset: 60px 12px auto auto; width: 264px; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); margin: 0; padding: 10px; overflow-y: auto; border: 1px solid var(--side-line); border-radius: calc(12px * var(--sq)); background: var(--shell); color: inherit; box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); }
   /* The tabs have these. */
   #menu nav.app { display: none; }
   #menu nav.owner { margin-top: 12px; }
@@ -90,7 +98,7 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
   .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 56px; font-size: 10px; }
   .tabbar svg { width: 18px; height: 18px; }
 }
-.button { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: 8px; background: var(--soft); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.button { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: calc(12px * var(--sq)); background: var(--soft); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .button:hover { background: var(--soft-hover); }
 .button.strong { background: var(--primary); color: var(--on-primary); }
 .button.strong:hover { opacity: 0.9; }
@@ -123,20 +131,20 @@ main button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px;
 .button.more { display: flex; margin: 14px auto 0; }
 .panel .button.more { margin: 8px auto; }
 
-.panel { background: var(--card); border-radius: 14px; padding: 6px; margin-top: 20px; }
+.panel { background: var(--card); border-radius: calc(14px * var(--sq)); padding: 6px; margin-top: 20px; }
 .panel > h2 { padding: 10px 12px; margin: 0; }
 
 .top { display: grid; gap: 24px; }
 .top .panel { margin-top: 0; align-self: start; overflow: hidden; }
 .top .panel > i { display: block; height: 2px; margin: 6px 6px 0; border-radius: 2px; }
-.hero { background: var(--picture); border-radius: 10px; display: grid; place-items: center; padding: 12px; }
+.hero { background: var(--picture); border-radius: calc(8px * var(--sq)); display: grid; place-items: center; padding: 12px; }
 /* While the 3D view loads (view-3d.js, pattern-tools/checker.js): the picture steps back for a sign that says so. */
 .hero img { transition: opacity 200ms, filter 200ms; }
 .hero.loading-3d { position: relative; }
 .hero.loading-3d img { opacity: 0.3; filter: blur(2px); }
 .loading-sign { display: none; }
 .loading-3d .loading-sign { position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
-.loading-sign i { width: 44px; height: 44px; border: 4px solid color-mix(in srgb, var(--text) 20%, transparent); border-top-color: var(--text); border-radius: 50%; animation: turn 0.9s linear infinite; }
+.loading-sign i { width: 44px; height: 44px; border: 4px solid color-mix(in srgb, var(--text) 20%, transparent); border-top-color: var(--text); border-radius: 50%; corner-shape: round; animation: turn 0.9s linear infinite; }
 .loading-sign b { font-size: 15px; font-weight: 600; }
 .loading-sign small { margin-top: -8px; font-size: 13px; color: var(--sub); }
 @keyframes turn { to { transform: rotate(1turn); } }
@@ -167,7 +175,7 @@ main button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px;
 .summary .kinds { display: grid; gap: 10px; }
 @media (min-width: 1200px) { .summary .versions { flex-wrap: nowrap; } .summary .versions span { flex: 0 0 62px; } }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
-.cards a { background: var(--card); display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; line-height: 1.3; text-decoration: none; }
+.cards a { background: var(--card); display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 52px; padding: 7px 12px; border-radius: calc(10px * var(--sq)); font-size: 13px; font-weight: 600; line-height: 1.3; text-decoration: none; }
 :is(.cards, .summary .versions) a:hover { background: var(--card-hover); }
 .cards :is(img, i) { flex: none; width: 48px; height: 36px; object-fit: contain; }
 .cards i { display: grid; place-items: center; color: var(--sub); }
@@ -184,7 +192,7 @@ main button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px;
 .stats dd a { text-decoration: none; }
 .stats div:has(a) { position: relative; }
 .stats div:has(a):hover { background: var(--card-hover); }
-.stats dd a::after { content: ""; position: absolute; inset: 0; border-radius: 10px; }
+.stats dd a::after { content: ""; position: absolute; inset: 0; border-radius: calc(10px * var(--sq)); }
 .stats .roi { margin-left: -4px; padding: 0 7px; }
 /* A picture without the float slider is as tall as the panel beside it. */
 .still > .panel:first-child { display: flex; flex-direction: column; align-self: stretch; }
@@ -227,7 +235,7 @@ section > p.sub + .tiles { margin-top: 12px; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 11px 14px; vertical-align: top; }
 thead th { vertical-align: middle; font-size: 12px; font-weight: 400; color: var(--sub); white-space: nowrap; }
-thead img { vertical-align: -7px; margin-right: 7px; border-radius: 6px; }
+thead img { vertical-align: -7px; margin-right: 7px; border-radius: calc(6px * var(--sq)); }
 tbody tr { border-top: 1px solid var(--line); }
 tbody th { font-weight: 400; width: 30%; }
 td strong { font-weight: 600; }
@@ -240,7 +248,7 @@ tbody tr { transition: background-color 150ms; }
 tbody tr:has(a):hover { background: var(--row); }
 td a:hover { color: var(--sub); }
 /* What an opening or a contract gives back on average, against what it costs. */
-.roi { display: inline-block; padding: 2px 9px; border-radius: 7px; font-weight: 600; white-space: nowrap; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.roi { display: inline-block; padding: 2px 9px; border-radius: calc(7px * var(--sq)); font-weight: 600; white-space: nowrap; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
 .roi.up { --tone: var(--profit); }
 .roi.mid { --tone: var(--warn); }
 .roi.down { --tone: var(--loss); }
@@ -249,21 +257,21 @@ td a:hover { color: var(--sub); }
 .prices.linked tbody th a { font-weight: 600; }
 .markets tbody th { width: auto; }
 .markets th a { font-weight: 600; }
-.markets th img { margin-right: 12px; border-radius: 7px; vertical-align: middle; width: 30px; height: 30px; object-fit: contain; }
+.markets th img { margin-right: 12px; border-radius: calc(7px * var(--sq)); vertical-align: middle; width: 30px; height: 30px; object-fit: contain; }
 .markets tbody :is(th, td) { padding-top: 8px; padding-bottom: 8px; vertical-align: middle; }
 .markets .low strong { color: var(--profit); }
 .markets :is(th, td):not(:first-child) { width: 24%; }
 /* The wears of a skin on the page of one of them. */
 .versions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .versions span { flex: 0 0 100%; font-size: 12px; color: var(--sub); }
-.versions a { padding: 6px 10px; border-radius: 8px; background: var(--card); font-size: 13px; font-weight: 600; line-height: 1.35; text-decoration: none; }
+.versions a { padding: 6px 10px; border-radius: calc(8px * var(--sq)); background: var(--card); font-size: 13px; font-weight: 600; line-height: 1.35; text-decoration: none; }
 .versions a:hover { background: var(--card-hover); }
 .versions a[aria-current] { box-shadow: inset 0 0 0 1px var(--sub); }
 .versions small { display: block; font-size: 12px; font-weight: 400; color: var(--sub); font-variant-numeric: tabular-nums; }
 .dot { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; }
 .mark { display: inline-block; margin-right: 6px; border-radius: 5px; vertical-align: -4px; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 6px; }
-.stats div { padding: 8px 12px; border-radius: 10px; background: var(--card); }
+.stats div { padding: 8px 12px; border-radius: calc(10px * var(--sq)); background: var(--card); }
 .stats dt { font-size: 12px; color: var(--sub); white-space: nowrap; }
 .stats dd { margin: 0; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -273,11 +281,11 @@ td a:hover { color: var(--sub); }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 12px; }
 :is(.head, .top) ~ :is(.tiles, .sets) { margin: 24px 0 16px; }
-.tile, .weapon { background: var(--card); border-radius: 12px; padding: 6px; text-decoration: none; }
+.tile, .weapon { background: var(--card); border-radius: calc(14px * var(--sq)); padding: 6px; text-decoration: none; }
 .tile { display: flex; flex-direction: column; min-width: 0; }
 a.tile:hover, .weapon:hover { background: var(--card-hover); }
-:is(.tile, .weapon):focus-visible { border-radius: 12px; }
-.pic { display: block; background: var(--picture); border-radius: 8px; padding: 10px; }
+:is(.tile, .weapon):focus-visible { border-radius: calc(14px * var(--sq)); }
+.pic { display: block; background: var(--picture); border-radius: calc(8px * var(--sq)); padding: 10px; }
 .pic img { display: block; width: 100%; height: auto; }
 .tile > i { height: 2px; margin: 6px 4px 0; border-radius: 2px; }
 .name { padding: 8px 6px 0; font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
@@ -287,7 +295,7 @@ a.tile:hover, .weapon:hover { background: var(--card-hover); }
 .from small { font-weight: 400; color: var(--sub); }
 .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 24px; }
 .filters label { display: grid; gap: 4px; font-size: 12px; color: var(--sub); }
-.filters input, .filters select { height: 36px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background-color: var(--card); color: var(--text); font: inherit; font-size: 14px; }
+.filters input, .filters select { height: 36px; max-width: 100%; padding: 0 10px; border: 1px solid var(--line); border-radius: calc(10px * var(--sq)); background-color: var(--card); color: var(--text); font: inherit; font-size: 14px; }
 .filters select { padding-right: 32px; }
 .filters input[type=search] { width: 260px; }
 ::placeholder { color: var(--sub); opacity: 1; }

@@ -6,7 +6,8 @@
 // No useDialog: its history entry could cancel the way to Steam, and an iPhone
 // has no Back button or Escape key.
 import React, { useEffect, useState } from "react";
-import { panelFrame, panelInset } from "./Panel";
+import { panelInset } from "./Panel";
+import Sheet from "./Sheet";
 import { Input } from "./ui";
 import { Spinner } from "./feedback";
 
@@ -53,8 +54,7 @@ export default function SignInCode({ theme, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-3 backdrop-in">
-      <div role="dialog" aria-modal="true" aria-labelledby="code-title" className={`dialog-in w-full max-w-sm shadow-2xl ${panelFrame(theme)}`}>
+    <Sheet layerClass="z-[90]" theme={theme} onClose={onClose} size="sm:max-w-sm" dismissible={false} aria-labelledby="code-title">
         <h2 id="code-title" className={`flex items-center gap-2 px-3 pt-2 pb-3 text-[13px] font-semibold ${theme.text}`}>
           Signing in with Steam {busy && <Spinner />}
         </h2>
@@ -64,9 +64,8 @@ export default function SignInCode({ theme, onClose }) {
           {error && <p role="alert" className="mt-2 text-[12px] text-loss">{error}</p>}
         </div>
         <div className="flex justify-end px-1.5 pt-2.5 pb-1.5">
-          <button type="button" onClick={onClose} className={`h-9 px-3.5 rounded-lg text-[13px] font-medium ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}>Cancel</button>
+          <button type="button" onClick={onClose} className={`h-9 coarse:h-11 px-3.5 rounded-btn text-[13px] font-medium ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`}>Cancel</button>
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }

@@ -98,7 +98,7 @@ export const themes = {
     // Charcoal in three steps: the app's edge and sidebar darkest (#0c0c0d), the page a
     // sheet with rounded corners on it (#151517), cards and panels lighter (#202023).
     shell: "bg-[#0c0c0d]",
-    sheet: "bg-[#151517] md:my-3 md:mr-3 md:rounded-[20px] md:overflow-hidden",
+    sheet: "bg-[#151517] md:my-3 md:mr-3 md:rounded-page md:overflow-hidden",
     bg: "bg-[#151517]",
     // Panels are one surface: the inset has the frame's colour.
     inset: "bg-[#202023]",
@@ -110,6 +110,8 @@ export const themes = {
     cardHover: "hover:border-[#4a4a52]",
     cardBorder: "border-[#323237]",
     panel: "bg-[#2a2a2e]",
+    // The same, a little see-through: menus and toasts, which float above the page.
+    material: "bg-[rgb(42_42_46_/_var(--material))] backdrop-blur-xl backdrop-saturate-150",
     panelBorder: "border-[#3a3a40]",
     // Fields are filled, without a border of their own; focus draws one (.field).
     input: "bg-[#2a2a2e] border-transparent",
@@ -164,7 +166,7 @@ export const themes = {
     // carries tone classes (index.css) that set the --t-* colours for what is on it.
     bg: "tone-light tone-page bg-[#d3dae3]",
     shell: "bg-[#1b2a41]",
-    sheet: "tone-light tone-page bg-[#d3dae3] md:my-3 md:mr-3 md:rounded-[20px] md:overflow-hidden",
+    sheet: "tone-light tone-page bg-[#d3dae3] md:my-3 md:mr-3 md:rounded-page md:overflow-hidden",
     inset: "tone-light bg-[#f5f7fa]",
     media: "tone-light bg-[#e6ebf1]",
     sidebar: "tone-dark bg-[#1b2a41]",
@@ -173,6 +175,7 @@ export const themes = {
     cardHover: "hover:border-[#8297b1]",
     cardBorder: "border-[color:var(--t-line)]",
     panel: "tone-light bg-[#f5f7fa]",
+    material: "tone-light bg-[rgb(245_247_250_/_var(--material))] backdrop-blur-xl backdrop-saturate-150",
     panelBorder: "border-[color:var(--t-line)]",
     input: "bg-[color:var(--t-field)] border-transparent text-[color:var(--t-text)]",
     inputSell: "bg-[color:var(--t-field)] border-transparent text-[color:var(--t-text)]",

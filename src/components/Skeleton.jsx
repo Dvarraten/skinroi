@@ -17,7 +17,7 @@ export function Bone({ className = '', theme }) {
 function CardSkeleton({ theme }) {
   return (
     <div
-      className={`item-card flex flex-col p-1.5 ${theme.card} rounded-xl overflow-hidden`}
+      className={`item-card flex flex-col r-card ${theme.card} overflow-hidden`}
     >
       <div className={`item-media h-28 flex items-center justify-center rounded-lg ${theme.media}`}>
         <Bone theme={theme} className="h-14 w-24 rounded-lg" />

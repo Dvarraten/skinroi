@@ -55,6 +55,21 @@ on; the menu keeps working.
 - Hide amounts blurs `.font-mono` and `.tabular-nums`, so put money in one of them;
   `data-amounts-visible` opts out.
 
+- Every dialog is a `Sheet` (`components/Sheet.jsx`): a bottom sheet to drag on phones, a box or drawer
+  from 640px. Its motion is our own spring (`utils/spring.js`), since a CSS transition can't be caught
+  halfway with the finger's speed kept. Closing is unmounting: a copy of the node plays the way out.
+- Dropdowns use `useAnchoredMenu` and a portal to `<body>`. One placed inside a panel gets cut off by
+  it (Snipes' two age filters could not be used on a phone). React still bubbles a portal's events to
+  the sheet it was opened from, so compare targets before treating a click as "outside".
+
+## Corners
+
+Squircles (`corner-shape`) work in Chrome and Edge 139+ only. The same radius looks sharper as a
+squircle, so `--sq` in `index.css` (and in `public/skin-pages/page.css`) enlarges every `--radius-*`:
+use those, not px. Safari, so every iPhone browser, gets the curve through `clip-path: shape()` on
+`.sq-clip`. That also cuts shadows and whatever sticks out, so it is only on pictures and filled buttons.
+Inner radius = outer - padding: inside `.r-card`, `.r-menu` and a sheet, `rounded-inner` is that value.
+
 ## Themes and colours
 
 `themes/themes.js` has the tokens for Dark ("Kol") and Light ("Bank"). Both have the same shape,
