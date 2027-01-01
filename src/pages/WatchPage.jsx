@@ -21,6 +21,7 @@ import { scoreOf, sortAlerts, watchProfits, WATCH_SORTS } from "../utils/watchPr
 import { matchPurchases } from "../utils/watchResults";
 import DailyTab from "./watch/DailyTab";
 import ResultsTab from "./watch/ResultsTab";
+import UndercutTab from "./watch/UndercutTab";
 import { moneyColor, Outcome, signed, usd } from "./watch/parts";
 
 // The program checks in every 5 min; past this it has stopped.
@@ -104,7 +105,7 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen, ta
           <Segmented theme={theme} value={tab} onChange={onTab} options={WATCH_TABS} ariaLabel="CSFloat Watch view" />
         </div>
       )}
-      {data && tab !== "alerts" && !results && (resultsError ? (
+      {data && ["results", "daily"].includes(tab) && !results && (resultsError ? (
         <EmptyState
           theme={theme}
           title="Could not load the results"
@@ -112,6 +113,7 @@ export default function WatchPage({ theme, items, valueHistory, onLimitsSeen, ta
           action={<button onClick={loadResults} className={`h-9 px-3 rounded-lg text-[13px] font-medium ${theme.soft}`}>Try again</button>}
         />
       ) : <div className={`py-24 flex justify-center ${theme.subtext}`}><Spinner size={18} /></div>)}
+      {data && tab === "undercut" && <UndercutTab theme={theme} on={data.settings.on} />}
       {data && tab === "results" && results && <ResultsTab theme={theme} results={results} days={days} onDays={setDays} />}
       {data && tab === "daily" && results && <DailyTab theme={theme} results={results} items={items} valueHistory={valueHistory} />}
       {data && tab === "alerts" && (
@@ -210,7 +212,7 @@ function Status({ theme, status, on, now }) {
   );
 }
 
-const CALL_NAMES = { feed: "reading new listings", lowest: "looking up lowest listings", orders: "looking up buy orders", check: "checking a listing", account: "checking the account", trend: "reading price history", trades: "reading your purchases" };
+const CALL_NAMES = { feed: "reading new listings", lowest: "looking up lowest listings", orders: "looking up buy orders", check: "checking a listing", account: "checking the account", trend: "reading price history", trades: "reading your purchases", undercut: "looking for undercuts", stall: "reading your listings" };
 const clock = (ms) => new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // Every time CSFloat made the watch stop during the last day, with what is

@@ -23,7 +23,8 @@
 // ?watch=1 — the owner's CSFloat listing watch (_lib/snipes/watch.js). Only
 //        for ADMIN_STEAM_IDS, 404 for everyone else. With the session cookie:
 //        GET alerts + settings (&since=<updatedAt>; &limits=1 for only the rate
-//        limits), POST { settings }. With
+//        limits, &undercut=1 for the own listings), POST { settings } or
+//        { undercut: [item keys] }. With
 //        the Bearer secret: POST { items, alerts, status } from worker/.
 //
 // All live in one file because the Vercel Hobby plan allows 12 functions.
@@ -38,7 +39,9 @@ import { isSnipesFeeder } from '../_lib/snipes/feeder.js';
 import { DEMO_DELAY_MS, demoDeals, demoSource } from '../_lib/snipes/demo.js';
 import { serverErrorText, withSentry } from '../_lib/sentry.js';
 import { isAdmin } from '../_lib/stats.js';
-import { loadWatch, loadWatchLimits, loadWatchResults, saveWatchSettings, watchCheckIn } from '../_lib/snipes/watch.js';
+import {
+  loadUndercut, loadWatch, loadWatchLimits, loadWatchResults, saveUndercutPicks, saveWatchSettings, watchCheckIn,
+} from '../_lib/snipes/watch.js';
 
 const MAX_LISTINGS = 200;
 
@@ -99,7 +102,9 @@ async function handleWatch(req, res) {
     if (!isAdmin(steamId)) return res.status(404).json({ error: 'not found' });
     if (req.method === 'GET' && req.query.limits) return res.json(await loadWatchLimits(steamId));
     if (req.method === 'GET' && req.query.results) return res.json(await loadWatchResults(steamId, Number(req.query.results)));
+    if (req.method === 'GET' && req.query.undercut) return res.json(await loadUndercut(steamId));
     if (req.method === 'GET') return res.json(await loadWatch(steamId, Number(req.query.since) || 0));
+    if (Array.isArray(req.body?.undercut)) return res.json({ ok: true, ...(await saveUndercutPicks(steamId, req.body.undercut)) });
     if (!req.body?.settings || typeof req.body.settings !== 'object') {
       return res.status(400).json({ error: 'settings missing' });
     }

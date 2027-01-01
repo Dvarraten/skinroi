@@ -1,8 +1,9 @@
 // Addresses of the app's pages (utils/routes.js adds titles and lookups). The
 // server reads them too: a Steam sign-in may only lead back to one of these.
 // Every path here needs a rewrite to /index.html in vercel.json, so opening or
-// reloading it works. Portfolio itself is "/".
+// reloading it works. Home, the start page, is "/" and not in the list.
 export const PAGE_PATHS = {
+  portfolio: '/portfolio',
   sold: '/sold',
   handleItems: '/trades',
   snipes: '/snipes',

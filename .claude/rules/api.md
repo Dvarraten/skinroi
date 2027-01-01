@@ -168,6 +168,8 @@ the warm instance's copy when `meta.updatedAt` matches. The extension polls ever
 | `skinroi:watch:cfg:{steamId}`    | CSFloat Watch filters (written by the page)       |
 | `skinroi:watch:log:{steamId}`    | CSFloat Watch alerts + status (written by worker, 7 d TTL) |
 | `skinroi:watch:day:{steamId}:{day}` | That UTC day's CSFloat Watch alerts with their outcome (hash per listing, 45 d TTL) |
+| `skinroi:watch:undercut:{steamId}` | Item keys to send undercut alerts for (written by the page) |
+| `skinroi:watch:stall:{steamId}`  | The owner's CSFloat listings + lowest price beside them (written by worker, 7 d TTL) |
 | `skinroi:watch:limits:{steamId}` | Last 20 times CSFloat rate limited the watch (30 d TTL) |
 | `skinroi:csm:{name}`             | CSMarketAPI prices per item (Dopplers add the phase) for Compare markets (30 min TTL) |
 | `skinroi:csm:credits:{day}`      | CSMarketAPI credits used today (2 d TTL)          |

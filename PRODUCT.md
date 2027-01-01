@@ -31,7 +31,7 @@ It is a working tool, not a price-comparison site.
 ## Operating Context
 
 - Used next to marketplace tabs (CSFloat, YouPin) while buying and selling.
-- Pages: Portfolio (start), Trades, Snipes, Analytics; Add from "+ Add",
+- Pages: Home (start, from the logo), Portfolio, Trades, Snipes, Analytics; Add from "+ Add",
   About from the ⓘ button, Connections and Settings from the account menu.
 - Logged-out visitors see a landing page, a demo with example data, or guest
   mode (local storage only).

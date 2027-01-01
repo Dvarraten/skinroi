@@ -17,7 +17,7 @@ const dayRange = (s) => (s.from === s.to ? shortDay(s.to) : `${shortDay(s.from)}
 
 // Which step the pointer is over. The whole chart area is the target, so thin
 // bars and days without a sale are easy to hit.
-function useStepHover(count) {
+export function useStepHover(count) {
   const [index, setIndex] = useState(null);
   const pick = (e) => {
     const box = e.currentTarget.getBoundingClientRect();
@@ -47,7 +47,7 @@ function ChartFigure({ theme, label, note, value, tone, children }) {
 
 // One bar per step around a zero line that sits where the data needs it: at
 // the bottom when every day made money.
-function ProfitBars({ theme, steps, hover, label }) {
+export function ProfitBars({ theme, steps, hover, label }) {
   const up = Math.max(0, ...steps.map((s) => s.profit));
   const down = Math.max(0, ...steps.map((s) => -s.profit));
   const range = up + down || 1;

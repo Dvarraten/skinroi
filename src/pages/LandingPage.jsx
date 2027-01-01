@@ -1,6 +1,6 @@
-// Landing page for logged-out visitors: an animation of how it works, a guided
-// tour of the working app (Import, Trades, Portfolio, Sold, Analytics, Snipes), the public
-// price pages and tools, and the ways in (Steam sign-in, demo, guest). Screenshots in
+// Landing page for logged-out visitors: an animation of how it works, three things to try
+// (components/landing/: a knife at any pattern and float, a trade up, logging trades), pictures of
+// the app (Import, Trades, Portfolio, Sold, Analytics, Snipes), prices, and the ways in (Steam sign-in, demo, guest). Screenshots in
 // public/landing/ come from the demo: `npm run landing:shots` (Dark and
 // Light sets).
 import React, { useEffect, useRef, useState } from "react";
@@ -11,6 +11,9 @@ import { EXTENSION_PAGE_URL } from "../utils/extension";
 import { panelFrame, panelInset } from "../components/Panel";
 import FlowAnimation from "../components/flow/FlowAnimation";
 import FreePages, { MARKET_COUNT } from "../components/FreePages";
+import PatternLab from "../components/landing/PatternLab";
+import TradeUpLab from "../components/landing/TradeUpLab";
+import TradesLab from "../components/landing/TradesLab";
 
 const SHOTS = `${process.env.PUBLIC_URL || ""}/landing`;
 const TOUR_MS = 7000;
@@ -20,42 +23,36 @@ const CHAPTERS = [
     id: "import",
     title: "Import",
     line: "Start with the skins you own",
-    text: "Bring in your whole Steam inventory at once, or pick the skins you want to track, and enter what you paid. Link CSFloat to fill in the price of skins you bought there.",
     alt: "Import Inventory page: Steam inventory items as cards with a price field, all selected",
   },
   {
     id: "trades",
     title: "Trades",
     line: "Your Steam trades, ready to add",
-    text: "The browser extension finds your accepted Steam trades. Check the price, then add the skin to your portfolio or mark it as sold.",
     alt: "Trades page: incoming Steam trades as cards with float, seed and a price field",
   },
   {
     id: "portfolio",
     title: "Portfolio",
     line: "See what your skins are worth",
-    text: `See what each skin would make you if you sold it now on YouPin or CSFloat, or open it to compare ${MARKET_COUNT} markets.`,
     alt: "Portfolio page: holding value, profit curve and item cards with sell prices",
   },
   {
     id: "sold",
     title: "Sold",
     line: "What every sale made you",
-    text: "Each sale keeps what you paid, what you sold for and your profit after fees. Export all of it as a spreadsheet whenever you like.",
     alt: "Sold tab: sold skins as cards with buy price, sale price, profit and return",
   },
   {
     id: "analytics",
     title: "Analytics",
     line: "Follow your profit over time",
-    text: "See how much you have made, which days went well and what you earned on each sale. Fees are already deducted.",
     alt: "Analytics page: profit curve, figures, daily heatmap and latest sales",
   },
   {
     id: "snipes",
     title: "Snipes",
     line: "Find skins to resell for profit",
-    text: "See skins listed for less than they sell for on other markets. Each deal shows where to buy, where to sell and your profit after fees.",
     alt: "Snipes page: a list of deals with buy price, best sell market, profit after fees and liquidity",
   },
 ];
@@ -148,9 +145,6 @@ function Tour({ theme, isDark }) {
             >
               <span className="block text-[13px] lg:text-sm font-semibold tracking-[-0.01em] text-center lg:text-left">{c.title}</span>
               <span className={`hidden lg:block text-[13px] mt-0.5 ${on ? theme.textSecondary : theme.subtext}`}>{c.line}</span>
-              {on && (
-                <span className={`hidden lg:block text-[13px] leading-relaxed mt-2.5 ${theme.subtext}`}>{c.text}</span>
-              )}
               {on && auto && (
                 <span aria-hidden className="absolute left-0 right-0 bottom-0 h-px bg-current opacity-40 lg:mx-3.5 lg:mb-2">
                   <span
@@ -194,9 +188,21 @@ function Tour({ theme, isDark }) {
       </div>
 
       <p className={`lg:hidden px-2 pt-1.5 pb-2 text-[13px] leading-relaxed ${theme.subtext}`} aria-live={auto ? "off" : "polite"}>
-        <span className={`font-semibold ${theme.text}`}>{chapter.line}.</span> {chapter.text}
+        {chapter.line}
       </p>
     </div>
+  );
+}
+
+function Section({ id, theme, title, aside, children }) {
+  return (
+    <section className="max-w-7xl mx-auto pt-24 md:pt-32" aria-labelledby={id}>
+      <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-2 lg:gap-12">
+        <h2 id={id} className={`text-2xl md:text-4xl font-semibold tracking-[-0.03em] leading-tight ${theme.text}`} style={{ textWrap: "balance" }}>{title}</h2>
+        {aside && <p className={`text-sm leading-relaxed ${theme.subtext}`}>{aside}</p>}
+      </div>
+      <div className="mt-6 md:mt-8">{children}</div>
+    </section>
   );
 }
 
@@ -267,37 +273,28 @@ export default function LandingPage({ theme, isDark = true, onToggleTheme, onLog
           </div>
         </section>
 
-        {/* The pages themselves */}
-        <section className="max-w-7xl mx-auto pt-24 md:pt-32" aria-labelledby="landing-tour">
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 lg:gap-12">
-            <h2 id="landing-tour" className={`text-2xl md:text-3xl font-semibold tracking-[-0.025em] leading-tight ${theme.text}`} style={{ textWrap: "balance" }}>
-              Your trades, logged in a click
-            </h2>
-            <p className={`max-w-[52ch] text-sm leading-relaxed ${theme.subtext}`}>
-              The{" "}
-              <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={`underline underline-offset-[3px] ${theme.textHover}`}>Chrome extension</a>{" "}
-              finds your accepted Steam trades. Link CSFloat, and what you buy and sell there can log itself.
-            </p>
-          </div>
-          <div className="mt-6 md:mt-8">
-            <Tour theme={theme} isDark={isDark} />
-          </div>
-        </section>
+        <Section id="landing-patterns" theme={theme} title="Try any pattern, at any float">
+          <PatternLab theme={theme} />
+        </Section>
 
-        {/* The public pages: prices and tools, open to everyone */}
-        <section className="max-w-7xl mx-auto pt-24 md:pt-32" aria-labelledby="landing-free">
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 lg:gap-12">
-            <h2 id="landing-free" className={`text-2xl md:text-3xl font-semibold tracking-[-0.025em] leading-tight ${theme.text}`} style={{ textWrap: "balance" }}>
-              Check a skin before you buy it
-            </h2>
-            <p className={`max-w-[52ch] text-sm leading-relaxed ${theme.subtext}`}>
-              Prices and tools for every CS2 skin. No account needed.
-            </p>
-          </div>
-          <div className="mt-6 md:mt-8">
-            <FreePages theme={theme} />
-          </div>
-        </section>
+        <Section id="landing-trade-up" theme={theme} title="Five reds in, a knife or gloves out">
+          <TradeUpLab theme={theme} />
+        </Section>
+
+        <Section
+          id="landing-tour"
+          theme={theme}
+          title="Your trades, logged in a click"
+          aside={<>The <a href={EXTENSION_PAGE_URL} target="_blank" rel="noreferrer" className={`underline underline-offset-[3px] ${theme.textHover}`}>Chrome extension</a> finds them on Steam.</>}
+        >
+          <TradesLab theme={theme} />
+          <div className="mt-6 md:mt-8"><Tour theme={theme} isDark={isDark} /></div>
+        </Section>
+
+        {/* The public pages, open to everyone */}
+        <Section id="landing-free" theme={theme} title="Check a skin before you buy it" aside="No account needed.">
+          <FreePages theme={theme} />
+        </Section>
 
         {/* Pricing and the close */}
         <section className="max-w-7xl mx-auto pt-24 md:pt-32 pb-24 md:pb-32" aria-labelledby="landing-pricing">

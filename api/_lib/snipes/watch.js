@@ -14,6 +14,9 @@
 //   skinroi:watch:day:{steamId}:{day} how that day's alerts (UTC) turned out: a hash of
 //                                 listing id → alert + outcome (written by the program,
 //                                 45 d TTL). A hash, so one change never rewrites the day.
+//   skinroi:watch:undercut:{steamId} item keys to send undercut alerts for (written by the page)
+//   skinroi:watch:stall:{steamId} the owner's CSFloat listings and the lowest price beside
+//                                 them (written by the program, 7 d TTL)
 
 import { getRedis } from '../redis.js';
 import { loadCsfloatTrades } from '../csfloat-trades.js';
@@ -24,6 +27,8 @@ import { getReferencePrices } from './reference.js';
 const cfgKey = (steamId) => `skinroi:watch:cfg:${steamId}`;
 const logKey = (steamId) => `skinroi:watch:log:${steamId}`;
 const limitsKey = (steamId) => `skinroi:watch:limits:${steamId}`;
+const picksKey = (steamId) => `skinroi:watch:undercut:${steamId}`;
+const stallKey = (steamId) => `skinroi:watch:stall:${steamId}`;
 const dayKey = (steamId, day) => `skinroi:watch:day:${steamId}:${day}`;
 const utcDay = (ms) => new Date(ms).toISOString().slice(0, 10);
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -35,6 +40,7 @@ const MAX_LIMITS = 20;
 const LOG_TTL_S = 7 * 24 * 60 * 60;
 const MAX_ALERTS = 100;
 const MAX_ITEMS = 100;
+const MAX_STALL = 400;
 const STEAM_IMG = 'https://community.cloudflare.steamstatic.com/economy/image/';
 
 const str = (v, max = 200) => (typeof v === 'string' && v ? v.slice(0, max) : null);
@@ -92,8 +98,40 @@ export async function saveWatchSettings(steamId, raw) {
   return { settings };
 }
 
+// The Undercut tab: what is listed on CSFloat and which of it is watched.
+export async function loadUndercut(steamId) {
+  const [picks, stall] = await getRedis().mget(picksKey(steamId), stallKey(steamId));
+  return { picks: picks || [], stall: stall || null };
+}
+
+export async function saveUndercutPicks(steamId, raw) {
+  const picks = [...new Set((Array.isArray(raw) ? raw : []).map((k) => str(k)).filter(Boolean))].slice(0, MAX_STALL);
+  await getRedis().set(picksKey(steamId), picks);
+  return { picks };
+}
+
+function cleanStall(s, now) {
+  const items = (Array.isArray(s.items) ? s.items : []).slice(0, MAX_STALL).map((i) => {
+    const name = str(i?.name);
+    const priceUsd = num(i?.priceUsd);
+    if (!name || !(priceUsd > 0)) return null;
+    const phase = normalizePhase(i.phase);
+    const image = str(i.image, 1000);
+    return {
+      key: itemKey(name, phase), name, phase, priceUsd,
+      image: image?.startsWith(STEAM_IMG) ? image : null,
+      count: num(i.count) || 1,
+      lowUsd: num(i.lowUsd),
+      lowId: /^\d+$/.test(i.lowId) ? String(i.lowId) : null,
+      cheaper: num(i.cheaper) || 0,
+      checkedAt: num(i.checkedAt),
+    };
+  }).filter(Boolean);
+  return { items, error: str(s.error, 300), at: now };
+}
+
 // One call from the program: { items: [{ name, phase }], alerts, results, limits,
-// status, history }. history: true asks for the alerts stored here.
+// status, stall, history }. history: true asks for the alerts stored here.
 // Everything is optional. The answer always has the current settings, so an
 // edit on the page reaches the program with its next call.
 export async function watchCheckIn(steamId, body, now = Date.now()) {
@@ -101,9 +139,12 @@ export async function watchCheckIn(steamId, body, now = Date.now()) {
   const alerts = (Array.isArray(body?.alerts) ? body.alerts : []).map(cleanAlert).filter(Boolean);
   const writesLog = alerts.length > 0 || !!body?.status;
 
-  const [cfg, log] = writesLog || body?.history
-    ? await redis.mget(cfgKey(steamId), logKey(steamId))
-    : [await redis.get(cfgKey(steamId)), null];
+  const [cfg, picks, log = null] = await redis.mget(
+    cfgKey(steamId), picksKey(steamId), ...(writesLog || body?.history ? [logKey(steamId)] : []),
+  );
+  if (body?.stall && typeof body.stall === 'object') {
+    await redis.set(stallKey(steamId), cleanStall(body.stall, now), { ex: LOG_TTL_S });
+  }
 
   if (writesLog) {
     // Sent again with the same id = the program learned more about it.
@@ -127,7 +168,7 @@ export async function watchCheckIn(steamId, body, now = Date.now()) {
   }
 
   const { refs, warning } = await watchPrices(redis, body?.items);
-  return { settings: cleanWatchSettings(cfg), refs, warning, ...(body?.history ? { history: log?.alerts || [] } : {}) };
+  return { settings: cleanWatchSettings(cfg), undercut: picks || [], steamId, refs, warning, ...(body?.history ? { history: log?.alerts || [] } : {}) };
 }
 
 async function watchPrices(redis, items) {
@@ -220,7 +261,7 @@ function cleanLimit(l) {
     at,
     until: num(l.until),
     kind: l.kind,
-    call: ['feed', 'lowest', 'orders', 'check', 'account', 'trend', 'trades'].includes(l.call) ? l.call : null,
+    call: ['feed', 'lowest', 'orders', 'check', 'account', 'trend', 'trades', 'undercut', 'stall'].includes(l.call) ? l.call : null,
     calls10m: num(l.calls10m),
     limit: num(l.limit),
     left: num(l.left),

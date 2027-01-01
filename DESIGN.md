@@ -61,10 +61,13 @@ typography:
     fontSize: "13px"
     fontWeight: 500
 rounded:
-  sm: "6px"
-  md: "8px"
-  lg: "12px"
-  xl: "16px"
+  md: "7px"
+  inner: "8px"
+  lg: "10px"
+  btn: "12px"
+  xl: "14px"
+  sheet: "16px"
+  page: "20px"
   full: "9999px"
 spacing:
   xs: "4px"
@@ -76,28 +79,28 @@ components:
   button-primary:
     backgroundColor: "{colors.accent-fill}"
     textColor: "#ffffff"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.btn}"
     height: "36px"
     padding: "0 16px"
   button-secondary:
     backgroundColor: "transparent"
     textColor: "{colors.text-secondary}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     height: "36px"
   input:
     backgroundColor: "{colors.bg-input}"
     textColor: "{colors.text}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     height: "36px"
   toast:
     backgroundColor: "{colors.bg-panel}"
     textColor: "{colors.text}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.xl}"
     height: "44px"
   dialog:
     backgroundColor: "{colors.bg-panel}"
     textColor: "{colors.text}"
-    rounded: "{rounded.xl}"
+    rounded: "{rounded.sheet}"
     width: "384px"
 ---
 
@@ -124,7 +127,7 @@ the skin images are the only decoration.
 All chrome is zinc. `tailwind.config.js` maps every `slate-*` class to zinc.
 Dark is charcoal in steps: `bg-base` (edge and sidebar), `bg-panel` (the page, a
 sheet with rounded corners), `bg-card` (cards, panels), `bg-input`, `bg-hover`; item pictures sit
-on #111113. Both themes use Hanken Grotesk for text and numbers, corners of 7 / 10 / 16px and, from
+on #111113. Both themes use Hanken Grotesk for text and numbers, squircle corners (see Shapes) and, from
 768px, item cards with the picture on the left. Borders are one hairline (`border`); `border-strong` for inputs
 and card hover. Light has the same shape in blue-grey: a navy edge and sidebar (#1b2a41), a #d3dae3 page,
 cards lightest (#f5f7fa) and pictures on #e6ebf1, so text colour follows the
@@ -156,8 +159,8 @@ on desktop, top bar + bottom tab bar on phones (16px gutters). Cards in
 responsive grids; image first on item cards.
 
 Panels (`components/Panel.jsx`, every page) share one shape:
-a grey frame (`theme.card`, 12px radius, 6px padding) with a 13px semibold
-title row, the main content in a darker inset (`theme.bg`, 8px radius). No
+a grey frame (`theme.card`, 14px radius, 6px padding) with a 13px semibold
+title row, the main content in an inset (`theme.inset`, 8px radius). No
 outlines on either: the two greys carry the shape (`panelFrame`, `panelInset`).
 Small choices in a frame are 24px buttons at 11px, the selected one filled
 with `theme.navActive` (Analytics periods, Trades markets via `MarketPills`);
@@ -189,8 +192,15 @@ above the page: menus, toasts, dialogs (soft, offset downward, never a glow).
 
 ## Shapes
 
-Controls 8px radius, cards and toasts 12px, dialogs 16px, chips and status
-dots full. All controls are 36px high (32px compact in headers).
+Corners are Apple's continuous ones (squircles), not plain arcs. Fields 10px, filled buttons 12px,
+cards, panels and toasts 14px, dialogs and sheets 16px, the page sheet 20px; chips and status dots full.
+
+**Concentric:** what lies against the padding of something rounded gets the outer radius minus that
+padding (a picture in a card 14 - 6 = 8, an option in a track 10 - 3 = 7). Use the `--radius-*`
+tokens and `rounded-inner`, never px. Browser support is in `.claude/rules/ui.md`, "Corners".
+
+Controls are 36px high (32px compact in headers). On touch screens menu rows, dialog buttons and
+sliders are 44px, and smaller controls take the finger over 44px (`tap`, `tap-y`).
 
 ## Components
 
@@ -214,9 +224,9 @@ Form controls come from `components/ui.jsx`: `Field`, `Input`, `Select`,
   underline. Tabs are 40px, the toolbar beside them 32px.
 - Tabs and segmented switches (`Segmented`, the Analytics period, the Portfolio sort and
   view toggles) slide their selection with `useSlideThumb` + `SlideThumb` from
-  `ui.jsx` (200 ms) instead of jumping.
+  `ui.jsx` (a spring, 420 ms) instead of jumping.
 - Selected chips brighten on hover; switch rows darken the track on hover and
-  squeeze the knob while pressed; select triggers strengthen their border.
+  stretch the knob while pressed; select triggers strengthen their border.
 - A button that starts background work shows it: the Snipes refresh icon turns
   while the refresh runs (at least one turn).
 - Loading: keep the label and width, put a `Spinner` before it, change the
@@ -250,11 +260,15 @@ hairline border; a check icon for success, a red alert icon for errors.
 
 ## Motion
 
-- Easing: `cubic-bezier(0.23, 1, 0.32, 1)` (`ease-out` in Tailwind,
-  `--ease-out` in CSS). Durations: 120–160 ms for feedback, 180–220 ms for
-  menus, toasts and dialogs entering, exits faster than entrances (~140 ms).
-- Menus and popovers `pop-in` from their trigger; toasts `toast-in`
-  (rise 8px + fade); dialogs `dialog-in` (scale from 0.96) on a fading backdrop.
+- What slides or grows uses a spring without overshoot (`--spring`): tabs, switches, menus,
+  toasts, dialogs. Colour feedback is 120-160 ms on `--ease-out`. Exits are faster than entrances.
+- What a finger moves follows it exactly, can be caught halfway, keeps the finger's speed when let
+  go and gives way softly past its edge (`utils/spring.js`). Only such a release may overshoot a little.
+- Things leave the way they came, and menus grow from their button.
+- Dialogs are sheets from the bottom edge on phones, to drag or flick away; a box in the middle from
+  640px; the Snipes filters a drawer from the right on tablets (`components/Sheet.jsx`). Short confirm
+  questions stay in the middle.
+- On phones the item detail view swipes between skins.
 - Cards that leave a list (Trades) play an exit first (`hooks/useCardExit.js`):
   added or sold = a check pops in, then the card lifts and fades (~520 ms);
   dismissed = quick fade and shrink (200 ms). The other cards glide into place
@@ -267,7 +281,7 @@ hairline border; a check icon for success, a red alert icon for errors.
 - The Snipes filter panel is the exception that animates size (380 ms): its
   column closes while the panel slides out, so the list widens with it. Rows use
   `content-visibility: auto` to keep that cheap.
-- Animate only `transform`, `opacity`, colours, blur and shadows.
+- Animate only `transform`, `opacity`, colours, blur and shadows (small knobs and thumbs may change width).
 - `prefers-reduced-motion`: movement becomes a short fade; feedback stays.
 
 ## Do's and Don'ts
@@ -280,8 +294,9 @@ hairline border; a check icon for success, a red alert icon for errors.
   `--accent`.
 
 ### Don't
-- Add a second accent colour, gradient text, glows or decorative glass.
-- Move elements on hover or use bounce/elastic easing.
+- Add a second accent colour, gradient text, glows or decorative glass. Blur belongs to what floats: menus, toasts and the
+  page behind a dialog, and turns solid with reduced transparency.
+- Move elements on hover, or bounce anything that wasn't thrown by a finger.
 - Use native `<select>`, checkboxes or `window.confirm`.
 - Put a kicker/eyebrow label above a heading.
 - Use a modal for something that doesn't need interruption.

@@ -1,4 +1,4 @@
-// Portfolio, the start page: onboarding checklist, the summary hero, the
+// Portfolio: onboarding checklist, the summary hero, the
 // Holding / Sold tabs and the item grid with sell prices.
 import React, { useEffect, useMemo, useState } from 'react';
 import { RefreshCw } from 'lucide-react';

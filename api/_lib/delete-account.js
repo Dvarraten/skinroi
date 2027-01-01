@@ -48,6 +48,8 @@ export function accountKeys(id, now = Date.now()) {
     `skinroi:watch:cfg:${id}`,
     `skinroi:watch:log:${id}`,
     `skinroi:watch:limits:${id}`,
+    `skinroi:watch:undercut:${id}`,
+    `skinroi:watch:stall:${id}`,
     ...days.map((day) => `skinroi:watch:day:${id}:${day}`),
   ];
 }

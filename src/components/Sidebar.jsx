@@ -20,7 +20,7 @@ import ExtensionPairPanel from "./ExtensionPairPanel";
 import { PROFIT_COLOR, WARN_COLOR, LOSS_COLOR } from "../themes/themes";
 import { useBackCloses } from "../hooks/useBackCloses";
 
-// null = Portfolio (the start page).
+// null = Portfolio. The start page, Home, opens from the logo.
 const NAV_ICONS = { handleItems: Inbox, snipes: Crosshair, analytics: BarChart3 };
 export const NAV_ITEMS = APP_MENU.map(({ page, label }) => ({ key: page, label, icon: NAV_ICONS[page] || Wallet }));
 // The site owner's own pages: a group of their own at the bottom of the
@@ -192,8 +192,10 @@ export default function Sidebar({
     >
       <button
         type="button"
-        onClick={() => onNavigate(null)}
-        title="Portfolio"
+        onClick={() => onNavigate("home")}
+        title="Home"
+        aria-label="SkinROI home"
+        aria-current={activePage === "home" ? "page" : undefined}
         className="flex items-center h-9 md:px-1.5 md:mb-5 hover:opacity-80 transition-opacity"
       >
         {/* Only the mark on the narrowest phones: the top bar's buttons need the room. */}

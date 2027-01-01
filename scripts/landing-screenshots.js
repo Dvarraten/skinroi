@@ -35,7 +35,7 @@ const SCALE = Number(process.env.SHOTS_SCALE) || 2;
 const SHOTS = [
   ['import', 'Import Inventory', '/import'],
   ['snipes', 'Snipes', '/snipes'],
-  ['portfolio', 'Portfolio', '/'],
+  ['portfolio', 'Portfolio', '/portfolio'],
   ['sold', null, '/sold'], // a tab on Portfolio, so opened by its address
   // Before Trades, where a trade is added: Analytics and Portfolio then show the same value.
   ['analytics', 'Analytics', '/analytics'],
