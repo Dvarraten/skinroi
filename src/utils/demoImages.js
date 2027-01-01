@@ -2,7 +2,7 @@
 // Snipes examples), copied from public/items.json. Built in so demo images
 // load straight away instead of waiting for the 12 MB items.json download.
 // Add a line here when you add an item to a demo list (the test checks).
-const STEAM_IMG = 'https://community.akamai.steamstatic.com/economy/image/';
+export const STEAM_IMG = 'https://community.akamai.steamstatic.com/economy/image/';
 
 const PATHS = {
   "AK-47 | Asiimov (Field-Tested)":

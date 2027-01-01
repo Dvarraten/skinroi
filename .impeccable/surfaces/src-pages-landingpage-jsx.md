@@ -26,3 +26,5 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 MOTION (2026-12-26): one authored film (`src/components/flow/`) in the first viewport, right under the headline; Ludvig asked for it on top, so the tour now sits below it under "Your trades, logged in a click". It replaces the three-step list. The same skins carry through sign-in, extension, import, trades, sale, Recent activity, Analytics and the spreadsheet export. Pausable, steps selectable, still pictures with reduced motion.
 
 HEADLINE AND PUBLIC PAGES (2026-12-30): Ludvig chose "You trade. It keeps track." The markets row became "Check a skin before you buy it": Skin Prices with every market's logo, Pattern Checker and Trade Up Calculator with a real example each, and links to the other public pages.
+
+THINGS TO TRY (2027-01-01): Ludvig wants the page very interactive. Film first, then a Karambit Case Hardened with pattern and float sliders (3D on demand), a trade up that five skins fly into, and trades to log with one click, then the tour with one line per page. Pattern Checker and Trade Up Calculator lost their tiles, since those parts show them.
