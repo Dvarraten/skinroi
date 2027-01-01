@@ -17,7 +17,8 @@
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-scripts": "5.0.1",
-    "recharts": "^3.7.0"
+    "recharts": "^3.7.0",
+    "sharp": "^0.35.6"
   },
   "scripts": {
     "prestart": "node scripts/copy-pattern-lib.js",

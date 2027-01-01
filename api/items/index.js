@@ -10,6 +10,8 @@
 //                           preview (see _lib/collection.js)
 // /api/items?skinPage={slug}, ?skinSitemap=1, ?skinPrices=1 — the public price pages
 //                           at /skins and /armory (see _lib/skin-pages/index.js)
+// /api/items?skinImage={square|wide}/{slug}.jpg — their picture for search results and
+//                           shared links (see _lib/skin-pages/share-image.js)
 // /api/items?patternPage={slug} — the public pattern pages at /patterns and
 //                           /tools/pattern-checker (see _lib/pattern-pages/index.js)
 // /api/items?tradeUp=page|data|images — the public trade up calculator at
@@ -76,6 +78,10 @@ async function handler(req, res) {
   if (req.query?.priceTrend) {
     const { handlePriceTrend } = await import('../_lib/price-trend.js');
     return handlePriceTrend(req, res);
+  }
+  if (req.query?.skinImage) {
+    const { handleShareImage } = await import('../_lib/skin-pages/share-image.js');
+    return handleShareImage(req, res);
   }
   if (req.query?.skinPage || req.query?.skinSitemap || req.query?.skinPrices) {
     // Loaded only for these pages: their list of skins is half a megabyte.

@@ -112,6 +112,10 @@
       "destination": "/api/items?skinSitemap=1"
     },
     {
+      "source": "/skin-images/:shape/:file",
+      "destination": "/api/items?skinImage=:shape/:file"
+    },
+    {
       "source": "/cases",
       "destination": "/api/items?skinPage=cases"
     },

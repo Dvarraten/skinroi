@@ -81,6 +81,16 @@ The tags in `public/index.html` are what Discord, X and iMessage show for every 
 `/skins` answer with tags of their own. The picture is `public/share-1.png`, made by
 `scripts/share-image.js`; apps cache it by address, so a changed picture needs a new file name.
 
+## How the pages look on Google
+
+- Picture: `/skin-images/{square|wide}/{slug}.jpg` (`skin-pages/share-image.js`, drawn with `sharp`). Google cuts its
+  thumbnail to a square, and Steam's 512 x 384 picture fills its width, so both ends of a gun were lost on plain white.
+  No text or logo in it (Google's advice). Google keeps pictures by address: a new look needs a new path to be seen soon.
+- Logo: Google draws the icon 18 px wide inside a white circle, so `icons/favicon-96.png` and `favicon.ico` are an S that
+  fills them, without the dark tile. Browser tabs use `skinroi-icon.svg`. Google doesn't say which icon it picks, so a change goes in
+  both, and it takes days to weeks to show.
+- Site name: the `WebSite` data in `index.html`. Google reads it on the start page only.
+
 ## Public skin pages
 
 Public skin pages (`api/_lib/skin-pages/`, made for Google): `/skins`, `/skins/{weapon}`
@@ -98,7 +108,8 @@ The skins are in `catalog.js`, written by `npm run items:update`
 `/finishes/{finish}` lists one finish across weapons (only the names in `FINISHES`).
 A skin with no listing is `noindex, follow` and left out of the sitemap, but only while
 every market's prices are there, so an outage can't drop the pages from Google. Titles stay
-within 60 characters. Filters on list pages work in the browser and have no addresses,
+within 60 characters and name no price: Google shows a title for days or weeks, so it would be wrong. The number of
+markets is rounded down ("30+") so that it doesn't change daily. Filters on list pages work in the browser and have no addresses,
 so Google sees one page per list.
 Any skin can be Souvenir since the Souvenir-O-Matic (2026), so versions without a
 listing get no table. `www.skinroi.com` is the main address (`APP_URL`, `robots.txt`, Search Console);

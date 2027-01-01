@@ -7,6 +7,7 @@ import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { COLORS, GLOVE_COLORS, GUN_COLORS, KNIFE_FINISHES } from './colors.js';
 import { WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { TRACK, allRead, cardRow, cheapest, esc, layout, marketMark, marketNames, nb, pageHead, rarity, rowsOf, summaryPanel, topWith, usd } from './render.js';
+import { shareImages } from './share-image.js';
 import { anchor } from './sidebar.js';
 import { SKINS, WEAPONS, WEARS, marketName, versionPath } from './skins.js';
 
@@ -137,7 +138,7 @@ export function listPageFor(entry, prices, base) {
     index: !allRead(prices) || rows.length >= MIN_ROWS,
     title: listTitle(entry),
     description: first ? `${entry.name}: ${first.skin.title} at ${usd(first.cents)}. ${all.length > rows.length ? `Top ${rows.length} of ${all.length}` : `${rows.length} skins`}, ranked by current price.` : `${entry.name}, ranked by current price.`,
-    image: face(rows)?.image ? steamImage(face(rows), '512fx384f') : null,
+    image: face(rows)?.image ? shareImages(base, face(rows).slug) : null,
     crumbs: [{ name: 'Best and cheapest', path: '/best' }, { name: entry.name, path: `/best/${entry.slug}` }],
     body: `${first ? topWith(first.skin.image && steamImage(first.skin, '512fx384f'), first.skin.title, first.skin.tier, summaryPanel({
       title: entry.name,
@@ -295,7 +296,7 @@ export function loadoutPage(loadout, prices, base) {
     index: !allRead(prices) || Boolean(first && complete(first)),
     title: loadoutTitle(loadout),
     description: first && complete(first) ? `${loadout.name}: knife, gloves and ${gunCount(first.names)} from ${usd(first.total)}, with the current price of every skin.` : `${loadout.name} with the price of every skin.`,
-    image: best?.image ? steamImage(best, '512fx384f') : null,
+    image: best?.image ? shareImages(base, best.slug) : null,
     crumbs: [{ name: 'Loadouts', path: '/loadouts' }, { name: loadout.name, path: `/loadouts/${loadout.slug}` }],
     body: `${pageHead({
       title: esc(loadout.name),
