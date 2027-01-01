@@ -52,7 +52,8 @@ round on every market costs about 1.2 million credits, so not everything can be 
   never dearer.
 - 12 main markets each time, the other 24 about every 4 h for liquid items (Snipes buys there) and once a week for the rest: they are
   mostly small sites and trade sites.
-- Limits: 600,000 a day for the sweep and 38,000 for lookups and Snipes stay under 20 million in 31 days.
+- Limits: 600,000 a day for the sweep, 38,000 for lookups and Snipes, and 7,000 for the price charts on the public pages
+  (`price-trend.js`, a count of its own) stay just under 20 million in 31 days: there is nothing left to hand out.
   The day's share also follows what `/v2/account` says is left of the month, so billing is never reached.
 - Pro is seen by the sweep from `/v2/account`; nothing is set in Vercel. On the free plan the sweep does
   nothing and the old limits (`CSMARKETAPI_*`) apply.

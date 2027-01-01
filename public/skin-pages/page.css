@@ -141,6 +141,17 @@ main button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px
 .top .panel { margin-top: 0; align-self: start; overflow: hidden; }
 .top .panel > i { display: block; height: 2px; margin: 6px 6px 0; border-radius: 2px; }
 .hero { background: var(--picture); border-radius: calc(8px * var(--sq)); display: grid; place-items: center; padding: 12px; }
+/* While the 3D view loads (view-3d.js, pattern-tools/checker.js): the picture steps back for a sign that says so. */
+.hero img { transition: opacity 200ms, filter 200ms; }
+.hero.loading-3d { position: relative; }
+.hero.loading-3d img { opacity: 0.3; filter: blur(2px); }
+.loading-sign { display: none; }
+.loading-3d .loading-sign { position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.loading-sign i { width: 44px; height: 44px; border: 4px solid color-mix(in srgb, var(--text) 20%, transparent); border-top-color: var(--text); border-radius: 50%; corner-shape: round; animation: turn 0.9s linear infinite; }
+.loading-sign b { font-size: 15px; font-weight: 600; }
+.loading-sign small { margin-top: -8px; font-size: 13px; color: var(--sub); }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .loading-sign i { animation-duration: 3s; } .hero img { transition: none; } }
 .hero img { width: 100%; max-width: 340px; height: auto; }
 /* Beside a skin's picture, as tall as it is. */
 .top .summary { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-width: 0; padding: 20px; align-self: stretch; }

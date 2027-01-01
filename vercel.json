@@ -144,8 +144,16 @@
       "destination": "/api/items?skinPage=charms"
     },
     {
+      "source": "/charms/:slug",
+      "destination": "/api/items?skinPage=charms/:slug"
+    },
+    {
       "source": "/agents",
       "destination": "/api/items?skinPage=agents"
+    },
+    {
+      "source": "/agents/:slug",
+      "destination": "/api/items?skinPage=agents/:slug"
     },
     {
       "source": "/armory",

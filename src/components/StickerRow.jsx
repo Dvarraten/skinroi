@@ -5,6 +5,7 @@
 // to stay on one line. Renders nothing for items without any.
 import React, { useState } from 'react';
 import HoverCard from './HoverCard';
+import { itemPagePath } from '../shared/itemSlug';
 import { useStickerRows } from '../utils/stickers';
 
 // "Sticker | ZywOo (Gold) | Paris 2023" -> { title: 'ZywOo (Gold)', event: 'Paris 2023' }
@@ -12,6 +13,9 @@ export function splitStickerName(name = '') {
   const parts = name.replace(/^(Sticker|Charm|Patch) \| /, '').split(' | ');
   return { title: parts[0] || name, event: parts.slice(1).join(' · ') || null };
 }
+
+// Patches, highlight charms and slabs have no price page, nor has one whose name isn't known yet.
+const hasPricePage = (name) => !/^Patch \||Highlight$|^(?:Charm \| )?Sticker Slab|^(?:Sticker|Charm)$/.test(name);
 
 function Letter({ row, size, className = '' }) {
   return (
@@ -69,6 +73,11 @@ function StickerPreview({ row, theme }) {
           <p className={`text-[11px] leading-snug mt-1.5 ${scrapedPct > 0 ? theme.textSecondary : theme.subtext}`}>
             {scrapedPct > 0 ? <>Scraped <span className="font-mono">{scrapedPct}%</span></> : 'Not scraped'}
           </p>
+        )}
+        {hasPricePage(row.name) && (
+          <a href={itemPagePath(row.kind, row.name)} className={`mt-1.5 inline-block py-1 text-[12px] font-semibold underline underline-offset-2 ${theme.text}`}>
+            See price
+          </a>
         )}
       </div>
     </div>
