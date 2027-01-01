@@ -96,7 +96,7 @@ ${index ? `<link rel="canonical" href="${esc(url)}">` : '<meta name="robots" con
 ${image ? `<meta property="og:image" content="${esc(image)}">\n<meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" type="image/svg+xml" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=13">
+<link rel="stylesheet" href="/skin-pages/page.css?v=14">
 <script src="/skin-pages/page.js?v=10"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>

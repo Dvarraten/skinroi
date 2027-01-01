@@ -12,7 +12,7 @@ const TOP = 50;
 const SIDE_LABELS = { playside: 'Playside', backside: 'Backside', top: 'Top', magazine: 'Magazine' };
 const steamImage = (skin, size) => `https://community.akamai.steamstatic.com/economy/image/${skin.image}/${size}`;
 const percent = (n) => `${n === 100 ? 100 : n.toFixed(1)}%`;
-const ASSETS = '<link rel="stylesheet" href="/pattern-tools/tools.css?v=6">\n<script type="module" src="/pattern-tools/checker.js?v=4"></script>';
+const ASSETS = '<link rel="stylesheet" href="/pattern-tools/tools.css?v=7">\n<script type="module" src="/pattern-tools/checker.js?v=4"></script>';
 
 const crumbs = (...trail) => `<nav class="crumbs" aria-label="Breadcrumb">${trail.map(([name, path]) => (path ? `<a href="${path}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`)).join('<i>/</i>')}</nav>`;
 const trailData = (base, ...trail) => ({

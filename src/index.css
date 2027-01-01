@@ -8,10 +8,49 @@
   /* One typeface for text and numbers. */
   --font-ui: 'Hanken Grotesk Variable';
   --font-numbers: 'Hanken Grotesk Variable';
-  --radius-md: 7px;
-  --radius-lg: 10px;
-  --radius-xl: 16px;
+  /* Corners. What sits in something rounded gets that radius minus the padding between them:
+     an option in a track 10 - 3, a picture in a card 14 - 6. --radius-inner is that value for
+     the nearest .r-card / .r-sheet / .r-menu. --sq makes up for the shape below. */
+  --sq: 1;
+  --radius-md: calc(7px * var(--sq));
+  --radius-lg: calc(10px * var(--sq));
+  --radius-btn: calc(12px * var(--sq));
+  --radius-xl: calc(14px * var(--sq));
+  --radius-sheet: calc(16px * var(--sq));
+  --radius-page: calc(20px * var(--sq));
+  --radius-inner: calc(8px * var(--sq));
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* A spring without overshoot, for what slides or grows. */
+  --spring: cubic-bezier(0.23, 1, 0.32, 1);
+  --material: 0.9;
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --spring: linear(0, 0.064, 0.198, 0.348, 0.487, 0.607, 0.704, 0.781, 0.839, 0.883, 0.916, 0.94, 0.958, 0.97, 0.979, 0.986, 0.99, 0.994, 0.996, 0.998, 0.999, 0.999, 1); }
+}
+/* See-through menus turn solid for those who ask for it. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) { :root { --material: 1; } }
+
+/* Apple's continuous corner. A squircle hugs the corner more than an arc of the same radius,
+   so --sq makes the box it is drawn in larger. Chrome and Edge 139+. */
+@supports (corner-shape: squircle) {
+  :root { --sq: 1.6; }
+  *, ::before, ::after { corner-shape: squircle; }
+  .rounded-full { corner-shape: round; }
+}
+/* Safari and Firefox get the same curve cut out with clip-path, where nothing sticks out of the
+   box (it cuts shadows and focus rings too). The rest keeps its normal round corners. */
+@supports (not (corner-shape: squircle)) and (clip-path: shape(from 0 0, line to 1px 1px)) {
+  .item-media { --clip-radius: 7px; }
+  .sq-clip:not(:focus-visible) {
+    --r: calc(var(--clip-radius, 12px) * 1.6);
+    --x: min(var(--r), 50%); --y: min(var(--r), 50%); --c: calc(var(--r) * 0.09);
+    border-radius: 0;
+    clip-path: shape(from 0 var(--y),
+      curve to var(--x) 0 with 0 var(--c) / var(--c) 0, hline to calc(100% - var(--x)),
+      curve to 100% var(--y) with calc(100% - var(--c)) 0 / 100% var(--c), vline to calc(100% - var(--y)),
+      curve to calc(100% - var(--x)) 100% with 100% calc(100% - var(--c)) / calc(100% - var(--c)) 100%, hline to var(--x),
+      curve to 0 calc(100% - var(--y)) with var(--c) 100% / 0 calc(100% - var(--c)), close);
+  }
 }
 
 @layer base {
@@ -60,7 +99,7 @@
   }
   /* `scale` composes with any translate a button already has. Links styled
      as buttons opt in with `.press`. */
-  button:not(:disabled):active, a.press:active { scale: 0.97; }
+  button:not(:disabled):active, a.press:active { scale: 0.97; transition-duration: 90ms; }
   a.press {
     transition-property: color, background-color, border-color, opacity, box-shadow, scale;
     transition-duration: 160ms;
@@ -85,7 +124,7 @@
    Cards lie on their side: picture left, facts right. On phones they stand up, two to a row. */
 @media (min-width: 768px) {
   .card-grid { gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(332px, 100%), 1fr)) !important; }
-  .card-grid .item-card { display: grid; grid-template-columns: 140px minmax(0, 1fr); grid-template-rows: 1fr auto; padding: 8px; overflow: visible; }
+  .card-grid .item-card { display: grid; grid-template-columns: 140px minmax(0, 1fr); grid-template-rows: 1fr auto; padding: 8px; overflow: visible; --radius-inner: calc(6px * var(--sq)); }
   /* These cards are lower than their ⋯ menu, which hangs out over the next ones. */
   .card-grid .item-card:has([role='menu']) { z-index: 30; }
   .card-grid .item-media { height: 100%; min-height: 150px; padding-inline: 8px; }
@@ -97,13 +136,10 @@
   .card-grid .beside-corner { transform: none !important; opacity: 1 !important; }
 }
 
-/* The sidebar keeps its own type and corners in every theme. */
+/* The sidebar keeps its own type in every theme. */
 .app-sidebar {
   --font-ui: 'Inter';
   --font-numbers: 'JetBrains Mono';
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
   font-family: var(--font-ui), system-ui, sans-serif;
 }
 
@@ -115,7 +151,7 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(272px, (100% - 29px) / 3)), 1fr));
 }
 .trade-grid > * { container-type: inline-size; }
-.trade-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 10px; padding: 8px; }
+.trade-card { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 10px; padding: 8px; --radius-inner: calc(6px * var(--sq)); }
 .trade-card .item-media { height: 100%; padding-inline: 8px; }
 /* The dismiss button is over the facts, so the picture's chips stay put. */
 .trade-card .beside-corner { transform: none !important; }
@@ -173,7 +209,38 @@
   .tone-page { --t-subtext: #414e61; --t-placeholder: #526074; --t-profit: #0c5c31; --t-loss: #a01b1a; --t-warn: #7a4207; }
 }
 
+@layer components {
+  /* Rounded boxes and the radius for what lies against their padding. */
+  .r-card { border-radius: var(--radius-xl); padding: 6px; --radius-inner: calc(8px * var(--sq)); }
+  .r-menu { border-radius: var(--radius-btn); padding: 4px; --radius-inner: calc(8px * var(--sq)); }
+
+  /* components/Sheet.jsx. The phone sheet reaches past the bottom edge, so a pull upwards
+     never shows a gap under it. */
+  .sheet-layer { padding-bottom: var(--keyboard, 0px); }
+  .sheet-box { --radius-inner: calc(10px * var(--sq)); padding: 6px; border-radius: var(--radius-sheet);
+    max-height: calc(100dvh - 32px - var(--keyboard, 0px)); box-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.5); overscroll-behavior: contain; }
+  .sheet-box * { overscroll-behavior: contain; }
+  @media (max-width: 639px) {
+    .sheet-box:not(.dialog-in) { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; max-height: calc(100dvh - 48px - var(--keyboard, 0px));
+      padding-bottom: max(8px, env(safe-area-inset-bottom)); box-shadow: 0 -12px 40px rgb(0 0 0 / 0.3); }
+    .sheet-box:not(.dialog-in)::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: 200px; background: inherit; }
+  }
+  @media (min-width: 640px) {
+    .sheet-drawer { max-height: none; margin: 12px; width: 340px; }
+  }
+  .sheet-handle { display: flex; justify-content: center; flex-shrink: 0; height: 16px; margin-top: -2px; touch-action: none; }
+  .sheet-handle > span { width: 36px; height: 5px; margin-top: 4px; border-radius: 3px; }
+  [data-sheet-handle] { touch-action: none; }
+}
+
 @layer utilities {
+  /* Small controls that take the finger over 44px: in every direction (alone), or only
+     in height (side by side with others, which would otherwise steal each other's taps). */
+  @media (pointer: coarse) {
+    .tap::after, .tap-y::after { content: ''; position: absolute; left: 50%; top: 50%; width: 100%; height: max(100%, 44px); transform: translate(-50%, -50%); }
+    .tap::after { width: max(100%, 44px); }
+  }
+
   /* Shared field frame (components/ui.jsx): focus shows on the border. */
   .field { transition: border-color 160ms var(--ease-out); }
   .field:focus-within, button.field:focus-visible, button.field[aria-expanded='true'] {
@@ -182,22 +249,32 @@
   }
   .no-spin { appearance: textfield; -moz-appearance: textfield; }
   .no-spin::-webkit-outer-spin-button, .no-spin::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  /* Slider in the neutral look: thin track, round thumb in the accent. */
-  .slider { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer; }
+  /* Slider: thin track, white knob that grows a little while it is held. --knob is the
+     knob and --slide the height that takes the finger (44px on touch). */
+  .slider, .range-dual { --knob: 18px; --slide: 22px; }
+  @media (pointer: coarse) {
+    .slider, .range-dual { --knob: 26px; --slide: 44px; margin-block: -6px; }
+  }
+  .slider { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: var(--slide); background: transparent; cursor: pointer; touch-action: pan-y; }
   .slider::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--accent) var(--fill, 0%), color-mix(in srgb, var(--accent) 18%, transparent) var(--fill, 0%)); }
   .slider::-moz-range-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--accent) 18%, transparent); }
   .slider::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
-  .slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 999px; background: var(--accent); border: 0; }
-  .slider::-moz-range-thumb { width: 14px; height: 14px; border-radius: 999px; background: var(--accent); border: 0; }
+  .slider::-webkit-slider-thumb { -webkit-appearance: none; width: var(--knob); height: var(--knob); margin-top: calc((4px - var(--knob)) / 2); border-radius: 999px; background: #fff; border: 0; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.35); transition: scale 200ms var(--spring); }
+  .slider::-moz-range-thumb { width: var(--knob); height: var(--knob); border-radius: 999px; background: #fff; border: 0; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.35); transition: scale 200ms var(--spring); }
+  .slider:active::-webkit-slider-thumb { scale: 1.12; }
+  .slider:active::-moz-range-thumb { scale: 1.12; }
   /* Two-thumb range: two sliders stacked on one track, only the thumbs take
      the pointer, the filled part runs between --from and --to. */
-  .range-dual::before { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 4px; border-radius: 2px;
+  .range-dual { height: var(--slide); }
+  .range-dual::before { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 2px); height: 4px; border-radius: 2px;
     background: linear-gradient(to right, color-mix(in srgb, var(--accent) 18%, transparent) var(--from), var(--accent) var(--from), var(--accent) var(--to), color-mix(in srgb, var(--accent) 18%, transparent) var(--to)); }
-  .range-dual input { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: 18px; margin: 0; background: transparent; pointer-events: none; }
+  .range-dual input { -webkit-appearance: none; appearance: none; position: absolute; inset: 0; width: 100%; height: var(--slide); margin: 0; background: transparent; pointer-events: none; touch-action: pan-y; }
   .range-dual input::-webkit-slider-runnable-track { height: 4px; background: transparent; }
   .range-dual input::-moz-range-track { background: transparent; }
-  .range-dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: pointer; width: 14px; height: 14px; margin-top: -5px; border-radius: 999px; background: var(--accent); border: 0; }
-  .range-dual input::-moz-range-thumb { pointer-events: auto; cursor: pointer; width: 14px; height: 14px; border-radius: 999px; background: var(--accent); border: 0; }
+  .range-dual input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; cursor: pointer; width: var(--knob); height: var(--knob); margin-top: calc((4px - var(--knob)) / 2); border-radius: 999px; background: #fff; border: 0; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.35); transition: scale 200ms var(--spring); }
+  .range-dual input::-moz-range-thumb { pointer-events: auto; cursor: pointer; width: var(--knob); height: var(--knob); border-radius: 999px; background: #fff; border: 0; box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 2px 6px rgb(0 0 0 / 0.35); transition: scale 200ms var(--spring); }
+  .range-dual input:active::-webkit-slider-thumb { scale: 1.12; }
+  .range-dual input:active::-moz-range-thumb { scale: 1.12; }
   /* The crosshair's cross may reach past the plot at the first / last point. */
   .crosshair-chart .recharts-surface { overflow: visible; }
   .glass {
@@ -210,7 +287,7 @@
   .warn-text   { @apply text-warn   font-mono font-medium; }
 
   /* Popovers and menus grow from their trigger: set origin-* next to it. */
-  .pop-in { animation: pop-in 180ms var(--ease-out); }
+  .pop-in { animation: pop-in 320ms var(--spring); }
 
   /* Small controls that show on hover or keyboard focus with a mouse, and are
      always there on touch screens, where nothing hovers (.on-hover). The ⋯
@@ -229,9 +306,9 @@
   }
 
   /* Feedback kit (components/feedback.jsx). Exits are faster than entrances. */
-  .toast-in { animation: toast-in 220ms var(--ease-out); }
+  .toast-in { animation: toast-in 420ms var(--spring); }
   .toast-out { animation: toast-out 140ms ease-in forwards; }
-  .dialog-in { animation: dialog-in 200ms var(--ease-out); }
+  .dialog-in { animation: dialog-in 380ms var(--spring); }
   .backdrop-in { animation: fade-in 160ms ease-out; }
   .fade-in { animation: fade-in 200ms ease-out; }
   /* Recent activity (Trades): a new row opens, then the flown picture lands. */
@@ -244,21 +321,14 @@
   .card-done-badge { animation: card-done-badge 520ms var(--ease-out) forwards; }
   .card-exit { animation: card-exit 200ms ease-in forwards; pointer-events: none; }
 
-  /* Snipes filters: above the list the panel opens downwards; beside it (xl)
-     its column closes while the panel slides out and the list widens. */
-  .snipe-filters { display: grid; grid-template-rows: 0fr; visibility: hidden;
-    transition: grid-template-rows 380ms cubic-bezier(0.32, 0.72, 0, 1), width 380ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 380ms; }
-  .snipe-filters[data-open='true'] { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
-  .snipe-filters-clip { min-height: 0; overflow: hidden; }
-  .snipe-filters-panel { margin-bottom: 16px; opacity: 0; transform: translateY(-8px);
-    transition: opacity 220ms ease-out, transform 380ms cubic-bezier(0.32, 0.72, 0, 1); }
+  /* Snipes filters beside the list (xl; smaller screens have them in a sheet): the
+     column closes while the panel slides out and the list widens. */
+  .snipe-filters { flex-shrink: 0; width: 0; visibility: hidden; transition: width 380ms var(--spring), visibility 0s 380ms; }
+  .snipe-filters[data-open='true'] { width: 276px; visibility: visible; transition-delay: 0s; }
+  .snipe-filters-clip { height: 100%; min-height: 0; overflow: hidden; }
+  .snipe-filters-panel { width: 256px; margin-left: 20px; opacity: 0; transform: translateX(24px);
+    transition: opacity 220ms ease-out, transform 380ms var(--spring); }
   .snipe-filters[data-open='true'] .snipe-filters-panel { opacity: 1; transform: none; transition-duration: 300ms, 380ms; }
-  @media (min-width: 1280px) {
-    .snipe-filters { flex-shrink: 0; width: 0; grid-template-rows: minmax(0, 1fr); }
-    .snipe-filters[data-open='true'] { width: 276px; grid-template-rows: minmax(0, 1fr); }
-    .snipe-filters-clip { height: 100%; }
-    .snipe-filters-panel { width: 256px; margin: 0 0 0 20px; transform: translateX(24px); }
-  }
   @media (min-width: 1400px) {
     .snipe-filters[data-open='true'] { width: 304px; }
     .snipe-filters-panel { width: 280px; margin-left: 24px; }
@@ -294,19 +364,19 @@
 }
 
 @keyframes toast-in {
-  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  from { opacity: 0; transform: translateY(20px) scale(0.96); }
   to   { opacity: 1; transform: none; }
 }
 @keyframes toast-out {
   to { opacity: 0; transform: translateY(4px) scale(0.98); }
 }
 @keyframes dialog-in {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; transform: scale(0.94); filter: blur(4px); }
   to   { opacity: 1; transform: none; }
 }
 
 @keyframes pop-in {
-  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+  from { opacity: 0; transform: scale(0.92); }
   to   { opacity: 1; transform: none; }
 }
 
@@ -319,6 +389,7 @@
   .land-in { animation: none; }
   .snipe-filters { transition: none; }
   .snipe-filters-panel { transform: none; transition: opacity 120ms ease; }
+  .slider::-webkit-slider-thumb, .range-dual input::-webkit-slider-thumb { transition: none; }
   .tour-progress { animation: none; transform: none; }
   .tour-shot { transition: opacity 160ms ease; filter: none !important; scale: none !important; }
   button:not(:disabled):active, a.press:active { scale: none; }

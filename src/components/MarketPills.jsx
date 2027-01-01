@@ -98,7 +98,7 @@ export default function MarketPills({ theme, value, onChange, platforms, label =
           role="listbox"
           aria-label="Other markets"
           style={{ position: 'fixed', width: MENU_W, zIndex: 100, ...pos }}
-          className={`pop-in p-1 rounded-lg border shadow-lg overflow-y-auto ${theme.panel} ${theme.cardBorder}`}
+          className={`pop-in r-menu border shadow-lg overflow-y-auto ${theme.material} ${theme.cardBorder}`}
         >
           {rest.map((p) => (
             <li key={p.value}>
@@ -107,7 +107,7 @@ export default function MarketPills({ theme, value, onChange, platforms, label =
                 role="option"
                 aria-selected={value === p.value}
                 onClick={() => { onChange(p.value); setPos(null); }}
-                className={`w-full h-7 px-2 flex items-center gap-2 rounded-md text-[12px] ${value === p.value ? theme.navActive : `${theme.textSecondary} ${theme.itemHoverBg}`}`}
+                className={`w-full h-7 px-2 flex items-center gap-2 rounded-inner text-[12px] ${value === p.value ? theme.navActive : `${theme.textSecondary} ${theme.itemHoverBg}`}`}
               >
                 <Logo p={p} />
                 <span className="flex-1 text-left">{p.label}</span>

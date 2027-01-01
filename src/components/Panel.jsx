@@ -8,8 +8,8 @@
 // replaces the inset's padding (e.g. "p-0" for a list that runs edge to edge).
 import React from "react";
 
-export const panelFrame = (theme = {}) => `rounded-xl p-1.5 ${theme.card}`;
-export const panelInset = (theme = {}) => `rounded-lg ${theme.inset}`;
+export const panelFrame = (theme = {}) => `r-card ${theme.card}`;
+export const panelInset = (theme = {}) => `rounded-inner ${theme.inset}`;
 
 export default function Panel({
   theme, title, aside, children, className = "", bodyClassName = "p-4", as: Tag = "section", ...rest

@@ -1,9 +1,10 @@
 // A month's result as a picture to share (Analytics → Share a month). The
 // preview is the file itself; amounts can be left out before it goes anywhere.
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, Download, Share2, X } from "lucide-react";
+import { Copy, Download, Share2 } from "lucide-react";
 import { Select, Switch } from "./ui";
-import { panelFrame, panelInset } from "./Panel";
+import { panelInset } from "./Panel";
+import Sheet, { SheetHeader } from "./Sheet";
 import { useCanvasActions } from "../hooks/useCanvasActions";
 import { useDialog } from "../hooks/useDialog";
 import { useSettings } from "../hooks/useSettings";
@@ -35,23 +36,12 @@ export default function MonthRecapModal({ theme, items, onClose }) {
 
   const { download, copy, share } = useCanvasActions(canvasRef, `skinroi-${month}.png`);
 
-  const quiet = `h-9 px-3.5 rounded-lg text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`;
-  const main = `h-9 px-4 rounded-lg text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${theme.primary}`;
+  const quiet = `h-9 coarse:h-11 px-3.5 rounded-btn text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`;
+  const main = `h-9 coarse:h-11 px-4 sq-clip rounded-btn text-[13px] font-medium inline-flex items-center justify-center gap-1.5 ${theme.primary}`;
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 backdrop-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="recap-title"
-        tabIndex={-1}
-        className={`dialog-in w-full max-w-md max-h-[94dvh] flex flex-col shadow-2xl focus:outline-none ${panelFrame(theme)}`}
-      >
-        <div className="flex items-center gap-3 pl-3 pr-1 pb-1.5">
-          <h2 id="recap-title" className={`text-[13px] font-semibold ${theme.text}`}>Share a month</h2>
-          <button type="button" onClick={onClose} className={`ml-auto h-8 w-8 inline-flex items-center justify-center rounded-lg ${theme.subtext} ${theme.textHover}`} aria-label="Close"><X size={16} /></button>
-        </div>
+    <Sheet theme={theme} onClose={onClose} size="sm:max-w-md" dialogRef={dialogRef} aria-labelledby="recap-title">
+        <SheetHeader theme={theme} id="recap-title" title="Share a month" onClose={onClose} />
 
         <div className={`min-h-0 overflow-y-auto p-4 flex flex-col gap-4 ${panelInset(theme)}`}>
           <canvas
@@ -74,7 +64,6 @@ export default function MonthRecapModal({ theme, items, onClose }) {
           {copy && <button type="button" onClick={copy} className={share ? quiet : main}><Copy size={14} /> Copy image</button>}
           {share && <button type="button" onClick={share} className={main}><Share2 size={14} /> Share</button>}
         </div>
-      </div>
-    </div>
+    </Sheet>
   );
 }
