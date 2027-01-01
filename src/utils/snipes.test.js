@@ -112,7 +112,7 @@ test("version 5 filters keep their choices and get the new buy markets", () => {
 
 test("hides volatile, stale, old and unprofitable deals", () => {
   expect(passes(deal({ refs: { youpin: ref({ change7d: -30 }) } }))).toBe(false);
-  expect(passes(deal({ refs: { youpin: ref({ updatedAt: NOW - 3 * 3600_000 }) } }))).toBe(false);
+  expect(passes(deal({ refs: { youpin: ref({ updatedAt: NOW - 5 * 3600_000 }) } }))).toBe(false);
   expect(passes(deal({ seenAt: NOW - 60 * 60_000 }), f({ maxAgeMin: 30 }))).toBe(false);
   expect(passes(deal({ priceUsd: 98 }))).toBe(false);
 });
@@ -149,5 +149,22 @@ test("version 6 filters keep their choices and get only the markets added since"
   expect(m.buyMarkets).toContain("csmoney");
   expect(m.buyMarkets).not.toContain("skinport");
   expect(m.sellMarkets).toEqual(["youpin"]);
-  expect(m.maxRefAgeMin).toBe(120);
+  expect(m.maxRefAgeMin).toBe(240);
+});
+
+test("version 7 filters keep their markets and the 2 h price age becomes 4 h", () => {
+  const saved = { version: 7, buyMarkets: ["csfloat"], sellMarkets: ["youpin"], maxRefAgeMin: 120 };
+  expect(migrateFilters(saved)).toEqual({ ...saved, maxRefAgeMin: 240, version: 8 });
+  expect(migrateFilters({ ...saved, maxRefAgeMin: 30 }).maxRefAgeMin).toBe(30);
+});
+
+test("sells where the price is new enough when the best one is too old", () => {
+  const d = deal({ refs: { youpin: ref({ priceUsd: 130, updatedAt: NOW - 5 * 3600_000 }), buff163: ref({ priceUsd: 120 }) } });
+  expect(selectSnipes([d], f(), { now: NOW })[0].refMarket).toBe("buff163");
+});
+
+test("a lowest ask found days ago shows while it is still being read", () => {
+  const d = deal({ itemLevel: true, seenAt: NOW - 50 * 3600_000, readAt: NOW - 3600_000 });
+  expect(passes(d)).toBe(true);
+  expect(passes({ ...d, readAt: undefined })).toBe(false);
 });

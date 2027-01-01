@@ -6,6 +6,7 @@
 // grouped into one line ("2x ..."). Items worth less than `minPrice` are left out.
 // Icons are the user's own: emoji (🔪 🧤 🔥) and Steam emoticons such as
 // :emeraldgem:, which Steam shows when the poster owns that emoticon.
+import { realApplied } from "./stickers";
 import { sellPricesFor } from "./sellPrices";
 import { sellPriceTarget } from "../shared/dopplerPhase";
 import { patternPercent } from "../shared/patternPercent";
@@ -92,7 +93,7 @@ export function roundTotal(n) {
 export function stickerText(stickers) {
   const byName = new Map();
   let unnamed = 0;
-  for (const s of Array.isArray(stickers) ? stickers : []) {
+  for (const s of realApplied(stickers)) {
     const name = String(s?.name || "").replace(/^Sticker \| /, "").replace(/ \| /g, " ").trim();
     if (!name || name === "Sticker") unnamed += 1;
     else byName.set(name, (byName.get(name) || 0) + 1);

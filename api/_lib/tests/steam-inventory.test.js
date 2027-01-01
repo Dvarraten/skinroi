@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FakeRedis } from './helpers.js';
 import { setRedisForTests } from '../redis.js';
-import { loadSteamInventory, saveExtensionInventory } from '../steam-inventory.js';
+import { loadSteamInventory, parseAppliedInfo, saveExtensionInventory } from '../steam-inventory.js';
 import { networkError } from '../snipes/normalize.js';
 
 const STEAM_ID = '76561198000000001';
@@ -134,4 +134,21 @@ test('a carried held list keeps its own age and drops what is listed again', asy
   const out = await loadSteamInventory(STEAM_ID);
   assert.equal(out.source, 'extension');
   assert.equal(out.held, undefined);
+});
+
+const stickerInfo = (names) => [{ value: `<br><div id="sticker_info"><center>${names.map((_, i) => `<img width=64 height=48 src="https://x/${i}.png">`).join('')}<br>Sticker: ${names.join(', ')}</center></div>` }];
+
+test('a comma inside a sticker name does not make it two stickers', () => {
+  const four = Array(4).fill('ropz (Gold, Champion) | Austin 2025');
+  const mixed = ["Don't Worry, I'm Pro", 'Run CT, Run', 'Run T, Run', 'Rock, Paper, Scissors (Foil)', 'Hi, My Game Is'];
+  for (const names of [four, mixed, ['Crown (Foil)', 'Run T, Run', 'Crown (Foil)']]) {
+    const out = parseAppliedInfo(stickerInfo(names), 'sticker_info', 'Sticker');
+    assert.deepEqual(out, names.map((name, i) => ({ name, image: `https://x/${i}.png` })));
+  }
+});
+
+test('names that cannot be told apart never add stickers without a picture', () => {
+  const html = stickerInfo(['A']);
+  html[0].value = html[0].value.replace('Sticker: A', 'Sticker: New, Name');
+  assert.deepEqual(parseAppliedInfo(html, 'sticker_info', 'Sticker'), [{ name: 'Sticker', image: 'https://x/0.png' }]);
 });

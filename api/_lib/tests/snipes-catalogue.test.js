@@ -7,6 +7,7 @@ import { liquidityScore } from '../../../src/shared/liquidity.js';
 import { SNIPE_BUY_IDS, SNIPE_SELL_IDS } from '../../../src/shared/csmMarkets.js';
 import { SHOP_IDS } from '../../../src/shared/marketShops.js';
 import { PLAN_KEY } from '../csm/store.js';
+import { demoDeals, demoSource } from '../snipes/demo.js';
 import { ensureFresh, loadSnipes } from '../snipes/scan.js';
 import { loadCatalogueDeals, pickDeals, recordDeals, resetCatalogueForTests, saveCatalogueDeals } from '../snipes/catalogue.js';
 
@@ -84,4 +85,19 @@ test('the scan shows them beside its own', async (t) => {
   assert.equal(typeof redis.data.get('skinroi:snipes:deals'), 'string');
   const { deals: list } = await loadSnipes();
   assert.deepEqual(list.map((d) => d.market), ['skinvault']);
+});
+
+test('the preview reads them itself when nobody has scanned, and only shows what its filters let through', async () => {
+  const HOUR = 3600_000;
+  const at = now - HOUR;
+  const fresh = record({ SKINVAULT: row(2200) });
+  await saveCatalogueDeals(redis, new Map([[NAME, fresh]]), { links: LINKS, now: at });
+  assert.deepEqual(await demoSource({ deals: [], meta: { updatedAt: now } }, now), [], 'a new list is enough');
+  const source = await demoSource({ deals: [], meta: null }, now);
+  const [d, ...more] = demoDeals(source, now);
+  assert.equal(more.length, 0);
+  assert.equal(d.market, 'skinvault');
+  assert.equal(d.url, undefined);
+  assert.deepEqual(demoDeals(source, at + 60_000), [], 'too new');
+  assert.deepEqual(demoDeals(source, now + 5 * HOUR), [], 'prices too old');
 });

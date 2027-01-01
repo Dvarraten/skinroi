@@ -245,7 +245,7 @@ export default function SnipesPage({ theme, rates, demo = false, onLogin }) {
 
             <div className={`xl:flex-1 xl:min-h-0 xl:overflow-y-auto [scrollbar-gutter:stable] ${panelInset(theme)}`}>
               {error && <p className="px-3 py-6 text-sm text-loss">{error}</p>}
-              {!error && loading && <p className={message}>Scanning markets…</p>}
+              {!error && loading && visible.length === 0 && <p className={message}>Scanning markets…</p>}
               {!error && !loading && visible.length === 0 && (
                 <p className={message}>
                   {!filters.buyMarkets.length || !filters.sellMarkets.length

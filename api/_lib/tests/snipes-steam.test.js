@@ -59,9 +59,10 @@ test('steamRef: feed first, then the last known one, then SteamDT', () => {
 
 test('the demo ranks deals without the Steam price', () => {
   const old = 0;
+  const busy = { bidUsd: 11, askUsd: 11, count: 900 };
   const deals = demoDeals([
-    { id: 'a', seenAt: old, priceUsd: 10, refs: { youpin: { priceUsd: 11 }, steam: { priceUsd: 30 } } },
-    { id: 'b', seenAt: old, priceUsd: 10, refs: { youpin: { priceUsd: 12 } } },
+    { id: 'a', market: 'csfloat', seenAt: old, priceUsd: 10, refs: { youpin: { ...busy, priceUsd: 11 }, steam: { priceUsd: 30 } } },
+    { id: 'b', market: 'csfloat', seenAt: old, priceUsd: 10, refs: { youpin: { ...busy, priceUsd: 12 } } },
   ], 60 * 60 * 1000);
   assert.deepEqual(deals.map((d) => d.id), ['b', 'a']);
 });

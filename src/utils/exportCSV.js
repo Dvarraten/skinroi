@@ -5,6 +5,7 @@
 // backup; the formatted spreadsheet for reading is exportSheet.js.
 import { downloadFile } from './downloadFile';
 import { periodFileName } from './exportPeriod';
+import { realApplied } from './stickers';
 
 export const CSV_HEADERS = [
   'Skin Name', 'Purchase Date', 'Website Bought On', 'Purchase Price', 'Sold Date', 'Website Sold On',
@@ -40,7 +41,7 @@ const row = (item) => [
   item.isTransaction ? number(item.transactionFeePercent) : '',
   number(item.floatValue, null),
   item.paintSeed ?? '',
-  (item.stickers || []).map((s) => s.name).filter(Boolean).join(', '),
+  realApplied(item.stickers).map((s) => s.name).filter(Boolean).join(', '),
   JSON.stringify(item),
 ].map(cell).join(';');
 
