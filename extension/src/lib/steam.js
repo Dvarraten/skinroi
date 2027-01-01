@@ -269,7 +269,8 @@ export async function fetchInventoryDescriptions(steamId) {
 
 // Only what the server's normalizeInventory reads, so the push stays small:
 // asset ids, the descriptions' name / icon / flags plus sticker and charm
-// lines, and float + paint seed per asset.
+// lines, and float + paint seed + inspect data (the one in hex, which says where
+// the stickers sit) per asset.
 export function slimInventoryPage(body) {
   const keepLine = (d) => typeof d?.value === 'string' && /sticker_info|keychain_info/.test(d.value);
   return {
@@ -289,7 +290,8 @@ export function slimInventoryPage(body) {
     })),
     asset_properties: (body?.asset_properties || []).map((e) => ({
       assetid: String(e.assetid),
-      asset_properties: (e.asset_properties || []).filter((p) => p.propertyid === 1 || p.propertyid === 2),
+      asset_properties: (e.asset_properties || [])
+        .filter((p) => p.propertyid === 1 || p.propertyid === 2 || /^[0-9A-F]{24,1200}$/i.test(p.string_value || '')),
     })),
   };
 }

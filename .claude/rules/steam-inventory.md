@@ -77,6 +77,8 @@ has both ids: from 0.9.5 the extension sends the pairs (`tradedFrom`), rows carr
 on Trades get their details from the same copy on the server (`withInventoryDetails`, one Redis read of
 the whole inventory, so only while a skin from the last 30 min has no float).
 
+`asset_properties` also has the item's inspect data, as hex text. It is found by its shape, not by its property number.
+
 ## Doppler phase
 
 Steam names every phase alike, but each has its own icon.

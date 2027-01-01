@@ -101,22 +101,47 @@ function crc32(bytes) {
 }
 
 // The data of an item somebody describes, for the 3D view, which reads the same format:
-// weapon, paint, float, pattern and StatTrak™.
-export function encodeInspectItem({ defIndex, paintIndex, seed, float, statTrak = false }) {
+// weapon, paint, float, pattern, StatTrak™, stickers [{ id, slot, wear }] and charms
+// [{ id, pattern }]. Without a place of its own a sticker sits where its slot has it.
+export function encodeInspectItem({ defIndex, paintIndex, seed, float, statTrak = false, stickers = [], charms = [] }) {
   const view = new DataView(new ArrayBuffer(4));
   view.setFloat32(0, float);
-  const body = [];
-  const varint = (value) => {
-    let left = value;
-    for (; left > 127; left = Math.floor(left / 128)) body.push((left % 128) + 128);
-    body.push(left);
+  const message = () => {
+    const out = [];
+    const varint = (value) => {
+      let left = value;
+      for (; left > 127; left = Math.floor(left / 128)) out.push((left % 128) + 128);
+      out.push(left);
+    };
+    return { out, varint, field: (number, value) => { varint(number * 8); varint(value); } };
   };
-  const field = (number, value) => { varint(number * 8); varint(value); };
+  const { out: body, varint, field } = message();
+  const part = (number, { out }) => { varint(number * 8 + 2); varint(out.length); body.push(...out); };
   field(3, defIndex);
   field(4, paintIndex);
+  // Quality 9 is StatTrak™: without it the 3D view leaves the counter off.
+  if (statTrak) field(6, 9);
   field(7, view.getUint32(0));
   field(8, seed);
   if (statTrak) { field(9, 0); field(10, 0); }
+  for (const { id, slot, wear } of stickers) {
+    const one = message();
+    one.field(1, slot);
+    one.field(2, id);
+    if (wear > 0) {
+      const bytes = new DataView(new ArrayBuffer(4));
+      bytes.setFloat32(0, wear, true);
+      one.out.push(3 * 8 + 5, ...new Uint8Array(bytes.buffer));
+    }
+    part(12, one);
+  }
+  for (const { id, pattern } of charms) {
+    const one = message();
+    one.field(1, 0);
+    one.field(2, id);
+    if (pattern > 0) one.field(10, pattern);
+    part(20, one);
+  }
   const bytes = [0, ...body];
   const crc = crc32(bytes);
   const check = ((crc & 0xffff) ^ Math.imul(body.length, crc)) >>> 0;

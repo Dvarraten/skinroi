@@ -1,8 +1,8 @@
 // The main item list — renders cards for Active, Pending, and Sold tabs.
 // Sell form collapses to a single button by default; click to expand.
 // Trash icon revealed on card hover. Wear chip top-left, notes chip top-right on the image.
-import React, { memo, useCallback, useState, useRef, useEffect, useMemo } from "react";
-import { Trash2, CheckCircle, PackageCheck, Tag, Archive, ChevronRight, X, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale, Pencil, Undo2 } from "lucide-react";
+import React, { memo, Suspense, useCallback, useState, useRef, useEffect, useMemo } from "react";
+import { Camera, Trash2, CheckCircle, PackageCheck, Tag, Archive, ChevronRight, X, ArrowDownUp, MoreHorizontal, Layers, Search, Package, Receipt, Download, Scale, Pencil, Undo2 } from "lucide-react";
 import { EmptyState, Spinner } from "./feedback";
 import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
@@ -31,6 +31,11 @@ import MarketCompareModal from "./MarketCompareModal";
 import { useMarketRows } from "../hooks/useMarketRows";
 import { compareRows, freshestOwnRows, mergeMarketRows } from "../utils/marketCompare";
 import { useBackCloses } from "../hooks/useBackCloses";
+import { hasWear } from "../shared/skinFacts";
+import { lazyPage } from "../utils/lazyPage";
+
+// Its own file: Portfolio must not wait for what a click opens.
+const ItemPictureModal = lazyPage(() => import("./ItemPictureModal"));
 
 // Marks the market that pays more after fees.
 function BestTag({ show }) {
@@ -291,13 +296,15 @@ const openSellForm = (item, { sellData, setSellData, setSellPlatform, setSellOpe
 
 // Portfolio's ⋯ menu for one item (cards and list rows). A sold item can be
 // corrected, taken back or removed; a deposit / withdrawal only removed.
-function itemActions(item, { onSell, onReceived, onCompare, onEdit, onList, onStorage, onUnsell, onDelete }) {
+function itemActions(item, { onSell, onReceived, onCompare, onEdit, onList, onStorage, onUnsell, onDelete, onPicture }) {
   const remove = (label) => ({ label, icon: <Trash2 size={12} />, danger: true, onClick: onDelete });
   if (item.isTransaction) return [remove('Delete')];
   const edit = { label: 'Edit', icon: <Pencil size={12} />, onClick: () => onEdit([item]) };
+  const picture = hasWear(item.itemName) ? [{ label: 'Create picture', icon: <Camera size={12} />, onClick: () => onPicture(item.id) }] : [];
   if (item.sold) {
     return [
       edit,
+      ...picture,
       { label: 'Move back to Holding', icon: <Undo2 size={12} />, onClick: () => onUnsell(item.id) },
       remove('Delete'),
     ];
@@ -311,6 +318,7 @@ function itemActions(item, { onSell, onReceived, onCompare, onEdit, onList, onSt
     ...(item.pending ? [] : [{
       label: item.inStorage ? 'Not in storage unit' : 'In storage unit', icon: <Archive size={12} />, onClick: () => onStorage([item.id], !item.inStorage),
     }]),
+    ...picture,
     ...compareAction(onCompare, item),
     remove(item.pending ? 'Cancel purchase' : 'Delete'),
   ];
@@ -458,7 +466,7 @@ const ItemCard = memo(function ItemCard({
   menuActions = false,
   sellPrices = null,
   onCompare = null,
-  onEdit, onList, onStorage, onOpen, handleUnsellItem,
+  onEdit, onList, onStorage, onOpen, onPicture, handleUnsellItem,
 }) {
   const [localSellAmount, setLocalSellAmount] = useState('');
   // The sell form starts on the market picked in Settings.
@@ -518,6 +526,7 @@ const ItemCard = memo(function ItemCard({
     onUnsell: handleUnsellItem,
     // No confirm: App removes it at once and the toast offers Undo.
     onDelete,
+    onPicture,
   });
   const hasMenu = menuActions || item.sold;
   const open = !selectMode && !item.isTransaction ? () => onOpen(item.id) : undefined;
@@ -786,7 +795,7 @@ const ListRow = memo(function ListRow({
   onExpandGroup,
   sellPrices = null,
   onCompare = null,
-  onEdit, onList, onStorage, onOpen, handleUnsellItem,
+  onEdit, onList, onStorage, onOpen, onPicture, handleUnsellItem,
 }) {
   const [sellOpen, setSellOpen] = useState(false);
   const [localSellAmount, setLocalSellAmount] = useState('');
@@ -842,6 +851,7 @@ const ListRow = memo(function ListRow({
     onStorage,
     onUnsell: handleUnsellItem,
     onDelete: () => handleDeleteItem(item.id),
+    onPicture,
   });
 
   const open = item.isTransaction ? undefined : () => onOpen(item.id);
@@ -1030,6 +1040,10 @@ export default function ItemGrid({
   // The item open in the detail view, by id so it follows edits.
   const [detailId, setDetailId] = useState(null);
   const closeDetail = useCallback(() => setDetailId(null), []);
+  // The item whose picture is being made, if any.
+  const [pictureId, setPictureId] = useState(null);
+  const closePicture = useCallback(() => setPictureId(null), []);
+  const pictureItem = pictureId == null ? null : allItems.find((i) => i.id === pictureId);
   const stepList = useMemo(() => sortedItems.filter((i) => !i.isTransaction), [sortedItems]);
   const modals = (<>
     {detailId != null && (
@@ -1038,7 +1052,11 @@ export default function ItemGrid({
         onPick={setDetailId} onClose={closeDetail}
         onEdit={(list) => { closeDetail(); setEditing(list); }}
         onCompare={onCompare && ((item) => { closeDetail(); onCompare(item); })}
+        onPicture={(id) => { closeDetail(); setPictureId(id); }}
       />
+    )}
+    {pictureItem && (
+      <Suspense fallback={null}><ItemPictureModal theme={theme} item={pictureItem} onClose={closePicture} /></Suspense>
     )}
     {compareItem && (
       <MarketCompareModal theme={theme} item={compareItem} demo={!!sellPrices?.demo} onClose={() => setCompareItem(null)} />
@@ -1138,6 +1156,7 @@ export default function ItemGrid({
     onEdit: setEditing,
     onList: setListing,
     onOpen: setDetailId,
+    onPicture: setPictureId,
   };
 
   const loadMore = hasMore ? (

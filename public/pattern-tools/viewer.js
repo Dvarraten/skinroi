@@ -6,13 +6,15 @@ const ORIGIN = 'https://skins.cstema.lt';
 const EMBED = `${ORIGIN}/embed/`;
 const KEY = '';
 // For the viewer to answer, then for it to fetch the item's model and textures.
+// Gloves took a minute on a computer without a graphics card.
 const ANSWER_MS = 20000;
-const LOAD_MS = 60000;
+const LOAD_MS = 120000;
 
 // target: { inspect: link } or { def, paint }. `fallback` makes what to show
 // instead when the viewer doesn't answer or can't show the item. The figure's
 // change({ float }) changes the item shown, without loading it again; show(target, options)
-// shows another one, and save() downloads a picture of it. `settings` go in the frame's address. A 'loaded' event says it is there.
+// shows another one, save() downloads a picture of it, and pictures() gives { front, back } as
+// see-through PNG blobs (the site's Portfolio uses that one). `settings` go in the frame's address. A 'loaded' event says it is there.
 export function viewer(target, options, fallback, settings = '') {
   const figure = document.createElement('figure');
   const frame = document.createElement('iframe');
@@ -56,7 +58,7 @@ export function viewer(target, options, fallback, settings = '') {
     // Another check has replaced this one.
     if (!figure.isConnected) return stop();
     if (event.origin !== ORIGIN || event.source !== frame.contentWindow) return undefined;
-    const { type, dataUrl } = event.data || {};
+    const { type, dataUrl, front, back } = event.data || {};
     if (type === 'cs3d:ready') {
       clearInterval(nudge);
       answered = true;
@@ -71,6 +73,9 @@ export function viewer(target, options, fallback, settings = '') {
       figure.dispatchEvent(new Event('loaded'));
     }
     if (type === 'cs3d:error') giveUp();
+    if (type === 'cs3d:screenshots' && front instanceof Blob && back instanceof Blob) {
+      figure.dispatchEvent(new CustomEvent('pictures', { detail: { front, back } }));
+    }
     if (type === 'cs3d:screenshot' && dataUrl?.startsWith('data:image/png')) {
       const link = document.createElement('a');
       link.href = dataUrl;
@@ -85,6 +90,11 @@ export function viewer(target, options, fallback, settings = '') {
     window.removeEventListener('message', onMessage);
   }
   figure.save = () => send({ type: 'cs3d:screenshot' });
+  figure.pictures = () => new Promise((resolve, reject) => {
+    const late = setTimeout(() => reject(new Error('no pictures')), LOAD_MS);
+    figure.addEventListener('pictures', (event) => { clearTimeout(late); resolve(event.detail); }, { once: true });
+    send({ type: 'cs3d:screenshots', longSide: 2400 });
+  });
   window.addEventListener('message', onMessage);
   wait(ANSWER_MS);
   // Without a referrer the viewer only says it is ready once it has heard from us.
