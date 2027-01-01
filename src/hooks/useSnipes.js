@@ -2,6 +2,8 @@
 // The server rescans at most every ~90s and the extension pushes every 2 min,
 // so polling faster only re-reads Redis. Each poll sends ?since= so an
 // unchanged deal list costs one small read instead of the whole list.
+// The first request asks for the stored deals (?stored=1), so the list shows at once; the
+// second may wait for a scan. loading is true until that one has answered.
 // demo = logged-out preview: delayed deals without buy links, polled slowly.
 // The preview starts with example deals (utils/demoSnipes) so it never opens
 // empty, and swaps them for the server's delayed deals once some of them pass the demo's filters.
@@ -23,12 +25,12 @@ export function useSnipes({ demo = false } = {}) {
   const aliveRef = useRef(true);
   const sinceRef = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async ({ stored = false } = {}) => {
     try {
       const since = sinceRef.current;
       const url = demo
         ? `${BASE}/api/snipes?demo=1`
-        : `${BASE}/api/snipes${since ? `?since=${since}` : ""}`;
+        : `${BASE}/api/snipes${stored ? "?stored=1" : since ? `?since=${since}` : ""}`;
       const res = await fetch(url, { credentials: "include" });
       if (!aliveRef.current) return;
       if (res.status === 401) {
@@ -53,16 +55,20 @@ export function useSnipes({ demo = false } = {}) {
       setError(null);
     } catch (e) {
       // The demo keeps showing its example deals instead of an error.
-      if (aliveRef.current && !demo) setError(e.message);
+      if (aliveRef.current && !demo && !stored) setError(e.message);
     } finally {
-      if (aliveRef.current) setLoading(false);
+      if (aliveRef.current && !stored) setLoading(false);
     }
   }, [demo]);
 
   useEffect(() => {
     aliveRef.current = true;
     sinceRef.current = 0;
-    refresh();
+    const open = async () => {
+      if (!demo) await refresh({ stored: true });
+      if (aliveRef.current) await refresh();
+    };
+    open();
     const id = setInterval(() => {
       if (document.visibilityState === "visible") refresh();
     }, demo ? DEMO_POLL_MS : POLL_MS);
