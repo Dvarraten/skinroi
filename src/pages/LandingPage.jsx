@@ -141,7 +141,7 @@ function Tour({ theme, isDark }) {
               aria-controls="tour-panel"
               tabIndex={on ? 0 : -1}
               onClick={() => pick(i)}
-              className={`relative overflow-hidden text-left rounded-lg px-1 sm:px-2.5 lg:px-3.5 py-2 lg:py-3 transition-colors ${on ? theme.navActive : `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}`}
+              className={`relative overflow-hidden text-left rounded-lg px-1 sm:px-2.5 lg:px-3.5 py-2 lg:py-3 transition-colors ${on ? theme.rowActive : `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}`}
             >
               <span className="block text-[13px] lg:text-sm font-semibold tracking-[-0.01em] text-center lg:text-left">{c.title}</span>
               <span className={`hidden lg:block text-[13px] mt-0.5 ${on ? theme.textSecondary : theme.subtext}`}>{c.line}</span>

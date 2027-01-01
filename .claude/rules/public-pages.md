@@ -180,9 +180,11 @@ The one-weapon lists stay short, have a by-wear table and link `/skins/{weapon}`
 say cheapest, so the two don't compete. One page per colour holds all its budgets, since separate pages per
 budget would be near copies. `/loadouts` shows each colour's most expensive set (the owner's wish). A list under 3 items, or a loadout missing a slot, is noindex.
 
-`/cases`, `/collections`, `/stickers` (with a page each) and `/charms`, `/agents` are these pages too
-(`skin-pages/items.js`). Their names are a snapshot in `items-data.js`: run
-`node scripts/build-item-pages.js` when Valve adds a case, collection, sticker or charm. Cases, stickers,
+`/cases`, `/collections`, `/stickers`, `/charms` and `/agents`, with a page for each of their items, are these pages too
+(`skin-pages/items.js`). A sticker and a sticker set have the same kind of address (`/stickers/{slug}`); the set wins.
+Every place that shows a sticker, charm or agent links its own page, never a market (the owner's wish). Their names are a snapshot in `items-data.js`: run
+`node scripts/build-item-pages.js` when Valve adds a case, collection, sticker or charm. It also asks the 3D view's
+own lists which items it has and which charms look different per pattern; an item it lacks gets no 3D button until the next run. Cases, stickers,
 charms and agents have their own price answer (`?skinPrices=items`, `skinroi:itemprices:1`): the skins'
 answer alone was 3.4 MB in Dec 2026 and Vercel stops a response at 4.5 MB. A link to a case, collection
 or sticker set shows its most expensive item (the owner's wish). Those pictures' prices are not shown on the lists
@@ -224,13 +226,19 @@ limit, and from 70% of it every run logs an error (and tells Sentry).
 Keys are per market so one market's prices can be removed if it says no. Pages that show
 the history must read it through the CDN, one weapon at a time, never per page view.
 
+The chart "Price trend" on a skin's, case's, sticker's, charm's or agent's page does not use it, since it only began in
+December 2026: it is CSMarketAPI's sales history (`api/_lib/price-trend.js`, credits in `prices.md`). Sales come from six markets
+(Skinport, DMarket, White.market, Market.CSGO, CS.DEALS, SkinBaron), not CSFloat, YouPin or Buff163, and have no Doppler phases.
+The browser asks when the chart comes into view, and `robots.txt` keeps crawlers from it: with the prices in
+the HTML, one crawl of the 30,000 pages would use up several days' credits.
+
 ## Public pattern pages
 
 `/tools/pattern-checker`, `/patterns` and `/patterns/{skin}` (`api/_lib/pattern-pages/`,
 `/api/items?patternPage=`) reuse the skin pages' shell. Only fade and blue gem skins get a page:
 Doppler phases are on the skin pages, and a page without a number of its own is thin to Google.
 The 3D view after a check is cstema.lt's free embed (`public/pattern-tools/viewer.js`): it gets the
-link by message, so the privacy policy names it. The standard picture is there until the view has loaded, and stays if it fails.
+link by message, so the privacy policy names it. The standard picture is there until the view has loaded, and stays if it fails. Portfolio's Create picture uses the same file.
 A checked item is drawn like the top of a skin's page. Its rarity and lowest price are read out of that page's HTML
 (`fromSkinPage` in `checker.js`: `.summary .kind`, `.summary .price`), so a change to `summaryPanel()` shows there too, or breaks it.
 Dopplers get no price, since the page's is the cheapest phase's. The view's blue is not exact, and the page says so for blue skins.
@@ -246,6 +254,8 @@ view in the place of the skin's picture, with a slider under it (`cs3d:set`): on
 visitor. The view's catalogue lacks the skins in `NOT_IN_VIEW`; a new skin may be missing there for a while, and then the panel
 says that the view did not load. The owner wants no text about its maker beside it (its logo is in the view), and the facts
 beside the picture as figures and cards in a panel, not as sentences (`summary()` in `render.js`; every other public page the same way with `pageHead()` or `topWith()` and `summaryPanel()`). Narrow wears are drawn wider than they are, so the slider isn't one even scale.
+The same view, without float, is on sticker, charm and agent pages (`item-preview.js`): a charm has a slider for its pattern (0 to
+100,000), a sticker one for how scraped it is, since stickers have no pattern. Both share `view-3d.js`, with the sign shown while it loads.
 An item described by hand is written as inspect data (`encodeInspectItem`), which is how the 3D view gets its float.
 
 ## Trade up calculator

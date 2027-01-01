@@ -131,7 +131,7 @@ export function useCsfloatPrefill(csfloatPrice, exchangeRate, usdValue, setUsd, 
 }
 
 // The card's one action. Faint until the card has what it needs, then a
-// lighter grey (theme.soft, not the white primary: a grid of white buttons is
+// faint tint (theme.soft, not the filled primary: a grid of filled buttons is
 // too much contrast), so a glance shows which trades are ready.
 export function ActionButton({ theme, done, doneLabel, disabled, onClick, title, className = '', children, ...rest }) {
   const ready = !disabled && !done;

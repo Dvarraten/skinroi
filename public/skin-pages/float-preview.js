@@ -2,15 +2,11 @@
 // changes the float of the 3D view, which loads the first time it is asked for.
 import { PAINT_INDEX_PHASES } from '/pattern-tools/lib/dopplerPhase.js';
 import { encodeInspectItem } from '/pattern-tools/lib/inspectLink.js';
-import { viewer } from '/pattern-tools/viewer.js';
+import { view3d } from '/skin-pages/view-3d.js';
 
 const panel = document.querySelector('.preview');
 const slider = panel.querySelector('input');
 const phase = panel.querySelector('select');
-const button = panel.querySelector('button');
-const note = panel.querySelector('.note');
-const about = note.textContent;
-const hero = panel.closest('.panel').querySelector('.hero');
 const wears = [...panel.querySelectorAll('.wears span')].map((element) => ({
   element,
   name: element.dataset.name,
@@ -21,9 +17,6 @@ const wears = [...panel.querySelectorAll('.wears span')].map((element) => ({
 }));
 let float = wears[0].from;
 let paints = null;
-let figure = null;
-let starting = false;
-let frame = 0;
 
 // Each wear has its own scale (the narrow ones are drawn wider), so the slider's place is
 // first a wear and then a float in it.
@@ -53,48 +46,14 @@ async function item() {
     paints = (await answer.json()).filter((row) => row[3] === panel.dataset.skin);
   }
   const [defIndex, paintIndex] = paints.find((row) => !phase || PAINT_INDEX_PHASES[row[1]] === phase.value);
-  return { inspect: encodeInspectItem({ defIndex, paintIndex, seed: 1, float: Math.max(float, 0.0001), statTrak: 'stattrak' in panel.dataset }) };
+  const inspect = encodeInspectItem({ defIndex, paintIndex, seed: 1, float: Math.max(float, 0.0001), statTrak: 'stattrak' in panel.dataset });
+  return { target: { inspect }, options: { float } };
 }
 
-// The picture stays until the 3D view has something to show, and comes back without it.
-function show(state) {
-  hero.classList.toggle('in-3d', state === 'loaded');
-  button.hidden = state === 'loaded';
-  button.disabled = state === 'loading';
-  button.textContent = state === 'loading' ? 'Loading' : 'Show in 3D';
-  note.textContent = state === 'failed' ? 'The 3D view did not load. Try again.' : about;
-}
-
-function failed() {
-  figure = null;
-  show('failed');
-  return [];
-}
-
-async function start() {
-  if (figure || starting) return;
-  starting = true;
-  show('loading');
-  try {
-    figure = viewer(await item(), { float }, failed, 'bg=transparent');
-    figure.addEventListener('loaded', () => show('loaded'));
-    hero.append(figure);
-  } catch {
-    failed();
-  }
-  starting = false;
-}
-
+const view = view3d(panel, item);
 slider.addEventListener('input', () => {
   read();
-  start();
-  // At most one change per drawn frame.
-  cancelAnimationFrame(frame);
-  frame = requestAnimationFrame(() => figure?.change({ float }));
+  view.change({ float });
 });
-phase?.addEventListener('change', async () => {
-  if (figure) figure.show(await item(), { float });
-  else start();
-});
-button.addEventListener('click', start);
+phase?.addEventListener('change', () => view.swap());
 read();

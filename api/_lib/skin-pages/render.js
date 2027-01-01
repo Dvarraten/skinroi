@@ -15,6 +15,7 @@ import { itemPaths, skinSources } from './item-index.js';
 import { ICONS, STEAM } from './icons.js';
 import { anchor, sidebar, tabBar } from './sidebar.js';
 import { floatPreview } from './float-preview.js';
+import { trendPanel } from './trend.js';
 import { shareImages } from './share-image.js';
 
 export const MARKET = {
@@ -99,7 +100,7 @@ ${image ? `<meta property="og:image" content="${esc(image.square || image)}">\n<
 <link rel="icon" type="image/png" sizes="96x96" href="/icons/favicon-96.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/skinroi-icon.svg">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=15">
+<link rel="stylesheet" href="/skin-pages/page.css?v=16">
 <script src="/skin-pages/page.js?v=11"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
@@ -193,6 +194,13 @@ function phaseOffers(skin, prices, variant = skin.variants[0].variant, wears = s
     return lowest(all);
   }).filter(Boolean);
 }
+
+const phaseNote = (skin) => (/\bDoppler\b/.test(skin.name) ? 'Every phase together.' : '');
+// The chart on a skin's page: any version with a price, the one on top first.
+const skinTrend = (skin, all, best) => trendPanel(
+  all.filter((o) => o.best).map((o) => ({ name: o.name, label: [o.variant === 'Normal' ? '' : o.variant, o.wear].filter(Boolean).join(' ') || 'No wear' })),
+  { open: best?.name, note: phaseNote(skin) },
+);
 
 // The market a price is from: its logo and name.
 export const marketMark = (market) => `<img class="mark" src="/skin-pages/${market}.webp" alt="" width="18" height="18">${MARKET[market].label}`;
@@ -304,8 +312,8 @@ ${more}</section>`;
 }
 
 // A picture beside its summary.
-export const topWith = (image, alt, tier, panel) => `<div class="top still">
-<section class="panel"><div class="hero">${image ? `<img src="${esc(image)}" alt="${esc(alt)}" width="512" height="384">` : ''}</div>${tier ? `<i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i>` : ''}</section>
+export const topWith = (image, alt, tier, panel, preview = '') => `<div class="top${preview ? '' : ' still'}">
+<section class="panel"><div class="hero">${image ? `<img src="${esc(image)}" alt="${esc(alt)}" width="512" height="384">` : ''}</div>${tier ? `<i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i>` : ''}${preview}</section>
 ${panel}
 </div>`;
 
@@ -424,6 +432,7 @@ ${summary({
     more: `${preview ? '' : floatBar(skin)}${linkCards(skin, plain)}`,
   })}
 </div>
+${skinTrend(skin, all, best)}
 ${phases.length ? priceTable(`${plain} price by phase`, 'Phase', phases, phaseMarkets, (o) => `${o.phase} (${o.wear})`, (o) => `${versionPath(skin, 'Normal', o.wear)}#phases`) : ''}
 ${markets.length ? skin.variants.filter(({ variant }) => all.some((o) => o.variant === variant && o.best)).map(({ variant }) => {
     const offered = all.filter((o) => o.variant === variant);
@@ -519,6 +528,7 @@ ${summary({
     more: `${preview ? '' : floatBar(skin, float)}<div class="kinds">${versionLinks(skin, all, offer)}</div>`,
   })}
 </div>
+${best ? trendPanel([{ name: offer.name }], { note: phaseNote(skin) }) : ''}
 ${best ? marketTable(`${plain} (${wear}) price by market`, offer) : ''}
 ${phases.length ? `<div id="phases">${priceTable('Price by phase', 'Phase', phases, phaseMarkets, (o) => o.phase)}</div>` : ''}
 ${TRACK}

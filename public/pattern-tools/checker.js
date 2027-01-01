@@ -146,18 +146,24 @@ function picturePanel(image, name, views, blue) {
   const panel = element('section', '', { class: 'panel' });
   const hero = element('div', '', { class: 'hero' });
   if (image) hero.append(element('img', '', { src: image, alt: name || '', width: '512', height: '384' }));
+  // The same sign as on the skin pages (skin-pages/view-3d.js).
+  const sign = element('div', '', { class: 'loading-sign', role: 'status' });
+  sign.append(element('i', ''), element('b', 'Loading 3D view'));
+  hero.append(sign);
+  hero.classList.add('loading-3d');
   const line = element('i', '');
   const save = element('button', 'Loading 3D', { type: 'button', class: 'button', disabled: '' });
   let figure = null;
   const next = () => {
     if (!views.length) {
+      hero.classList.remove('loading-3d');
       save.replaceWith(element('p', image ? 'The 3D view did not load. This is the standard picture, not your copy.' : 'The 3D view did not load.', { class: 'note' }));
       return [];
     }
     const [target, options] = views.shift();
     figure = viewer(target, options, next, 'bg=transparent');
     figure.addEventListener('loaded', () => {
-      hero.classList.add('in-3d');
+      hero.classList.replace('loading-3d', 'in-3d');
       save.textContent = 'Save picture';
       save.disabled = false;
       // Where its colours differ from the game's enough to matter for what a pattern is worth.

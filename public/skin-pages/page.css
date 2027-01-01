@@ -15,9 +15,10 @@
   color-scheme: dark;
   --page: #151517; --card: #202023; --card-hover: #2a2a2e; --picture: #111113; --line: #323237;
   --text: #f7f7f8; --sub: #a0a0a8; --row: rgb(255 255 255 / 0.03);
-  --soft: #3b3b41; --soft-hover: #4b4b52; --primary: #ffffff; --on-primary: #000000; --profit: #3ddc84; --warn: #ffb547; --loss: #ff7070;
-  --shell: #0c0c0d; --side-text: #f7f7f8; --side-sub: #a0a0a8; --side-line: #323237; --side-open: rgb(255 255 255 / 0.07);
-  --side-hover: rgb(255 255 255 / 0.06); --side-soft: #38383f; --side-soft-hover: #45454d;
+  --soft: #3b3b41; --soft-hover: #4b4b52; --primary: #2f6db8; --on-primary: #ffffff; --profit: #3ddc84; --warn: #ffb547; --loss: #ff7070;
+  --shell: #0c0c0d; --side-text: #f7f7f8; --side-sub: #a0a0a8; --side-line: #323237; --side-open: rgb(47 109 184 / 0.22); --side-mark: #7fb0ee;
+  --side-hover: rgb(255 255 255 / 0.06); --side-soft: rgb(47 109 184 / 0.24); --side-soft-hover: rgb(47 109 184 / 0.4);
+  --button: rgb(47 109 184 / 0.24); --button-hover: rgb(47 109 184 / 0.4); --chosen: #2f6db8; --focus: #7fb0ee;
 }
 :root.light {
   color-scheme: light;
@@ -26,13 +27,14 @@
   --soft: #f5f7fa; --soft-hover: #ffffff; --primary: #1f4b82; --on-primary: #ffffff; --profit: #0f6b3a; --warn: #8a4b08; --loss: #b3201f;
   --shell: #1b2a41; --side-text: #f4f6f9; --side-sub: #c3cede; --side-line: rgb(255 255 255 / 0.18); --side-open: rgb(255 255 255 / 0.1);
   --side-hover: rgb(255 255 255 / 0.07); --side-soft: #30435f; --side-soft-hover: #3b5073;
+  --button: var(--soft); --button-hover: var(--soft-hover); --chosen: var(--soft); --focus: var(--text); --side-mark: transparent;
 }
 
 /* The scrollbars are the app's (src/index.css). */
 * { box-sizing: border-box; margin: 0; scrollbar-width: thin; scrollbar-color: #2a2a30 transparent; }
 body { background: var(--shell); color: var(--text); font: 400 15px/1.55 "Hanken Grotesk", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--sub); }
-a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
+a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .sheet { background: var(--page); }
 .wrap { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
 
@@ -50,7 +52,8 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
 #menu nav > a { display: flex; align-items: center; gap: 10px; flex: none; height: 36px; padding: 0 10px; border-radius: calc(10px * var(--sq)); transition: color 150ms, background-color 150ms; }
 #menu svg { flex: none; }
 #menu nav > a:hover, #menu li a:hover { color: var(--side-text); background: var(--side-hover); }
-#menu nav > a.open { color: var(--side-text); background: var(--side-open); }
+#menu nav > a.open { color: var(--side-text); background: var(--side-open); box-shadow: inset 3px 0 0 var(--side-mark); }
+:root:not(.light) #menu nav > a.open svg { color: var(--side-mark); }
 /* The open page's buttons, level with its name: SubMenu in components/Sidebar.jsx. */
 #menu ul { margin: 2px 0 4px 26px; padding: 0; list-style: none; }
 #menu li a { display: block; height: 30px; padding: 0 10px; border-radius: calc(10px * var(--sq)); line-height: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -98,8 +101,8 @@ a:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-ra
   .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 56px; font-size: 10px; }
   .tabbar svg { width: 18px; height: 18px; }
 }
-.button { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: calc(12px * var(--sq)); background: var(--soft); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.button:hover { background: var(--soft-hover); }
+.button { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; border-radius: calc(12px * var(--sq)); background: var(--button); font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.button:hover { background: var(--button-hover); }
 .button.strong { background: var(--primary); color: var(--on-primary); }
 .button.strong:hover { opacity: 0.9; }
 .steam { flex: none; margin-right: 8px; }
@@ -126,7 +129,7 @@ section > p { margin-top: 14px; font-size: 14px; }
 .pills { margin-top: 0; }
 button.button { border: 0; color: var(--text); font-family: inherit; cursor: pointer; }
 button.button.strong { color: var(--on-primary); }
-main button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+main button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 :root.light .panel .button:not(.strong) { background: var(--picture); }
 :root.light .panel .button:not(.strong):hover { background: var(--page); }
 .button.more { display: flex; margin: 14px auto 0; }
@@ -139,6 +142,17 @@ main button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px;
 .top .panel { margin-top: 0; align-self: start; overflow: hidden; }
 .top .panel > i { display: block; height: 2px; margin: 6px 6px 0; border-radius: 2px; }
 .hero { background: var(--picture); border-radius: calc(8px * var(--sq)); display: grid; place-items: center; padding: 12px; }
+/* While the 3D view loads (view-3d.js, pattern-tools/checker.js): the picture steps back for a sign that says so. */
+.hero img { transition: opacity 200ms, filter 200ms; }
+.hero.loading-3d { position: relative; }
+.hero.loading-3d img { opacity: 0.3; filter: blur(2px); }
+.loading-sign { display: none; }
+.loading-3d .loading-sign { position: absolute; z-index: 1; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; }
+.loading-sign i { width: 44px; height: 44px; border: 4px solid color-mix(in srgb, var(--text) 20%, transparent); border-top-color: var(--text); border-radius: 50%; corner-shape: round; animation: turn 0.9s linear infinite; }
+.loading-sign b { font-size: 15px; font-weight: 600; }
+.loading-sign small { margin-top: -8px; font-size: 13px; color: var(--sub); }
+@keyframes turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .loading-sign i { animation-duration: 3s; } .hero img { transition: none; } }
 .hero img { width: 100%; max-width: 340px; height: auto; }
 /* Beside a skin's picture, as tall as it is. */
 .top .summary { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; min-width: 0; padding: 20px; align-self: stretch; }
@@ -292,7 +306,7 @@ a.tile:hover, .weapon:hover { background: var(--card-hover); }
 /* The app's dropdown look on the browser's own menu, which is the best one on a phone. */
 main select { appearance: none; padding-right: 32px; background: no-repeat right 10px center / 14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a93' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); cursor: pointer; }
 main :is(input, select):hover { border-color: var(--sub); }
-main :is(input, select):focus-visible { outline: 2px solid var(--text); outline-offset: 1px; }
+main :is(input, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 /* A switch, like the app's. */
 main label input[type=checkbox] { appearance: none; position: relative; flex: none; width: 32px; height: 18px; padding: 0; border: 0; border-radius: 9px; background: var(--soft-hover); cursor: pointer; transition: background-color 160ms; }
 main label input[type=checkbox]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--sub); transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }

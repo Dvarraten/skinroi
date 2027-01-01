@@ -420,7 +420,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
                 {justAdded > 0 && readyCount === 0 && onOpenPortfolio ? (
                   <button
                     onClick={onOpenPortfolio}
-                    className={`press fade-in inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors ${theme.soft}`}
+                    className={`press fade-in inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors ${theme.action}`}
                   >
                     Go to Portfolio <ArrowRight size={14} />
                   </button>
@@ -429,7 +429,7 @@ export default function ImportPage({ theme, user, demo = false, items, addItemDi
                     onClick={addNow}
                     data-guide="import-add"
                     disabled={readyCount === 0}
-                    className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.soft}`}
+                    className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-lg text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none ${theme.action}`}
                   >
                     <Download size={14} /> {readyCount > 0 ? `Add ${readyCount} to portfolio` : "Add to portfolio"}
                   </button>

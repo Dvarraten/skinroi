@@ -28,6 +28,7 @@
 // /api/items?history=1 — daily portfolio value snapshots (see _lib/value-history.js)
 // /api/items?backup=1 — daily cron: copy portfolios to the backup database
 //                       (see _lib/backup.js)
+// /api/items?priceTrend={market name} — one item's price day by day (see _lib/price-trend.js)
 // /api/items?savePrices=1 — daily cron: save every item's price (see _lib/price-history.js)
 // /api/items?sweepPrices=1 — cron: every item's prices from CSMarketAPI Pro, the
 //                       liquid ones most often (see _lib/csm/sweep.js)
@@ -74,6 +75,10 @@ async function handler(req, res) {
   if (req.query?.collection) return handleCollection(req, res);
   if (req.query?.collectionPreview) return handleCollectionPreview(req, res);
   if (req.query?.publicCollection) return handlePublicCollection(req, res);
+  if (req.query?.priceTrend) {
+    const { handlePriceTrend } = await import('../_lib/price-trend.js');
+    return handlePriceTrend(req, res);
+  }
   if (req.query?.skinImage) {
     const { handleShareImage } = await import('../_lib/skin-pages/share-image.js');
     return handleShareImage(req, res);

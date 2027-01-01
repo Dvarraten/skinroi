@@ -106,7 +106,7 @@ function CurrencySelect({ theme, value, onChange, label }) {
         aria-expanded={open}
         aria-label={`${label}: ${currencyName(value)}`}
         onClick={() => setOpen((o) => !o)}
-        className={`shrink-0 flex items-center gap-1 h-8 pl-2 pr-1.5 rounded-md text-[13px] font-medium ${theme.text} ${open ? theme.navActive : theme.itemHoverBg}`}
+        className={`shrink-0 flex items-center gap-1 h-8 pl-2 pr-1.5 rounded-md text-[13px] font-medium ${theme.text} ${open ? theme.rowActive : theme.itemHoverBg}`}
       >
         {value}
         <ChevronDown size={14} className={`transition-transform ${theme.subtext} ${open ? "rotate-180" : ""}`} />

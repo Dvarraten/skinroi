@@ -53,7 +53,7 @@ export function AddButton({ theme, onPick, className = "" }) {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
-        className={`tap-y relative flex items-center gap-1.5 h-8 pl-2.5 pr-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.soft}`}
+        className={`tap-y relative flex items-center gap-1.5 h-8 pl-2.5 pr-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${theme.action}`}
       >
         <Plus size={14} strokeWidth={2.25} /> Add
       </button>
