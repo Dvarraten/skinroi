@@ -71,3 +71,10 @@ server's CSFloat trades; the page also matches portfolio items by name + float
 (`utils/watchResults.js`). The page's Results tab shows how fast alerts sell per score / rule,
 its Daily tab a day's profit, buys, inventory value and best missed (`pages/watch/`).
 Follow-up and trend calls run beside the lookups and must never make the feed or a DM late.
+Undercut alerts (`worker/src/undercut.js`, tab `pages/watch/UndercutTab.jsx`): every 2 min the program reads the
+owner's own public stall (`GET /api/v1/users/{steamId}/stall`, limit 50000; the Steam ID comes with the check-in) and, for
+the skins picked on the page, `GET /api/v1/listings/{id}/similar` (the 10 cheapest copies without that listing, same as a
+lowest-price search in 6 of 6 tries on 2027-01-01, 20 a minute). Never use a `/listings?market_hash_name=` search here: it
+takes from the feed's budget. A DM goes out when a picked skin stops being the cheapest, and for a still lower price at most
+once an hour. Already undercut when picked, or after the owner changed their price, gives no DM. Any float counts,
+only the Doppler phase must match. It keeps running while CSFloat has paused the feed.

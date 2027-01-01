@@ -200,6 +200,13 @@ inga anrop till CSFloat och inga DM. Programmet frågar en gång i minuten, så 
 tar högst ett par minuter. Fönstret på datorn kan vara öppet, då går det att slå
 på igen från sidan. Valet finns kvar när datorn startas om.
 
+### Undercut-larm
+
+Under **Undercut** på **CSFloat watch** ser du allt du har listat på CSFloat. Slå på de
+skins du vill ha koll på, så får du ett DM när någon annan lägger ut samma item
+billigare. Programmet kollar ungefär varannan minut. Är du redan underbjuden när du slår
+på ett skin visas det på sidan, men du får inget DM förrän någon går ännu lägre.
+
 ### Om CSFloat bromsar
 
 När CSFloat svarar 429 eller kvoten tar slut pausar programmet och säger till på

@@ -9,6 +9,7 @@ export const WATCH_TABS = [
   { value: 'alerts', label: 'Alerts' },
   { value: 'results', label: 'Results' },
   { value: 'daily', label: 'Daily' },
+  { value: 'undercut', label: 'Undercut' },
 ];
 
 // [{ label, current, onOpen }] for a page, or [] when it has none. `tab` is the page's
