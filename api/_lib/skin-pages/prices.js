@@ -16,7 +16,9 @@
 //
 // Each source here is one file for all items. The answer is kept 6 h by Vercel's
 // CDN, which the pages read it through, and in one Redis key that is only read
-// when the CDN has none, so crawlers never reach Redis or the markets.
+// when the CDN has none, so crawlers never reach Redis or the markets. Asking the
+// markets takes seconds, so nobody waits for it while there are saved prices to show:
+// the answer is the saved ones, and the new ones are there for the next request.
 //
 //   skinroi:skinprices:2     gzipped { at: { market: ms }, failed: { market: { at, times } }, prices }
 //   skinroi:itemprices:1     the same for ?skinPrices=items
@@ -28,6 +30,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { sellPriceTarget } from '../../../src/shared/dopplerPhase.js';
 import { appBaseUrl } from '../auth.js';
+import { inBackground } from '../background.js';
 import { addCsmParts, handleCsmPart, isCsmPart, partsOf } from '../csm/public.js';
 import { getRedis } from '../redis.js';
 import { itemMarketNames } from './item-index.js';
@@ -190,8 +193,14 @@ export async function handleSkinPrices(req, res) {
   let data = saved ? unpack(saved) : null;
   if (!data || freshFor(data, now) <= 0) {
     if (await redis.set(`${key}:lock`, 1, { nx: true, ex: 60 })) {
-      data = await refresh(data, now, set);
-      await redis.set(key, pack(data), { ex: KEEP_S });
+      const before = data;
+      const asking = refresh(before, now, set).then(async (next) => {
+        await redis.set(key, pack(next), { ex: KEEP_S });
+        return next;
+      });
+      const showable = before && Object.keys(before.at).length > 0 && Object.values(before.at).every((at) => now - at < DROP_MS);
+      const later = showable && inBackground(asking.catch((err) => console.error('[skin-pages] prices not refreshed:', err?.message)));
+      if (!later) data = await asking;
     }
   }
   if (!data || !Object.keys(data.at).length) {
@@ -223,6 +232,7 @@ function compact({ at, prices }) {
 
 const warm = new Map(); // set -> { at, data }, per server instance
 const WARM_MS = 30 * 60_000;
+const OLD_MS = 6 * 3600_000; // until then a page is made from what is here while newer prices are fetched
 const MISSING_MS = 5 * 60_000; // as long, when there was no answer
 const SLOW_WAIT_MS = 4000; // a page doesn't wait while a slow market is being read; that goes on without it
 
@@ -241,10 +251,19 @@ async function ownAnswer(set) {
   return status === 200 ? body : null;
 }
 
+const loading = new Map(); // set -> the request on its way, so pages opened together share it
+
 export async function loadSet(set) {
   if (isPreview() && !isCsmPart(set)) return ownAnswer(set);
   const held = warm.get(set);
-  if (held && Date.now() - held.at < (held.data ? WARM_MS : MISSING_MS)) return held.data;
+  const age = held ? Date.now() - held.at : Infinity;
+  if (age < (held?.data ? WARM_MS : MISSING_MS)) return held.data;
+  if (!loading.has(set)) loading.set(set, fetchSet(set, held).finally(() => loading.delete(set)));
+  const next = loading.get(set);
+  return held && age < OLD_MS && inBackground(next) ? held.data : next;
+}
+
+async function fetchSet(set, held) {
   let data = held?.data || null;
   const slow = !SETS[set];
   try {
@@ -294,6 +313,7 @@ export async function loadAllPrices() {
 
 export function resetSkinPricesForTests() {
   warm.clear();
+  loading.clear();
   merged.clear();
   answers.clear();
 }

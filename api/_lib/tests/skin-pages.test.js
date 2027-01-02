@@ -200,10 +200,10 @@ test('Doppler phases get their own prices and links', async () => {
 test('many pages ask each market once and Redis once', async () => {
   for (const slug of ['all', 'ak-47', 'ak-47-redline', 'karambit-doppler', 'awp-asiimov']) await call({ skinPage: slug });
   assert.equal(asked.filter((h) => h === 'api.skinport.com').length, 1);
-  // Skins.com, which answers nothing here, is an answer of its own (it reads the first to compare) and is left alone after that.
+  // Skins.com, which answers nothing here, is an answer of its own (it compares with the first, without asking for it again) and is left alone after that.
   // The four parts of CSMarketAPI's prices (csm/public.js) are answers of their own too.
-  assert.equal(asked.filter((h) => h === 'www.skinroi.com').length, 7);
-  assert.equal(redis.calls.length, 10);
+  assert.equal(asked.filter((h) => h === 'www.skinroi.com').length, 6);
+  assert.equal(redis.calls.length, 11);
   // Another region without the CDN's copy reads the saved one.
   await call({ skinPrices: '1' });
   assert.equal(asked.filter((h) => h === 'api.skinport.com').length, 1);
@@ -230,6 +230,52 @@ test('a market that fails keeps its last prices and is asked again sooner', asyn
   r = await call({ skinPrices: '1' });
   assert.equal(r.body.prices[REDLINE].whitemarket, undefined);
   assert.ok(r.body.prices[REDLINE].skinport);
+});
+
+// Vercel's way to go on after the answer (background.js).
+function onVercel(t) {
+  const key = Symbol.for('@vercel/request-context');
+  const work = [];
+  global[key] = { get: () => ({ waitUntil: (p) => work.push(p) }) };
+  t.after(() => { delete global[key]; });
+  return work;
+}
+
+test('nobody waits for the markets while there are saved prices', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  await call({ skinPrices: '1' });
+  const work = onVercel(t);
+  const waiting = [];
+  const now = global.fetch;
+  global.fetch = (...args) => new Promise((resolve) => { waiting.push(() => resolve(now(...args))); });
+  t.mock.timers.tick(7 * 3600_000);
+  redis.data.delete('skinroi:skinprices:2:lock');
+  answers['api.skinport.com'] = JSON.stringify([{ ...SKINPORT[0], min_price: 30 }]);
+  let r = await call({ skinPrices: '1' }); // while no market has answered
+  assert.equal(r.body.prices[REDLINE].skinport[0], 2524);
+  assert.match(r.getHeader('Cache-Control'), /s-maxage=120,/);
+  waiting.forEach((go) => go());
+  await Promise.all(work);
+  r = await call({ skinPrices: '1' });
+  assert.equal(r.body.prices[REDLINE].skinport[0], 3000);
+  // Too old to show: then it does wait.
+  t.mock.timers.tick(49 * 3600_000);
+  redis.data.delete('skinroi:skinprices:2:lock');
+  global.fetch = now;
+  answers['api.skinport.com'] = JSON.stringify([{ ...SKINPORT[0], min_price: 31 }]);
+  assert.equal((await call({ skinPrices: '1' })).body.prices[REDLINE].skinport[0], 3100);
+});
+
+test('a page is made from the prices at hand while newer ones are fetched', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+  await call({ skinPage: 'ak-47-redline' });
+  const work = onVercel(t);
+  const now = global.fetch;
+  global.fetch = () => new Promise(() => {}); // never answers
+  t.mock.timers.tick(31 * 60_000);
+  assert.ok((await call({ skinPage: 'ak-47-redline' })).body.includes('$24.10'));
+  assert.ok(work.length > 0);
+  global.fetch = now;
 });
 
 test('no prices at all: the page still works and is not kept long', async () => {
@@ -558,4 +604,11 @@ test('the float preview covers the wears of the page, on every skin the 3D view 
     const widths = [...html.matchAll(/width:([\d.]+)%/g)].map((m) => Number(m[1]));
     assert.ok(Math.abs(widths.reduce((a, b) => a + b, 0) - 100) < 0.1 && Math.min(...widths) > 7, skin.slug);
   }
+});
+
+test('pages fetched ahead: every public page in the menu, never the sign-in or the app', () => {
+  const rules = JSON.parse(fs.readFileSync(new URL('../../../public/skin-pages/speculation-rules.json', import.meta.url), 'utf8'));
+  const starts = rules.prefetch[0].where.href_matches.map((p) => p.match(/^\/[a-z-]+/)[0]);
+  for (const { href } of SITE_MENUS.flatMap((m) => m.links)) assert.ok(starts.includes(href.match(/^\/[a-z-]+/)[0]), href);
+  for (const path of ['/api', ...APP_MENU.map((l) => l.path)]) assert.ok(!starts.includes(path), path);
 });
