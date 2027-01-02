@@ -1,7 +1,7 @@
 // Snipes page — items to buy on one market and sell on another after fees,
 // filtered for liquidity so hard-to-sell items stay hidden.
 import React, { useEffect, useMemo, useState } from "react";
-import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff, Eye, Check, ChevronDown } from "lucide-react";
+import { RefreshCw, RotateCcw, AlertTriangle, Lock, Sticker, SlidersHorizontal, Search, EyeOff, Eye, Check, ChartLine } from "lucide-react";
 import { useSnipes } from "../hooks/useSnipes";
 import {
   BUY_MARKETS, DEFAULT_SNIPE_FILTERS, DEMO_SNIPE_FILTERS, SELL_MARKETS, SNIPE_MARKETS,
@@ -358,7 +358,7 @@ function liquidityColor(score) {
 
 // `url`: where Buy leads. The demo's deals have no listing, so there it is the skin on that market.
 // `opened`: its Buy link was used before, so the button says so. Hiding takes
-// the deal off the list until its price changes. The arrow opens the price trend on both markets.
+// the deal off the list until its price changes. The graph icon opens the price trend on both markets.
 function SnipeRow({ deal: d, theme, money, now, url, opened, onOpen, hidden, onHide, onUnhide, symbol, rate, trendLocked, onLogin }) {
   const [trendOpen, setTrendOpen] = useState(false);
   const trendId = `trend-${d.id}`;
@@ -368,7 +368,8 @@ function SnipeRow({ deal: d, theme, money, now, url, opened, onOpen, hidden, onH
     "aria-expanded": trendOpen,
     "aria-controls": trendId,
   };
-  const arrow = <ChevronDown size={15} className={`transition-transform ${trendOpen ? "rotate-180" : ""}`} />;
+  // Lit while the graph is open, since the icon itself doesn't turn.
+  const trendLook = trendOpen ? theme.navActive : `${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`;
   const liq = d.liquidity;
   const pts = liq.points;
   const liquidityDetail = [
@@ -462,16 +463,16 @@ function SnipeRow({ deal: d, theme, money, now, url, opened, onOpen, hidden, onH
         {...trendButton}
         title={trendOpen ? "Hide the price trend" : "Show the price trend"}
         aria-label={trendOpen ? "Hide the price trend" : "Show the price trend"}
-        className={`hidden lg:inline-flex h-7 items-center justify-center rounded-md ${COL.trend} ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+        className={`hidden lg:inline-flex h-7 items-center justify-center rounded-md ${COL.trend} ${trendLook}`}
       >
-        {arrow}
+        <ChartLine size={15} />
       </button>
       {/* Phones: no room for one more icon, and a word says what it opens. */}
       <button
         {...trendButton}
-        className={`lg:hidden order-3 w-full h-9 -my-1 flex items-center justify-center gap-1 rounded-md text-xs ${theme.subtext} ${theme.textHover} ${theme.itemHoverBg}`}
+        className={`lg:hidden order-3 w-full h-9 -my-1 flex items-center justify-center gap-1.5 rounded-md text-xs ${trendOpen ? theme.soft : trendLook}`}
       >
-        Price trend {arrow}
+        <ChartLine size={14} /> Price trend
       </button>
     </div>
     {trendOpen && (
