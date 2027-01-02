@@ -15,7 +15,7 @@
   color-scheme: dark;
   --page: #151517; --card: #202023; --card-hover: #2a2a2e; --picture: #111113; --line: #323237;
   --text: #f7f7f8; --sub: #a0a0a8; --row: rgb(255 255 255 / 0.03);
-  --soft: #3b3b41; --soft-hover: #4b4b52; --primary: #2f6db8; --on-primary: #ffffff; --profit: #3ddc84; --warn: #ffb547; --loss: #ff7070;
+  --soft: #3b3b41; --soft-hover: #4b4b52; --primary: #2f6db8; --on-primary: #ffffff; --profit: #3ddc84; --warn: #ffb547; --loss: #ff7070; --side-loss: #ff7070;
   --shell: #0c0c0d; --side-text: #f7f7f8; --side-sub: #a0a0a8; --side-line: #323237; --side-open: rgb(47 109 184 / 0.22); --side-mark: #7fb0ee;
   --side-hover: rgb(255 255 255 / 0.06); --side-soft: rgb(47 109 184 / 0.24); --side-soft-hover: rgb(47 109 184 / 0.4);
   --button: rgb(47 109 184 / 0.24); --button-hover: rgb(47 109 184 / 0.4); --chosen: #2f6db8; --focus: #7fb0ee;
@@ -24,7 +24,7 @@
   color-scheme: light;
   --page: #d3dae3; --card: #f5f7fa; --card-hover: #ffffff; --picture: #e6ebf1; --line: rgb(27 42 65 / 0.16);
   --text: #142033; --sub: #414e61; --row: rgb(31 75 130 / 0.045);
-  --soft: #f5f7fa; --soft-hover: #ffffff; --primary: #1f4b82; --on-primary: #ffffff; --profit: #0f6b3a; --warn: #8a4b08; --loss: #b3201f;
+  --soft: #f5f7fa; --soft-hover: #ffffff; --primary: #1f4b82; --on-primary: #ffffff; --profit: #0f6b3a; --warn: #8a4b08; --loss: #b3201f; --side-loss: #fca5a5;
   --shell: #1b2a41; --side-text: #f4f6f9; --side-sub: #c3cede; --side-line: rgb(255 255 255 / 0.18); --side-open: rgb(255 255 255 / 0.1);
   --side-hover: rgb(255 255 255 / 0.07); --side-soft: #30435f; --side-soft-hover: #3b5073;
   --button: var(--soft); --button-hover: var(--soft-hover); --chosen: var(--soft); --focus: var(--text); --side-mark: transparent;
@@ -61,10 +61,14 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
 .tools { display: flex; align-items: center; gap: 2px; }
 .tools :is(a, button) { display: block; padding: 8px; border: 0; border-radius: calc(10px * var(--sq)); background: none; color: inherit; line-height: 0; cursor: pointer; }
 .tools :is(a, button):hover { color: var(--side-text); background: var(--side-hover); }
-.account { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: calc(10px * var(--sq)); color: var(--side-text); }
+.account { width: 100%; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: calc(10px * var(--sq)); color: var(--side-text); }
 .account:hover { background: var(--side-hover); }
 .account i, .account img { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--side-open); }
 .account span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#account { position: fixed; inset: auto auto 64px 12px; width: 232px; margin: 0; padding: 6px; border: 1px solid var(--side-line); border-radius: calc(12px * var(--sq)); background: var(--shell); color: var(--side-sub); font: inherit; box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); }
+#account > * { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; padding: 0 10px; border: 0; border-radius: calc(10px * var(--sq)); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+#account > :hover { color: var(--side-text); background: var(--side-hover); }
+#account > button, #account > button:hover { color: var(--side-loss); }
 .side .button { justify-content: center; background: var(--side-soft); color: var(--side-text); }
 .side .button:hover { background: var(--side-soft-hover); }
 :root:not(.light) .side .on-light, :root.light .side .on-dark { display: none; }
@@ -92,7 +96,9 @@ a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-r
   :root.signed-in body { padding-bottom: 57px; }
   .side { position: sticky; z-index: 20; top: 0; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; border-bottom: 1px solid var(--side-line); }
   .tools { margin-left: auto; }
+  .account { width: auto; }
   .account span, .side .wide { display: none; }
+  #account { inset: 60px 12px auto auto; }
   #menu { position: fixed; inset: 60px 12px auto auto; width: 264px; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); margin: 0; padding: 10px; overflow-y: auto; border: 1px solid var(--side-line); border-radius: calc(12px * var(--sq)); background: var(--shell); color: inherit; box-shadow: 0 12px 28px rgb(0 0 0 / 0.35); }
   /* The tabs have these. */
   #menu nav.app { display: none; }

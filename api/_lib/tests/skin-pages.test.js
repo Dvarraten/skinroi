@@ -17,7 +17,7 @@ import { patternPaths } from '../pattern-pages/pages.js';
 import { caseValue } from '../skin-pages/items.js';
 import { APP_MENU, SITE_MENUS } from '../../../src/shared/siteMenus.js';
 import { PAGE_PATHS } from '../../../src/shared/pagePaths.js';
-import { SUB_MENUS } from '../skin-pages/sidebar.js';
+import { SUB_MENUS, sidebar } from '../skin-pages/sidebar.js';
 import { PAINT_INDEX_PHASES } from '../../../src/shared/dopplerPhase.js';
 import { floatPreview } from '../skin-pages/float-preview.js';
 import { itemPath, itemPaths } from '../skin-pages/item-index.js';
@@ -554,6 +554,12 @@ test('a case page still answers when the two price answers share no market', asy
 });
 
 const sideOf = (body) => body.slice(body.indexOf('<aside'), body.indexOf('</aside>'));
+
+test('the account button opens a menu with Sign out', async () => {
+  const html = sidebar({ path: '/skins' });
+  assert.match(html, /popovertarget="account"/);
+  assert.match(html, /<div id="account"[^>]* popover>.*href="\/settings".*data-sign-out/s);
+});
 
 test('the sidebar links the app and every public section', async () => {
   const { body } = await call({ skinPage: 'cases' });
