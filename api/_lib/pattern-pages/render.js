@@ -7,7 +7,7 @@ import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { TRACK, cardRow, esc, fromPrice, layout, pageHead, rarity, summaryPanel, topWith, usd } from '../skin-pages/render.js';
 import { shareImages } from '../skin-pages/share-image.js';
 import { SKINS } from '../skin-pages/skins.js';
-import { PATTERN_SKINS, patternPageUrl } from './pages.js';
+import { PATTERN_SKINS, patternPageUrl, rankingInfo } from './pages.js';
 
 const TOP = 50;
 const SIDE_LABELS = { playside: 'Playside', backside: 'Backside', top: 'Top', magazine: 'Magazine' };
@@ -63,7 +63,7 @@ export function patternPage(skin, base) {
     base,
     path,
     sub: `/patterns#${skin.kind}`,
-    canonical: `/patterns/${skin.main}`,
+    canonical: `/patterns/${rankingInfo(skin).main}`,
     title: `${plain} Pattern List - ${fade ? 'Fade % for Every Seed' : 'Blue Gem %'}`,
     description: `The ${word} of every ${plain} pattern number from 0 to 1000, with the best ${TOP} ranked. Check your own pattern and see it in 3D. Free, no sign-in.`,
     image: image && shareImages(base, skin.slug),
@@ -88,7 +88,7 @@ ${topWith(image, `${skin.title} CS2 skin`, skin.tier, summaryPanel({
 <section class="panel"><h2>Best ${TOP} ${esc(plain)} patterns</h2>${table(sorted.slice(0, TOP), 'Pattern', columns, ranks)}</section>
 <section class="panel"><details><summary>All 1,001 patterns</summary>${table(rows, 'Pattern', columns, ranks)}</details></section>
 <section><p class="note">${method} A higher % has no fixed price.</p>
-${skin.sameAs.length ? `<details class="same"><summary>${skin.sameAs.length} skins with the same ranking</summary><p>${skin.sameAs.map((s) => `<a href="/patterns/${s.slug}">${esc(s.title.replace(' | ', ' '))}</a>`).join(', ')}</p></details>` : ''}</section>
+${rankingInfo(skin).sameAs.length ? `<details class="same"><summary>${rankingInfo(skin).sameAs.length} skins with the same ranking</summary><p>${rankingInfo(skin).sameAs.map((s) => `<a href="/patterns/${s.slug}">${esc(s.title.replace(' | ', ' '))}</a>`).join(', ')}</p></details>` : ''}</section>
 ${TRACK}`,
   });
 }

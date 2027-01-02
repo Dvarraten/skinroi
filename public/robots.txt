@@ -2,5 +2,17 @@
 User-agent: *
 # Each of these can cost a lookup at a price service.
 Disallow: /api/items?priceTrend=
+# Every page read is paid for with the free plan's CPU. Google doesn't follow this line.
+Crawl-delay: 10
+
+# Tools that sell data about links and never send a visitor.
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: BLEXBot
+User-agent: DataForSeoBot
+User-agent: Bytespider
+Disallow: /
 
 Sitemap: https://www.skinroi.com/sitemap.xml

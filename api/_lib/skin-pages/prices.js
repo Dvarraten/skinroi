@@ -231,7 +231,8 @@ function compact({ at, prices }) {
 }
 
 const warm = new Map(); // set -> { at, data }, per server instance
-const WARM_MS = 30 * 60_000;
+// Reading and joining every answer takes half a second of CPU.
+const WARM_MS = 2 * 3600_000;
 const OLD_MS = 6 * 3600_000; // until then a page is made from what is here while newer prices are fetched
 const MISSING_MS = 5 * 60_000; // as long, when there was no answer
 const SLOW_WAIT_MS = 4000; // a page doesn't wait while a slow market is being read; that goes on without it
@@ -300,20 +301,26 @@ export async function loadSkinPrices(set = '1') {
   return whole;
 }
 
+let together = null; // the last one made: { skins, items, data }
+
 // Both answers as one, for pages that show skins beside cases. Null unless both
 // are there.
 export async function loadAllPrices() {
   const [skins, items] = await Promise.all([loadSkinPrices(), loadSkinPrices('items')]);
   if (!skins || !items) return null;
+  if (together?.skins === skins && together.items === items) return together.data;
   // The older of the two reads, per market; a market missing from either is missing.
   const at = Object.fromEntries(Object.keys(skins.at).filter((m) => items.at[m]).map((m) => [m, Math.min(skins.at[m], items.at[m])]));
   const oldest = Math.min(skins.oldest || Infinity, items.oldest || Infinity);
-  return Object.keys(at).length ? { at, prices: { ...items.prices, ...skins.prices }, ...(oldest < Infinity ? { oldest } : {}) } : null;
+  const data = Object.keys(at).length ? { at, prices: { ...items.prices, ...skins.prices }, ...(oldest < Infinity ? { oldest } : {}) } : null;
+  together = { skins, items, data };
+  return data;
 }
 
 export function resetSkinPricesForTests() {
   warm.clear();
   loading.clear();
   merged.clear();
+  together = null;
   answers.clear();
 }
