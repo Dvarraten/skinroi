@@ -1,4 +1,6 @@
 // Delete account, the browser's part (the server's is api/_lib/delete-account.js).
+import { forgetPictures } from './savedPictures';
+
 const NOTICE_KEY = 'skinroi-account-deleted';
 
 export async function deleteAccount() {
@@ -9,6 +11,7 @@ export async function deleteAccount() {
 // What this browser remembers goes too: a portfolio from guest mode would otherwise
 // be moved into a new account. Only the theme stays, it says nothing about anyone.
 export function forgetBrowser() {
+  forgetPictures();
   try {
     const theme = localStorage.getItem('cs2-theme');
     localStorage.clear();

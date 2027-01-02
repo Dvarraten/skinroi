@@ -17,6 +17,7 @@ import { signed, money } from "./chartParts";
 import { useDialog } from "../hooks/useDialog";
 import { useSwipe } from "../hooks/useSwipe";
 import { largeImage, useItemImage } from "../utils/itemImages";
+import { blobUrl, useSavedPicture } from "../utils/savedPictures";
 import { daysHeld, itemHistory } from "../utils/itemHistory";
 import { ownMarketLink } from "../utils/marketCompare";
 import { formatAge, sellPricesFor } from "../utils/sellPrices";
@@ -30,11 +31,13 @@ const tone = (v) => (v >= 0 ? "text-profit" : "text-loss");
 const floatText = (v) => (Number(v.toFixed(6)) === Number(v.toFixed(4)) ? v.toFixed(4) : v.toFixed(6));
 const days = (n) => `${n} ${n === 1 ? "day" : "days"}`;
 
-function Picture({ item, theme, onPrev, onNext }) {
+const NONE = { itemName: "" };
+
+function Picture({ item, own, theme, onPrev, onNext }) {
   const swipeRef = useSwipe({ onPrev, onNext });
   const url = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
   const [failed, setFailed] = useState(null);
-  const large = largeImage(url);
+  const large = own ? blobUrl(own.front) : largeImage(url);
   return (
     <div ref={swipeRef} className={`sq-clip relative h-52 sm:h-64 overflow-hidden rounded-inner touch-pan-y ${theme.media}`} style={{ "--clip-radius": "10px" }}>
       <RarityLine name={item.itemName} />
@@ -198,6 +201,7 @@ export default function ItemDetailModal({ theme, itemId, list, items, sellPrices
   }, [prev, next, onPick]);
 
   const facts = useSkinFacts(item?.itemName);
+  const own = useSavedPicture(item || NONE);
   if (!item) return null;
 
   const { baseName, wear } = parseItemName(item.itemName);
@@ -224,7 +228,7 @@ export default function ItemDetailModal({ theme, itemId, list, items, sellPrices
 
         <div className="min-h-0 overflow-y-auto grid md:grid-cols-2 gap-1.5 content-start">
           <div className="min-w-0 flex flex-col gap-1.5">
-            <Picture item={item} theme={theme} onPrev={prev != null ? () => onPick(prev) : null} onNext={next != null ? () => onPick(next) : null} />
+            <Picture item={item} own={own} theme={theme} onPrev={prev != null ? () => onPick(prev) : null} onNext={next != null ? () => onPick(next) : null} />
             <div className={`flex-1 p-4 flex flex-col gap-4 ${panelInset(theme)}`}>
               {typeof item.floatValue === "number" && (
                 <div>
@@ -268,7 +272,7 @@ export default function ItemDetailModal({ theme, itemId, list, items, sellPrices
         </div>
 
         <div className="flex flex-wrap justify-end gap-1 px-1 pt-2 pb-0.5">
-          {onPicture && hasWear(item.itemName) && <button type="button" onClick={() => onPicture(item.id)} className={button}><Camera size={14} /> Create picture</button>}
+          {onPicture && hasWear(item.itemName) && <button type="button" onClick={() => onPicture(item.id)} className={button}><Camera size={14} /> {own ? "Show picture" : "Create picture"}</button>}
           {!item.sold && onCompare && <button type="button" onClick={() => onCompare(item)} className={button}><Scale size={14} /> Compare markets</button>}
           {onEdit && <button type="button" onClick={() => onEdit([item])} className={button}><Pencil size={14} /> Edit</button>}
         </div>

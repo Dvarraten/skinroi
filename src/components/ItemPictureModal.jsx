@@ -1,15 +1,16 @@
-// A picture of the user's own copy (Portfolio → Create picture). It is made as soon as
-// this opens. The 3D view that draws it is run by another site in a frame: the frame has
+// A picture of the user's own copy (Portfolio → Create picture). The first time it is made as
+// soon as this opens, and kept (utils/savedPictures.js) to stand in for the standard picture. The 3D view that draws it is run by another site in a frame: the frame has
 // to be on screen to work, so it lies unseen behind the standard picture until it is done.
 import React, { useEffect, useRef, useState } from "react";
-import { Copy, Download, RotateCw, Share2 } from "lucide-react";
-import { Spinner } from "./feedback";
+import { Copy, Download, ImageOff, RotateCw, Share2 } from "lucide-react";
+import { Spinner, useFeedback } from "./feedback";
 import Sheet, { SheetHeader } from "./Sheet";
 import { useCanvasActions } from "../hooks/useCanvasActions";
 import { useDialog } from "../hooks/useDialog";
 import { patternKind, patternPercent } from "../shared/patternPercent";
 import { drawPicture, loadPictureFonts, PICTURE_HEIGHT, PICTURE_PROBLEMS, PICTURE_WIDTH, pictureTarget } from "../utils/itemPicture";
 import { largeImage, useItemImage } from "../utils/itemImages";
+import { keepPicture, loadPictures, pictureOf, removePicture, savePicture, useSavedPicture } from "../utils/savedPictures";
 import { loadTable, skinFacts, skinName } from "../utils/skinFacts";
 
 const fileName = (item) => `skinroi-${skinName(item.itemName).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.png`;
@@ -20,6 +21,8 @@ async function patternOf(item) {
   const table = kind === "blue" ? (await import("../shared/blueTable")).BLUE_TABLE : null;
   return patternPercent(item.itemName, item.paintSeed, table);
 }
+
+const bitmaps = (...sides) => Promise.all(sides.map((side) => createImageBitmap(side)));
 
 // The front and the back of the item, from the 3D view in `box`.
 async function photograph(inspect, box, signal) {
@@ -32,7 +35,7 @@ async function photograph(inspect, box, signal) {
     figure.className = "absolute inset-0 [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:border-0";
     box.replaceChildren(figure);
   });
-  return Promise.all([createImageBitmap(sides.front), createImageBitmap(sides.back)]);
+  return bitmaps(sides.front, sides.back);
 }
 
 export default function ItemPictureModal({ theme, item, onClose }) {
@@ -51,17 +54,25 @@ export default function ItemPictureModal({ theme, item, onClose }) {
     const box = frameRef.current;
     const tell = (next) => { if (!stop.signal.aborted) setState(next); };
     tell({ step: "loading" });
+    const draw = async (facts, sides, note) => {
+      const [table, pattern] = await Promise.all([loadTable(), patternOf(facts), loadPictureFonts()]);
+      if (stop.signal.aborted) return;
+      drawPicture(canvasRef.current, facts, sides, { tier: skinFacts(table, subject.itemName)?.tier ?? null, pattern });
+      const blue = pattern?.kind === "blue" ? "The blue is close to the game, not exact." : "";
+      tell({ step: "done", text: [note, blue].filter(Boolean).join(" ") });
+    };
     (async () => {
+      await loadPictures();
+      const kept = pictureOf(subject);
+      if (kept) { await draw({ ...subject, ...kept.facts }, await bitmaps(kept.front, kept.back), kept.note); return; }
       const target = await pictureTarget(subject);
       if (stop.signal.aborted) return;
       if (target.problem) { tell({ step: "problem", text: PICTURE_PROBLEMS[target.problem] }); return; }
-      const [sides, table, pattern] = await Promise.all([
-        photograph(target.inspect, box, stop.signal), loadTable(), patternOf(target.item), loadPictureFonts(),
-      ]);
+      const sides = await photograph(target.inspect, box, stop.signal);
       if (stop.signal.aborted || !sides) return;
-      drawPicture(canvasRef.current, target.item, sides, { tier: skinFacts(table, subject.itemName)?.tier ?? null, pattern });
-      const blue = pattern?.kind === "blue" ? "The blue is close to the game, not exact." : "";
-      tell({ step: "done", text: [target.note, blue].filter(Boolean).join(" ") });
+      await draw(target.item, sides, target.note);
+      // Not kept: the picture is here anyway, the card just stays as it was.
+      await savePicture(subject, target.item, sides, target.note).catch(() => {});
     })()
       .catch(() => tell({ step: "failed", text: "The 3D view did not load." }))
       .finally(() => { if (!stop.signal.aborted) box.replaceChildren(); });
@@ -70,6 +81,13 @@ export default function ItemPictureModal({ theme, item, onClose }) {
 
   const { download, copy, share } = useCanvasActions(canvasRef, fileName(subject));
   const done = state.step === "done";
+  const own = useSavedPicture(subject);
+  const { toast } = useFeedback();
+  const backToStandard = () => {
+    removePicture(own);
+    onClose();
+    toast({ message: "Standard picture is back", action: { label: "Undo", onClick: () => keepPicture(own) } });
+  };
   const quiet = `h-9 coarse:h-11 px-3.5 rounded-btn text-[13px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 ${theme.textSecondary} ${theme.textHover} ${theme.itemHoverBg}`;
   const main = `h-9 coarse:h-11 px-4 sq-clip rounded-btn text-[13px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-40 ${theme.primary}`;
 
@@ -104,6 +122,7 @@ export default function ItemPictureModal({ theme, item, onClose }) {
 
         <div className="flex flex-wrap items-center justify-end gap-1 px-1 pt-2 pb-0.5">
           {done && state.text && <p className={`w-full sm:w-auto sm:mr-auto pl-2 text-[12px] ${theme.subtext}`}>{state.text}</p>}
+          {done && own && <button type="button" onClick={backToStandard} className={quiet}><ImageOff size={14} /> Use standard picture</button>}
           <button type="button" disabled={!done} onClick={download} className={share || copy ? quiet : main}><Download size={14} /> Download</button>
           {copy && <button type="button" disabled={!done} onClick={copy} className={share ? quiet : main}><Copy size={14} /> Copy image</button>}
           {share && <button type="button" disabled={!done} onClick={share} className={main}><Share2 size={14} /> Share</button>}

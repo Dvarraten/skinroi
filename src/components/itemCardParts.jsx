@@ -15,6 +15,7 @@ import { sellPriceTarget } from "../shared/dopplerPhase";
 import { splitSkinName } from "../shared/skinName";
 import { patternKind } from "../shared/patternPercent";
 import { useItemImage } from "../utils/itemImages";
+import { blobUrl, useSavedPicture } from "../utils/savedPictures";
 
 const WEAR_SUFFIXES = ['Factory New', 'Minimal Wear', 'Field-Tested', 'Well-Worn', 'Battle-Scarred'];
 
@@ -46,7 +47,11 @@ export function formatShortDate(value) {
 }
 
 function ItemThumbnail({ item }) {
-  const url = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
+  const standard = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
+  // The user's own copy, when they have made a picture of it.
+  const own = useSavedPicture(item);
+  // Smaller and a bit up: the chip in the corner must not cover the 3D view's mark.
+  const url = own ? blobUrl(own.card) : standard;
   const [failed, setFailed] = useState(false);
   if (item.isTransaction) {
     return (
@@ -57,7 +62,7 @@ function ItemThumbnail({ item }) {
   }
   if (!url || failed) return <div data-fly-source className="w-14 h-14 rounded-lg bg-white/5" />;
   return (
-    <img data-fly-source src={url} alt="" loading="lazy" onError={() => setFailed(true)} className="relative h-24 w-full object-contain drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]" />
+    <img data-fly-source src={url} alt="" loading="lazy" onError={() => setFailed(true)} className={`relative w-full object-contain ${own ? "item-own h-[72px] bottom-2.5" : "h-24"} drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]`} />
   );
 }
 

@@ -8,6 +8,7 @@ import { getPlatformFee } from "../utils/platformFees";
 import { SELL_PLATFORMS } from "../utils/platforms";
 import { PlatformBadge, PLATFORM_CONFIG } from "./PlatformBadge";
 import { useItemImage } from "../utils/itemImages";
+import { blobUrl, pictureOf, useSavedPicture } from "../utils/savedPictures";
 import { CARD_COLUMNS, CardMedia, CardTitle, CostRow, HoldChip, StorageChip, WEAR_SHORT, parseItemName, formatShortDate, formatDeliveryCountdown } from "./itemCardParts";
 import StickerRow from "./StickerRow";
 import HoverCard from "./HoverCard";
@@ -189,7 +190,9 @@ function heldText(item) {
 
 // Item picture on the same darker inset as the cards.
 function ListThumb({ item, onOpen, theme }) {
-  const url = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
+  const standard = useItemImage({ directIconUrl: item.iconUrl, name: item.itemName });
+  const own = useSavedPicture(item);
+  const url = own ? blobUrl(own.card) : standard;
   const [failed, setFailed] = useState(false);
   return (
     <div
@@ -300,7 +303,7 @@ function itemActions(item, { onSell, onReceived, onCompare, onEdit, onList, onSt
   const remove = (label) => ({ label, icon: <Trash2 size={12} />, danger: true, onClick: onDelete });
   if (item.isTransaction) return [remove('Delete')];
   const edit = { label: 'Edit', icon: <Pencil size={12} />, onClick: () => onEdit([item]) };
-  const picture = hasWear(item.itemName) ? [{ label: 'Create picture', icon: <Camera size={12} />, onClick: () => onPicture(item.id) }] : [];
+  const picture = hasWear(item.itemName) ? [{ label: pictureOf(item) ? 'Show picture' : 'Create picture', icon: <Camera size={12} />, onClick: () => onPicture(item.id) }] : [];
   if (item.sold) {
     return [
       edit,
@@ -516,6 +519,7 @@ const ItemCard = memo(function ItemCard({
   const { baseName, wear } = parseItemName(item.itemName);
   const openSell = openSellForm(item, { sellData, setSellData, setSellPlatform, setSellOpen, sellPrices });
 
+  useSavedPicture(item); // the menu says if there is a picture
   const menuItems = itemActions(item, {
     onSell: openSell,
     onReceived: promotePendingItem,
@@ -842,6 +846,7 @@ const ListRow = memo(function ListRow({
   };
 
   const openSell = openSellForm(item, { sellData, setSellData, setSellPlatform, setSellOpen, sellPrices });
+  useSavedPicture(item); // the menu says if there is a picture
   const rowActions = itemActions(item, {
     onSell: openSell,
     onReceived: promotePendingItem,
