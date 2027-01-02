@@ -5,7 +5,8 @@ Disallow: /api/items?priceTrend=
 # Every page read is paid for with the free plan's CPU. Google doesn't follow this line.
 Crawl-delay: 10
 
-# Tools that sell data about links and never send a visitor.
+# Tools that sell data about links, and crawlers that collect text to train AI on. They
+# send no visitors. ChatGPT's search (OAI-SearchBot) and Meta AI's (meta-webindexer) may read.
 User-agent: AhrefsBot
 User-agent: SemrushBot
 User-agent: MJ12bot
@@ -13,6 +14,8 @@ User-agent: DotBot
 User-agent: BLEXBot
 User-agent: DataForSeoBot
 User-agent: Bytespider
+User-agent: GPTBot
+User-agent: meta-externalagent
 Disallow: /
 
 Sitemap: https://www.skinroi.com/sitemap.xml

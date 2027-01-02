@@ -214,7 +214,8 @@ these pages at up to 80 a minute (measured 2 January 2027), and every deploy emp
 thousands of times a month: a millisecond a page is about half a minute per full crawl. So no `toLocaleString` (`num()` and `usd()` keep their
 formatter), look prices up with `bestOf()` and `fromPrice()`, which remember them, and do no work when a file loads that only some pages
 need. Measure with `process.cpuUsage()` over a few hundred pages. `robots.txt` asks crawlers for 10 s between pages and turns
-away the ones that only collect link data.
+away the ones that only collect link data or AI training text. Of 73,800 requests in a day, 34,100 came from Meta's network (AS 32934), mostly
+under ordinary browser names, which `robots.txt` can't reach: that takes a rule in Vercel's firewall.
 Changing `page.css` or `page.js` means a higher `?v=` in `render.js`.
 
 ## Portfolio tracker and inventory value
