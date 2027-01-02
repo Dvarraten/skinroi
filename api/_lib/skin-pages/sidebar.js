@@ -50,6 +50,9 @@ const link = (href, label, attrs = '') => `<a href="${href}"${attrs}>${icon(href
 // Without an account these open the landing page, so they are nothing for Google.
 const appLinks = () => APP_MENU.map(({ path, label }) => link(path, label, ' rel="nofollow"')).join('');
 
+// The account menu: the app's (components/Sidebar.jsx) without what needs the server.
+const ACCOUNT_MENU = [['/settings', 'Settings'], ['/connections', 'Marketplace Connections'], ['/collection', 'Public Collection']];
+
 // `sub` is the button to mark when the page has no button of its own (a skin marks its
 // weapon group), `name` what to call the page if it needs one.
 export function sidebar({ path, sub = path, name = '' }) {
@@ -65,7 +68,8 @@ export function sidebar({ path, sub = path, name = '' }) {
 </div>
 <div class="tools"><button type="button" class="menu-button" popovertarget="menu" aria-label="Tools and pages">${icon('menu')}</button><button type="button" data-theme-button aria-label="Switch between light and dark"><span class="on-dark">${icon('sun')}</span><span class="on-light">${icon('moon')}</span></button><a class="member" href="/about" rel="nofollow" aria-label="About SkinROI">${icon('about')}</a></div>
 <a class="button guest" href="${esc(SIGN_IN_LINK)}" rel="nofollow">${STEAM}<span>Sign in<span class="wide"> with Steam</span></span></a>
-<a class="account member" href="/settings" rel="nofollow" title="Settings"><i>${icon('user', 14)}</i><span data-account>Account</span></a>
+<button type="button" class="account member" popovertarget="account" aria-label="Account"><i>${icon('user', 14)}</i><span data-account>Account</span></button>
+<div id="account" class="member" popover>${ACCOUNT_MENU.map(([href, label]) => link(href, label, ' rel="nofollow"')).join('')}<button type="button" data-sign-out>${icon('sign-out')}<span>Sign out</span></button></div>
 </aside>`;
 }
 

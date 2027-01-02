@@ -62,8 +62,8 @@ ${image ? `<meta property="og:image" content="${esc(image.square || image)}">\n<
 <link rel="icon" type="image/svg+xml" sizes="any" href="/skinroi-icon.svg">
 <link rel="preconnect" href="https://community.akamai.steamstatic.com">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/skin-pages/page.css?v=17">
-<script src="/skin-pages/page.js?v=11"></script>
+<link rel="stylesheet" href="/skin-pages/page.css?v=18">
+<script src="/skin-pages/page.js?v=12"></script>
 ${ld.map(jsonLd).join('\n')}
 </head>
 <body>
