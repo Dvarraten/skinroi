@@ -19,11 +19,18 @@ paths:
 2. Install (the store for the browser, Chrome's or Firefox's): Chrome runs a new extension only in tabs loaded after it, so coming back from
    the store reloads the page (`skinroi-installing-extension` in sessionStorage reopens the
    popup) and `utils/extension.js` sees it
-3. Copy: `POST /api/extension/pair` → 8-char code (10 min TTL)
-4. Paste: the extension's `POST /api/extension/claim` → long-lived Bearer secret, kept in
+3. Connect, by itself from 0.9.7: `POST /api/extension/pair` → 8-char code (10 min TTL), which the page
+   hands to the extension (`handOverCode` → `content/present.js` → `lib/connect.js` in the background).
+   It asks first when another computer is connected, since that one is then disconnected, and waits
+   until the server has said so. The page only hears ok or not, never the secret
+4. The extension's `POST /api/extension/claim` → long-lived Bearer secret, kept in
    `chrome.storage.local`; the popup polls the code until `pending.claimed` (an account can
    already be connected on another computer, so `connected` says nothing). It ends with a
    button to Import Inventory; `useSteamInventory` then waits for the extension's first read
+
+Older extensions, or one that doesn't answer (updated while the page was open), get the code to copy
+and paste instead. Keep that way: the stores can take days to let a new version out.
+Phones can't install it, so there the step comes last and offers to send the link to the computer.
 
 ## Trade detection (extension → server)
 

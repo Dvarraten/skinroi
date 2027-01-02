@@ -14,6 +14,33 @@ export const extensionStore = (nav = navigator) => (
 
 export const extensionVersionHere = () => document.documentElement.dataset.skinroiExtension || null;
 
+// From this version the extension takes the code straight from the page (present.js).
+const CONNECTS_FROM = [0, 9, 7];
+export function connectsItself(version = extensionVersionHere()) {
+  const have = String(version || '').split('.').map(Number);
+  const i = CONNECTS_FROM.findIndex((n, at) => (have[at] || 0) !== n);
+  return !!version && (i === -1 || (have[i] || 0) > CONNECTS_FROM[i]);
+}
+
+// Hands the code to the extension in this browser. False when it couldn't connect or didn't
+// answer, as when it was updated after the page was opened: the code can still be pasted.
+const CONNECT_TIMEOUT_MS = 15_000;
+export function handOverCode(code) {
+  return new Promise((resolve) => {
+    const finish = (ok) => {
+      clearTimeout(timer);
+      window.removeEventListener('message', onAnswer);
+      resolve(ok);
+    };
+    const onAnswer = (event) => {
+      if (event.source === window && event.data?.type === 'skinroi-connect-result') finish(!!event.data.ok);
+    };
+    const timer = setTimeout(() => finish(false), CONNECT_TIMEOUT_MS);
+    window.addEventListener('message', onAnswer);
+    window.postMessage({ type: 'skinroi-connect', code }, window.location.origin);
+  });
+}
+
 // Phones and tablets can't install it, so they are never told to.
 export function canInstallExtension(nav = navigator) {
   if (/Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent || '')) return false;

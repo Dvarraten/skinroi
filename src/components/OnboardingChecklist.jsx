@@ -6,6 +6,7 @@ import Panel from "./Panel";
 import React, { useEffect, useState } from "react";
 import { Check, X, Puzzle, PackagePlus } from "lucide-react";
 import { useConnectExtension } from "./ConnectExtension";
+import { canInstallExtension, extensionVersionHere } from "../utils/extension";
 import { onboardingKey, snoozeNotice } from "../utils/setupNotice";
 import { PROFIT_COLOR } from "../themes/themes";
 
@@ -31,6 +32,7 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
 
   // The strip about the extension (SetupNotice) would otherwise take its place at once.
   const close = () => { write(doneKey); snoozeNotice("extension", steamId); setHidden(true); };
+  const canInstall = canInstallExtension();
   const doneCount = Object.values(steps).filter(Boolean).length;
 
   const Step = ({ n, done, icon: Icon, title, text, children }) => (
@@ -52,6 +54,15 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
     </li>
   );
 
+  // On phones it comes last: it has to wait until they are at their computer.
+  const connectStep = (n) => (
+    <Step n={n} done={steps.connect} icon={Puzzle} title="Connect the extension" text={canInstall ? "Your Steam trades then show up by themselves." : "On your computer. Your Steam trades then show up by themselves, here too."}>
+      <button onClick={openConnect} className={canInstall ? `press px-3 py-1.5 sq-clip rounded-btn text-xs font-medium ${theme.primary}` : `px-2.5 py-1 rounded-lg text-xs font-medium ${theme.soft}`}>
+        {!canInstall ? "Send me the link" : extensionVersionHere() ? "Connect the extension" : "Install the extension"}
+      </button>
+    </Step>
+  );
+
   return (
     <Panel
       theme={theme}
@@ -65,13 +76,12 @@ export default function OnboardingChecklist({ theme, steamId, extension, items, 
       bodyClassName="px-3 py-3"
     >
       <ol className="flex flex-wrap gap-x-6 gap-y-3">
-        <Step n={1} done={steps.connect} icon={Puzzle} title="Connect the extension" text="Your Steam trades then show up by themselves.">
-          <button onClick={openConnect} className={`press px-3 py-1.5 sq-clip rounded-btn text-xs font-medium ${theme.primary}`}>Install the extension</button>
-        </Step>
-        <Step n={2} done={steps.item} icon={PackagePlus} title="Add your first item" text="Import your Steam inventory, or add one by hand.">
+        {canInstall && connectStep(1)}
+        <Step n={canInstall ? 2 : 1} done={steps.item} icon={PackagePlus} title="Add your first item" text="Import your Steam inventory, or add one by hand.">
           <button onClick={onImportSteam} className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${theme.soft}`}>Import from Steam</button>
           <button onClick={onAddManually} className={`px-2.5 py-1 rounded-lg text-xs ${theme.subtext} ${theme.textHover}`}>Add manually</button>
         </Step>
+        {!canInstall && connectStep(2)}
       </ol>
     </Panel>
   );

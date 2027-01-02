@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SkinROI Sync: CS2 trade tracker",
   "short_name": "SkinROI",
-  "version": "0.9.6",
+  "version": "0.9.7",
   "description": "Imports your accepted CS2 trades into SkinROI with float, pattern and stickers, so you always see your real profit after fees.",
   "author": "SkinROI",
 

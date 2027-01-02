@@ -1,4 +1,4 @@
-import { canInstallExtension, extensionMissingHere, extensionStore, extensionVersionHere } from './extension';
+import { canInstallExtension, connectsItself, extensionMissingHere, extensionStore, extensionVersionHere } from './extension';
 
 afterEach(() => { delete document.documentElement.dataset.skinroiExtension; });
 
@@ -23,4 +23,9 @@ test('each browser gets its own store', () => {
   const store = (userAgent) => extensionStore({ userAgent }).browser;
   expect(store('Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:146.0) Gecko/20100101 Firefox/146.0')).toBe('Firefox');
   expect(store('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/140 Safari/537.36 Edg/140')).toBe('Chrome');
+});
+
+test('only newer extensions take the code from the page', () => {
+  const which = ['0.9.6', '0.8.12', '0.9.7', '0.9.10', '0.10.0', '1.0', null].filter((v) => connectsItself(v));
+  expect(which).toEqual(['0.9.7', '0.9.10', '0.10.0', '1.0']);
 });

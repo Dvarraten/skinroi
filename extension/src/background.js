@@ -9,7 +9,7 @@
 // Trades accepted on or after pairing go straight to pending. No baseline seed
 // or first-sync special-casing is needed on the extension side.
 
-import { POLL_INTERVAL_MIN, CSFLOAT_LISTINGS_URL } from './lib/config.js';
+import { POLL_INTERVAL_MIN, CSFLOAT_LISTINGS_URL, isAllowedBaseUrl } from './lib/config.js';
 import {
   getPairing,
   pushActivity,
@@ -45,6 +45,7 @@ import { runSellPrices } from './lib/sellprices.js';
 import { pushOffers, pushSnipeListings, pushInventory } from './lib/skinroi.js';
 import { runSnipeLookups } from './lib/snipelookups.js';
 import { csfloatFetch, csfloatPausedUntil } from './lib/csfloat.js';
+import { connect } from './lib/connect.js';
 import { hasSiteAccess } from './lib/access.js';
 import { keepAlive } from './lib/keepalive.js';
 
@@ -107,11 +108,32 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 
 // Popup → background: "Sync now" button. Always signal completion so the
 // popup can re-render its activity list even if we log nothing.
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+function checkNow() {
+  keepAlive(runSnipes).catch((err) => console.error('[skinroi] snipes failed', err));
+  keepAlive(runSellPricesSafe);
+  return keepAlive(() => pollAndRecord({ manual: true }));
+}
+
+// Only SkinROI itself may hand over a code, never another page or extension.
+const fromSkinroi = (sender) => {
+  try { return sender.id === chrome.runtime.id && isAllowedBaseUrl(new URL(sender.url).origin); } catch { return false; }
+};
+
+chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+  if (msg?.type === 'connect') {
+    if (!fromSkinroi(sender)) return false;
+    keepAlive(() => connect(msg.code)).then(
+      () => {
+        sendResponse({ ok: true });
+        // Check right away: Import Inventory is the next step on the site.
+        checkNow().catch((err) => safeLogError(err));
+      },
+      (err) => sendResponse({ ok: false, error: String(err) }),
+    );
+    return true; // async response
+  }
   if (msg?.type === 'runPollNow') {
-    keepAlive(runSnipes).catch((err) => console.error('[skinroi] snipes failed', err));
-    keepAlive(runSellPricesSafe);
-    keepAlive(() => pollAndRecord({ manual: true })).then(
+    checkNow().then(
       (result) => sendResponse({ ok: true, result }),
       (err) => sendResponse({ ok: false, error: String(err) })
     );

@@ -51,8 +51,8 @@ only. Check it with `npx web-ext lint -s <unzipped folder>`.
 1. Open your SkinROI site (`https://www.skinroi.com`, or your
    dev URL via the popup's settings, the gear icon, under For developers)
 2. Sign in via Steam
-3. Open the account menu (your avatar), click **Connect the extension** and copy the 8-character code
-4. Click the extension icon and paste the code (it connects by itself; a typed code needs **Connect**)
+3. Open the account menu (your avatar), click **Connect the extension**
+4. It connects by itself. If it doesn't, copy the code it shows, click the extension icon and paste it
 5. The popup switches to "Syncing your trades" and starts polling on the next tick
 
 ## Icons
