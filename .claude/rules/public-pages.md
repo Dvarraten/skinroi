@@ -105,9 +105,12 @@ Public skin pages (`api/_lib/skin-pages/`, made for Google): `/skins`, `/skins/{
 and `/skins/{skin}` are finished HTML from `/api/items?skinPage=` (rewrites in `vercel.json`),
 not React; look and the only script are in `public/skin-pages/` (copies of the site's
 surface colours, so change them with the themes). `/sitemap.xml` lists them all.
-Every wear of a skin, StatTrak™ and Souvenir apart, has a page of its own: `/skins/{skin}/{version}`
-(`versionPage`, "field-tested", "stattrak-field-tested"), with every market in rows. A knife without wear has none:
-its skin page shows the markets. That is about 20,000 addresses, of which only the ones for sale are in the
+Every wear of a skin, StatTrak™, Souvenir and each Doppler phase apart, has a page of its own: `/skins/{skin}/{version}`
+(`versionPage`, "field-tested", "stattrak-field-tested", "ruby-factory-new"). A knife without wear only has one for StatTrak™:
+its skin page is the normal version's. The skin page lists the markets of its cheapest version. All of them have the parts of a
+charm's or agent's page, in the same order (`priceBody`, the owner's wish): no table per wear or phase, those are the small links beside the picture.
+A Doppler's pages without a phase count every phase together. Phase pictures are in `phase-pictures.js`, written by `npm run items:update`.
+That is about 20,000 addresses, of which only the ones for sale are in the
 sitemap and indexed.
 The `Product` data for Google is one version only (the skin page: its cheapest), with
 a price range across the markets: Google does not allow `AggregateOffer` across variants.
@@ -148,7 +151,7 @@ pointed at, in the app too (`public/skin-pages/speculation-rules.json`, sent as 
 address there. `<link rel="prefetch">` doesn't work for these pages: they have `max-age=0`, so the click asked for the page a second time. After a deploy to production
 `.github/workflows/open-after-deploy.yml` opens four pages, so a visitor isn't the first; more would cost Vercel CPU for little. A market without
 prices gets no column. CSMarketAPI's part is six answers (`?skinPrices=csm-s0…`, 3 MB each: Vercel stops at 4.5 MB), kept 4 h.
-With more than 6 markets the tables with a column each show the 6 most useful ones; a wear's page has them all. The owner
+The owner
 wants price pages short: no "Seller gets" and no time the prices were read, though some are up to a week old. `npm start` has no rewrites: use `vercel dev`. A preview deployment asks the markets
 itself, under its own keys (`skinroi:preview:…`); for DMarket and Skins.com, open `/api/items?skinPrices=dmarket` and
 `=skins` on it once, which reload until the round is read.
@@ -233,7 +236,7 @@ the history must read it through the CDN, one weapon at a time, never per page v
 
 The chart "Price trend" on a skin's, case's, sticker's, charm's or agent's page does not use it, since it only began in
 December 2026: it is CSMarketAPI's sales history (`api/_lib/price-trend.js`, credits in `prices.md`). Sales come from six markets
-(Skinport, DMarket, White.market, Market.CSGO, CS.DEALS, SkinBaron), not CSFloat, YouPin or Buff163, and have no Doppler phases.
+(Skinport, DMarket, White.market, Market.CSGO, CS.DEALS, SkinBaron), not CSFloat, YouPin or Buff163, and have no Doppler phases: a phase's page shows its lowest listing on Skinport and CSFloat instead.
 The browser asks when the chart comes into view, and `robots.txt` keeps crawlers from it: with the prices in
 the HTML, one crawl of the 30,000 pages would use up several days' credits.
 
@@ -246,7 +249,7 @@ The 3D view after a check is cstema.lt's free embed (`public/pattern-tools/viewe
 link by message, so the privacy policy names it. The standard picture is there until the view has loaded, and stays if it fails. Portfolio's Create picture uses the same file.
 A checked item is drawn like the top of a skin's page. Its rarity and lowest price are read out of that page's HTML
 (`fromSkinPage` in `checker.js`: `.summary .kind`, `.summary .price`), so a change to `summaryPanel()` shows there too, or breaks it.
-Dopplers get no price, since the page's is the cheapest phase's. The view's blue is not exact, and the page says so for blue skins.
+A Doppler's are its phase's page; without a float it gets no price, since the skin page's is the cheapest phase's. The view's blue is not exact, and the page says so for blue skins.
 Rendering it ourselves would mean hosting about 12 GB of Valve's game files.
 The checker reads the inspect link in the browser (`src/shared/inspectLink.js`), so Steam is never
 asked; old S…A…D links can't be read at all. The link's checksum is not compared, since real links

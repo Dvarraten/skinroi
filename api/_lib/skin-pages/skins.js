@@ -1,10 +1,12 @@
 // The skins that have a public price page, from the generated catalog.js.
 import { ARMORY } from './armory-data.js';
 import { SKIN_ROWS } from './catalog.js';
+import { PHASE_PICTURES } from './phase-pictures.js';
 
 export const WEARS = ['Factory New', 'Minimal Wear', 'Field-Tested', 'Well-Worn', 'Battle-Scarred'];
 const NO_WEAR = 1 << WEARS.length;
 export const VARIANTS = ['Normal', 'StatTrak™', 'Souvenir'];
+const PHASES = ['Phase 1', 'Phase 2', 'Phase 3', 'Phase 4', 'Ruby', 'Sapphire', 'Black Pearl', 'Emerald'];
 
 // "★ Karambit | Fade" + StatTrak™ + Factory New → the name markets list it under.
 export function marketName(name, variant, wear) {
@@ -27,6 +29,8 @@ export const SKINS = SKIN_ROWS.map(([slug, name, weapon, weaponSlug, tier, minFl
     minFloat,
     maxFloat,
     image,
+    // A Doppler's: [{ phase, image }]
+    phases: PHASES.filter((p) => PHASE_PICTURES[slug]?.[p]).map((phase) => ({ phase, image: PHASE_PICTURES[slug][phase] })),
     // [{ variant, wears }], only the ones that exist
     variants: VARIANTS.map((variant, i) => ({ variant, wears: wearsOf(bits[i]) })).filter((v) => v.wears.length),
   };
@@ -62,21 +66,31 @@ export const FINISHES = ['Fade', 'Doppler', 'Gamma Doppler', 'Case Hardened', 'M
 export const finishBySlug = (slug) => FINISHES.find((f) => f.slug === slug) || null;
 export const finishOf = (skin) => FINISHES.find((f) => f.skins.includes(skin)) || null;
 
-// One version of a skin (its variant and wear) has a page of its own at
-// /skins/{skin}/{version}: "field-tested", "stattrak-field-tested". A knife without
-// wear has none, since its skin page is already about one version.
-export const versionSlug = (variant, wear) => `${variant === 'Normal' ? '' : `${variant.replace('™', '')} `}${wear}`.toLowerCase().replace(/ /g, '-');
-export const versionPath = (skin, variant, wear) => (wear ? `/skins/${skin.slug}/${versionSlug(variant, wear)}` : `/skins/${skin.slug}`);
-// "ak-47-redline/field-tested" → { skin, variant, wear }, or null.
+// One version of a skin (its variant, Doppler phase and wear) has a page of its own at
+// /skins/{skin}/{version}: "field-tested", "stattrak-field-tested", "ruby-factory-new",
+// "stattrak-phase-2-minimal-wear". A knife without wear has one for StatTrak™ only
+// ("stattrak"), since its skin page is already about the normal one.
+export const versionSlug = (variant, wear, phase) => [variant === 'Normal' ? '' : variant.replace('™', ''), phase, wear]
+  .filter(Boolean).join('-').toLowerCase().replace(/ /g, '-');
+export const versionPath = (skin, variant, wear, phase) => {
+  const version = versionSlug(variant, wear, phase);
+  return `/skins/${skin.slug}${version ? `/${version}` : ''}`;
+};
+// Every version with a page: [{ variant, wear, phase }], phase null for a Doppler as a whole.
+export const versionsOf = (skin) => skin.variants.flatMap(({ variant, wears }) => wears.flatMap((wear) => [null, ...skin.phases.map((p) => p.phase)]
+  .map((phase) => ({ variant, wear, phase })))).filter((v) => versionSlug(v.variant, v.wear, v.phase));
+// "ak-47-redline/field-tested" → { skin, variant, wear, phase }, or null.
 export function versionBySlug(slug) {
   const [skinSlug, version, more] = slug.split('/');
   const skin = version && more === undefined ? skinBySlug(skinSlug) : null;
-  for (const { variant, wears } of skin?.variants || []) {
-    const wear = wears.find((w) => w && versionSlug(variant, w) === version);
-    if (wear) return { skin, variant, wear };
-  }
-  return null;
+  const found = skin && versionsOf(skin).find((v) => versionSlug(v.variant, v.wear, v.phase) === version);
+  return found ? { skin, ...found } : null;
 }
+// The address of a phase's picture (share-image.js): "karambit-doppler-ruby".
+export const phasePictureSlug = (skin, phase) => `${skin.slug}-${versionSlug('Normal', null, phase)}`;
+
+// What a version's prices are saved under: its market name, with "|Ruby" for a phase.
+export const priceKey = (skin, { variant, wear, phase }) => `${marketName(skin.name, variant, wear)}${phase ? `|${phase}` : ''}`;
 
 let names = null;
 // Every market name a page shows (skins, and the Armory's case, charms and
@@ -87,4 +101,11 @@ export function knownMarketNames() {
     ...ARMORY.filter((r) => r.kind !== 'collection').flatMap((r) => r.pool.map((i) => i.name)),
   ]);
   return names;
+}
+
+let phaseKeys = null;
+// Every Doppler phase with a page, as priceKey().
+export function knownPhaseKeys() {
+  phaseKeys ||= new Set(SKINS.flatMap((s) => (s.phases.length ? versionsOf(s).filter((v) => v.phase).map((v) => priceKey(s, v)) : [])));
+  return phaseKeys;
 }

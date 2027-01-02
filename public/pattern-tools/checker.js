@@ -210,7 +210,7 @@ async function card(item, skin, views) {
   if (newModel) summary.append(element('p', 'Blue % is not known for this newer version of the finish.', { class: 'note' }));
 
   if (skin) {
-    const version = wear && skin[4] != null && float >= min && float <= max && (!item.statTrak || skin[6]) ? `/${item.statTrak ? 'stattrak-' : ''}${WEAR_SLUGS[wear]}` : '';
+    const version = wear && skin[4] != null && float >= min && float <= max && (!item.statTrak || skin[6]) ? `/${item.statTrak ? 'stattrak-' : ''}${phase ? `${phase.toLowerCase().replace(' ', '-')}-` : ''}${WEAR_SLUGS[wear]}` : '';
     const cards = element('div', '', { class: 'cards' });
     cards.append(linkCard(`/skins/${skin[3]}${version}`, 'Prices', version ? 'Every market' : 'Every wear and market', image));
     if (found) cards.append(linkCard(`/patterns/${skin[3]}`, 'Patterns', 'All 1,001 ranked', image));
@@ -220,8 +220,8 @@ async function card(item, skin, views) {
         line.style.background = dot.style.background;
         kind.prepend(document.importNode(dot), rarity, ...(kind.textContent ? [element('span', '·')] : []));
       }
-      // A page's price is its cheapest phase's, which a Ruby has nothing to do with.
-      if (price && !phase) {
+      // Without a wear it is the skin's page, whose price is the cheapest phase's.
+      if (price && (!phase || version)) {
         // The markets' lowest is for an ordinary pattern, not for a rare one like this may be.
         if (found) price.querySelector('small').textContent = 'Lowest price, any pattern';
         heading.after(document.importNode(price, true));
