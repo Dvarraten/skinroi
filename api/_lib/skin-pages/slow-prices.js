@@ -121,9 +121,10 @@ async function work(market, data, others) {
 
 // Visits to the pages start the parts, but on a quiet day they are too few for a round.
 // The sweep's runs, spread over the day, start one each. The part is read by the
-// request this makes, which goes on after loadSet has stopped waiting.
+// request this makes, which goes on after loadSet has stopped waiting. The other markets'
+// prices are asked for first, so the CDN has them when a visitor comes.
 export async function startSlowParts() {
-  for (const market of slowMarkets()) await loadSet(market).catch(() => null);
+  for (const market of ['1', 'items', ...slowMarkets()]) await loadSet(market).catch(() => null);
 }
 
 export async function handleSlowPrices(market, res, { readOnly = false } = {}) {

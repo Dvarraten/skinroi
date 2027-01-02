@@ -141,7 +141,11 @@ above 120 a minute it bans the address for a minute.
 The others are one file for all items, fetched at most every 6 h (30 min, then ever longer,
 when one failed; its old prices stay 48 h) and served as `?skinPrices=1`, which the
 CDN keeps and the pages read; Redis (`skinroi:skinprices:2`) is only read when the CDN
-has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. A market without
+has none. Pages stay 12 h in the CDN, so crawlers cost no Redis. Every deploy empties the CDN and each region has its own, so
+visitors often get a page that has to be made: nothing there may wait for a marketplace. Saved prices are shown while new ones are
+fetched (`inBackground`), and the sweep's cron keeps the two price answers ready. Chrome and Edge fetch a public page while its link is
+pointed at, in the app too (`public/skin-pages/speculation-rules.json`, sent as a header by `vercel.json`): a new section needs its
+address there. `<link rel="prefetch">` doesn't work for these pages: they have `max-age=0`, so the click asked for the page a second time. A market without
 prices gets no column. CSMarketAPI's part is six answers (`?skinPrices=csm-s0…`, 3 MB each: Vercel stops at 4.5 MB), kept 4 h.
 With more than 6 markets the tables with a column each show the 6 most useful ones; a wear's page has them all. The owner
 wants price pages short: no "Seller gets" and no time the prices were read, though some are up to a week old. `npm start` has no rewrites: use `vercel dev`. A preview deployment asks the markets

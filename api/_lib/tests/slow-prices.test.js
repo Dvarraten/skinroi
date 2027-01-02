@@ -145,4 +145,5 @@ test('the sweep starts a part without anyone visiting a page', async () => {
   await startSlowParts();
   assert.deepEqual(pages, [0, 200]);
   assert.deepEqual(calls, [100, 100, 50]);
+  assert.ok(redis.data.has('skinroi:skinprices:2') && redis.data.has('skinroi:itemprices:1'), 'and has the other prices ready');
 });

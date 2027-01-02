@@ -1,0 +1,13 @@
+{
+  "prefetch": [
+    {
+      "where": {
+        "href_matches": [
+          "/skins{/*}?", "/finishes/*", "/markets{/*}?", "/cases{/*}?", "/collections{/*}?", "/stickers{/*}?", "/charms{/*}?",
+          "/agents{/*}?", "/patterns{/*}?", "/best{/*}?", "/loadouts{/*}?", "/armory", "/tools/*", "/portfolio-tracker"
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}
