@@ -86,7 +86,7 @@ export default function AdminPage({ theme, tab, onTab }) {
 
   return (
     <Page>
-      <PageHeader theme={theme} title="Site Statistics" hint="Your own visits are left out. Days are in UTC.">
+      <PageHeader theme={theme} title="Site Statistics" hint="Your own account and visits are left out. Days are in UTC.">
         {updated && <span className={`text-xs ${theme.subtext}`}>Updated {updated}</span>}
         <button
           type="button"
@@ -121,6 +121,7 @@ export default function AdminPage({ theme, tab, onTab }) {
         <OverviewTab
           theme={theme} view={view} data={data} accounts={accounts} accountsError={accountsError} onTab={onTab}
           onNotes={(notes) => setData((d) => ({ ...d, notes }))}
+          onForecast={(forecast) => { setData((d) => ({ ...d, forecast })); load(); }}
         />
       )}
       {view && tab === "visitors" && <VisitorsTab theme={theme} view={view} />}

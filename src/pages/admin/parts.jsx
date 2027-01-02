@@ -34,6 +34,44 @@ export function Bar({ theme, share }) {
   );
 }
 
+// Saves something on the page; resolves to the answer, or throws with the error text.
+export async function postStats(body) {
+  const r = await fetch("/api/auth/me?stats=1", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(json.error || `HTTP ${r.status}`);
+  return json;
+}
+
+// A figure that draws itself in the chart below. children: the line under the number.
+export function FigureButton({ theme, label, value, on, onClick, className = "", children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`min-w-0 px-3 py-2.5 rounded-lg text-left ${on ? theme.rowActive : theme.row} ${className}`}
+    >
+      <span className={`block text-xs font-medium ${on ? theme.text : theme.subtext}`}>{label}</span>
+      <span className={`block mt-1 text-2xl leading-7 font-mono font-medium tracking-tight tabular-nums ${theme.text}`}>{fmt(value)}</span>
+      <span className={`block mt-1 text-xs whitespace-nowrap ${theme.subtext}`}>{children}</span>
+    </button>
+  );
+}
+
+// The box that follows the pointer in a chart.
+export function ChartBox({ theme, children }) {
+  return (
+    <div
+      className={`max-w-[240px] px-3 py-2 rounded-lg border text-xs ${theme.text}`}
+      style={{ backgroundColor: theme.chartTooltipBg, borderColor: theme.chartTooltipBorder }}
+    >
+      {children}
+    </div>
+  );
+}
+
 // A name, its number and share of `total`, and the share as a bar.
 // rows: [{ key, label, value }]
 export function ShareList({ theme, rows, total, empty = "Nothing yet" }) {

@@ -75,6 +75,38 @@ test('notes: only the owner adds and removes them', async () => {
   assert.deepEqual((await add(OWNER, { remove: notes[0].id })).body.notes, []);
 });
 
+const stats = (id, options = {}) => call(me, { query: { stats: '1' }, headers: headers(id), ...options });
+const dayAgo = (n) => new Date(Date.now() - n * DAY).toISOString().slice(0, 10);
+
+test('predicted growth: made once from the weeks before its start, without the owner', async () => {
+  const ids = Array.from({ length: 6 }, (_, i) => `7656119800000010${i}`);
+  redis.data.set('skinroi:stats:users', new Set(['0', OWNER, ...ids]));
+  redis.data.set(`skinroi:stats:d:${dayAgo(20)}`, { signups: 4 });
+  redis.data.set(`skinroi:stats:d:${dayAgo(3)}`, { signups: 1 });
+  redis.data.set(`skinroi:ext-info:${ids[0]}`, { secret: 'hush', pairedAt: Date.now() - 20 * DAY });
+  redis.data.set(`skinroi:ext-info:${ids[1]}`, { secret: 'hush', pairedAt: Date.now() - DAY });
+  redis.data.set(`skinroi:ext-info:${OWNER}`, { secret: 'hush', pairedAt: Date.now() - 20 * DAY });
+  const first = { day: dayAgo(14), accounts: { base: 5, perWeek: 2 }, extension: { base: 1, perWeek: 0.5 } };
+  assert.deepEqual((await stats(OWNER)).body.forecast, first);
+  // What happens later doesn't move it.
+  redis.data.set(`skinroi:stats:d:${dayAgo(16)}`, { signups: 9 });
+  assert.deepEqual((await stats(OWNER, { query: { stats: '1', refresh: '1' } })).body.forecast, first);
+
+  const change = (id, forecast) => stats(id, { method: 'POST', body: { forecast } });
+  assert.equal((await change(OTHER, { accounts: 5, extension: 2 })).statusCode, 404);
+  assert.equal((await change(OWNER, { accounts: -1, extension: 2 })).statusCode, 400);
+  assert.equal((await change(OWNER, { accounts: 5 })).statusCode, 400);
+  const own = { day: dayAgo(0), accounts: { base: 6, perWeek: 5 }, extension: { base: 2, perWeek: 2 } };
+  assert.deepEqual((await change(OWNER, { accounts: 5, extension: 2 })).body.forecast, own);
+  assert.deepEqual((await stats(OWNER)).body.forecast, own);
+});
+
+test('predicted growth: outside production it is shown but not saved', async () => {
+  delete process.env.STATS_ENABLED;
+  assert.equal((await stats(OWNER)).body.forecast.day, dayAgo(14));
+  assert.equal(redis.data.has('skinroi:stats:forecast'), false);
+});
+
 const page = (id, name, origin = 'https://www.skinroi.com') =>
   call(me, { method: 'POST', query: { opened: '1' }, headers: { ...(id ? headers(id) : {}), origin }, body: { page: name } });
 const list = (id, q = {}) => call(me, { query: { stats: '1', accounts: '1', ...q }, headers: id ? headers(id) : {} });
@@ -109,7 +141,7 @@ test('the list of accounts: visits, pages, extension and counts, no secrets', as
   const [a, old] = accounts;
   assert.equal(a.visits, 1);
   assert.deepEqual(a.pages, { snipes: 2 });
-  assert.deepEqual(a.extension, { version: '0.9.0', lastSeen: 5 });
+  assert.deepEqual(a.extension, { version: '0.9.0', lastSeen: 5, pairedAt: null });
   assert.deepEqual([a.held, a.sold, a.imported, a.cash], [1, 1, 1, 1]);
   assert.ok(a.name === 'Ann' && a.joinedAt && a.seenAt);
   assert.ok(old.visits === 0 && !old.extension && !old.seenAt);

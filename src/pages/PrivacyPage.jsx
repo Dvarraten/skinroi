@@ -110,7 +110,7 @@ export default function PrivacyPage({ theme }) {
             When you are signed in we also count, for your account, how many visits you make, when
             the last one was and which pages of SkinROI you open. We can see this in a list of the
             accounts that have signed in, with your Steam ID, public name and avatar, whether the
-            extension is connected and when it was last active, how many items you have added,
+            extension is connected, since when, and when it was last active, how many items you have added,
             imported and sold, how many deposits and withdrawals you have recorded, and whether you
             have linked a marketplace or published a collection. The list has no item names, prices
             or amounts. We use it to understand what people need help with and what to improve

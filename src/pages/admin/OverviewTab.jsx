@@ -8,31 +8,17 @@ import { Input } from "../../components/ui";
 import { useFeedback } from "../../components/feedback";
 import { accountSteps } from "../../utils/accountList";
 import { changePct, fmt, percentOf } from "../../utils/statsView";
-import { Aside, Empty, RowsLoading, SeeAll, ShareList, shortDay } from "./parts";
+import GrowthPanel from "./GrowthPanel";
+import { Aside, ChartBox, Empty, FigureButton, postStats, RowsLoading, SeeAll, ShareList, shortDay } from "./parts";
 
 function Change({ theme, now, before }) {
   const pct = changePct(now, before);
   const tone = pct > 0 ? "text-profit" : pct < 0 ? "text-loss" : theme.subtext;
   return (
-    <span className={`block mt-1 text-xs whitespace-nowrap ${theme.subtext}`}>
+    <>
       {pct != null && <span className={`font-mono font-medium tabular-nums ${tone}`}>{pct > 0 ? "+" : pct < 0 ? "−" : ""}{Math.abs(pct)}%</span>}
       {pct != null && " "}from {fmt(before)}
-    </span>
-  );
-}
-
-function MetricButton({ theme, metric, on, onClick, className = "" }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`min-w-0 px-3 py-2.5 rounded-lg text-left ${on ? theme.rowActive : theme.row} ${className}`}
-    >
-      <span className={`block text-xs font-medium ${on ? theme.text : theme.subtext}`}>{metric.label}</span>
-      <span className={`block mt-1 text-2xl leading-7 font-mono font-medium tracking-tight tabular-nums ${theme.text}`}>{fmt(metric.week)}</span>
-      <Change theme={theme} now={metric.week} before={metric.before} />
-    </button>
+    </>
   );
 }
 
@@ -40,14 +26,11 @@ function DayTooltip({ active, payload, theme, metricLabel, notes }) {
   const row = payload?.[0]?.payload;
   if (!active || !row) return null;
   return (
-    <div
-      className={`max-w-[240px] px-3 py-2 rounded-lg border text-xs ${theme.text}`}
-      style={{ backgroundColor: theme.chartTooltipBg, borderColor: theme.chartTooltipBorder }}
-    >
+    <ChartBox theme={theme}>
       <p className={theme.subtext}>{shortDay(row.day)}{row.today && ", so far"}</p>
       <p className="mt-0.5"><span className="font-mono font-medium tabular-nums">{fmt(payload[0].value)}</span> {metricLabel.toLowerCase()}</p>
       {notes.filter((n) => n.day === row.day).map((n) => <p key={n.id} className={`mt-1 break-words ${theme.textSecondary}`}>{n.text}</p>)}
-    </div>
+    </ChartBox>
   );
 }
 
@@ -84,12 +67,7 @@ function Notes({ theme, notes, onChange }) {
   const send = async (body) => {
     setBusy(true);
     try {
-      const r = await fetch("/api/auth/me?stats=1", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-      });
-      const json = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(json.error || `HTTP ${r.status}`);
-      onChange(json.notes);
+      onChange((await postStats(body)).notes);
       return true;
     } catch (err) {
       toast({ tone: "error", message: `Could not save the note: ${err.message}` });
@@ -137,7 +115,7 @@ function Notes({ theme, notes, onChange }) {
   );
 }
 
-function AccountsPanel({ theme, total, accounts, error, onOpen }) {
+function AccountsPanel({ theme, accounts, error, onOpen }) {
   const now = useMemo(() => {
     if (!accounts) return null;
     const paired = accounts.filter((a) => a.extension);
@@ -154,12 +132,12 @@ function AccountsPanel({ theme, total, accounts, error, onOpen }) {
   }, [accounts]);
   return (
     <Panel theme={theme} title="Accounts" aside={<SeeAll theme={theme} label="See all" onClick={onOpen} />}>
-      <p className="mb-5 flex items-baseline gap-2">
-        <span className={`text-2xl leading-7 font-mono font-medium tracking-tight tabular-nums ${theme.text}`}>{fmt(total)}</span>
-        <span className={`text-xs ${theme.subtext}`}>in total</span>
-      </p>
       {!now ? (error ? <Empty theme={theme}>Could not load the accounts: {error}</Empty> : <RowsLoading theme={theme} rows={3} />) : (
         <>
+          <p className="mb-5 flex items-baseline gap-2">
+            <span className={`text-2xl leading-7 font-mono font-medium tracking-tight tabular-nums ${theme.text}`}>{fmt(accounts.length)}</span>
+            <span className={`text-xs ${theme.subtext}`}>in total</span>
+          </p>
           <ShareList theme={theme} rows={now.rows} total={accounts.length} empty="Nobody has signed in yet" />
           {now.stop && (
             <p className={`mt-auto pt-5 text-[13px] ${theme.textSecondary}`}>
@@ -174,7 +152,7 @@ function AccountsPanel({ theme, total, accounts, error, onOpen }) {
 
 const TOP_SOURCES = 5;
 
-export default function OverviewTab({ theme, view, data, accounts, accountsError, onNotes, onTab }) {
+export default function OverviewTab({ theme, view, data, accounts, accountsError, onNotes, onForecast, onTab }) {
   const [picked, setPicked] = useState("visitors");
   const metric = view.metrics.find((m) => m.key === picked);
   const notes = data.notes || [];
@@ -184,7 +162,9 @@ export default function OverviewTab({ theme, view, data, accounts, accountsError
       <Panel theme={theme} title="Last 7 days" aside={<Aside theme={theme}>Compared with the week before</Aside>} bodyClassName="p-1.5">
         <div role="group" aria-label="Figure in the chart" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1">
           {view.metrics.map((m, i) => (
-            <MetricButton key={m.key} theme={theme} metric={m} on={m.key === picked} onClick={() => setPicked(m.key)} className={i === 0 ? "col-span-2 lg:col-span-1" : ""} />
+            <FigureButton key={m.key} theme={theme} label={m.label} value={m.week} on={m.key === picked} onClick={() => setPicked(m.key)} className={i === 0 ? "col-span-2 lg:col-span-1" : ""}>
+              <Change theme={theme} now={m.week} before={m.before} />
+            </FigureButton>
           ))}
         </div>
         <div className="px-2.5 pt-5 pb-2.5">
@@ -196,6 +176,7 @@ export default function OverviewTab({ theme, view, data, accounts, accountsError
           <Notes theme={theme} notes={notes} onChange={onNotes} />
         </div>
       </Panel>
+      <GrowthPanel theme={theme} forecast={data.forecast} daily={view.daily} accounts={accounts} error={accountsError} onForecast={onForecast} />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Panel theme={theme} title="From visit to account" aside={<Aside theme={theme}>30 days</Aside>}>
           <ShareList theme={theme} rows={view.funnel} total={view.funnel[0].value} empty="No visitors yet" />
@@ -203,7 +184,7 @@ export default function OverviewTab({ theme, view, data, accounts, accountsError
         <Panel theme={theme} title="Top sources" aside={<SeeAll theme={theme} label="See all" onClick={() => onTab("visitors")} />}>
           <ShareList theme={theme} rows={sources.slice(0, TOP_SOURCES)} total={sources.reduce((s, r) => s + r.value, 0)} empty="No visitors yet" />
         </Panel>
-        <AccountsPanel theme={theme} total={data.totals.accounts} accounts={accounts} error={accountsError} onOpen={() => onTab("accounts")} />
+        <AccountsPanel theme={theme} accounts={accounts} error={accountsError} onOpen={() => onTab("accounts")} />
       </div>
     </div>
   );

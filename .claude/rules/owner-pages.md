@@ -3,9 +3,9 @@ paths:
   - "src/pages/{AdminPage,ForumPostPage,DailyRecapPage}.jsx"
   - "src/pages/admin/**"
   - "src/components/ForumPreview.jsx"
-  - "src/utils/{siteStats,statsView,accountList,forumPost,bbcode,dayRecap*}.js"
+  - "src/utils/{siteStats,statsView,growth,accountList,forumPost,bbcode,dayRecap*}.js"
   - "src/hooks/useCanvasActions.js"
-  - "api/_lib/{stats,accounts}.js"
+  - "api/_lib/{stats,accounts,forecast}.js"
   - "api/auth/me.js"
 ---
 
@@ -45,6 +45,9 @@ the "no cookie banner" promise depends on it.
 The page is in tabs because the owner found one long page hard to read: Overview answers how the last
 week went, the other tabs hold the detail. Visitors and active users over a period are
 counted by the server as different people, so never add up their days (`METRICS` in `utils/statsView.js`).
+The growth prediction (`api/_lib/forecast.js`) is saved with its start and must not be worked out
+again from newer numbers, or it can never be wrong; a new pace starts over from today. The owner's
+own account is in neither the list nor the growth.
 Notes on days are saved with `POST /api/auth/me?stats=1`. "Where new users stop" (`accountSteps` in `utils/accountList.js`) is
 worked out in the browser from the account list below, so it costs no Redis and can't disagree with
 the list. It shows how things are now, not what once happened: disconnecting the extension moves an
