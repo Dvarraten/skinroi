@@ -10,7 +10,7 @@ import { ARMORY } from '../skin-pages/armory-data.js';
 import { MARKETS } from '../skin-pages/markets-data.js';
 import { knownMarketNames } from '../skin-pages/skins.js';
 import { readLisSkins, readSkinport, readWhiteMarket, resetSkinPricesForTests } from '../skin-pages/prices.js';
-import { FINISHES, SKINS, WEAPONS, versionBySlug, versionPath } from '../skin-pages/skins.js';
+import { FINISHES, SKINS, WEAPONS, phasePictureSlug, skinBySlug, versionBySlug, versionPath, versionsOf } from '../skin-pages/skins.js';
 import { versionPage } from '../skin-pages/render.js';
 import { listPaths } from '../skin-pages/lists.js';
 import { patternPaths } from '../pattern-pages/pages.js';
@@ -79,9 +79,9 @@ test('a skin page has every market, the lowest price and a canonical address', a
   for (const part of [
     '<link rel="canonical" href="https://www.skinroi.com/skins/ak-47-redline">',
     '<strong>$24.10</strong>', 'Open on White.market', '<small>Field-Tested</small>', '<dd>0.1 – 0.7</dd>',
-    '$25.24', '$26.00', 'https://skinport.com/item/ak-47-redline-field-tested',
+    'Price by market (Field-Tested)', '$25.24', '$26.00', 'https://skinport.com/item/ak-47-redline-field-tested',
     'https://lis-skins.com/market/csgo/ak-47-redline-field-tested/', 'href="/skins/ak-47-redline/field-tested"',
-    'https://skinport.com/item/stattrak-ak-47-redline-field-tested',
+    'href="/skins/ak-47-redline/stattrak-field-tested"',
   ]) assert.ok(r.body.includes(part), part);
   // The product data is the cheapest version alone, never a range across versions.
   const product = [...r.body.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)]
@@ -106,8 +106,6 @@ test('every wear of a skin has a page with all markets', async () => {
   assert.ok(statTrak.includes('<strong>$54.11</strong>') && statTrak.includes('Open on Skinport'));
   for (const gone of ['Seller gets', 'Read']) assert.ok(!r.body.includes(gone), `${gone}: the owner wants the page short`);
   assert.ok((await call({ skinPage: 'ak-47-redline/minimal-wear' })).body.includes('noindex'), 'nobody sells it');
-  const doppler = (await call({ skinPage: 'karambit-doppler/factory-new' })).body;
-  assert.ok(doppler.includes('https://lis-skins.com/market/csgo/%E2%98%85-karambit-doppler-phase-1-factory-new/'));
   for (const slug of ['ak-47-redline/factory-new', 'ak-47-redline/x', 'nothing/field-tested', 'ak-47-redline/field-tested/x']) {
     assert.equal((await call({ skinPage: slug })).statusCode, 404, slug);
   }
@@ -115,12 +113,12 @@ test('every wear of a skin has a page with all markets', async () => {
 
 test('version pages: one address each, and titles that fit', async () => {
   const seen = new Set();
-  for (const skin of SKINS) for (const { variant, wears } of skin.variants) for (const wear of wears.filter(Boolean)) {
-    const path = versionPath(skin, variant, wear);
-    assert.ok(!seen.has(path) && /^\/skins\/[a-z0-9-]+\/[a-z-]+$/.test(path), path);
+  for (const skin of SKINS) for (const { variant, wear, phase } of versionsOf(skin)) {
+    const path = versionPath(skin, variant, wear, phase);
+    assert.ok(!seen.has(path) && /^\/skins\/[a-z0-9-]+\/[a-z0-9-]+$/.test(path), path);
     seen.add(path);
     const found = versionBySlug(path.slice('/skins/'.length));
-    assert.ok(found.skin === skin && found.variant === variant && found.wear === wear, path);
+    assert.ok(found.skin === skin && found.variant === variant && found.wear === wear && found.phase === phase, path);
     const [, title] = versionPage(found, null, 'https://x').match(/<title>(.*?)<\/title>/);
     assert.ok(title.replace(/&#\d+;/g, '_').length <= 60, title);
   }
@@ -133,12 +131,12 @@ test('LIS-SKINS has the Doppler phase in the name', () => {
   });
 });
 
-test('a version nobody sells gets no table of its own', async () => {
+test('a version nobody sells is not linked', async () => {
   const skin = SKINS.find((s) => s.slug === 'ak-47-redline');
   assert.ok(skin.variants.some((v) => v.variant === 'Souvenir'));
   const { body } = await call({ skinPage: 'ak-47-redline' });
-  assert.ok(!body.includes('Souvenir AK-47 Redline price'));
-  assert.ok(body.includes('StatTrak™ AK-47 Redline price'));
+  assert.ok(!body.includes('/ak-47-redline/souvenir-'));
+  assert.ok(body.includes('/ak-47-redline/stattrak-'));
 });
 
 test('titles fit in a search result', async () => {
@@ -148,25 +146,6 @@ test('titles fit in a search result', async () => {
     const [, title] = (await call({ skinPage: s.slug })).body.match(/<title>(.*?)<\/title>/);
     assert.ok(title.replace(/&#\d+;/g, '_').length <= 60, title);
   }
-});
-
-const WEAR_ROWS = (prices) => Object.entries(prices).map(([wear, price]) => ({ market_hash_name: `AK-47 | Redline (${wear})`, min_price: price, quantity: 1 }));
-
-test('the wear guide says what each step up costs', async () => {
-  answers['api.skinport.com'] = JSON.stringify(WEAR_ROWS({ 'Minimal Wear': 60, 'Field-Tested': 40, 'Battle-Scarred': 20 }));
-  delete answers['export.white.market'];
-  delete answers['lis-skins.com'];
-  const { body } = await call({ skinPage: 'ak-47-redline' });
-  assert.ok(body.includes('Smallest step up: Field-Tested to Minimal Wear, +$20.00 (50%).'));
-  assert.ok(body.includes('+$20.00<small>100%</small>'));
-});
-
-test('the wear guide points out a less worn skin that costs less', async () => {
-  answers['api.skinport.com'] = JSON.stringify(WEAR_ROWS({ 'Minimal Wear': 30, 'Field-Tested': 40 }));
-  delete answers['export.white.market'];
-  delete answers['lis-skins.com'];
-  const { body } = await call({ skinPage: 'ak-47-redline' });
-  assert.ok(body.includes('Minimal Wear is $10.00 cheaper than Field-Tested'));
 });
 
 test('a skin nobody sells is noindex, unless a market is missing', async () => {
@@ -189,12 +168,53 @@ test('a finish has a page listing it across weapons', async () => {
   assert.ok(FINISHES.every((f) => f.skins.length > 1));
 });
 
-test('Doppler phases get their own prices and links', async () => {
-  const { body } = await call({ skinPage: 'karambit-doppler' });
-  assert.ok(body.includes('Ruby (Factory New)'));
-  assert.ok(body.includes('https://skinport.com/item/karambit-doppler-factory-new+ruby'));
-  assert.ok(!body.includes('Black Pearl ('));
-  assert.ok(body.includes('<small>Lowest price</small><strong>$1,083.21</strong>'));
+test('every Doppler phase has a page per wear, with its own price, picture and links', async () => {
+  const skin = (await call({ skinPage: 'karambit-doppler' })).body;
+  assert.ok(skin.includes('<small>Lowest price</small><strong>$1,083.21</strong>'));
+  assert.ok(skin.includes('href="/skins/karambit-doppler/ruby-factory-new"'));
+  assert.ok(!skin.includes('black-pearl-factory-new'), 'nobody sells it');
+  const r = await call({ skinPage: 'karambit-doppler/ruby-factory-new' });
+  assert.equal(r.statusCode, 200);
+  for (const part of [
+    '<h1>Karambit | Doppler Ruby</h1>', '<link rel="canonical" href="https://www.skinroi.com/skins/karambit-doppler/ruby-factory-new">',
+    'https://skinport.com/item/karambit-doppler-factory-new+ruby', 'data-phase="Ruby"', `data-trend="${KARAMBIT}|Ruby"`,
+    '/skin-images/square/karambit-doppler-ruby.jpg', skinBySlug('karambit-doppler').phases.find((p) => p.phase === 'Ruby').image,
+  ]) assert.ok(r.body.includes(part), part);
+  assert.ok(!r.body.includes('noindex') && !r.body.includes('<select aria-label="Phase"'));
+  const first = (await call({ skinPage: 'karambit-doppler/phase-1-factory-new' })).body;
+  assert.ok(first.includes('https://lis-skins.com/market/csgo/%E2%98%85-karambit-doppler-phase-1-factory-new/'));
+  assert.ok((await call({ skinPage: 'karambit-doppler/black-pearl-factory-new' })).body.includes('noindex'));
+  for (const slug of ['karambit-doppler/emerald-factory-new', 'karambit-doppler/ruby', 'karambit-fade/ruby-factory-new']) {
+    assert.equal((await call({ skinPage: slug })).statusCode, 404, slug);
+  }
+  const sitemap = (await call({ skinSitemap: '1' })).body;
+  assert.ok(sitemap.includes('/skins/karambit-doppler/ruby-factory-new</loc>') && !sitemap.includes('black-pearl'));
+});
+
+test('every Doppler has its phases, and their pictures have addresses of their own', () => {
+  for (const skin of SKINS) {
+    const count = !/Doppler/.test(skin.name) ? 0 : /Gamma/.test(skin.name) ? 5 : 7;
+    assert.equal(skin.phases.length, count, skin.name);
+    for (const { phase } of skin.phases) assert.equal(skinBySlug(phasePictureSlug(skin, phase)), null);
+  }
+});
+
+test('a knife without wear has a page for StatTrak™ of its own', async () => {
+  answers['api.skinport.com'] = JSON.stringify([
+    { market_hash_name: '★ Karambit', min_price: 900, quantity: 2 }, { market_hash_name: '★ StatTrak™ Karambit', min_price: 800, quantity: 1 },
+  ]);
+  const normal = (await call({ skinPage: 'karambit-vanilla' })).body;
+  assert.ok(normal.includes('<strong>$900.00</strong>') && normal.includes('href="/skins/karambit-vanilla/stattrak"'));
+  const statTrak = (await call({ skinPage: 'karambit-vanilla/stattrak' })).body;
+  assert.ok(statTrak.includes('<strong>$800.00</strong>') && statTrak.includes('<dd>None</dd>'));
+});
+
+test('a skin\'s page has the same parts in the same order as a charm\'s', async () => {
+  const parts = (html) => [...html.matchAll(/<h2>([A-Za-z ]+)|class="(top|stats|cards|markets)"/g)].map((m) => (m[1] || m[2]).trim().replace(/^More .*/, 'More'));
+  const order = ['top', 'stats', 'cards', 'Price trend', 'Price by market', 'markets', 'More', 'Own CS'];
+  for (const slug of ['ak-47-redline', 'ak-47-redline/field-tested', 'karambit-doppler/ruby-factory-new']) {
+    assert.deepEqual(parts((await call({ skinPage: slug })).body), order, slug);
+  }
 });
 
 test('many pages ask each market once and Redis once', async () => {

@@ -2,13 +2,15 @@
 // (public/skin-pages/trend.js).
 //
 //   GET /api/items?priceTrend={market name}
+//   GET /api/items?priceTrend={market name}|{Doppler phase}
 //     → { kind: 'sales' | 'listings', points: [[ "YYYY-MM-DD", cents, sold ]] }, oldest first
 //
 // From CSMarketAPI, in this order:
 //   sales     what the item was sold for, on the six markets that report it. One credit for
 //             every market and day there is, so every item can have a chart.
 //   listings  the lowest listing, for an item that is seldom sold: FALLBACK markets for 90
-//             days, which costs 16 credits.
+//             days, which costs 16 credits. Always for a Doppler phase, since sales don't
+//             say which phase was sold.
 // The browser asks when the chart comes into view, never the page itself, and robots.txt
 // keeps crawlers away: the pages are far more than a day's credits. The CDN keeps an answer
 // for a day, so nothing is saved here but the day's credits:
@@ -21,7 +23,7 @@ import { isPro } from './csm/store.js';
 import { rateLimit } from './rate-limit.js';
 import { getRedis } from './redis.js';
 import { itemMarketNames } from './skin-pages/item-index.js';
-import { knownMarketNames } from './skin-pages/skins.js';
+import { knownMarketNames, knownPhaseKeys } from './skin-pages/skins.js';
 
 const API = 'https://api.csmarketapi.com/v2';
 const DAILY_CREDITS = 7_000;
@@ -80,12 +82,14 @@ export function salesPoints(body) {
 
 // Their answer for listings: { series: { MARKET: [{ ask_price, available, fetched_at }] } },
 // only the changes, so a price holds until the next one. The lowest of the markets each day.
-export function listingPoints(body, now = Date.now()) {
+// With a phase, rows for another or an unknown one are left out.
+export function listingPoints(body, now = Date.now(), phase = null) {
   const today = Math.floor(now / DAY_MS);
   const first = today - FALLBACK_DAYS;
   const lowest = new Map();
   for (const series of Object.values(body?.series || {})) {
     const changes = (Array.isArray(series) ? series : [])
+      .filter((o) => !phase || o?.phase === phase)
       .map((o) => ({ at: Date.parse(o?.fetched_at), ask: o?.available === false ? null : positive(o?.ask_price) }))
       .filter((o) => Number.isFinite(o.at)).sort((a, b) => a.at - b.at);
     let next = 0;
@@ -127,14 +131,17 @@ async function ask(redis, path, params, credits, now) {
   throw new Error(`HTTP ${r.status}`);
 }
 
-export async function loadTrend(redis, name, now = Date.now()) {
-  const sales = salesPoints(await ask(redis, '/sales/history/aggregate', [['market_hash_name', name]], 1, now));
+// `key` is a market name, or "name|phase".
+export async function loadTrend(redis, key, now = Date.now()) {
+  const phase = knownPhaseKeys().has(key) ? key.slice(key.lastIndexOf('|') + 1) : null;
+  const name = phase ? key.slice(0, key.lastIndexOf('|')) : key;
+  const sales = phase ? [] : salesPoints(await ask(redis, '/sales/history/aggregate', [['market_hash_name', name]], 1, now));
   const recent = dayOf(now - 90 * DAY_MS);
   if (sales.filter(([day]) => day >= recent).length >= ENOUGH_DAYS) return { kind: 'sales', points: sales };
   const since = new Date(now - FALLBACK_DAYS * DAY_MS + 3600_000).toISOString();
-  const params = [['market_hash_name', name], ...FALLBACK.map((m) => ['markets', m]), ['since', since]];
-  const listings = listingPoints(await ask(redis, '/listings/history/aggregate', params, FALLBACK_CREDITS, now), now);
-  return listings.length > 1 ? { kind: 'listings', points: listings } : { kind: 'sales', points: sales };
+  const params = [['market_hash_name', name], ...FALLBACK.map((m) => ['markets', m]), ['since', since], ...(phase ? [['phase', phase]] : [])];
+  const listings = listingPoints(await ask(redis, '/listings/history/aggregate', params, FALLBACK_CREDITS, now), now, phase);
+  return listings.length > 1 || phase ? { kind: 'listings', points: listings } : { kind: 'sales', points: sales };
 }
 
 export async function handlePriceTrend(req, res) {
@@ -144,7 +151,7 @@ export async function handlePriceTrend(req, res) {
   }
   const name = req.query.priceTrend;
   // Other parameters would each get their own copy in the CDN, and their own lookup.
-  const known = typeof name === 'string' && (knownMarketNames().has(name) || itemMarketNames().has(name));
+  const known = typeof name === 'string' && (knownMarketNames().has(name) || itemMarketNames().has(name) || knownPhaseKeys().has(name));
   if (!known || Object.keys(req.query).length > 1) {
     res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600');
     return res.status(404).json({ error: 'unknown item' });

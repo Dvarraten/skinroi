@@ -54,6 +54,7 @@ round on every market costs about 1.2 million credits, so not everything can be 
   mostly small sites and trade sites.
 - Limits: 600,000 a day for the sweep, 38,000 for lookups and Snipes, and 7,000 for the price charts on the public pages
   (`price-trend.js`, a count of its own) stay just under 20 million in 31 days: there is nothing left to hand out.
+  A Doppler phase's chart always costs 16 (sales have no phases), a skin's usually 1.
   The day's share also follows what `/v2/account` says is left of the month, so billing is never reached.
 - Pro is seen by the sweep from `/v2/account`; nothing is set in Vercel. On the free plan the sweep does
   nothing and the old limits (`CSMARKETAPI_*`) apply.

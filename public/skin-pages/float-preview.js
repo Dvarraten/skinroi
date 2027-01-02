@@ -6,7 +6,8 @@ import { view3d } from '/skin-pages/view-3d.js';
 
 const panel = document.querySelector('.preview');
 const slider = panel.querySelector('input');
-const phase = panel.querySelector('select');
+const menu = panel.querySelector('select');
+const phase = () => panel.dataset.phase || menu?.value; // only a Doppler has one
 const wears = [...panel.querySelectorAll('.wears span')].map((element) => ({
   element,
   name: element.dataset.name,
@@ -45,7 +46,7 @@ async function item() {
     if (!answer.ok) throw new Error(answer.status);
     paints = (await answer.json()).filter((row) => row[3] === panel.dataset.skin);
   }
-  const [defIndex, paintIndex] = paints.find((row) => !phase || PAINT_INDEX_PHASES[row[1]] === phase.value);
+  const [defIndex, paintIndex] = paints.find((row) => !phase() || PAINT_INDEX_PHASES[row[1]] === phase());
   const inspect = encodeInspectItem({ defIndex, paintIndex, seed: 1, float: Math.max(float, 0.0001), statTrak: 'stattrak' in panel.dataset });
   return { target: { inspect }, options: { float } };
 }
@@ -55,5 +56,5 @@ slider.addEventListener('input', () => {
   read();
   view.change({ float });
 });
-phase?.addEventListener('change', () => view.swap());
+menu?.addEventListener('change', () => view.swap());
 read();

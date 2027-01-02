@@ -81,6 +81,19 @@ test('one that is seldom sold gets its listings', async () => {
   assert.equal(spent(), 16);
 });
 
+test('a Doppler phase gets its own listings, never another phase or the sales of all', async () => {
+  const at = `${day(20)}T00:00:00Z`;
+  answer = () => [200, { series: { CSFLOAT: [{ ask_price: 50, phase: 'Ruby', fetched_at: at }, { ask_price: 5, phase: 'Phase 1', fetched_at: at }], SKINPORT: [{ ask_price: 4, fetched_at: at }] } }];
+  const r = await call({ priceTrend: '★ Karambit | Doppler (Factory New)|Ruby' });
+  assert.equal(r.body.kind, 'listings');
+  assert.ok(r.body.points.length === 21 && r.body.points.every(([, cents]) => cents === 5000));
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].searchParams.get('market_hash_name'), '★ Karambit | Doppler (Factory New)');
+  assert.equal(calls[0].searchParams.get('phase'), 'Ruby');
+  assert.equal(spent(), 16);
+  assert.equal((await call({ priceTrend: '★ Karambit | Doppler (Factory New)|Emerald' })).statusCode, 404);
+});
+
 test('nothing is asked for an unknown name, without Pro or past the day\'s limit', async () => {
   answer = () => [200, []];
   assert.equal((await call({ priceTrend: 'nope' })).statusCode, 404);

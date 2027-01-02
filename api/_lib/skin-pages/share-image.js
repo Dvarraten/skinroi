@@ -9,13 +9,15 @@
 // The CDN keeps each one, so an item is drawn about once per deploy and region.
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { CASES } from './items-data.js';
-import { skinBySlug } from './skins.js';
+import { SKINS, phasePictureSlug, skinBySlug } from './skins.js';
 
 const SHAPES = {
   square: { width: 1200, height: 1200, item: [1060, 860] },
   wide: { width: 1200, height: 630, item: [960, 500] },
 };
 const KEEP_S = 30 * 86400;
+// A Doppler phase has a picture of its own.
+const PHASES = new Map(SKINS.flatMap((skin) => skin.phases.map(({ phase, image }) => [phasePictureSlug(skin, phase), { image, tier: skin.tier }])));
 const DARK = '#101012';
 const PLAIN = '#6b6b76'; // a case has no rarity
 
@@ -26,7 +28,7 @@ export const shareImages = (base, slug) => ({
 
 // What is in the picture: only items with a page, never an address from outside.
 function itemOf(slug) {
-  const item = skinBySlug(slug) || CASES.find((c) => c.slug === slug);
+  const item = skinBySlug(slug) || PHASES.get(slug) || CASES.find((c) => c.slug === slug);
   if (!item?.image) return null;
   return {
     url: item.image.startsWith('https://') ? item.image : `https://community.akamai.steamstatic.com/economy/image/${item.image}/512fx384f`,
