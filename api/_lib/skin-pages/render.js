@@ -99,6 +99,7 @@ ${index ? `<link rel="canonical" href="${esc(url)}">\n<meta name="robots" conten
 ${image ? `<meta property="og:image" content="${esc(image.square || image)}">\n<meta name="twitter:card" content="summary_large_image">\n<meta name="twitter:image" content="${esc(image.wide || image)}">` : ''}
 <link rel="icon" type="image/png" sizes="96x96" href="/icons/favicon-96.png">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/skinroi-icon.svg">
+<link rel="preconnect" href="https://community.akamai.steamstatic.com">
 <link rel="preload" href="/skin-pages/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/skin-pages/page.css?v=16">
 <script src="/skin-pages/page.js?v=11"></script>
@@ -257,7 +258,7 @@ function floatBar(skin, { from, to } = { from: skin.minFloat, to: skin.maxFloat 
 }
 
 // The skin's picture, with the slider that turns it into the 3D view at a float.
-const picture = (skin, image, preview) => `<section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i>${preview}</section>`;
+const picture = (skin, image, preview) => `<section class="panel"><div class="hero">${image ? `<img src="${image}" alt="${esc(skin.title)} CS2 skin" width="512" height="384" fetchpriority="high">` : ''}</div><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i>${preview}</section>`;
 
 export const tile = (skin, prices) => {
   const from = fromPrice(skin, prices);
@@ -313,7 +314,7 @@ ${more}</section>`;
 
 // A picture beside its summary.
 export const topWith = (image, alt, tier, panel, preview = '') => `<div class="top${preview ? '' : ' still'}">
-<section class="panel"><div class="hero">${image ? `<img src="${esc(image)}" alt="${esc(alt)}" width="512" height="384">` : ''}</div>${tier ? `<i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i>` : ''}${preview}</section>
+<section class="panel"><div class="hero">${image ? `<img src="${esc(image)}" alt="${esc(alt)}" width="512" height="384" fetchpriority="high">` : ''}</div>${tier ? `<i style="background:${RARITY_COLORS[tier] || 'transparent'}"></i>` : ''}${preview}</section>
 ${panel}
 </div>`;
 
