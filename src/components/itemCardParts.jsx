@@ -62,7 +62,7 @@ function ItemThumbnail({ item }) {
   }
   if (!url || failed) return <div data-fly-source className="w-14 h-14 rounded-lg bg-white/5" />;
   return (
-    <img data-fly-source src={url} alt="" loading="lazy" onError={() => setFailed(true)} className={`relative w-full object-contain ${own ? "item-own h-[72px] bottom-1.5" : "h-24"} drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]`} />
+    <img data-fly-source src={url} alt="" loading="lazy" onError={() => setFailed(true)} className={`relative w-full object-contain ${own ? "item-own h-[72px] bottom-2.5" : "h-24"} drop-shadow-[0_6px_10px_rgba(0,0,0,0.45)]`} />
   );
 }
 
