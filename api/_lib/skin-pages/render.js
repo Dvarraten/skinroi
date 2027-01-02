@@ -1,14 +1,12 @@
 // The HTML of the public skin pages. Plain strings, no React: search engines and
 // visitors get the finished page, with the prices in it. The look is in
 // public/skin-pages/page.css (the site's Dark and Light colours).
-import { needsPhase } from '../../../src/shared/dopplerPhase.js';
 import { RARITIES, WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { FINISHES, GROUPS, SKINS, WEAPONS, WEARS, finishOf, marketName, versionPath, weaponBySlug } from './skins.js';
 import { MARKETS } from './markets-data.js';
+import { MARKET } from './market-links.js';
 import { SHOP_IDS } from '../../../src/shared/marketShops.js';
-import { MARKET_INFO } from '../csm/markets.js';
-import { csmLink } from '../csm/public.js';
 import { LANDING_LINK, SIGN_IN_LINK } from '../../../src/shared/siteMenus.js';
 import { patternPageUrl, patternPaths } from '../pattern-pages/pages.js';
 import { itemPaths, skinSources } from './item-index.js';
@@ -18,47 +16,11 @@ import { floatPreview } from './float-preview.js';
 import { trendPanel } from './trend.js';
 import { shareImages } from './share-image.js';
 
-export const MARKET = {
-  skinport: {
-    label: 'Skinport',
-    // Skinport's own address for an item: its name without other than a-z and 0-9.
-    link: (name, phase) => `https://skinport.com/item/${dashed(name.replace(/™/g, ''))}${phase ? `+${dashed(phase)}` : ''}`,
-  },
-  whitemarket: {
-    label: 'White.market',
-    link: (name, phase) => `https://white.market/item?appId=730&nameHash=${encodeURIComponent(name)}${phase ? `&csgoPhase=${phase.toUpperCase().replace(/^PHASE /, 'PHASE').replace(' ', '_')}` : ''}`,
-  },
-  lisskins: {
-    label: 'LIS-SKINS',
-    // Read off the addresses in their file: spaces and | ( ) : ? become one dash, other
-    // signs stay (28 of 27,940 differ).
-    link: (name, phase) => `https://lis-skins.com/market/csgo/${encodeURIComponent((phase ? name.replace('Doppler', `Doppler ${phase}`) : name)
-      .toLowerCase().replace(/™|龍王/g, '').replace(/[\s|():?-]+/g, '-').replace(/^-+|-+$/g, '')).replace(/'/g, '%27')}/`,
-  },
-  dmarket: {
-    label: 'DMarket',
-    link: (name) => `https://dmarket.com/ingame-items/item-list/csgo-skins?title=${encodeURIComponent(name)}`,
-  },
-  skins: {
-    label: 'Skins.com',
-    // One address per skin, with the phase but not the wear or StatTrak™ (from their
-    // sitemap). A Doppler as a whole has none.
-    link: (name, phase) => (!phase && needsPhase(name) ? 'https://skins.com/market' : `https://skins.com/item/${`${name.replace(/ \([^)]*\)$/, '').replace(/^(★ )?(StatTrak™|Souvenir) /, '')} ${phase || ''}`
-      .toLowerCase().replace(/[^a-z0-9_\s-]/g, '').trim().replace(/\s+/g, '-')}`),
-  },
-};
-// The markets whose prices only come from CSMarketAPI. 
-for (const { id, label } of Object.values(MARKET_INFO)) {
-  MARKET[id] ||= {
-    label,
-    link: (name) => csmLink(id, name),
-  };
-}
+export { MARKET };
 const MANY_MARKETS = 6; // columns in a table, and names in a sentence
 const PHASES = ['Ruby', 'Sapphire', 'Black Pearl', 'Emerald', 'Phase 1', 'Phase 2', 'Phase 3', 'Phase 4'];
 const RELATED = 6;
 
-const dashed = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 // Keeps "AK-47" and "M4A1-S" on one line. Takes escaped text.
 export const nb = (html) => html.replace(/\b[A-Z][A-Za-z0-9]*-(?:\d+|S)\b/g, '<span class="nb">$&</span>');
