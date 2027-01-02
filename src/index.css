@@ -131,6 +131,7 @@
   /* These cards are lower than their ⋯ menu, which hangs out over the next ones. */
   .card-grid .item-card:has([role='menu']) { z-index: 30; }
   .card-grid .item-media { height: 100%; min-height: 150px; padding-inline: 8px; }
+  .card-grid .item-own { height: 96px; bottom: 12px; }
   .card-grid .item-card > .item-media,
   .card-grid .item-card > :has(> .item-media) { grid-column: 1; grid-row: 1 / -1; }
   .card-grid .item-facts { grid-column: 2; padding: 6px 6px 4px 14px; }

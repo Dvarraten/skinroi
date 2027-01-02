@@ -201,6 +201,13 @@ carry it only with stickers, a charm or StatTrak™ (the count), to keep the lis
 is looked up on the click, not stored on the item. Without it the data is written from what the item has: stickers
 then sit in their standard places, which the popup says. No float or no Doppler phase means no picture, never a guess.
 
+Once made, it is kept (`utils/savedPictures.js`) and shows instead of the standard picture on the item's card, list row
+and detail view (the front only). It lives in the browser's IndexedDB, not on our server, which has no CPU, Redis space
+or bandwidth to spare for it: another device and Public Collection show the standard picture, and Safari drops it after
+a week without a visit. It is found by what the copy is (name, float, pattern, stickers), so it survives a sale or a new
+id, and a scraped sticker asks for a new one. It is kept both under what the portfolio knew and what Steam added, since
+the next sync writes the latter to the item. The demo keeps it in memory only.
+
 ## Monthly recap image
 
 Monthly recap image (Analytics → Share a month, `MonthRecapModal.jsx`):
