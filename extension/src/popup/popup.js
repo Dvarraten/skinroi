@@ -7,7 +7,6 @@
 import { ALLOWED_BASE_URLS, DEFAULT_BASE_URL, EXT_VERSION, HAS_DEV_ADDRESSES, POLL_INTERVAL_MIN, isAllowedBaseUrl } from '../lib/config.js';
 import {
   getPairing,
-  savePairing,
   clearPairing,
   setBaseUrl,
   getActivity,
@@ -18,7 +17,8 @@ import {
   getVerboseLogging,
   setVerboseLogging,
 } from '../lib/storage.js';
-import { claimCode, getTradeStatus, revokePairing } from '../lib/skinroi.js';
+import { connect } from '../lib/connect.js';
+import { getTradeStatus, revokePairing } from '../lib/skinroi.js';
 import { getSteamIdFromCookie } from '../lib/steam.js';
 import { csfloatPausedUntil } from '../lib/csfloat.js';
 import { hasSiteAccess, requestSiteAccess } from '../lib/access.js';
@@ -510,8 +510,7 @@ async function pair() {
   button.disabled = true;
   button.textContent = 'Connecting…';
   try {
-    const result = await claimCode(input.value);
-    await savePairing({ secret: result.secret, steamId: result.steamId });
+    await connect(input.value);
     input.value = '';
     // Check right away so the status line has something to say.
     chrome.runtime.sendMessage({ type: 'runPollNow' }, () => { void chrome.runtime.lastError; render(); });
