@@ -11,7 +11,7 @@ import { WEAR_BANDS } from '../../../src/shared/skinFacts.js';
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { ARMORY, ARMORY_HEADING, ARMORY_NOTICE, ARMORY_READ, ARMORY_STALE_FROM } from './armory-data.js';
 import { itemPath } from './item-index.js';
-import { TRACK, esc, layout, marketNames, pageHead, rowsOf, cheapest, usd } from './render.js';
+import { TRACK, esc, layout, marketNames, pageHead, bestOf, usd } from './render.js';
 import { SKINS, WEARS, marketName } from './skins.js';
 
 // The Armory Pass in Steam's US store; the game files give its 40 credits.
@@ -35,7 +35,7 @@ function chances(pool) {
 }
 
 const offer = (prices, name) => {
-  const best = cheapest(rowsOf(prices, name));
+  const best = bestOf(prices, name);
   return best && { cents: best.cents, net: best.cents * (1 - getPlatformFee(best.market, undefined, best.cents / 100)) };
 };
 

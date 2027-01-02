@@ -2,7 +2,7 @@
 // knife and pair of gloves, with today's lowest price per wear. The shape is
 // described at openCatalog in src/shared/tradeUp.js.
 import { getPlatformFee } from '../../../src/utils/platformFees.js';
-import { cheapest, rowsOf } from '../skin-pages/render.js';
+import { bestOf } from '../skin-pages/render.js';
 import { WEARS, marketName, skinBySlug } from '../skin-pages/skins.js';
 import { RARE_POOLS, SETS } from './sets.js';
 
@@ -11,7 +11,7 @@ const NOTHING = [0, 0];
 // [price, after fees] of the lowest listing, in cents. The fee is that
 // market's own: the same price is what one could sell for there.
 function pricePair(prices, name) {
-  const best = cheapest(rowsOf(prices, name));
+  const best = bestOf(prices, name);
   if (!best) return NOTHING;
   return [best.cents, Math.round(best.cents * (1 - getPlatformFee(best.market, undefined, best.cents / 100)))];
 }

@@ -40,6 +40,18 @@ const backdrop = ({ width, height }, color) => Buffer.from(`<svg xmlns="http://w
 <defs><radialGradient id="g" r=".75"><stop offset="0" stop-color="${color}" stop-opacity=".8"/><stop offset="1" stop-color="${color}" stop-opacity=".16"/></radialGradient></defs>
 <rect width="100%" height="100%" fill="${DARK}"/><rect width="100%" height="100%" fill="url(#g)"/></svg>`);
 
+// Drawn once per shape and colour, at most 4 MB each.
+const backdrops = new Map();
+function backdropPixels(sharp, shape, color) {
+  const key = `${shape.height} ${color}`;
+  if (!backdrops.has(key)) {
+    const pixels = sharp(backdrop(shape, color)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    backdrops.set(key, pixels);
+    pixels.catch(() => backdrops.delete(key));
+  }
+  return backdrops.get(key);
+}
+
 async function draw(shape, { url, color }) {
   const answer = await fetch(url, { signal: AbortSignal.timeout(8000) });
   if (!answer.ok) throw new Error(`Steam's picture answered ${answer.status}`);
@@ -51,7 +63,9 @@ async function draw(shape, { url, color }) {
     .resize(...shape.item, { fit: 'inside', kernel: 'lanczos3' })
     .png({ compressionLevel: 1 })
     .toBuffer();
-  return sharp(backdrop(shape, color)).composite([{ input: item }]).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+  const back = await backdropPixels(sharp, shape, color);
+  // No mozjpeg: files 15% smaller, for as much CPU as all the rest.
+  return sharp(back.data, { raw: back.info }).composite([{ input: item }]).jpeg({ quality: 86 }).toBuffer();
 }
 
 export async function handleShareImage(req, res) {

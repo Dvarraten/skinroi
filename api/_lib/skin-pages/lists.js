@@ -6,7 +6,7 @@
 import { RARITY_COLORS } from '../../../src/themes/themes.js';
 import { COLORS, GLOVE_COLORS, GUN_COLORS, KNIFE_FINISHES } from './colors.js';
 import { WEAR_BANDS } from '../../../src/shared/skinFacts.js';
-import { TRACK, allRead, cardRow, cheapest, esc, layout, marketMark, marketNames, nb, pageHead, rarity, rowsOf, summaryPanel, topWith, usd } from './render.js';
+import { TRACK, allRead, cardRow, bestOf, esc, layout, marketMark, marketNames, nb, pageHead, num, rarity, summaryPanel, topWith, usd } from './render.js';
 import { shareImages } from './share-image.js';
 import { anchor } from './sidebar.js';
 import { SKINS, WEAPONS, WEARS, marketName, versionPath } from './skins.js';
@@ -37,7 +37,7 @@ function offerOf(skin, prices) {
   const normal = skin.variants.find((v) => v.variant === 'Normal');
   let found = null;
   for (const wear of normal?.wears || []) {
-    const best = cheapest(rowsOf(prices, marketName(skin.name, 'Normal', wear)));
+    const best = bestOf(prices, marketName(skin.name, 'Normal', wear));
     if (best && (!found || best.cents < found.cents)) found = { skin, cents: best.cents, wear, market: best.market };
   }
   return found;
@@ -109,7 +109,7 @@ const offerTile = ({ skin, cents, wear, market }) => `<a class="tile" href="${ve
 function byWear(weapon, prices) {
   const found = WEARS.map((wear) => weapon.skins.reduce((best, skin) => {
     if (!skin.variants.find((v) => v.variant === 'Normal')?.wears.includes(wear)) return best;
-    const offer = cheapest(rowsOf(prices, marketName(skin.name, 'Normal', wear)));
+    const offer = bestOf(prices, marketName(skin.name, 'Normal', wear));
     return offer && (!best || offer.cents < best.cents) ? { skin, wear, cents: offer.cents, market: offer.market } : best;
   }, null)).filter(Boolean);
   if (!found.length) return '';
@@ -145,7 +145,7 @@ export function listPageFor(entry, prices, base) {
       kind: `${rarity(first.skin.tier)}${esc(first.skin.title)}`,
       price: { label: entry.sort === low ? 'Cheapest' : 'Most expensive', cents: first.cents, market: first.market, name: marketName(first.skin.name, 'Normal', first.wear), version: first.wear },
       prices,
-      figures: [['Skins that fit', all.length.toLocaleString('en-US')], [`Number ${rows.length}`, rows.length > 1 && usd(rows.at(-1).cents)]],
+      figures: [['Skins that fit', num(all.length)], [`Number ${rows.length}`, rows.length > 1 && usd(rows.at(-1).cents)]],
       more: cardRow([
         { path: versionPath(first.skin, 'Normal', first.wear), title: first.skin.title, kind: 'In the picture', image: first.skin.image, icon: '/skins' },
         entry.weapon && { path: `/skins/${entry.weapon.slug}`, title: `All ${entry.weapon.name} skins`, kind: 'Prices', icon: '/skins' },

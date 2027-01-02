@@ -13,14 +13,23 @@ export const PATTERN_SKINS = SKINS.filter((skin) => patternPercent(skin.name, 0,
 // doesn't see dozens of copies.
 const MAIN = ['butterfly-knife-fade', 'karambit-fade'];
 const rankingOf = (skin) => `${skin.name.split(' | ')[1]}:${Array.from({ length: 1001 }, (_, seed) => patternPercent(skin.name, seed, BLUE_TABLE).detail).join()}`;
-const groups = new Map();
-for (const skin of PATTERN_SKINS) {
-  const key = rankingOf(skin);
-  groups.set(key, [...(groups.get(key) || []), skin]);
-}
-for (const group of groups.values()) {
-  const main = group.find((s) => MAIN.includes(s.slug)) || group[0];
-  for (const skin of group) Object.assign(skin, { main: main.slug, sameAs: group.filter((s) => s !== skin) });
+// { main, sameAs } of a skin. Worked out when first asked for: the price pages load this
+// file too, and it was a third of the time they take to start.
+let rankings = null;
+export function rankingInfo(skin) {
+  if (!rankings) {
+    rankings = new Map();
+    const groups = new Map();
+    for (const s of PATTERN_SKINS) {
+      const key = rankingOf(s);
+      groups.set(key, [...(groups.get(key) || []), s]);
+    }
+    for (const group of groups.values()) {
+      const main = group.find((s) => MAIN.includes(s.slug)) || group[0];
+      for (const s of group) rankings.set(s.slug, { main: main.slug, sameAs: group.filter((o) => o !== s) });
+    }
+  }
+  return rankings.get(skin.slug);
 }
 
 const bySlug = new Map(PATTERN_SKINS.map((s) => [s.slug, s]));
@@ -29,4 +38,4 @@ export const patternSkinBySlug = (slug) => bySlug.get(slug) || null;
 // The address of a skin's pattern page, or null when it has none.
 export const patternPageUrl = (skin) => (bySlug.has(skin?.slug) ? `/patterns/${skin.slug}` : null);
 
-export const patternPaths = () => ['/tools/pattern-checker', '/patterns', ...PATTERN_SKINS.filter((s) => s.main === s.slug).map((s) => `/patterns/${s.slug}`)];
+export const patternPaths = () => ['/tools/pattern-checker', '/patterns', ...PATTERN_SKINS.filter((s) => rankingInfo(s).main === s.slug).map((s) => `/patterns/${s.slug}`)];

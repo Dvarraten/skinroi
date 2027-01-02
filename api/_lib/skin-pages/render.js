@@ -23,8 +23,13 @@ const RELATED = 12;
 export const esc = (v) => String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 // Keeps "AK-47" and "M4A1-S" on one line. Takes escaped text.
 export const nb = (html) => html.replace(/\b[A-Z][A-Za-z0-9]*-(?:\d+|S)\b/g, '<span class="nb">$&</span>');
-export const usd = (cents) => `$${(cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const plural = (n, word) => `${n.toLocaleString('en-US')} ${word}${n === 1 ? '' : 's'}`;
+// Made once: toLocaleString with options builds a new formatter on every call, which was
+// two thirds of the work of a page when a crawler read them all.
+const DOLLARS = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const WHOLE = new Intl.NumberFormat('en-US');
+export const num = (n) => WHOLE.format(n);
+export const usd = (cents) => `$${DOLLARS.format(cents / 100)}`;
+const plural = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
 const list = (words, last = 'and') => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} ${last} ${words.at(-1)}`);
 // "Skinport, White.market and LIS-SKINS": the markets these prices are from.
 // "35 markets" when there are too many to name.
@@ -96,6 +101,21 @@ export const cheapest = (rows) => {
   return (markets.length ? markets : rows).reduce((a, b) => (!a || b.cents < a.cents ? b : a), null);
 };
 
+// What is worked out from one read of the prices, kept as long as those prices are: every
+// page also shows a dozen neighbours, picked among all skins of the weapon.
+const kept = (work) => {
+  const byPrices = new WeakMap();
+  return (prices, item) => {
+    if (!prices) return work(prices, item);
+    if (!byPrices.has(prices)) byPrices.set(prices, new Map());
+    const known = byPrices.get(prices);
+    if (!known.has(item)) known.set(item, work(prices, item));
+    return known.get(item);
+  };
+};
+// The cheapest listing of a market name: { market, cents, listings, row }, or null.
+export const bestOf = kept((prices, name) => cheapest(rowsOf(prices, name)));
+
 // Every version of a skin, or of one Doppler phase: [{ variant, wear, phase, name, rows, best }].
 export function offers(skin, prices, variants = skin.variants, phase = null) {
   return variants.flatMap(({ variant, wears }) => wears.map((wear) => {
@@ -105,7 +125,9 @@ export function offers(skin, prices, variants = skin.variants, phase = null) {
   }));
 }
 export const lowest = (all) => all.filter((o) => o.best).reduce((a, b) => (!a || b.best.cents < a.best.cents ? b : a), null);
-export const fromPrice = (skin, prices) => lowest(offers(skin, prices, skin.variants.slice(0, 1)))?.best.cents ?? null;
+const normalBest = kept((prices, skin) => lowest(offers(skin, prices, skin.variants.slice(0, 1)))?.best || null);
+// A skin's cheapest normal version, in cents.
+export const fromPrice = (skin, prices) => normalBest(prices, skin)?.cents ?? null;
 
 const marketHead = (m) => `<img src="/skin-pages/${m}.webp" alt="" width="24" height="24">${MARKET[m].label}`;
 const outLink = (href, text) => (!href ? text : `<a href="${esc(href)}" rel="nofollow noopener" target="_blank">${text}</a>`);
@@ -116,7 +138,7 @@ export function marketTable(caption, offer) {
   const low = cheapest(rows);
   return `<section class="panel"><h2>${esc(caption)}</h2><table class="markets">
 <thead><tr><th scope="col">Market</th><th scope="col">Price</th><th scope="col">Listings</th></tr></thead>
-<tbody${rows.length > 12 ? ' data-first="10"' : ''}>${rows.map((r) => `<tr${r === low && rows.length > 1 ? ' class="low"' : ''}><th scope="row">${outLink(MARKET[r.market].link(offer.name, offer.phase), marketHead(r.market))}</th><td><strong>${usd(r.cents)}</strong>${r === low && rows.length > 1 ? '<em>Lowest</em>' : ''}</td><td>${r.listings ? r.listings.toLocaleString('en-US') : '<span class="none">–</span>'}</td></tr>`).join('\n')}</tbody>
+<tbody${rows.length > 12 ? ' data-first="10"' : ''}>${rows.map((r) => `<tr${r === low && rows.length > 1 ? ' class="low"' : ''}><th scope="row">${outLink(MARKET[r.market].link(offer.name, offer.phase), marketHead(r.market))}</th><td><strong>${usd(r.cents)}</strong>${r === low && rows.length > 1 ? '<em>Lowest</em>' : ''}</td><td>${r.listings ? num(r.listings) : '<span class="none">–</span>'}</td></tr>`).join('\n')}</tbody>
 </table></section>`;
 }
 
@@ -154,7 +176,7 @@ function floatBar(float) {
 
 // `market`: says where the price is from too.
 export const tile = (skin, prices, { market = false } = {}) => {
-  const best = lowest(offers(skin, prices, skin.variants.slice(0, 1)))?.best;
+  const best = normalBest(prices, skin);
   const from = best?.cents;
   const statTrak = skin.variants.some((v) => v.variant === 'StatTrak™');
   return `<a class="tile" href="/skins/${skin.slug}" data-name="${esc(skin.title.toLowerCase().replace(' | ', ' '))}" data-price="${from ? from / 100 : ''}" data-tier="${skin.tier ?? ''}"${statTrak ? ' data-stattrak' : ''}><span class="pic">${skin.image ? `<img src="${steamImage(skin, '256fx192f')}" alt="" width="256" height="192" loading="lazy">` : ''}</span><i style="background:${RARITY_COLORS[skin.tier] || 'transparent'}"></i><span class="name"><small>${esc(skin.title.split(' | ')[0])}</small>${esc(skin.title.split(' | ')[1])}</span><span class="from">${from ? `from ${usd(from)}${market ? `<small>${marketMark(best.market)}</small>` : ''}` : '<span class="none">No listing</span>'}</span></a>`;
@@ -315,7 +337,7 @@ function priceBody({ skin, title, sub, prices, shown, open = null, counted, floa
     figures: best && [
       ['Float', float ? `${float.from} – ${float.to}` : 'None'],
       ['Markets', new Set(counted.map((r) => r.market)).size],
-      ['Listings', counted.reduce((n, r) => n + (r.listings || 0), 0).toLocaleString('en-US')],
+      ['Listings', num(counted.reduce((n, r) => n + (r.listings || 0), 0))],
     ],
     more: `${preview ? '' : floatBar(float)}<div class="kinds">${versionLinks(skin, prices, open)}</div>
 ${linkCards(skin, plain)}`,
@@ -470,12 +492,12 @@ export function startPage(prices, base) {
     base,
     path: '/skins',
     title: manyMarkets(markets) ? `CS2 Skin Prices - Compare ${manyMarkets(markets)} Markets` : 'CS2 Skin Prices - Every Knife, Glove and Gun',
-    description: `Compare prices for ${SKINS.length.toLocaleString('en-US')} CS2 skins${markets > 1 ? ` on ${markets} markets` : ''}: every knife, glove and gun in every wear. See the float you want in 3D. Free, no sign-in.`,
+    description: `Compare prices for ${num(SKINS.length)} CS2 skins${markets > 1 ? ` on ${markets} markets` : ''}: every knife, glove and gun in every wear. See the float you want in 3D. Free, no sign-in.`,
     body: `${pageHead({
       title: 'CS2 skin prices',
       kind: 'Lowest price for every wear, on every market',
       prices,
-      figures: [['Skins', SKINS.length.toLocaleString('en-US')], ['Types', WEAPONS.length], ['Finishes', FINISHES.length, '#finishes']],
+      figures: [['Skins', num(SKINS.length)], ['Types', WEAPONS.length], ['Finishes', FINISHES.length, '#finishes']],
       cards: [
         { path: '/best', title: 'Cheapest and most expensive', kind: 'Lists', icon: '/best' },
         { path: '/loadouts', title: 'Loadouts by color', kind: 'Sets', icon: '/loadouts' },

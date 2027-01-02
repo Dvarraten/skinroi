@@ -59,7 +59,7 @@ round on every market costs about 1.2 million credits, so not everything can be 
 - Pro is seen by the sweep from `/v2/account`; nothing is set in Vercel. On the free plan the sweep does
   nothing and the old limits (`CSMARKETAPI_*`) apply.
 - Vercel's free plan runs a cron once a day at any minute of its hour, hence 72 of them (of 100 allowed). A full
-  run used 1.8 s of CPU for 1,344 items in a test; the plan has 4 CPU hours a month and stops the site when they are used up,
+  run used 2 to 3 s of CPU for 1,344 items in a test; the plan has 4 CPU hours a month and stops the site when they are used up,
   so check Usage in Vercel before making runs longer or more frequent.
 - A price is dated when CSMarketAPI read the market, up to 6 h before our call.
 - The market order in `csm/markets.js` is part of the saved format: only add at the end.

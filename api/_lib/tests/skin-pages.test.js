@@ -239,7 +239,7 @@ test('a market that fails keeps its last prices and is asked again sooner', asyn
   assert.deepEqual(r.body.prices[REDLINE].whitemarket.slice(0, 2), [2410, 12]);
   assert.match(r.getHeader('Cache-Control'), /s-maxage=1800,/);
   // Only the one that failed is asked again, and later for each miss.
-  t.mock.timers.tick(31 * 60_000);
+  t.mock.timers.tick(121 * 60_000);
   redis.data.delete('skinroi:skinprices:2:lock');
   asked = [];
   r = await call({ skinPrices: '1' });
@@ -292,7 +292,7 @@ test('a page is made from the prices at hand while newer ones are fetched', asyn
   const work = onVercel(t);
   const now = global.fetch;
   global.fetch = () => new Promise(() => {}); // never answers
-  t.mock.timers.tick(31 * 60_000);
+  t.mock.timers.tick(121 * 60_000);
   assert.ok((await call({ skinPage: 'ak-47-redline' })).body.includes('$24.10'));
   assert.ok(work.length > 0);
   global.fetch = now;
@@ -404,8 +404,8 @@ test('a reward is worth its items weighed by rarity and wear', () => {
   assert.equal(value.median, 100);
   assert.ok(Math.abs(value.net - 184) < 1e-9);
   // Without a price for one of the rarities there is only a minimum.
-  delete prices.prices.b;
-  const least = rewardValue(reward, prices);
+  // (New prices are always a new object: what is worked out from the old ones is remembered.)
+  const least = rewardValue(reward, { prices: { a: prices.prices.a } });
   assert.deepEqual([least.partial, least.average, least.median], [true, 83, null]);
   assert.equal(rewardValue(reward, { prices: {} }).average, null);
 });

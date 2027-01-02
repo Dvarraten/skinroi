@@ -20,7 +20,7 @@
 //   skinroi:csm:sweep:{day}  credits the sweep has used that UTC day
 //   skinroi:csm:sweep:lock   one run at a time
 //   skinroi:csm:held         hash: name someone holds → day it was last seen in Portfolio
-import { brotliCompressSync, brotliDecompressSync } from 'node:zlib';
+import { brotliCompressSync, brotliDecompressSync, constants } from 'node:zlib';
 import { liquidityScore } from '../../../src/shared/liquidity.js';
 import { isCron } from '../backup.js';
 import { needsPhase } from '../doppler-phase.js';
@@ -133,7 +133,7 @@ export function packIndex(keys, entries) {
     bytes.writeUInt16LE(Math.min(65535, Math.ceil(e.full / UNIT_MIN)), i * 5 + 2);
     bytes[i * 5 + 4] = TIERS.indexOf(e.tier);
   });
-  return `${signature(keys)}:${brotliCompressSync(bytes).toString('base64')}`;
+  return `${signature(keys)}:${brotliCompressSync(bytes, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }).toString('base64')}`;
 }
 
 export function unpackIndex(keys, text) {
