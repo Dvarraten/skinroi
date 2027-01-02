@@ -204,7 +204,8 @@ both; the links are one list, `src/shared/siteMenus.js`). The app's own links ("
 you do from the landing page; others get "Sign in with Steam" (`SIGN_IN_LINK`, lands on Import Inventory), in the sidebar and in the `TRACK` panel, which
 is hidden once signed in. In the installed iPhone app `page.js` sends those buttons to the landing page, since the sign-in needs its code box there. `LANDING_LINK` ("See how it works") opens the landing page also for
 visitors in the demo or guest mode. The app itself always shows its links, since the demo and guests need them. The CDN gives everybody the same page, so theme, name, picture and the
-owner's links are filled in by `page.js` from localStorage, never by asking the server on each view. `SUB_MENUS` has the
+owner's links are filled in by `page.js` from localStorage, never by asking the server on each view. The account button opens a menu with Sign out (the owner
+expected to sign out there, not to land on Settings); signing out stays on the page. `SUB_MENUS` has the
 buttons under the open link; a page without a button of its own says which one to mark with `sub` in `layout()`.
 From 768px the sheet scrolls, not the document, like the app, so the scrollbar looks the same and sits in the same place on
 every page (the owner saw the difference). `page.js` therefore gives the sheet focus, for the keyboard, and restores its place on Back. The sidebar takes

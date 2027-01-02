@@ -56,6 +56,24 @@
       var light = document.documentElement.classList.toggle('light');
       try { localStorage.setItem('cs2-theme', light ? 'light' : 'dark'); } catch (e) { /* storage is off */ }
     });
+    // Signs out as the app does (src/hooks/useAuth.js), and stays on the page.
+    var signOut = document.querySelector('[data-sign-out]');
+    signOut.addEventListener('click', function () {
+      var label = signOut.querySelector('span');
+      signOut.disabled = true;
+      fetch('/api/auth/logout', { method: 'POST' }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        try {
+          localStorage.removeItem('skinroi-signed-in');
+          localStorage.removeItem('skinroi-account');
+        } catch (e) { /* storage is off */ }
+        // Reads the page again, now as a visitor.
+        window.location.reload();
+      }).catch(function () {
+        signOut.disabled = false;
+        label.textContent = "Couldn't sign out. Try again";
+      });
+    });
     // A link to a section of the open page doesn't leave it, so close the phone's menu.
     menu.addEventListener('click', function (e) {
       if (e.target.closest('a') && menu.hidePopover) {
