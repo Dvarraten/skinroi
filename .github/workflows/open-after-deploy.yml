@@ -1,0 +1,16 @@
+# A deploy empties Vercel's CDN and starts new functions, so the first visitor to a price
+# page waited 2 s for every price to be read. This opens one page of each kind first.
+# Only four: Vercel's free plan has 4 hours of CPU a month.
+name: Open the price pages after a deploy
+on: deployment_status
+permissions: {}
+jobs:
+  open:
+    if: github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          for page in stickers skins cases patterns; do
+            curl -sS --fail --max-time 25 -o /dev/null -w "/$page %{time_starttransfer} s, %{http_code}\n" "https://www.skinroi.com/$page"
+          done
