@@ -16,7 +16,7 @@ import { getPlatformFee } from '../../../src/utils/platformFees.js';
 import { needsPhase } from '../doppler-phase.js';
 import { MARKET_INFO } from '../csm/markets.js';
 import { recordRef, splitKey, storeDb } from '../csm/store.js';
-import { MARKET } from '../skin-pages/render.js';
+import { MARKET } from '../skin-pages/market-links.js';
 import { illiquidNameReason, isLiquidEnough } from './liquidity.js';
 
 export const CATALOGUE_KEY = 'skinroi:csm:deals';
