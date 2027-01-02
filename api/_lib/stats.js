@@ -23,6 +23,7 @@
 //                           last RETENTION_DAYS (how far new accounts get)
 //   skinroi:stats:seen      the same accounts by when they last opened the site
 //   skinroi:stats:notes     the owner's notes on days [{ id, day, text }]
+//   skinroi:stats:forecast  the predicted growth (forecast.js)
 //   skinroi:stats:cache     the admin summary (10 min)
 // What single accounts have done is in accounts.js.
 import { createHash, createHmac, randomUUID } from 'crypto';

@@ -8,6 +8,7 @@ test('the open tab is marked, the first one until another is picked', () => {
   expect(current(menu('sold'))).toEqual(['Sold']);
   expect(current(menu('handleItems'))).toEqual(['Incoming']);
   expect(current(menu('watch', { tab: 'daily' }))).toEqual(['Daily']);
+  expect(current(menu('admin'))).toEqual(['Overview']);
 });
 
 test('Swaps is only there when there is one, and pages without tabs have no buttons', () => {

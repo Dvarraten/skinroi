@@ -94,7 +94,7 @@ const toMap = (flat) => {
   return map;
 };
 
-// Everyone who has signed in, last visit first.
+// Everyone who has signed in except the owner, last visit first.
 export async function readAccounts({ refresh = false } = {}) {
   const redis = getRedis();
   if (!refresh) {
@@ -107,7 +107,7 @@ export async function readAccounts({ refresh = false } = {}) {
     .zrange(JOINED, 0, -1, { withScores: true })
     .zrange(SEEN, 0, -1, { withScores: true })
     .exec();
-  const ids = (members || []).map(String).filter((id) => /^\d{17}$/.test(id)); // not the '0' marker
+  const ids = (members || []).map(String).filter((id) => /^\d{17}$/.test(id) && !isAdmin(id)); // not the '0' marker, not the owner
   if (!ids.length) return [];
   const joined = toMap(joinedRows);
   const seen = toMap(seenRows);
@@ -144,7 +144,7 @@ export async function readAccounts({ refresh = false } = {}) {
       firstVisitAt: Number(acct.first) || null,
       pages: Object.fromEntries(COUNTED_PAGES.filter((k) => acct[`p:${k}`]).map((k) => [k, Number(acct[`p:${k}`])])),
       // Picked field by field: ext-info also holds the extension's secret.
-      extension: ext ? { version: ext.extVersion || null, lastSeen: ext.lastSeen || null } : null,
+      extension: ext ? { version: ext.extVersion || null, lastSeen: ext.lastSeen || null, pairedAt: ext.pairedAt || null } : null,
       held, sold, imported, cash,
       linkedMarket: Number(perAccount[2 * i + 1]) === 1,
       collection: collections[i]?.enabled === true,

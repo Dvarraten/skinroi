@@ -11,6 +11,12 @@ export const WATCH_TABS = [
   { value: 'daily', label: 'Daily' },
   { value: 'undercut', label: 'Undercut' },
 ];
+export const STATS_TABS = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'visitors', label: 'Visitors' },
+  { value: 'accounts', label: 'Accounts' },
+  { value: 'daily', label: 'Daily' },
+];
 
 // [{ label, current, onOpen }] for a page, or [] when it has none. `tab` is the page's
 // open tab (null = its first); Portfolio's tabs are pages of their own.
@@ -24,6 +30,7 @@ export function subMenu(route, { tab, hasSwaps, setTab, openPage }) {
   const tabs = {
     handleItems: TRADE_TABS.filter((t) => t.value !== 'swaps' || hasSwaps || tab === 'swaps'),
     watch: WATCH_TABS,
+    admin: STATS_TABS,
   }[route] || [];
   return tabs.map(({ value, label }, i) => ({
     label, current: tab ? tab === value : i === 0, onOpen: () => setTab(value),
