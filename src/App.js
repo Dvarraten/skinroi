@@ -358,7 +358,7 @@ export default function CS2TradingTracker() {
   useEffect(() => {
     document.title = showLanding ? LANDING_TITLE : pageTitle(route, trades.kept.length);
   }, [showLanding, route, trades.kept.length]);
-  // The open tab on Trades and CSFloat Watch, shared with the sidebar; starts over when the page is left.
+  // The open tab on Trades, CSFloat Watch and Site Statistics, shared with the sidebar; starts over when the page is left.
   const [openTab, setOpenTab] = useState(null);
   const pageTab = openTab?.page === activePage ? openTab.tab : null;
   const setPageTab = useCallback((tab) => setOpenTab({ page: activePage, tab }), [activePage]);
@@ -620,7 +620,7 @@ export default function CS2TradingTracker() {
 
       {isAboutPage && <AboutPage theme={themeStyles} onOpenSettings={() => openPage('settings')} signedIn={!!user} demo={demo} sellPrices={sellPrices || lastSellPrices} ratesAt={lastUpdated} extension={steamSync.extension} />}
 
-      {isAdminPage && <AdminPage theme={themeStyles} />}
+      {isAdminPage && <AdminPage tab={pageTab || 'overview'} onTab={setPageTab} theme={themeStyles} />}
 
       {isUpdateInvPage && (
         <UpdateInventoryPage
